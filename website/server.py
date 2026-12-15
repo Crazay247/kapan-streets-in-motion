@@ -44,7 +44,7 @@ if _SRC_DIR.is_dir() and str(_SRC_DIR) not in sys.path:
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from pyproj import Transformer
@@ -60,13 +60,31 @@ DATA = PROJECT / "data" / "processed"
 EDGE_CSV = DATA / "kapan_block.csv"
 NODE_CSV = DATA / "kapan_nodes.csv"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+DOCS_DIR = STATIC_DIR / "docs"
+# Slugs of the generated documentation pages, in sidebar order. Keep in sync
+# with PAGES in scripts/build_docs.py (enforced by tests/test_build_docs.py).
+DOCS_PAGES: tuple[str, ...] = (
+    "index",
+    "thesis",
+    "study-area",
+    "model",
+    "data",
+    "behaviour",
+    "results",
+    "implementation",
+    "simulation-guide",
+    "references",
+    "roadmap",
+)
 OD_SEED = 20261208  # same fixed demand as the headless demonstration
 
 # The proposal's core block in WGS84 (west, south, east, north); converted
 # to UTM metres so the page can draw the exact rectangle the model flags.
 CORE_BOX_WGS84 = (85.3538, 27.7322, 85.3579, 27.7356)
 
-app = FastAPI(title="Kapan Pedestrian ABM — live Mesa simulation")
+# docs_url=None: /docs serves the research documentation pages (below),
+# not FastAPI's Swagger UI, which is unused by this demo.
+app = FastAPI(title="Kapan Pedestrian ABM — live Mesa simulation", docs_url=None)
 
 
 # ---------------------------------------------------------------------------
@@ -612,6 +630,49 @@ def state(routes: int = 0) -> dict:
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+def _docs_notice() -> HTMLResponse:
+    return HTMLResponse(
+        "<!DOCTYPE html>\n"
+        '<html lang="en"><head><meta charset="utf-8">'
+        "<title>Documentation not built</title></head><body>"
+        "<h1>Documentation not built</h1>"
+        "<p>Documentation is not built on this deployment. Run "
+        "<code>uv run python scripts/build_docs.py</code> locally.</p>"
+        '<p><a href="/">Back to the simulation</a></p>'
+        "</body></html>"
+    )
+
+
+def _docs_file(page: str) -> Path | None:
+    # DOCS_DIR is read from the module globals at request time so tests can
+    # monkeypatch it; never capture it in a default argument.
+    candidate = DOCS_DIR / "index.html" if page in ("", "index") else DOCS_DIR / f"{page}.html"
+    return candidate if candidate.is_file() else None
+
+
+@app.get("/docs")
+def docs_index():
+    found = _docs_file("index")
+    return FileResponse(found) if found else _docs_notice()
+
+
+@app.get("/docs/{page}")
+def docs_page(page: str):
+    slug = page[: -len(".html")] if page.endswith(".html") else page
+    if "/" in slug or ".." in slug:
+        return HTMLResponse("Unknown documentation page.", status_code=404)
+    found = _docs_file(slug)
+    if found:
+        return FileResponse(found)
+    if slug not in DOCS_PAGES:
+        valid = ", ".join(f"/docs/{s}" for s in DOCS_PAGES)
+        return HTMLResponse(
+            f"Unknown documentation page. Valid pages: {valid}",
+            status_code=404,
+        )
+    return _docs_notice()
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

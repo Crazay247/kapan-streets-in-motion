@@ -85,6 +85,28 @@ PLAN_MD = """# PLAN
 """
 
 
+def load_server():
+    spec = importlib.util.spec_from_file_location(
+        "kapan_website_server", REPO_ROOT / "website" / "server.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def make_static_dir(tmp_path: Path, *, built: bool) -> Path:
+    static_dir = tmp_path / ("static-built" if built else "static-empty")
+    static_dir.mkdir(parents=True)
+    (static_dir / "index.html").write_text("<html>sim</html>", encoding="utf-8")
+    if built:
+        docs = static_dir / "docs"
+        docs.mkdir()
+        (docs / "index.html").write_text("BUILT-DOCS-MARKER", encoding="utf-8")
+        (docs / "thesis.html").write_text("THESIS-MARKER", encoding="utf-8")
+    return static_dir
+
+
 def load_build_docs():
     spec = importlib.util.spec_from_file_location(
         "kapan_build_docs", REPO_ROOT / "scripts" / "build_docs.py"
@@ -310,3 +332,44 @@ def test_generated_placeholders_wired_into_build(tmp_path):
     index_html = (out / "index.html").read_text(encoding="utf-8")
     assert "night_spine" in index_html
     assert "Fixture milestone one" in index_html
+
+
+def _docs_client(tmp_path, monkeypatch, *, built: bool):
+    from fastapi.testclient import TestClient
+
+    server = load_server()
+    static_dir = make_static_dir(tmp_path, built=built)
+    monkeypatch.setattr(server, "STATIC_DIR", static_dir)
+    monkeypatch.setattr(server, "DOCS_DIR", static_dir / "docs")
+    return TestClient(server.app)
+
+
+def test_docs_routes_serve_built_pages(tmp_path, monkeypatch):
+    client = _docs_client(tmp_path, monkeypatch, built=True)
+    assert "BUILT-DOCS-MARKER" in client.get("/docs").text
+    thesis = client.get("/docs/thesis")
+    assert thesis.status_code == 200
+    assert "THESIS-MARKER" in thesis.text
+    assert client.get("/docs/thesis.html").status_code == 200
+
+
+def test_docs_notice_when_not_built(tmp_path, monkeypatch):
+    client = _docs_client(tmp_path, monkeypatch, built=False)
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert "not built" in docs.text
+    results = client.get("/docs/results")
+    assert results.status_code == 200
+    assert "not built" in results.text
+    assert client.get("/").status_code == 200
+
+
+def test_docs_unknown_slug_404(tmp_path, monkeypatch):
+    client = _docs_client(tmp_path, monkeypatch, built=True)
+    assert client.get("/docs/nope").status_code == 404
+
+
+def test_server_doc_pages_match_build_script_pages():
+    server = load_server()
+    build_docs = load_build_docs()
+    assert list(server.DOCS_PAGES) == [slug for slug, _, _ in build_docs.PAGES]

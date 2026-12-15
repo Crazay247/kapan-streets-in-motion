@@ -19,6 +19,8 @@
   header .clock{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:.12em;border:1px solid var(--ink);border-radius:999px;padding:6px 12px;background:#fff;white-space:nowrap}
   header .clock .led{width:7px;height:7px;border-radius:50%;background:#1a8f4c;flex:none}
   header .clock b{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  header .docs-link{font-size:11.5px;letter-spacing:.12em;border:1px solid var(--ink);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);text-decoration:none;white-space:nowrap}
+  header .docs-link:focus-visible{outline:3px solid #0072B2;outline-offset:2px}
   main{flex:1;display:grid;grid-template-columns:300px 1fr;min-height:0}
   aside{background:#fff;border-right:1px solid var(--line);overflow-y:auto;padding:14px 16px 24px}
   aside h2{font-size:10px;letter-spacing:.22em;color:var(--ink);margin:20px 0 8px;font-weight:800;text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:5px}
@@ -114,6 +116,7 @@
 <header>
   <h1>KAPAN · STREETS IN MOTION</h1>
   <span class="tagline">Six coloured AI-agent characters walking the real Mesa model on the OSM street network — hover a character to meet them</span>
+  <a class="docs-link" href="/docs">Documentation</a>
   <div class="clock"><span class="led"></span> LIVE MESA <b id="clock">t + 0 min</b></div>
 </header>
 

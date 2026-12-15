@@ -23,6 +23,7 @@ gis = [
 dev = [
     "pytest>=8.0",
     "markdown>=3.6",
+    "httpx2>=2.0",
 ]
 report = [
     "python-docx>=1.1",
