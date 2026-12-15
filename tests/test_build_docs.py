@@ -373,3 +373,31 @@ def test_server_doc_pages_match_build_script_pages():
     server = load_server()
     build_docs = load_build_docs()
     assert list(server.DOCS_PAGES) == [slug for slug, _, _ in build_docs.PAGES]
+
+
+def _read_src(name: str) -> str:
+    path = REPO_ROOT / "website" / "docs-src" / name
+    return path.read_text(encoding="utf-8")
+
+
+def test_docs_src_pages_carry_required_markers():
+    overview = _read_src("overview.md")
+    assert "Demonstration, not validation" in overview
+    assert "[Open the simulation](/)" in overview
+
+    thesis = _read_src("thesis.md")
+    assert "{{figure:fig3_research_design|" in thesis
+    assert "## Sources" in thesis
+
+    study_area = _read_src("study-area.md")
+    assert "89.7" in study_area
+    assert "15.6" in study_area
+    for logical in ("fig1a_valley", "fig1b_block", "fig2_study_block", "fig1_study_area"):
+        assert f"{{{{figure:{logical}|" in study_area
+
+    model = _read_src("model.md")
+    assert "341" in model
+    assert "397" in model
+    assert "fig4_model_structure" in model
+    for heading in ("Purpose", "Input data", "Submodels"):
+        assert heading in model
