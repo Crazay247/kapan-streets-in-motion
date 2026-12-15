@@ -1,0 +1,431 @@
+"""Build the Kapan research documentation pages (/docs) from thesis sources.
+
+Narrative pages are curated Markdown under ``website/docs-src/``. Data-driven
+blocks (demonstration tables, galleries, references) are generated here from
+the canonical thesis vault so numbers never go stale. Output is written to
+``website/static/docs/`` (git-ignored, local/private).
+
+Usage (from repo root):
+    uv run python scripts/build_docs.py [--vault PATH] [--workspace PATH] [--out PATH]
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import os
+import re
+import shutil
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+import markdown
+
+# (slug, title, source file under website/docs-src/) in sidebar order.
+# The "index" slug is the Overview, served at /docs/ and /docs/index.
+PAGES: tuple[tuple[str, str, str], ...] = (
+    ("index", "Overview", "overview.md"),
+    ("thesis", "Thesis & proposal", "thesis.md"),
+    ("study-area", "Study area", "study-area.md"),
+    ("model", "Model description (ODD)", "model.md"),
+    ("data", "Data register & layers", "data.md"),
+    ("behaviour", "Behaviour & parameters", "behaviour.md"),
+    ("results", "Experiments & results", "results.md"),
+    ("implementation", "Implementation & reproducibility", "implementation.md"),
+    ("simulation-guide", "Simulation guide", "simulation-guide.md"),
+    ("references", "References", "references.md"),
+    ("roadmap", "Roadmap & decisions", "roadmap.md"),
+)
+
+# Logical figure name -> path relative to the vault root.
+FIGURE_SOURCES: dict[str, Path] = {
+    "fig1_study_area": Path("figures/fig1_study_area.png"),
+    "fig1a_valley": Path("figures/fig1a_valley.png"),
+    "fig1b_block": Path("figures/fig1b_block.png"),
+    "fig2_study_block": Path("figures/fig2_study_block.png"),
+    "fig3_research_design": Path("figures/fig3_research_design.png"),
+    "fig4_model_structure": Path("figures/fig4_model_structure.png"),
+}
+
+# Placeholder tokens replaced by generated content (see _generated_html).
+GENERATED_TOKENS = (
+    "scenario_table",
+    "sweep_table",
+    "references",
+    "milestone_table",
+    "layer_stats",
+    "report_links",
+)
+
+_TOKEN_RE = re.compile(r"\{\{([^{}]+)\}\}")
+
+
+@dataclass(frozen=True)
+class DocsPaths:
+    repo_root: Path
+    vault_root: Path
+    workspace_root: Path
+
+
+@dataclass
+class BuildReport:
+    pages: list[str]
+    assets: list[str] = field(default_factory=list)
+    out_dir: Path | None = None
+
+
+class MissingInputsError(Exception):
+    """Raised before anything is written when required inputs are absent."""
+
+    def __init__(self, missing: list[str]):
+        self.missing = sorted(missing)
+        super().__init__(
+            "Missing required documentation inputs:\n"
+            + "\n".join(f"  - {p}" for p in self.missing)
+        )
+
+
+def _resolve(base: Path, value: str | Path) -> Path:
+    path = Path(value).expanduser()
+    if not path.is_absolute():
+        path = base / path
+    return path.resolve()
+
+
+def resolve_paths(
+    repo_root: Path,
+    vault: str | None = None,
+    workspace: str | None = None,
+) -> DocsPaths:
+    """Resolve vault/workspace roots: flags > env vars > repo-relative defaults."""
+    repo_root = Path(repo_root).resolve()
+    vault_value = vault or os.environ.get("KAPAN_THESIS_VAULT")
+    if vault_value:
+        vault_root = _resolve(repo_root, vault_value)
+    else:
+        vault_root = repo_root.parent
+    workspace_value = workspace or os.environ.get("KAPAN_WORKSPACE")
+    if workspace_value:
+        workspace_root = _resolve(repo_root, workspace_value)
+    else:
+        workspace_root = repo_root.parent / "Agentic Simulation Thesis"
+    return DocsPaths(
+        repo_root=repo_root, vault_root=vault_root, workspace_root=workspace_root
+    )
+
+
+def _demo_dir(paths: DocsPaths) -> Path:
+    return paths.workspace_root / "outputs" / "demo" / "full"
+
+
+def gallery_dirs(paths: DocsPaths) -> dict[str, Path]:
+    demo = _demo_dir(paths)
+    return {
+        "demo-figures": demo / "figures",
+        "visual-atlas": demo / "visual_report",
+    }
+
+
+def required_inputs(paths: DocsPaths) -> list[Path]:
+    repo = paths.repo_root
+    demo = _demo_dir(paths)
+    required: list[Path] = [
+        repo / "PLAN.md",
+        repo / "website" / "static" / "data" / "layers.meta.json",
+        repo / "website" / "static" / "data" / "buildings.meta.json",
+        paths.vault_root / "reference-links.md",
+        paths.vault_root / "Kapan Thesis References" / "references.bib",
+        demo / "scenario_summary.csv",
+        demo / "sweep_unlit.csv",
+        demo / "Kapan ABM Demonstration Report.pdf",
+        demo / "Kapan ABM Demonstration Report.docx",
+        demo / "animation" / "day.mp4",
+    ]
+    required += [
+        repo / "website" / "docs-src" / source for _, _, source in PAGES
+    ]
+    required += [paths.vault_root / rel for rel in FIGURE_SOURCES.values()]
+    required += list(gallery_dirs(paths).values())
+    # De-duplicate, preserving order.
+    seen: set[Path] = set()
+    unique: list[Path] = []
+    for path in required:
+        if path not in seen:
+            seen.add(path)
+            unique.append(path)
+    return unique
+
+
+def render_markdown(text: str) -> str:
+    return markdown.markdown(
+        text, extensions=["tables", "fenced_code", "sane_lists"]
+    )
+
+
+STYLES = """
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+       color: #161616; background: #fff; line-height: 1.55; }
+a { color: #005a8c; }
+a:focus-visible, button:focus-visible { outline: 3px solid #0072B2; outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: auto; }
+.skip-link:focus { left: 8px; top: 8px; background: #161616; color: #fff;
+                   padding: 8px 12px; z-index: 10; }
+header.top { display: flex; justify-content: space-between; align-items: center;
+             padding: 12px 20px; border-bottom: 2px solid #161616; }
+header.top .brand { font-weight: 700; }
+header.top nav a { margin-left: 16px; }
+.layout { display: flex; align-items: flex-start; }
+nav.sidebar { flex: 0 0 240px; padding: 20px 12px 20px 20px; position: sticky; top: 0; }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none;
+                color: #161616; border-left: 3px solid transparent; }
+nav.sidebar a[aria-current="page"] { border-left-color: #161616; font-weight: 700;
+                                    background: #f0f0f0; }
+main { flex: 1 1 auto; max-width: 920px; padding: 8px 28px 48px 12px; }
+main h1 { font-size: 1.9rem; line-height: 1.2; }
+main table { border-collapse: collapse; margin: 12px 0; font-size: 0.94rem; }
+main th, main td { border: 1px solid #bdbdbd; padding: 6px 10px; text-align: left;
+                   vertical-align: top; }
+main th { background: #f0f0f0; }
+.table-wrap { overflow-x: auto; }
+main pre { background: #161616; color: #f5f5f5; padding: 12px 16px; overflow-x: auto; }
+main img { max-width: 100%; height: auto; }
+main figure { margin: 16px 0; }
+main figure img { border: 1px solid #bdbdbd; }
+main figcaption { font-size: 0.9rem; color: #444; margin-top: 4px; }
+.prevnext { display: flex; justify-content: space-between; margin-top: 40px;
+            padding-top: 16px; border-top: 1px solid #bdbdbd; }
+footer.stamp { padding: 12px 20px; border-top: 1px solid #bdbdbd;
+               font-size: 0.85rem; color: #555; }
+@media (max-width: 760px) {
+  .layout { flex-direction: column; }
+  nav.sidebar { flex: none; width: 100%; position: static; padding: 8px 12px; }
+  nav.sidebar ul { display: flex; overflow-x: auto; gap: 4px; }
+  nav.sidebar a { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; }
+  nav.sidebar a[aria-current="page"] { border-bottom-color: #161616; }
+  main { padding: 4px 16px 40px; width: 100%; }
+}
+"""
+
+TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ — Kapan Streets in Motion documentation</title>
+<style>__STYLES__</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="top">
+  <span class="brand">Kapan — Streets in Motion</span>
+  <nav aria-label="Site">
+    <a href="/">Simulation</a>
+    <a href="/docs/">Documentation</a>
+  </nav>
+</header>
+<div class="layout">
+  <nav class="sidebar" aria-label="Documentation">
+    <ul>
+__SIDEBAR__
+    </ul>
+  </nav>
+  <main id="content">
+__BODY__
+__PREVNEXT__
+  </main>
+</div>
+<footer class="stamp">__STAMP__</footer>
+</body>
+</html>
+"""
+
+
+def _sidebar_html(current_slug: str) -> str:
+    items = []
+    for slug, title, _ in PAGES:
+        href = "/docs/" if slug == "index" else f"/docs/{slug}"
+        current = ' aria-current="page"' if slug == current_slug else ""
+        items.append(
+            f'      <li><a href="{href}"{current}>{html.escape(title)}</a></li>'
+        )
+    return "\n".join(items)
+
+
+def _prevnext_html(current_slug: str) -> str:
+    slugs = [slug for slug, _, _ in PAGES]
+    titles = {slug: title for slug, title, _ in PAGES}
+    idx = slugs.index(current_slug)
+
+    def link(slug: str) -> str:
+        href = "/docs/" if slug == "index" else f"/docs/{slug}"
+        return f'<a href="{href}">{html.escape(titles[slug])}</a>'
+
+    prev = link(slugs[idx - 1]) if idx > 0 else "<span></span>"
+    nxt = link(slugs[idx + 1]) if idx < len(slugs) - 1 else "<span></span>"
+    return f'<nav class="prevnext" aria-label="Previous and next pages">{prev}{nxt}</nav>'
+
+
+def _copy_asset(src: Path, dest: Path, copied: list[str], out_dir: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not (dest.exists() and src.resolve() == dest.resolve()):
+        shutil.copyfile(src, dest)
+    rel = dest.relative_to(out_dir).as_posix()
+    if rel not in copied:
+        copied.append(rel)
+
+
+def _figure_html(
+    logical: str, alt: str, paths: DocsPaths, out_dir: Path, copied: list[str]
+) -> str:
+    rel = FIGURE_SOURCES[logical]
+    src = paths.vault_root / rel
+    _copy_asset(src, out_dir / "assets" / src.name, copied, out_dir)
+    return (
+        f'<figure><img src="assets/{html.escape(src.name)}" '
+        f'alt="{html.escape(alt, quote=True)}">'
+        f"<figcaption>{html.escape(alt)}</figcaption></figure>"
+    )
+
+
+def _gallery_html(
+    name: str, paths: DocsPaths, out_dir: Path, copied: list[str]
+) -> str:
+    src_dir = gallery_dirs(paths)[name]
+    images = sorted(
+        p
+        for p in src_dir.iterdir()
+        if p.is_file() and p.suffix.lower() in {".png", ".jpg", ".jpeg"}
+    )
+    blocks = []
+    for img in images:
+        _copy_asset(img, out_dir / "assets" / name / img.name, copied, out_dir)
+        alt = img.stem.replace("_", " ").replace("-", " ")
+        blocks.append(
+            f'<figure><img src="assets/{name}/{html.escape(img.name)}" '
+            f'alt="{html.escape(alt, quote=True)}">'
+            f"<figcaption>{html.escape(alt)}</figcaption></figure>"
+        )
+    return "\n".join(blocks)
+
+
+def _generated_html(token: str, paths: DocsPaths, out_dir: Path, copied: list[str]) -> str:
+    """Generated blocks. Task 1: recognised tokens render empty (Task 2 wires data)."""
+    if token in GENERATED_TOKENS:
+        return ""
+    raise ValueError(f"Unknown placeholder: {{{{{token}}}}}")
+
+
+def _process_placeholders(
+    text: str, source_file: str, paths: DocsPaths, out_dir: Path, copied: list[str]
+) -> str:
+    def replace(match: re.Match) -> str:
+        token = match.group(1).strip()
+        if token.startswith("figure:"):
+            spec = token[len("figure:") :]
+            logical, _, alt = spec.partition("|")
+            logical = logical.strip()
+            if logical not in FIGURE_SOURCES:
+                raise ValueError(
+                    f"Unknown placeholder: {{{{{token}}}}} in {source_file}"
+                )
+            return _figure_html(logical, alt.strip(), paths, out_dir, copied)
+        if token.startswith("gallery:"):
+            name = token[len("gallery:") :].strip()
+            if name not in gallery_dirs(paths):
+                raise ValueError(
+                    f"Unknown placeholder: {{{{{token}}}}} in {source_file}"
+                )
+            return _gallery_html(name, paths, out_dir, copied)
+        if token in GENERATED_TOKENS:
+            return _generated_html(token, paths, out_dir, copied)
+        raise ValueError(
+            f"Unknown placeholder: {{{{{token}}}}} in {source_file}"
+        )
+
+    return _TOKEN_RE.sub(replace, text)
+
+
+def build_docs(
+    repo_root: Path,
+    vault: str | None = None,
+    workspace: str | None = None,
+    out_dir: Path | None = None,
+) -> BuildReport:
+    paths = resolve_paths(repo_root, vault=vault, workspace=workspace)
+    missing = [str(p) for p in required_inputs(paths) if not p.exists()]
+    if missing:
+        raise MissingInputsError(missing)
+
+    out = (
+        Path(out_dir).resolve()
+        if out_dir is not None
+        else paths.repo_root / "website" / "static" / "docs"
+    )
+    out.mkdir(parents=True, exist_ok=True)
+    copied: list[str] = []
+    stamp = (
+        f"Built {datetime.now(timezone.utc).isoformat()} from vault "
+        f"{html.escape(str(paths.vault_root))} — generated file, do not edit by hand."
+    )
+
+    for slug, title, source in PAGES:
+        src_path = paths.repo_root / "website" / "docs-src" / source
+        text = src_path.read_text(encoding="utf-8")
+        text = _process_placeholders(text, source, paths, out, copied)
+        body = render_markdown(text)
+        page_html = (
+            TEMPLATE.replace("__TITLE__", html.escape(title))
+            .replace("__STYLES__", STYLES)
+            .replace("__SIDEBAR__", _sidebar_html(slug))
+            .replace("__BODY__", body)
+            .replace("__PREVNEXT__", _prevnext_html(slug))
+            .replace("__STAMP__", stamp)
+        )
+        (out / f"{slug}.html").write_text(page_html, encoding="utf-8")
+
+    return BuildReport(
+        pages=[slug for slug, _, _ in PAGES],
+        assets=sorted(copied),
+        out_dir=out,
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Build the Kapan documentation pages under website/static/docs/."
+    )
+    parser.add_argument("--vault", help="Path to the Masters Thesis vault root")
+    parser.add_argument(
+        "--workspace", help="Path to the Agentic Simulation Thesis workspace"
+    )
+    parser.add_argument("--out", help="Output directory (default: website/static/docs)")
+    args = parser.parse_args(argv)
+
+    repo_root = Path(__file__).resolve().parents[1]
+    try:
+        report = build_docs(
+            repo_root=repo_root,
+            vault=args.vault,
+            workspace=args.workspace,
+            out_dir=Path(args.out) if args.out else None,
+        )
+    except MissingInputsError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(f"Wrote {len(report.pages)} pages to {report.out_dir}:")
+    for slug in report.pages:
+        print(f"  /docs/{'' if slug == 'index' else slug} ({slug}.html)")
+    print(f"Copied {len(report.assets)} assets:")
+    for asset in report.assets:
+        print(f"  {asset}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

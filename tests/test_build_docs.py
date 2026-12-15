@@ -1,0 +1,213 @@
+"""Tests for scripts/build_docs.py and the /docs routes.
+
+Fixture-based: builds run against a temporary mini vault/workspace layout,
+never the author's real thesis vault.
+"""
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+DOCS_SRC_FILES = [
+    "overview.md",
+    "thesis.md",
+    "study-area.md",
+    "model.md",
+    "data.md",
+    "behaviour.md",
+    "results.md",
+    "implementation.md",
+    "simulation-guide.md",
+    "references.md",
+    "roadmap.md",
+]
+
+PAGE_SLUGS = [
+    "index",
+    "thesis",
+    "study-area",
+    "model",
+    "data",
+    "behaviour",
+    "results",
+    "implementation",
+    "simulation-guide",
+    "references",
+    "roadmap",
+]
+
+FIGURE_FILES = [
+    "fig1_study_area.png",
+    "fig1a_valley.png",
+    "fig1b_block.png",
+    "fig2_study_block.png",
+    "fig3_research_design.png",
+    "fig4_model_structure.png",
+]
+
+SCENARIO_CSV = (
+    "scenario,mean_travel_min,share_unlit,arrived,stranded,detour_median\n"
+    "night_spine,8.56,0.70,1200.00,0.00,1.63\n"
+    "closure,7.81,0.01,964.00,236.00,1.55\n"
+)
+
+SWEEP_CSV = (
+    "w_unlit,mean_travel_min,share_unlit,spine_share_of_walking,"
+    "detour_median,arrived,stranded\n"
+    "0.000,8.185,0.738,0.262,1.610,1200.000,0.000\n"
+)
+
+FIXTURE_BIB = """@article{fixture2020,
+  author = {Fixture Author},
+  title = {Fixture Title Here},
+  year = {2020}
+}
+"""
+
+FIXTURE_LINKS = (
+    "# Reference links\n\n"
+    "1. Fixture Author (2020) — Fixture Title Here\n"
+    "   https://example.org/fixture\n"
+)
+
+PLAN_MD = """# PLAN
+
+## Milestones
+
+| # | Milestone | Status | Blocked on |
+|---|---|---|---|
+| 1 | Fixture milestone one | **done** | — |
+| 2 | Fixture milestone two | **next** | Field survey |
+"""
+
+
+def load_build_docs():
+    spec = importlib.util.spec_from_file_location(
+        "kapan_build_docs", REPO_ROOT / "scripts" / "build_docs.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    # dataclasses resolve cls.__module__ via sys.modules during class creation.
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def write_fixture_tree(tmp_path: Path, *, bogus_token: bool = False):
+    """Create repo/vault/workspace fixture dirs; return (repo, vault, workspace, out)."""
+    repo = tmp_path / "repo"
+    vault = tmp_path / "vault"
+    workspace = tmp_path / "workspace"
+    out = repo / "website" / "static" / "docs"
+
+    repo.mkdir(parents=True, exist_ok=True)
+    (repo / "PLAN.md").write_text(PLAN_MD, encoding="utf-8")
+    docs_src = repo / "website" / "docs-src"
+    docs_src.mkdir(parents=True)
+    for name in DOCS_SRC_FILES:
+        body = "# Fixture Title\n\nBody text.\n\n{{figure:fig3_research_design|Fixture fig}}\n"
+        if bogus_token and name == "overview.md":
+            body += "\n{{bogus_token}}\n"
+        (docs_src / name).write_text(body, encoding="utf-8")
+
+    static_data = repo / "website" / "static" / "data"
+    static_data.mkdir(parents=True)
+    (static_data / "layers.meta.json").write_text(
+        '{"trees_illustrative": 535}', encoding="utf-8"
+    )
+    (static_data / "buildings.meta.json").write_text(
+        '{"total": 1581}', encoding="utf-8"
+    )
+
+    figures = vault / "figures"
+    figures.mkdir(parents=True)
+    for name in FIGURE_FILES:
+        (figures / name).write_bytes(f"png-{name}".encode())
+
+    refs = vault / "Kapan Thesis References"
+    refs.mkdir(parents=True)
+    (refs / "references.bib").write_text(FIXTURE_BIB, encoding="utf-8")
+    (vault / "reference-links.md").write_text(FIXTURE_LINKS, encoding="utf-8")
+
+    demo = workspace / "outputs" / "demo" / "full"
+    (demo / "figures").mkdir(parents=True)
+    (demo / "visual_report").mkdir(parents=True)
+    (demo / "animation").mkdir(parents=True)
+    (demo / "scenario_summary.csv").write_text(SCENARIO_CSV, encoding="utf-8")
+    (demo / "sweep_unlit.csv").write_text(SWEEP_CSV, encoding="utf-8")
+    (demo / "figures" / "fixture-fig.png").write_bytes(b"png-fixture-fig")
+    (demo / "visual_report" / "fixture-plate.png").write_bytes(b"png-fixture-plate")
+    (demo / "Kapan ABM Demonstration Report.pdf").write_bytes(b"%PDF-fixture")
+    (demo / "Kapan ABM Demonstration Report.docx").write_bytes(b"docx-fixture")
+    (demo / "animation" / "day.mp4").write_bytes(b"mp4-fixture")
+
+    return repo, vault, workspace, out
+
+
+def build_fixture(tmp_path: Path, *, bogus_token: bool = False):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(
+        tmp_path, bogus_token=bogus_token
+    )
+    report = module.build_docs(
+        repo_root=repo,
+        vault=str(vault),
+        workspace=str(workspace),
+        out_dir=out,
+    )
+    return module, report, repo, vault, workspace, out
+
+
+def test_build_renders_pages_sidebar_and_copies_figure(tmp_path):
+    module, report, repo, vault, workspace, out = build_fixture(tmp_path)
+
+    for slug in PAGE_SLUGS:
+        assert (out / f"{slug}.html").is_file(), slug
+    assert sorted(report.pages) == sorted(PAGE_SLUGS)
+
+    index_html = (out / "index.html").read_text(encoding="utf-8")
+    assert "<h1" in index_html
+    assert "Fixture Title" in index_html
+    for slug in PAGE_SLUGS:
+        if slug == "index":
+            assert 'href="/docs/"' in index_html
+        else:
+            assert f'href="/docs/{slug}"' in index_html
+    assert (out / "assets" / "fig3_research_design.png").is_file()
+    assert any("fig3_research_design" in a for a in report.assets)
+    # Template markers (Review Focus #5): table wrapper CSS + mobile query.
+    assert ".table-wrap" in index_html
+    assert "@media" in index_html
+
+
+def test_missing_input_fails_loudly_and_writes_nothing(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(tmp_path)
+    (vault / "figures" / "fig2_study_block.png").unlink()
+
+    with pytest.raises(module.MissingInputsError) as excinfo:
+        module.build_docs(
+            repo_root=repo,
+            vault=str(vault),
+            workspace=str(workspace),
+            out_dir=out,
+        )
+    assert "fig2_study_block.png" in " ".join(excinfo.value.missing)
+    assert not (out / "index.html").exists()
+
+
+def test_unknown_placeholder_is_an_error(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(
+        tmp_path, bogus_token=True
+    )
+    with pytest.raises(ValueError, match="bogus_token"):
+        module.build_docs(
+            repo_root=repo,
+            vault=str(vault),
+            workspace=str(workspace),
+            out_dir=out,
+        )
