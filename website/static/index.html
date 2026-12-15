@@ -171,7 +171,7 @@
       <button id="viewTop" type="button" title="Plan view (key 2)">Plan</button>
       <button id="viewStreet" type="button" title="Block view (key 3)">Block</button>
     </div>
-    <div class="orbitHint">drag · orbit &nbsp; wheel · zoom &nbsp; right-drag · pan &nbsp; keys: click view, then arrows / WASD / + −</div>
+    <div class="orbitHint">drag · orbit &nbsp; wheel · zoom &nbsp; right-drag · pan &nbsp; keys: arrows / WASD orbit · Shift+WASD pan · +/− zoom</div>
   </section>
 </main>
 
@@ -293,8 +293,9 @@ function initGL(){
   cnv.tabIndex = 0;
   cnv.setAttribute("role", "application");
   cnv.setAttribute("aria-label",
-    "3D view of Kapan. When this view is focused: arrow keys orbit, plus and minus zoom, "
-    + "W A S D pan, R resets the view, keys 1 2 3 choose camera presets, Space plays or pauses.");
+    "3D view of Kapan. Arrow keys and W A S D orbit the camera from anywhere on the page, "
+    + "plus and minus zoom, Shift plus arrows or WASD pans, R resets the view, "
+    + "keys 1 2 3 choose camera presets, Space plays or pauses.");
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0xf4f3ee);
@@ -1048,10 +1049,11 @@ function bindPointerControls(){
   }, {passive: false});
 }
 // ---------------------------------------------------------------------------
-// Keyboard navigation: camera keys work while the 3D view is focused;
-// 1/2/3 (presets), R (reset view) and Space/P (play-pause) work anywhere
-// except inside form controls. All camera keys write to the same damped
-// goal state the pointer uses, so the feel matches mouse orbit.
+// Keyboard navigation: Arrow keys and WASD orbit the camera from anywhere
+// on the page (Shift + those keys pans instead); 1/2/3 (presets), R (reset
+// view) and Space/P (play-pause) work anywhere except inside text fields.
+// All camera keys write to the same damped goal state the pointer uses, so
+// the feel matches mouse orbit.
 // ---------------------------------------------------------------------------
 function panBy(rightSteps, fwdSteps){
   const f = cam.gRadius * 0.045;
@@ -1065,7 +1067,10 @@ function panBy(rightSteps, fwdSteps){
 document.addEventListener("keydown", ev => {
   const t = ev.target;
   const tag = (t && t.tagName || "").toLowerCase();
-  if (tag === "input" || tag === "textarea" || tag === "select" || (t && t.isContentEditable)) return;
+  const inputType = tag === "input" ? ((t.type || "text") + "").toLowerCase() : "";
+  const isTextField = tag === "textarea" || tag === "select" || (t && t.isContentEditable)
+    || (tag === "input" && inputType !== "checkbox");
+  if (isTextField) return;
   const k = ev.key;
   if (k === "1") { resetView(); return; }
   if (k === "2") { $("viewTop").click(); return; }
@@ -1077,22 +1082,29 @@ document.addEventListener("keydown", ev => {
     setPlaying(!playing);
     return;
   }
-  const canvasFocused = renderer && document.activeElement === renderer.domElement;
-  if (!canvasFocused) return;
+  // Arrow keys and WASD orbit the camera from anywhere on the page (holding
+  // Shift turns the same keys into panning, like right-drag with the mouse).
+  const panMode = ev.shiftKey;
   switch (k) {
-    case "ArrowLeft": cam.gTheta += 0.07; cam.vTheta = 0; break;
-    case "ArrowRight": cam.gTheta -= 0.07; cam.vTheta = 0; break;
-    case "ArrowUp": cam.gPhi = clamp(cam.gPhi - 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; break;
-    case "ArrowDown": cam.gPhi = clamp(cam.gPhi + 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; break;
+    case "ArrowLeft": if (panMode) panBy(-1, 0); else { cam.gTheta += 0.07; cam.vTheta = 0; } break;
+    case "ArrowRight": if (panMode) panBy(1, 0); else { cam.gTheta -= 0.07; cam.vTheta = 0; } break;
+    case "ArrowUp": if (panMode) panBy(0, 1); else { cam.gPhi = clamp(cam.gPhi - 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; } break;
+    case "ArrowDown": if (panMode) panBy(0, -1); else { cam.gPhi = clamp(cam.gPhi + 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; } break;
     case "+": case "=": cam.gRadius = clamp(cam.gRadius * 0.88, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius); break;
     case "-": case "_": cam.gRadius = clamp(cam.gRadius * 1.14, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius); break;
-    case "w": case "W": panBy(0, 1); break;
-    case "s": case "S": panBy(0, -1); break;
-    case "a": case "A": panBy(-1, 0); break;
-    case "d": case "D": panBy(1, 0); break;
+    case "a": case "A": if (panMode) panBy(-1, 0); else { cam.gTheta += 0.07; cam.vTheta = 0; } break;
+    case "d": case "D": if (panMode) panBy(1, 0); else { cam.gTheta -= 0.07; cam.vTheta = 0; } break;
+    case "w": case "W":
+      if (panMode) panBy(0, 1);
+      else { cam.gPhi = clamp(cam.gPhi + 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; }
+      break;
+    case "s": case "S":
+      if (panMode) panBy(0, -1);
+      else { cam.gPhi = clamp(cam.gPhi - 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; }
+      break;
     case "Escape":
       tooltip.style.display = "none";
-      renderer.domElement.blur();
+      if (renderer) renderer.domElement.blur();
       break;
     default: return;
   }
