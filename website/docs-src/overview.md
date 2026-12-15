@@ -3,7 +3,7 @@
 This documentation accompanies the masters thesis *AI Agentic Simulation of
 Pedestrian Movement in Kapan* (M.Sc. Urban Planning, Institute of Engineering,
 Pulchowk Campus, Tribhuvan University). The live simulation is the front page
-of this site — [Open the simulation](/)) — and these pages document everything
+of this site — [Open the simulation](/) — and these pages document everything
 behind it: the proposal, the study area, the model, the data, the behavioural
 parameters, the experiments and results so far, the implementation, and the
 roadmap.

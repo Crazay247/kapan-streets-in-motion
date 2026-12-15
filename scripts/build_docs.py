@@ -144,7 +144,7 @@ def required_inputs(paths: DocsPaths) -> list[Path]:
         demo / "sweep_unlit.csv",
         demo / "Kapan ABM Demonstration Report.pdf",
         demo / "Kapan ABM Demonstration Report.docx",
-        demo / "animation" / "day.mp4",
+        demo / "animation" / "day_scenario.mp4",
     ]
     required += [
         repo / "website" / "docs-src" / source for _, _, source in PAGES
@@ -171,7 +171,8 @@ STYLES = """
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-       color: #161616; background: #fff; line-height: 1.55; }
+       color: #161616; background: #fff; line-height: 1.55;
+       overflow-x: hidden; overflow-x: clip; }
 a { color: #005a8c; }
 a:focus-visible, button:focus-visible { outline: 3px solid #0072B2; outline-offset: 2px; }
 .skip-link { position: absolute; left: -9999px; top: auto; }
@@ -189,13 +190,13 @@ nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none;
                 color: #161616; border-left: 3px solid transparent; }
 nav.sidebar a[aria-current="page"] { border-left-color: #161616; font-weight: 700;
                                     background: #f0f0f0; }
-main { flex: 1 1 auto; max-width: 920px; padding: 8px 28px 48px 12px; }
+main { flex: 1 1 auto; min-width: 0; max-width: 920px; padding: 8px 28px 48px 12px; }
 main h1 { font-size: 1.9rem; line-height: 1.2; }
 main table { border-collapse: collapse; margin: 12px 0; font-size: 0.94rem; }
 main th, main td { border: 1px solid #bdbdbd; padding: 6px 10px; text-align: left;
                    vertical-align: top; }
 main th { background: #f0f0f0; }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; max-width: 100%; }
 main pre { background: #161616; color: #f5f5f5; padding: 12px 16px; overflow-x: auto; }
 main img { max-width: 100%; height: auto; }
 main figure { margin: 16px 0; }
@@ -220,6 +221,7 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>__TITLE__ — Kapan Streets in Motion documentation</title>
 <style>__STYLES__</style>
 </head>
@@ -290,7 +292,7 @@ def _figure_html(
     src = paths.vault_root / rel
     _copy_asset(src, out_dir / "assets" / src.name, copied, out_dir)
     return (
-        f'<figure><img src="assets/{html.escape(src.name)}" '
+        f'<figure><img src="/static/docs/assets/{html.escape(src.name)}" '
         f'alt="{html.escape(alt, quote=True)}">'
         f"<figcaption>{html.escape(alt)}</figcaption></figure>"
     )
@@ -310,7 +312,7 @@ def _gallery_html(
         _copy_asset(img, out_dir / "assets" / name / img.name, copied, out_dir)
         alt = img.stem.replace("_", " ").replace("-", " ")
         blocks.append(
-            f'<figure><img src="assets/{name}/{html.escape(img.name)}" '
+            f'<figure><img src="/static/docs/assets/{name}/{html.escape(img.name)}" '
             f'alt="{html.escape(alt, quote=True)}">'
             f"<figcaption>{html.escape(alt)}</figcaption></figure>"
         )
@@ -323,14 +325,14 @@ def _csv_table_html(csv_path: Path) -> str:
     if not rows:
         return ""
     head, body = rows[0], rows[1:]
-    parts = ['<div class="table-wrap"><table><thead><tr>']
+    parts = ["<table><thead><tr>"]
     parts += [f"<th>{html.escape(col)}</th>" for col in head]
     parts.append("</tr></thead><tbody>")
     for row in body:
         parts.append("<tr>")
         parts += [f"<td>{html.escape(cell)}</td>" for cell in row]
         parts.append("</tr>")
-    parts.append("</tbody></table></div>")
+    parts.append("</tbody></table>")
     return "".join(parts)
 
 
@@ -351,7 +353,7 @@ def milestone_table_html(plan_path: Path) -> str:
         if len(cells) >= 4:
             rows.append((cells[1], cells[2], cells[3]))
     parts = [
-        '<div class="table-wrap"><table><thead><tr>'
+        "<table><thead><tr>"
         "<th>Milestone</th><th>Status</th><th>Blocked on</th>"
         "</tr></thead><tbody>"
     ]
@@ -361,7 +363,7 @@ def milestone_table_html(plan_path: Path) -> str:
             f"<td>{html.escape(status)}</td>"
             f"<td>{html.escape(blocked)}</td></tr>"
         )
-    parts.append("</tbody></table></div>")
+    parts.append("</tbody></table>")
     return "".join(parts)
 
 
@@ -376,7 +378,7 @@ def layer_stats_html(layers_meta_path: Path, buildings_meta_path: Path) -> str:
                 entries.append((str(key), str(value), meta_path.name))
     entries.sort(key=lambda e: (e[0], e[2]))
     parts = [
-        '<div class="table-wrap"><table><thead><tr>'
+        "<table><thead><tr>"
         "<th>Key</th><th>Value</th><th>Source file</th>"
         "</tr></thead><tbody>"
     ]
@@ -386,7 +388,7 @@ def layer_stats_html(layers_meta_path: Path, buildings_meta_path: Path) -> str:
             f"<td>{html.escape(value)}</td>"
             f"<td>{html.escape(source)}</td></tr>"
         )
-    parts.append("</tbody></table></div>")
+    parts.append("</tbody></table>")
     return "".join(parts)
 
 
@@ -434,7 +436,7 @@ def report_links_html(
     items = []
     for label, src in labelled:
         shutil.copyfile(src, assets_dir / src.name)
-        href = f"assets/{quote(src.name)}"
+        href = f"/static/docs/assets/{quote(src.name)}"
         items.append(
             f'<li><a href="{html.escape(href, quote=True)}">{html.escape(label)}</a>'
             f" ({html.escape(src.name)})</li>"
@@ -464,13 +466,13 @@ def _generated_html(token: str, paths: DocsPaths, out_dir: Path, copied: list[st
         result = report_links_html(
             demo / "Kapan ABM Demonstration Report.pdf",
             demo / "Kapan ABM Demonstration Report.docx",
-            demo / "animation" / "day.mp4",
+            demo / "animation" / "day_scenario.mp4",
             out_dir / "assets",
         )
         for name in (
             "Kapan ABM Demonstration Report.pdf",
             "Kapan ABM Demonstration Report.docx",
-            "day.mp4",
+            "day_scenario.mp4",
         ):
             rel = f"assets/{name}"
             if rel not in copied:
@@ -509,6 +511,13 @@ def _process_placeholders(
     return _TOKEN_RE.sub(replace, text)
 
 
+def _wrap_tables(html_text: str) -> str:
+    """Wrap every table in a horizontal-scroll container (no nested tables exist)."""
+    return html_text.replace("<table>", '<div class="table-wrap"><table>').replace(
+        "</table>", "</table></div>"
+    )
+
+
 def build_docs(
     repo_root: Path,
     vault: str | None = None,
@@ -536,7 +545,7 @@ def build_docs(
         src_path = paths.repo_root / "website" / "docs-src" / source
         text = src_path.read_text(encoding="utf-8")
         text = _process_placeholders(text, source, paths, out, copied)
-        body = render_markdown(text)
+        body = _wrap_tables(render_markdown(text))
         page_html = (
             TEMPLATE.replace("__TITLE__", html.escape(title))
             .replace("__STYLES__", STYLES)

@@ -168,7 +168,7 @@ def write_fixture_tree(
     (demo / "visual_report" / "fixture-plate.png").write_bytes(b"png-fixture-plate")
     (demo / "Kapan ABM Demonstration Report.pdf").write_bytes(b"%PDF-fixture")
     (demo / "Kapan ABM Demonstration Report.docx").write_bytes(b"docx-fixture")
-    (demo / "animation" / "day.mp4").write_bytes(b"mp4-fixture")
+    (demo / "animation" / "day_scenario.mp4").write_bytes(b"mp4-fixture")
 
     return repo, vault, workspace, out
 
@@ -203,10 +203,17 @@ def test_build_renders_pages_sidebar_and_copies_figure(tmp_path):
         else:
             assert f'href="/docs/{slug}"' in index_html
     assert (out / "assets" / "fig3_research_design.png").is_file()
+    # Pages are served at /docs/<slug>, so asset URLs must be absolute
+    # under the /static mount — relative "assets/..." would 404 there.
+    assert '/static/docs/assets/fig3_research_design.png' in index_html
     assert any("fig3_research_design" in a for a in report.assets)
     # Template markers (Review Focus #5): table wrapper CSS + mobile query.
     assert ".table-wrap" in index_html
     assert "@media" in index_html
+    # No page-level horizontal pan at 390px: clip guard + flex min-width.
+    assert "overflow-x: clip" in index_html
+    assert "min-width: 0" in index_html
+    assert 'rel="icon"' in index_html
 
 
 def test_missing_input_fails_loudly_and_writes_nothing(tmp_path):
@@ -237,6 +244,14 @@ def test_unknown_placeholder_is_an_error(tmp_path):
             workspace=str(workspace),
             out_dir=out,
         )
+
+
+def test_wrap_tables_wraps_bare_tables():
+    module = load_build_docs()
+    wrapped = module._wrap_tables("<p>x</p><table><tr><td>1</td></tr></table>")
+    assert wrapped == (
+        '<p>x</p><div class="table-wrap"><table><tr><td>1</td></tr></table></div>'
+    )
 
 
 def test_scenario_table_contains_fixture_values(tmp_path):
@@ -299,7 +314,7 @@ def test_report_links_copied_and_quoted(tmp_path):
     links_html = module.report_links_html(
         demo / "Kapan ABM Demonstration Report.pdf",
         demo / "Kapan ABM Demonstration Report.docx",
-        demo / "animation" / "day.mp4",
+        demo / "animation" / "day_scenario.mp4",
         assets_dir,
     )
     assert (assets_dir / "Kapan ABM Demonstration Report.pdf").is_file()
