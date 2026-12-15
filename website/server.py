@@ -30,9 +30,16 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import threading
 from dataclasses import replace
 from pathlib import Path
+
+# src layout: make kapan_abm importable when run as `python website/server.py`
+# or imported as website.server:app by Vercel, not only when pip-installed.
+_SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+if _SRC_DIR.is_dir() and str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
 
 import numpy as np
 import pandas as pd
@@ -237,6 +244,11 @@ class _State:
         self.scenario: str = "day"
         self.seed: int = 0
         self.n_trips: int = 1200
+        self.w_unlit: float | None = None
+        # Closure-event log the cached model has applied, as
+        # (minute, u, v, closed) tuples. None = unknown (legacy /api/toggle
+        # mutated the model directly), which forces a rebuild on next sync.
+        self.events_key: tuple | None = None
         self._trips_cache: dict[int, list[tuple[str, str]]] = {}
 
     def trips(self, n_trips: int) -> list[tuple[str, str]]:
@@ -281,6 +293,8 @@ def _reset_model(scenario: str, seed: int, n_trips: int, w_unlit: float | None) 
     STATE.scenario = scenario
     STATE.seed = int(seed)
     STATE.n_trips = int(n_trips)
+    STATE.w_unlit = w_unlit
+    STATE.events_key = ()
     return model
 
 
@@ -404,6 +418,74 @@ def _ensure_model() -> KapanModel:
 
 
 # ---------------------------------------------------------------------------
+# Stateless sync (for serverless hosts such as Vercel)
+# ---------------------------------------------------------------------------
+# The page sends its full run identity with every step: scenario, seed,
+# trips, current minute and the closure-event log. The server can therefore
+# reconstruct the model on any instance: reuse the cached model when it
+# matches and is at/behind the requested minute (fast-forward, applying only
+# newly appended events), otherwise rebuild from scratch and replay the
+# events at their minutes. Deterministic demand + routing make the replay
+# identical to the uninterrupted run.
+def _apply_event(model: KapanModel, event) -> None:
+    key = None
+    for candidate in ((event.u, event.v), (event.v, event.u)):
+        if candidate in model.edge_data:
+            key = candidate
+            break
+    if key is None:
+        raise ValueError(f"No such segment: {event.u!r}-{event.v!r}.")
+    if event.closed:
+        model.close_edges([key])
+    else:
+        model.reopen_edges([key])
+
+
+def _advance_to(model: KapanModel, target_minute: int, events) -> None:
+    by_minute: dict[int, list] = {}
+    for event in events:
+        by_minute.setdefault(int(event.minute), []).append(event)
+    while int(round(model.clock_min)) < target_minute:
+        minute = int(round(model.clock_min))
+        for event in by_minute.get(minute, ()):
+            _apply_event(model, event)
+        model.step()
+    for event in by_minute.get(target_minute, ()):
+        _apply_event(model, event)
+
+
+def _sync_model(scenario: str, seed: int, trips: int, w_unlit: float | None,
+                minute: float, events) -> KapanModel:
+    target = max(0, int(round(float(minute))))
+    key = tuple((int(e.minute), e.u, e.v, bool(e.closed)) for e in events)
+    model = STATE.model
+    params_match = (
+        model is not None
+        and STATE.scenario == scenario
+        and STATE.seed == int(seed)
+        and STATE.n_trips == int(trips)
+        and STATE.w_unlit == w_unlit
+        and STATE.events_key is not None
+        and int(round(model.clock_min)) <= target
+    )
+    if params_match:
+        old = STATE.events_key
+        assert old is not None and model is not None
+        if old == key:
+            _advance_to(model, target, [])
+        elif len(old) <= len(key) and key[:len(old)] == old:
+            _advance_to(model, target, events[len(old):])
+        else:
+            model = _reset_model(scenario, int(seed), int(trips), w_unlit)
+            _advance_to(model, target, events)
+    else:
+        model = _reset_model(scenario, int(seed), int(trips), w_unlit)
+        _advance_to(model, target, events)
+    STATE.events_key = key
+    return model
+
+
+# ---------------------------------------------------------------------------
 # API
 # ---------------------------------------------------------------------------
 class ResetRequest(BaseModel):
@@ -413,9 +495,24 @@ class ResetRequest(BaseModel):
     w_unlit: float | None = None
 
 
+class ClosureEvent(BaseModel):
+    u: str
+    v: str
+    closed: bool = True
+    minute: int = 0
+
+
 class StepRequest(BaseModel):
     ticks: int = 1
     routes: int = 0
+    # Optional run identity for stateless sync (see _sync_model). When
+    # scenario/minute are absent the legacy in-process behaviour applies.
+    scenario: str | None = None
+    seed: int | None = None
+    trips: int | None = None
+    w_unlit: float | None = None
+    minute: float | None = None
+    events: list[ClosureEvent] = []
 
 
 class ToggleRequest(BaseModel):
@@ -468,8 +565,21 @@ def reset(request: ResetRequest, routes: int = 0) -> dict:
 @app.post("/api/step")
 def step(request: StepRequest) -> dict:
     with STATE.lock:
-        model = _ensure_model()
-        for _ in range(max(1, min(int(request.ticks), 120))):
+        try:
+            if request.scenario is not None and request.minute is not None:
+                model = _sync_model(
+                    request.scenario,
+                    0 if request.seed is None else int(request.seed),
+                    1200 if request.trips is None else int(request.trips),
+                    request.w_unlit,
+                    request.minute,
+                    request.events,
+                )
+            else:
+                model = _ensure_model()
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        for _ in range(max(0, min(int(request.ticks), 120))):
             if not model.n_active:
                 break
             model.step()
@@ -487,6 +597,9 @@ def toggle(request: ToggleRequest) -> dict:
             model.close_edges([(request.u, request.v)])
         else:
             model.reopen_edges([(request.u, request.v)])
+        # Direct mutation is outside the closure-event log; the next
+        # stateless sync must rebuild rather than trust this cache.
+        STATE.events_key = None
         return _snapshot(model)
 
 

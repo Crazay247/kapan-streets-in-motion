@@ -130,7 +130,18 @@ a single drop-in static file served by the app.
 
 ## Putting it online
 
-Any host that runs a Python process works, e.g. Render/Fly/Railway/a VPS:
+**Vercel** (serverless): the repo is configured for it — `[tool.vercel]
+entrypoint = "website.server:app"` in `pyproject.toml`, runtime dependencies
+in `requirements.txt`, and `vercel.json` sets a 60s function duration for
+`website/server.py`. Import the GitHub repo in Vercel and deploy; no build
+command or environment variables are needed. Because serverless instances
+are disposable, `/api/step` is stateless: the page sends its run identity
+(scenario, seed, trips, minute, closure-event log) with every step and the
+server replays deterministically on whichever instance answers (verified
+bit-identical after a cold restart). Expect the first step on a cold
+instance to take a moment while it rebuilds and replays.
+
+Any host that runs a Python process works too, e.g. Render/Fly/Railway/a VPS:
 
 ```powershell
 uv sync --extra web

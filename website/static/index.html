@@ -244,6 +244,9 @@ let stepping = false, resetting = false;
 let requestSeq = 0, appliedSeq = 0;
 let displayed = new Map(), targets = new Map();
 let activeCase = null;
+// Closure toggles of the current run, sent with every step so the server can
+// reconstruct this exact run on any (serverless) instance: stateless sync.
+let runEvents = [];
 
 // ---------------------------------------------------------------------------
 // Three.js scene
@@ -1008,10 +1011,17 @@ function bindPointerControls(){
     if (wasDown && wasDown.moved < 6 && performance.now() - wasDown.t < 600) {
       const r = el.getBoundingClientRect();
       const {index, dist} = nearestEdge(ev.clientX - r.left, ev.clientY - r.top);
-      if (dist <= 14 && index >= 0) {
+      if (dist <= 14 && index >= 0 && snapshot) {
         const e = meta.edges[index];
-        try { await applyApi("/api/toggle", {u: e.u, v: e.v}); }
-        catch (err) { console.error(err); }
+        const closedSet = new Set((snapshot.closed || []).map(([u, v]) => u + "|" + v));
+        const isClosed = closedSet.has(e.u + "|" + e.v) || closedSet.has(e.v + "|" + e.u);
+        const event = {u: e.u, v: e.v, closed: !isClosed, minute: Math.round(snapshot.minute)};
+        runEvents.push(event);
+        try { await applyApi("/api/step", stateParams({ticks: 0, routes: 0})); }
+        catch (err) {
+          console.error(err);
+          runEvents = runEvents.filter(ev => ev !== event);
+        }
       }
     }
   };
@@ -1106,6 +1116,7 @@ async function runCase(c){
   $("resetBtn").disabled = true; $("stepBtn").disabled = true;
   setPlaying(false);
   tooltip.style.display = "none";
+  runEvents = [];
   setCaseUI(c);
   try {
     await applyApi("/api/reset", {
@@ -1123,14 +1134,21 @@ function setPlaying(on){
   clearInterval(playTimer);
   if (on) playTimer = setInterval(() => stepOnce(false), 800);
 }
+function stateParams(extra = {}){
+  if (!snapshot) return extra;
+  return Object.assign({
+    scenario: snapshot.scenario, seed: snapshot.seed, trips: snapshot.trips,
+    w_unlit: null, minute: snapshot.minute, events: runEvents,
+  }, extra);
+}
 async function stepOnce(fromButton){
   if (stepping || resetting) return;
   stepping = true; $("stepBtn").disabled = true;
   try {
-    await applyApi("/api/step", {
+    await applyApi("/api/step", stateParams({
       ticks: 1,
       routes: $("showRoutes").checked ? 120 : 0,
-    });
+    }));
   } catch (e) { console.error(e); }
   stepping = false; $("stepBtn").disabled = false;
 }

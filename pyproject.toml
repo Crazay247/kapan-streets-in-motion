@@ -40,3 +40,10 @@ packages = ["src/kapan_abm"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+# Vercel serves the FastAPI app from website/server.py (not a default
+# entrypoint location). Static files under website/static are promoted to
+# the CDN by Vercel's FastAPI support; runtime dependencies for the
+# serverless build are mirrored in requirements.txt.
+[tool.vercel]
+entrypoint = "website.server:app"
