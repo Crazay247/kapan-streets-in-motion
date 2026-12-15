@@ -318,12 +318,14 @@
     .stagebar button{padding:8px 13px;font-size:11px}
     .stagebar button#tiltUpBtn,.stagebar button#tiltDownBtn{min-width:var(--tap)}
     .tog input{width:18px;height:18px}
+    .transport{flex-wrap:wrap;min-width:0}
     #femaleToggle{min-width:var(--tap)}
     .labField input,.labShare input{min-height:var(--tap)}
     .simSpeedWrap select{min-height:var(--tap)}
     .labActions button{min-height:var(--tap)}
     .skipLink{min-height:var(--tap);display:inline-flex;align-items:center}
     .case .no{font-size:10px}
+    .case{min-height:var(--tap)}
     .legendHead{font-size:10px}
     .chartName,.chartAxis{font-size:10px}
     .chartKey{font-size:10.5px}
@@ -335,25 +337,39 @@
   @media (max-width:600px){
     html,body{height:100vh;height:100dvh}
     body{overflow:hidden;overscroll-behavior:none}
-    header{min-height:52px;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;gap:6px 8px}
-    header h1{font-size:11.5px;letter-spacing:.1em}
-    header .docsLink{padding:8px 12px;font-size:10.5px}
+    /* One-row header: brand truncates, badge shrinks to a short pill
+       (full wording stays in its aria-label and the rail's data note). */
+    header{flex-wrap:nowrap;min-height:52px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;gap:6px}
+    header .brand{flex:1 1 auto;min-width:0}
+    header h1{font-size:0;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    header h1::before{content:"Kapan";font-size:12px}
+    header .docsLink{flex:none;font-size:0;padding:8px 12px;min-width:var(--tap)}
     header .panelToggle{display:none}
-    header .demoBadge{font-size:10.5px;padding:6px 10px;white-space:normal}
+    header .demoBadge{flex:none;font-size:0;padding:6px 9px;white-space:nowrap}
+    header .demoBadge::after{content:"Demo · priors";font-size:10.5px}
+    header .clock{flex:none;font-size:10.5px}
     main{display:flex;flex-direction:column;flex:1;min-height:0}
     body.panel-collapsed main{display:flex}
     body.panel-collapsed aside{display:flex}
-    .stageCol{order:-1;flex:1 1 auto;display:flex;flex-direction:column;min-height:140px;padding:8px 8px 4px;gap:8px}
-    #stage{flex:1 1 auto;height:auto;min-height:0;border-radius:14px}
+    .stageCol{order:-1;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;padding:8px 8px 0;gap:6px}
+    #stage{flex:1 1 auto;height:auto;min-height:0;border-radius:14px;touch-action:none}
     .stagebar{left:8px;bottom:8px;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
     .stagebar::-webkit-scrollbar{display:none}
     .scaleBar{top:64px;bottom:auto}
-    .dock{padding:0 2px calc(env(safe-area-inset-bottom) + 2px)}
-    .stats{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
-    .stat{padding:0 8px;min-width:0}
+    .dock{padding:4px 2px calc(env(safe-area-inset-bottom) + 4px);gap:6px 8px;min-width:0}
+    .dock>*{min-width:0}
+    .transport{display:contents}
+    .toggles{display:contents}
+    .transport button{min-height:var(--tap);padding:0 11px}
+    .transport button.primary{min-width:52px}
+    .simSpeedWrap{font-size:0;gap:0}
+    .simSpeedWrap select{font-size:12px;min-height:var(--tap);min-width:58px;padding:0 4px}
+    .speed{display:none}
+    .stats{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+    .stat{padding:2px 6px;min-width:0}
     .stat:first-child{padding-left:2px}
+    .stat .k{font-size:9px}
     .stat .v{font-size:15px}
-    .stat .k{font-size:10px;letter-spacing:.1em}
     aside{flex:none;height:var(--sheet-h);border-right:none;border-top:1px solid var(--line);overflow:hidden;padding:0;display:flex;flex-direction:column}
     body.sheet-half aside{height:48vh;height:48dvh}
     body.sheet-full aside{flex:1 1 auto;height:auto}
@@ -363,7 +379,7 @@
     .sheetHandle .sheetLabel{flex:1;text-align:left}
     .sheetHandle .sheetBtn{font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
     #sidebarBody{flex:1;min-height:0;overflow-y:auto;padding:10px 14px calc(14px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
-    .facLegend,.focusTag,.orbitHint{display:none}
+    .facLegend,.focusTag,.orbitHint,.touchHint,.kbdHint{display:none}
     #banner{white-space:normal;text-align:center;max-width:88%}
     .labRow{grid-template-columns:44px minmax(0,1fr)}
     .labFields{grid-template-columns:repeat(2,minmax(0,1fr))}
