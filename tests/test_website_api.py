@@ -84,6 +84,20 @@ def test_snapshot_rows_carry_next_node(client):
     assert any(row[5] >= 0 for row in snap["agents"])
 
 
+def test_snapshot_paths_carry_full_routes(client):
+    _reset(client, scenario="day", trips=60)
+    snap = client.post("/api/step", json={"ticks": 4}).json()
+    meta = client.get("/api/meta").json()
+    assert len(snap["paths"]) == len(snap["agents"])
+    for path in snap["paths"]:
+        assert len(path) >= 2
+        assert all(0 <= i < len(meta["nodes"]) for i in path)
+    # Full routes are resent on every snapshot (not delta-encoded).
+    snap2 = client.post("/api/step", json={"ticks": 1}).json()
+    assert len(snap2["paths"]) == len(snap2["agents"])
+    assert all(len(p) >= 2 for p in snap2["paths"])
+
+
 def test_snapshot_v2_is_compact_and_names_profiles_once(client):
     snap = _reset(client, scenario="all_profiles", trips=24)
     assert snap["v"] == 2

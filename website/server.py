@@ -600,6 +600,7 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
     is computed here so the browser never recounts agents.
     """
     agents = []
+    paths = []
     routes = []
     walked_m = 0.0
     unlit_m = 0.0
@@ -640,6 +641,9 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
             _ni = agent._path_index + 1
             if _ni < len(agent.path):
                 next_idx = NODE_INDEX.get(agent.path[_ni], -1)
+        paths.append(
+            [NODE_INDEX[n] for n in agent.path if n in NODE_INDEX] if agent.path else []
+        )
         agents.append([
             int(agent.unique_id), round(float(x), 1), round(float(y), 1), idx, status, next_idx,
         ])
@@ -697,6 +701,7 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
         "routes": routes,
         "loads": loads,
         "loadsP3": loads_p3,
+        "paths": paths,
         "closed": closed,
         "stats": {
             "active": int(model.n_active),

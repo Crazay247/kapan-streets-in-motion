@@ -541,6 +541,7 @@ let requestSeq = 0, appliedSeq = 0;
 let lastApiError = "";
 let displayed = new Map(), targets = new Map();
 let nodeUtm = [], pathState = new Map();
+let pathCache = new Map();
 let activeCase = null;
 // Closure toggles of the current run, sent with every step so the server can
 // reconstruct this exact run on any (serverless) instance: stateless sync.
@@ -1913,6 +1914,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   if (freshRun || snap.minute < prevMinute) {
     displayed = new Map(snap.agents.map(a => [a.id, {x: a.x, y: a.y}]));
     pathState.clear();
+    pathCache.clear();
   }
   const activeCaseNow = meta.cases.find(c => c.scenario === snap.scenario && c.trips === snap.trips);
   if (activeCaseNow && (!activeCase || activeCase.key !== activeCaseNow.key)) setCaseUI(activeCaseNow, false);
@@ -2270,25 +2272,77 @@ let lastFrame = 0;
 // learned street polyline (from -> via junctions -> to) and tick()
 // walks its arclength, so walkers follow corners instead of chasing
 // snapshot points in straight lines.
+function buildPathEntry(idxs){
+  const pts = [];
+  for (const i of idxs) {
+    const n = nodeUtm[i];
+    if (!n) continue;
+    const prev = pts[pts.length - 1];
+    if (!prev || prev.x !== n.x || prev.y !== n.y) pts.push({x: n.x, y: n.y});
+  }
+  if (pts.length < 2) return null;
+  const cum = [0];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    total += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+    cum.push(total);
+  }
+  return total ? {pts, cum, total} : null;
+}
+function projectArclength(entry, x, y){
+  let best = 0, bestD = Infinity;
+  for (let i = 1; i < entry.pts.length; i++) {
+    const a = entry.pts[i-1], b = entry.pts[i];
+    const dx = b.x - a.x, dy = b.y - a.y, len2 = dx*dx + dy*dy;
+    let t = len2 ? ((x - a.x) * dx + (y - a.y) * dy) / len2 : 0;
+    t = clamp(t, 0, 1);
+    const px = a.x + dx * t, py = a.y + dy * t;
+    const d = (x - px) * (x - px) + (y - py) * (y - py);
+    if (d < bestD) { bestD = d; best = entry.cum[i-1] + t * Math.sqrt(len2); }
+  }
+  return best;
+}
+function pointAtArclength(entry, s){
+  const pts = entry.pts, cum = entry.cum;
+  s = clamp(s, 0, entry.total);
+  let i = 1;
+  while (i < cum.length - 1 && cum[i] < s) i++;
+  const segLen = cum[i] - cum[i-1];
+  const t = segLen ? (s - cum[i-1]) / segLen : 0;
+  return {x: pts[i-1].x + (pts[i].x - pts[i-1].x) * t, y: pts[i-1].y + (pts[i].y - pts[i-1].y) * t};
+}
 function reanchorPaths(){
   const now = performance.now();
-  for (const a of agentList) {
+  const paths = snapshot?.paths || [];
+  agentList.forEach((a, ai) => {
     const to = {x: a.x, y: a.y};
+    const idxs = paths[ai];
+    let entry = null;
+    if (Array.isArray(idxs) && idxs.length >= 2) {
+      entry = buildPathEntry(idxs);
+      if (entry) pathCache.set(a.id, entry);
+    }
+    if (!entry) entry = pathCache.get(a.id) || null;
     const st = pathState.get(a.id);
-    if (!st) {
-      pathState.set(a.id, {from: {...to}, via: [], to, t0: now, dur: 800, lastNext: a.nextIdx ?? -1});
-      displayed.set(a.id, {...to});
-      continue;
+    const cur = displayed.get(a.id) || to;
+    const dur = st ? clamp(now - st.t0, 300, 1200) : 800;
+    if (entry) {
+      pathState.set(a.id, {
+        entry,
+        fromS: projectArclength(entry, cur.x, cur.y),
+        toS: projectArclength(entry, to.x, to.y),
+        t0: now, dur, lastNext: a.nextIdx ?? -1,
+      });
+    } else {
+      const via = [];
+      if (st && a.status === 0 && st.lastNext >= 0 && a.nextIdx !== st.lastNext && nodeUtm[st.lastNext]) {
+        via.push(nodeUtm[st.lastNext]);
+      }
+      pathState.set(a.id, {from: {...cur}, via, to, t0: now, dur, lastNext: a.nextIdx ?? -1, entry: null});
     }
-    const cur = displayed.get(a.id) || st.from;
-    const via = [];
-    if (a.status === 0 && st.lastNext >= 0 && a.nextIdx !== st.lastNext && nodeUtm[st.lastNext]) {
-      via.push(nodeUtm[st.lastNext]);
-    }
-    const dur = clamp(now - st.t0, 300, 1200);
-    pathState.set(a.id, {from: {...cur}, via, to, t0: now, dur, lastNext: a.nextIdx ?? -1});
-  }
+  });
   for (const id of [...pathState.keys()]) if (!targets.has(id)) pathState.delete(id);
+  for (const id of [...pathCache.keys()]) if (!targets.has(id)) pathCache.delete(id);
 }
 function polylinePoint(st, f){
   const pts = [st.from, ...st.via, st.to];
@@ -2317,7 +2371,13 @@ function tick(now){
     const st = pathState.get(id);
     const d = displayed.get(id);
     if (!st || !d) { displayed.set(id, {x: t.x, y: t.y}); continue; }
-    const p = polylinePoint(st, (now - st.t0) / st.dur);
+    let p;
+    if (st.entry) {
+      const f = clamp((now - st.t0) / st.dur, 0, 1);
+      p = pointAtArclength(st.entry, st.fromS + (st.toS - st.fromS) * f);
+    } else {
+      p = polylinePoint(st, (now - st.t0) / st.dur);
+    }
     d.x = p.x; d.y = p.y;
   }
   for (const id of [...displayed.keys()]) if (!targets.has(id)) displayed.delete(id);

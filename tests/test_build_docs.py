@@ -530,6 +530,9 @@ def test_agents_travel_along_paths_and_night_looks_dark():
     )
     assert "pathState" in sim_html
     assert "polylinePoint" in sim_html
+    assert "pathCache" in sim_html
+    assert "projectArclength" in sim_html
+    assert "pointAtArclength" in sim_html
     assert "lampsSpine" in sim_html
     assert "refreshNightVisual" in sim_html
 
