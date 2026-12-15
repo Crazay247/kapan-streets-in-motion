@@ -60,6 +60,7 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from pyproj import Transformer
+from starlette.middleware.gzip import GZipMiddleware
 
 from kapan_abm.demand import gravity_trips, load_node_table
 from kapan_abm.agents import DEFAULT_WALK_SPEED_M_PER_MIN
@@ -127,6 +128,7 @@ CORE_BOX_WGS84 = (85.3538, 27.7322, 85.3579, 27.7356)
 # docs_url=None: /docs serves the research documentation pages (below),
 # not FastAPI's Swagger UI, which is unused by this demo.
 app = FastAPI(title="Kapan Pedestrian ABM — live Mesa simulation", docs_url=None)
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 # ---------------------------------------------------------------------------
@@ -655,7 +657,15 @@ def _params_payload(model: KapanModel) -> dict:
     }
 
 
-def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
+# Last full-paths map sent to a client, for delta-encoded step snapshots.
+# Keyed by run identity; any mismatch (new run, cold instance, rebuilt
+# model) falls back to sending every route once. Numbers are unaffected.
+_SENT_PATHS: dict[int, tuple[int, ...]] = {}
+_SENT_KEY: tuple | None = None
+
+
+def _snapshot(model: KapanModel, routes_sample: int = 0, full_paths: bool = True) -> dict:
+    global _SENT_PATHS, _SENT_KEY
     """Compact live snapshot (wire format v2).
 
     Agents travel as rows ``[id, x, y, profile_index, status]`` with the
@@ -751,7 +761,8 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
         if not data.get("passable", True):
             closed.append([edge["u"], edge["v"]])
 
-    return {
+    params = _params_payload(model)
+    snap = {
         "v": 2,
         "scenario": STATE.scenario,
         "seed": STATE.seed,
@@ -759,7 +770,7 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
         "minute": round(model.clock_min, 2),
         "steps": int(model.steps),
         "series": _series_payload(model),
-        "params": _params_payload(model),
+        "params": params,
         "profiles": profile_labels,
         "agents": agents,
         "routes": routes,
@@ -793,6 +804,22 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
             },
         },
     }
+    key = (
+        STATE.scenario, STATE.seed, STATE.n_trips, STATE.w_unlit,
+        json.dumps(params, sort_keys=True, default=str), STATE.events_key,
+    )
+    current = {row[0]: tuple(p) for row, p in zip(agents, paths)}
+    if full_paths or _SENT_KEY != key:
+        snap["pathUpdates"] = {}
+    else:
+        snap["paths"] = []
+        snap["pathUpdates"] = {
+            str(aid): list(p) for aid, p in current.items()
+            if _SENT_PATHS.get(aid) != p
+        }
+    _SENT_PATHS = current
+    _SENT_KEY = key
+    return snap
 
 
 def _export_zip(model: KapanModel, meta: dict) -> bytes:
@@ -943,6 +970,9 @@ class StepRequest(BaseModel):
     events: list[ClosureEvent] = []
     profiles: dict[str, dict[str, float]] | None = None
     shares: dict[str, float] | None = None
+    # True forces every route in the reply (cold-cache recovery); the page
+    # otherwise receives only changed routes as pathUpdates.
+    full_paths: bool = False
 
 
 class ToggleRequest(BaseModel):
@@ -1053,7 +1083,10 @@ def step(request: StepRequest) -> dict:
             if not model.n_active:
                 break
             model.step()
-        return _snapshot(model, routes_sample=max(0, int(request.routes)))
+        return _snapshot(
+            model, routes_sample=max(0, int(request.routes)),
+            full_paths=bool(request.full_paths),
+        )
 
 
 @app.post("/api/export")

@@ -433,6 +433,15 @@ def test_mobile_foundations_sheet_and_badge():
         assert token in src, token
 
 
+def test_perf_mode_render_on_demand_and_delta_paths_client():
+    src = _sim_sources()
+    for token in (
+        "pathUpdates", "pathsById", "perfToggle", "setPerfMode",
+        "__kapanPerf", "requestIdleCallback", "perfRenderCap",
+    ):
+        assert token in src, token
+
+
 def test_touch_controls_pan_select_follow_and_hints():
     src = _sim_sources()
     for token in (

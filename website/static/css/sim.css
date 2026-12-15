@@ -276,6 +276,7 @@
   .tog:hover{border-color:var(--line-2);color:var(--ink)}
   .tog input{accent-color:var(--ink);width:13px;height:13px;margin:0}
   .tog:has(input:checked){color:var(--ink);border-color:var(--line-2);box-shadow:var(--shadow-sm)}
+  button.tog.active{background:var(--ink);border-color:var(--ink);color:#fff}
   .speed{display:inline-flex;align-items:center;gap:4px}
   .speed button{width:28px;height:28px;border-radius:999px;border:1px solid var(--line);
     background:var(--panel);color:var(--ink-soft);font-size:13px;font-weight:700;cursor:pointer;line-height:1}

@@ -95,6 +95,11 @@ let lastApiError = "";
 let displayed = new Map(), targets = new Map();
 let nodeUtm = [], pathState = new Map();
 let pathCache = new Map();
+let pathsById = new Map();
+let perfRenderCap = Infinity, perfMode = false;
+let lastSnapshotAt = 0, forceRenderFrames = 0;
+const __kapanPerf = {frames: 0, renders: 0};
+window.__kapanPerf = __kapanPerf;
 let activeCase = null;
 // Closure toggles of the current run, sent with every step so the server can
 // reconstruct this exact run on any (serverless) instance: stateless sync.
@@ -188,6 +193,7 @@ function resizeGL(){
   // its drawing-buffer size as layout width, so at DPR 2 (phones) it laid out
   // at twice the stage width and the 3D view was clipped.
   renderer.setSize(w, h);
+  forceRenderFrames = Math.max(forceRenderFrames, 5);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -739,7 +745,7 @@ const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(),
       _up = new THREE.Vector3(0, 1, 0);
 function updatePeople(now){
   if (!bodyMesh) return;
-  const n = Math.min(agentList.length, MAX_PEOPLE);
+  const n = Math.min(agentList.length, MAX_PEOPLE, perfRenderCap);
   const counters = {P0: 0, P1: 0, P2: 0, P3: 0, P4: 0, P5: 0};
   const HEAD_Y = 1.74; // head centre, in pawn units (before scale)
   for (let i = 0; i < n; i++) {
@@ -1668,6 +1674,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   const prevMinute = snapshot ? snapshot.minute : -1;
   snapshot = snap;
   agentList = snap.agents;
+  lastSnapshotAt = performance.now();
   targets = new Map(snap.agents.map(a => [a.id, a]));
   reanchorPaths();
   if (freshRun || snap.minute < prevMinute) {
@@ -2146,9 +2153,9 @@ $("showRoutes").addEventListener("change", () => { rebuildRoutes(); if (snapshot
 $("dayBtn").addEventListener("click", () => { const c = meta.cases.find(x => x.key === "midday"); if (c) runCase(c); });
 $("nightBtn").addEventListener("click", () => { const c = meta.cases.find(x => x.key === "evening"); if (c) runCase(c); });
 $("femaleToggle").addEventListener("click", () => setFemaleMode(!femaleMode));
-$("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked; });
+$("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked && !perfMode; });
 $("showFacilities").addEventListener("change", ev => { if (facilitiesGroup) facilitiesGroup.visible = ev.target.checked; });
-$("showContours").addEventListener("change", ev => { if (contoursGroup) contoursGroup.visible = ev.target.checked; });
+$("showContours").addEventListener("change", ev => { if (contoursGroup) contoursGroup.visible = ev.target.checked && !perfMode; });
 
 // ---------------------------------------------------------------------------
 // Frame loop
@@ -2200,9 +2207,16 @@ function pointAtArclength(entry, s){
 function reanchorPaths(){
   const now = performance.now();
   const paths = snapshot?.paths || [];
+  if (Array.isArray(paths) && paths.length && paths.length === agentList.length) {
+    // Full routes (reset / cold cache): replace the whole map.
+    pathsById = new Map(agentList.map((a, i) => [a.id, paths[i]]));
+  } else if (snapshot?.pathUpdates) {
+    // Steady-state step: only changed routes arrive.
+    for (const [id, idxs] of Object.entries(snapshot.pathUpdates)) pathsById.set(Number(id), idxs);
+  }
   agentList.forEach((a, ai) => {
     const to = {x: a.x, y: a.y};
-    const idxs = paths[ai];
+    const idxs = pathsById.get(a.id) || paths[ai];
     let entry = null;
     if (Array.isArray(idxs) && idxs.length >= 2) {
       entry = buildPathEntry(idxs);
@@ -2278,8 +2292,23 @@ function tick(now){
   }
   if (renderer) {
     updateCamera(dt);
-    updatePeople(now);
-    renderer.render(scene, camera);
+    __kapanPerf.frames++;
+    const cameraMoving = pointers.size > 0 || cam.vTheta || cam.vPhi ||
+      Math.abs(cam.theta - cam.gTheta) > 1e-6 || Math.abs(cam.phi - cam.gPhi) > 1e-6 ||
+      Math.abs(cam.radius - cam.gRadius) > 1e-3 ||
+      cam.target.distanceToSquared(cam.gTarget) > 1e-6;
+    let interpolating = false;
+    if (!playing) {
+      for (const st of pathState.values()) if (now - st.t0 < st.dur) { interpolating = true; break; }
+    }
+    // Render on demand: skip the GL draw when paused, settled and stale.
+    if (cameraMoving || playing || interpolating || followId !== null ||
+        now - lastSnapshotAt < 1600 || forceRenderFrames > 0) {
+      updatePeople(now);
+      renderer.render(scene, camera);
+      __kapanPerf.renders++;
+    }
+    if (forceRenderFrames > 0) forceRenderFrames--;
   }
   requestAnimationFrame(tick);
 }
@@ -2352,6 +2381,27 @@ window.matchMedia("(max-width: 600px)").addEventListener?.("change", ev => {
 setSheetSnap("peek");
 
 // ---------------------------------------------------------------------------
+// Performance mode: lighter rendering for low-power devices. Visual only —
+// every number on screen still comes from the model.
+// ---------------------------------------------------------------------------
+function setPerfMode(on){
+  perfMode = on;
+  perfRenderCap = on ? 400 : Infinity;
+  const b = $("perfToggle");
+  if (b) { b.setAttribute("aria-pressed", String(on)); b.classList.toggle("active", on); }
+  if (renderer) renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  if (treesGroup) treesGroup.visible = on ? false : $("showTrees").checked;
+  if (contoursGroup) contoursGroup.visible = on ? false : $("showContours").checked;
+  resizeGL();
+  forceRenderFrames = 5;
+}
+$("perfToggle")?.addEventListener("click", () => setPerfMode(!perfMode));
+function perfAutoDetect(){
+  const hc = navigator.hardwareConcurrency || 8;
+  return hc <= 4 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+}
+
+// ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
 (async function init(){
@@ -2402,31 +2452,38 @@ setSheetSnap("peek");
   }
   buildStreets();
   buildPeople();
+  if (perfAutoDetect()) setPerfMode(true);
   initSlopeToggle();
   bindPointerControls();
   resizeGL();
   resetView();
 
-  // Load the real-world layers in parallel; the live simulation does not wait.
-  const layers = ["buildings", "green", "trees", "facilities", "river", "bridges", "contours"];
-  layers.forEach(async name => {
-    try {
-      const res = await fetch(`/static/data/${name}.geojson`);
-      if (!res.ok) throw new Error(`${name} HTTP ${res.status}`);
-      const gj = await res.json();
-      if (name === "buildings") buildBuildings(gj);
-      if (name === "green") buildGreen(gj);
-      if (name === "trees") buildTrees(gj);
-      if (name === "facilities") buildFacilities(gj);
-      if (name === "river") buildRiver(gj);
-      if (name === "bridges") buildBridges(gj);
-      if (name === "contours") buildContours(gj);
-      if (name === "buildings") $("loading").style.display = "none";
-    } catch (e) {
-      console.error(e);
-      if (name === "buildings") $("loading").textContent = "Buildings layer unavailable — streets & walkers still live.";
-    }
-  });
+  // Load the real-world layers after first paint; the live simulation
+  // (streets + walkers) does not wait for the heavy geojson layers.
+  const loadLayers = () => {
+    $("loading").textContent = "Loading map layers…";
+    const layers = ["buildings", "green", "trees", "facilities", "river", "bridges", "contours"];
+    layers.forEach(async name => {
+      try {
+        const res = await fetch(`/static/data/${name}.geojson`);
+        if (!res.ok) throw new Error(`${name} HTTP ${res.status}`);
+        const gj = await res.json();
+        if (name === "buildings") buildBuildings(gj);
+        if (name === "green") buildGreen(gj);
+        if (name === "trees") buildTrees(gj);
+        if (name === "facilities") buildFacilities(gj);
+        if (name === "river") buildRiver(gj);
+        if (name === "bridges") buildBridges(gj);
+        if (name === "contours") buildContours(gj);
+        if (name === "buildings") $("loading").style.display = "none";
+      } catch (e) {
+        console.error(e);
+        if (name === "buildings") $("loading").textContent = "Buildings layer unavailable — streets & walkers still live.";
+      }
+    });
+  };
+  if (window.requestIdleCallback) requestIdleCallback(loadLayers, {timeout: 2500});
+  else setTimeout(loadLayers, 700);
 
   // Default case: all six characters, then start the clock.
   const snap = await api("/api/state");
