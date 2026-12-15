@@ -1777,13 +1777,30 @@ async function runCase(c){
 }
 const ICON_PLAY = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg>`;
 const ICON_PAUSE = `<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".7"/><rect x="7" y="1.5" width="3" height="9" rx=".7"/></svg>`;
+let simSpeed = 1;
+try {
+  const savedSpeed = parseFloat(localStorage.getItem("kapanSimSpeed"));
+  if ([0.25, 0.5, 1, 2, 4].includes(savedSpeed)) simSpeed = savedSpeed;
+} catch (e) { /* private mode: default speed */ }
+function setSimSpeed(v){
+  simSpeed = [0.25, 0.5, 1, 2, 4].includes(v) ? v : 1;
+  const sel = $("simSpeedSel");
+  if (sel) sel.value = String(simSpeed);
+  try { localStorage.setItem("kapanSimSpeed", String(simSpeed)); } catch (e) {}
+  if (playing) {
+    clearInterval(playTimer);
+    playTimer = setInterval(() => stepOnce(false), Math.round(800 / simSpeed));
+  }
+}
+$("simSpeedSel")?.addEventListener("change", ev => setSimSpeed(parseFloat(ev.target.value)));
+setSimSpeed(simSpeed);
 function setPlaying(on){
   playing = on;
   const playBtn = $("playBtn");
   playBtn.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
   playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
   clearInterval(playTimer);
-  if (on) playTimer = setInterval(() => stepOnce(false), 800);
+  if (on) playTimer = setInterval(() => stepOnce(false), Math.round(800 / simSpeed));
 }
 function stateParams(extra = {}){
   if (!snapshot) return extra;
@@ -2021,6 +2038,7 @@ function labRenderRows(){
       cell.className = "labField";
       const input = document.createElement("input");
       input.type = "number";
+      input.setAttribute("inputmode", "decimal");
       input.step = step;
       const bounds = lab.limits[field] || [0, null];
       input.min = String(bounds[0]);
@@ -2047,8 +2065,10 @@ function labRenderShares(shares){
     cell.className = "labShare";
     const name = document.createElement("span");
     name.textContent = persona.name;
+    name.title = persona.name;
     const input = document.createElement("input");
     input.type = "number";
+    input.setAttribute("inputmode", "decimal");
     input.min = "0";
     input.step = "1";
     input.value = String(Math.round(Number(weight) * 1000) / 10);

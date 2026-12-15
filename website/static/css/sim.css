@@ -257,6 +257,8 @@
   /* ---------- dock (transport, layers, live stats) ---------- */
   .dock{flex:none;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:0 2px}
   .transport{display:flex;align-items:center;gap:6px}
+  .simSpeedWrap{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650;color:var(--muted)}
+  .simSpeedWrap select{min-height:34px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);padding:0 8px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
   .transport button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;
     padding:0 13px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel);
     color:var(--ink);font-size:11.5px;font-weight:650;cursor:pointer;white-space:nowrap;
@@ -317,6 +319,7 @@
     .tog input{width:18px;height:18px}
     #femaleToggle{min-width:var(--tap)}
     .labField input,.labShare input{min-height:var(--tap)}
+    .simSpeedWrap select{min-height:var(--tap)}
     .labActions button{min-height:var(--tap)}
     .skipLink{min-height:var(--tap);display:inline-flex;align-items:center}
     .case .no{font-size:10px}

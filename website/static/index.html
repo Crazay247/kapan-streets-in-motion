@@ -102,6 +102,15 @@
         <button id="stepBtn" type="button" title="Advance one tick">Step</button>
         <button id="resetBtn" type="button" title="Restart the selected case">Reset</button>
         <button id="exportBtn" type="button" title="Download this run's data (ZIP)" aria-label="Download run data"><svg class="stroke" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.2v6.8M3.7 5.9L6 8.2l2.3-2.3M2 10.5h8"/></svg></button>
+        <label class="simSpeedWrap">Speed
+          <select id="simSpeedSel" aria-label="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
       </div>
       <div class="toggles">
         <label class="tog" title="Routes"><input type="checkbox" id="showRoutes" aria-label="Routes"> R</label>

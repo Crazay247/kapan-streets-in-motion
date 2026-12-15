@@ -453,6 +453,12 @@ def test_mobile_foundations_sheet_and_badge():
         assert token in src, token
 
 
+def test_forms_playback_speed_and_inputmode():
+    src = _sim_sources()
+    for token in ("simSpeedSel", "setSimSpeed", "inputmode", "Playback speed"):
+        assert token in src, token
+
+
 def test_perf_mode_render_on_demand_and_delta_paths_client():
     src = _sim_sources()
     for token in (
