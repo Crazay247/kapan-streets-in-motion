@@ -214,6 +214,7 @@ def test_build_renders_pages_sidebar_and_copies_figure(tmp_path):
     assert "overflow-x: clip" in index_html
     assert "min-width: 0" in index_html
     assert 'rel="icon"' in index_html
+    assert "/static/favicon.svg" in index_html
     # Shared design tokens with the simulation page + serif display type.
     assert "#f5f4ef" in index_html
     assert "Georgia" in index_html
@@ -377,6 +378,7 @@ def test_docs_notice_when_not_built(tmp_path, monkeypatch):
     assert docs.status_code == 200
     assert "not built" in docs.text
     assert "#f5f4ef" in docs.text
+    assert "/static/favicon.svg" in docs.text
     results = client.get("/docs/results")
     assert results.status_code == 200
     assert "not built" in results.text
@@ -386,6 +388,15 @@ def test_docs_notice_when_not_built(tmp_path, monkeypatch):
 def test_docs_unknown_slug_404(tmp_path, monkeypatch):
     client = _docs_client(tmp_path, monkeypatch, built=True)
     assert client.get("/docs/nope").status_code == 404
+
+
+def test_sim_page_links_favicon_and_theme_color():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "/static/favicon.svg" in sim_html
+    assert "theme-color" in sim_html
+    assert (REPO_ROOT / "website" / "static" / "favicon.svg").is_file()
 
 
 def test_server_doc_pages_match_build_script_pages():

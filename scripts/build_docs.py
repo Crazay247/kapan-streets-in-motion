@@ -270,7 +270,8 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<meta name="theme-color" content="#f5f4ef">
 <title>__TITLE__ — Kapan Streets in Motion documentation</title>
 <style>__STYLES__</style>
 </head>

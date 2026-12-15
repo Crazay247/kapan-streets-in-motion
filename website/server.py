@@ -637,7 +637,8 @@ def _docs_notice() -> HTMLResponse:
         "<!DOCTYPE html>\n"
         '<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<link rel="icon" href="data:,">'
+        '<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">'
+        '<meta name="theme-color" content="#f5f4ef">'
         "<title>Documentation not built</title><style>"
         "body{margin:0;background:#f5f4ef;color:#171613;"
         "font-family:ui-sans-serif,'Segoe UI',system-ui,sans-serif;line-height:1.6}"
