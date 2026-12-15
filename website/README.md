@@ -104,7 +104,10 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   totals — walking, arrived, stranded, mean walk of arrivals — while the left
   ledger breaks the run down per character (now / arrived / avg min) and
   ends with the share of distance walked on unlit streets and the reroute
-  count. A quiet download button beside Reset exports the current run as a
+  count. Under the ledger, **Mesa live** draws two small charts straight
+  from the model's own run history — walking / arrived / stranded people,
+  and the mean walk of arrivals — redrawn on every tick, Step or reset.
+  A quiet download button beside Reset exports the current run as a
   ZIP (`summary.json`, `trips.csv`, `edges.csv`, `edges_by_profile.csv`,
   `timeseries.csv`) with the same shape as a CLI run folder.
 
@@ -116,7 +119,10 @@ format v2: agents as `[id, x, y, profileIndex, status]` rows with the profile
 labels listed once, positions interpolated along the current segment from
 the distance budget) plus a server-computed summary — overall and per
 character (active / arrived / stranded / mean walk / share unlit) — so the
-browser never recounts agents. `POST /api/reset` rebuilds it from a fresh
+browser never recounts agents. The snapshot also carries that run's
+`series` (simulated minutes, walking, arrived, stranded, mean walk) read
+from `model.timeseries()`, which is what the two sidebar charts plot; a
+reset starts a fresh series. `POST /api/reset` rebuilds it from a fresh
 OSM-derived network with the chosen scenario applied; `POST /api/toggle`
 calls the model's real `close_edges`/`reopen_edges`. `POST /api/export`
 accepts the same run identity the page sends with every step and returns the

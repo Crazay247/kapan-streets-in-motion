@@ -379,6 +379,29 @@ def _point_along(points, frac: float) -> tuple[float, float]:
     return float(points[-1][0]), float(points[-1][1])
 
 
+def _series_payload(model: KapanModel) -> dict:
+    """The Mesa DataCollector run timeseries as compact parallel arrays.
+
+    ``minute``/``active``/``arrived`` come straight from the collector;
+    ``stranded`` is the remainder of the population (finished without
+    arriving) and ``mean_travel_min`` is ``None`` until the first arrival.
+    """
+    data = model.timeseries()
+    total = len(model._all_pedestrians)
+    active = [int(v) for v in data["active"]]
+    arrived = [int(v) for v in data["arrived"]]
+    return {
+        "minutes": [round(float(v), 2) for v in data["minute"]],
+        "active": active,
+        "arrived": arrived,
+        "stranded": [int(total - a - r) for a, r in zip(active, arrived)],
+        "mean_travel_min": [
+            None if pd.isna(v) else round(float(v), 3)
+            for v in data["mean_travel_min"]
+        ],
+    }
+
+
 def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
     """Compact live snapshot (wire format v2).
 
@@ -463,6 +486,7 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
         "trips": STATE.n_trips,
         "minute": round(model.clock_min, 2),
         "steps": int(model.steps),
+        "series": _series_payload(model),
         "profiles": profile_labels,
         "agents": agents,
         "routes": routes,

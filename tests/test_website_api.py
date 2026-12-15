@@ -124,6 +124,51 @@ def test_snapshot_stats_are_computed_server_side_and_match_model(client, server)
     assert sum(p["arrived"] for p in stats["profiles"].values()) == stats["arrived"]
 
 
+def test_snapshot_carries_mesa_timeseries_series(client, server):
+    snap = _reset(client, scenario="day", seed=0, trips=40)
+    series = snap["series"]
+    assert set(series) == {"minutes", "active", "arrived", "stranded", "mean_travel_min"}
+    for key, values in series.items():
+        assert len(values) == 1, key
+    assert series["minutes"] == [0.0]
+    assert series["active"] == [40]
+    assert series["arrived"] == [0]
+    assert series["stranded"] == [0]
+    assert series["mean_travel_min"] == [None]
+
+    after = client.post("/api/step", json={"ticks": 4}).json()
+    model = server.STATE.model
+    data = model.timeseries()
+    got = after["series"]
+    n = len(model._all_pedestrians)
+    assert len(data) == 5 == after["steps"] + 1
+    for key in series:
+        assert len(got[key]) == len(data), key
+    assert got["minutes"] == [round(float(v), 2) for v in data["minute"]]
+    assert got["active"] == [int(v) for v in data["active"]]
+    assert got["arrived"] == [int(v) for v in data["arrived"]]
+    assert got["stranded"] == [
+        int(n - a - r) for a, r in zip(data["active"], data["arrived"])
+    ]
+    assert got["mean_travel_min"] == [
+        None if pd.isna(v) else round(float(v), 3) for v in data["mean_travel_min"]
+    ]
+    # The last series point always agrees with the live snapshot summary.
+    assert got["active"][-1] == after["stats"]["active"]
+    assert got["arrived"][-1] == after["stats"]["arrived"]
+    assert got["stranded"][-1] == after["stats"]["stranded"]
+    assert got["mean_travel_min"][-1] == after["stats"]["mean_travel_min"]
+
+    # Reset starts a fresh Mesa timeseries (no stale history from the old run).
+    fresh = _reset(client, scenario="closure", seed=0, trips=40)
+    for key, values in fresh["series"].items():
+        assert len(values) == 1, key
+    assert fresh["series"]["active"] == [fresh["stats"]["active"]]
+    assert fresh["series"]["arrived"] == [0]
+    assert fresh["series"]["stranded"] == [fresh["stats"]["stranded"]]
+    assert sum(fresh["series"][k][0] for k in ("active", "arrived", "stranded")) == 40
+
+
 def test_export_zip_matches_cli_run_artefacts(client, server):
     _reset(client, scenario="night_spine", seed=0, trips=24)
     snap = client.post("/api/step", json={"ticks": 3}).json()
@@ -223,5 +268,7 @@ def test_sim_page_has_minimal_dashboard_and_export():
     for token in (
         'id="caseBrief"', 'id="legendFoot"', 'id="exportBtn"',
         "AGENT_SCALE_STOPS", "decodeSnapshot", "stats.profiles",
+        'id="mesaLive"', 'id="chartCrowd"', 'id="chartWalk"', "renderCharts",
+        "snap.series",
     ):
         assert token in html, token

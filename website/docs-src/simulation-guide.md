@@ -7,9 +7,9 @@ rendered in the browser, not a recording or a reimplementation.
 
 ## Meet the six agents
 
-Six behavioural profiles, drawn as oversized colour-coded pawns
-(deliberately ~3.6× life-size, in flat saturated colour on a base disc,
-so they read at block scale against the monochrome city). Colours are
+Six behavioural profiles, drawn as colour-coded pawns (deliberately
+~2× life-size at the opening view, growing with zoom-out so they stay
+readable from above, in flat saturated colour on a base disc). Colours are
 the colour-blind-safe Okabe–Ito palette. **Hover any character** for
 name, archetype, behaviour line and live state; arrived walkers fade,
 stranded ones turn near-black.
@@ -50,6 +50,11 @@ and a seed — not invented physics. The page opens on case 06, playing.
   seconds, so the streets are never left empty. Live stats show clock,
   walking / arrived / stranded counts, mean walk of arrivals, and
   per-character counts.
+- **Mesa live charts.** Under the character ledger, two charts plot the
+  model's own run history as it advances — walking, arrived and stranded
+  people, and the mean walk of arrivals. They redraw on every tick, Step,
+  case switch or Reset; before the first arrival the mean chart waits
+  with a dash.
 - **Camera.** Drag to look around in place (with inertia), wheel or
   pinch to zoom, right-drag to pan; presets **Orbit / Plan / Block**.
   The opening view settles on the core block. The camera is a damped,

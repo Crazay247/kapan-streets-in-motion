@@ -96,6 +96,37 @@
   .legendFoot{margin-top:10px;padding-top:7px;border-top:1px solid var(--line);font-size:10px;
     color:var(--muted);line-height:1.5;font-variant-numeric:tabular-nums}
   .legendFoot b{color:var(--ink-soft);font-weight:700}
+
+  /* ---------- live Mesa charts ---------- */
+  .mesaLive{margin-top:14px;padding-top:11px;border-top:1px solid var(--line)}
+  .mesaLive h2{margin:0 0 9px;font-size:8px;letter-spacing:.16em}
+  .mesaLive h2 .led{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;
+    box-shadow:0 0 0 2px rgba(26,143,76,.13)}
+  .chart{margin-top:12px}
+  .chart:first-of-type{margin-top:0}
+  .chartTop{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .chartName{font-size:8.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .chartNow{font-size:10.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible}
+  .chart .grid line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+  .chart .line{fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+  .chart .line.active,.chart .line.mean{stroke:var(--ink)}
+  .chart .line.arrived{stroke:var(--ok)}
+  .chart .line.stranded{stroke:#b45309}
+  .chart .fill{stroke:none;opacity:.08}
+  .chart .fill.active,.chart .fill.mean{fill:var(--ink)}
+  .chart .dot{stroke:var(--panel);stroke-width:1.4;vector-effect:non-scaling-stroke}
+  .chart .dot.active,.chart .dot.mean{fill:var(--ink)}
+  .chart .dot.arrived{fill:var(--ok)}
+  .chart .dot.stranded{fill:#b45309}
+  .chartKey{display:flex;align-items:center;gap:11px;margin-top:5px;font-size:9px;color:var(--muted)}
+  .chartKey span{display:inline-flex;align-items:center;gap:4px}
+  .chartKey i{width:8px;height:2px;border-radius:1px;background:currentColor;flex:none}
+  .chartKey .kActive{color:var(--ink)}
+  .chartKey .kArrived{color:var(--ok)}
+  .chartKey .kStranded{color:#b45309}
+  .chartAxis{display:flex;justify-content:space-between;margin-top:3px;font-size:8.5px;
+    color:var(--faint);font-variant-numeric:tabular-nums}
   .foot{margin-top:10px;border-top:1px solid var(--line);padding-top:7px;font-size:10.5px;
     color:var(--muted);line-height:1.6}
   .foot summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;font-size:9.5px;
@@ -277,6 +308,34 @@
     <div class="legendHead" aria-hidden="true"><span></span><span>now</span><span>arrived</span><span>avg min</span></div>
     <div class="legend" id="legend" role="list" aria-label="Characters: walking now, arrived, average walk in minutes"></div>
     <div class="legendFoot" id="legendFoot"></div>
+
+    <section class="mesaLive" id="mesaLive" aria-labelledby="mesaLiveTitle">
+      <h2 id="mesaLiveTitle"><span class="led" aria-hidden="true"></span>Mesa live</h2>
+      <div class="chart" id="chartCrowd">
+        <div class="chartTop"><span class="chartName">In the area</span><span class="chartNow" id="chartCrowdNow">–</span></div>
+        <svg id="chartCrowdSvg" viewBox="0 0 260 64" role="img" aria-label="Live Mesa chart of walking, arrived and stranded people">
+          <g class="grid" aria-hidden="true"><line x1="0" y1="16" x2="260" y2="16"/><line x1="0" y1="32" x2="260" y2="32"/><line x1="0" y1="48" x2="260" y2="48"/></g>
+          <path class="fill active" id="crowdFill" d=""/>
+          <path class="line active" id="crowdWalk" d=""/>
+          <path class="line arrived" id="crowdArrived" d=""/>
+          <path class="line stranded" id="crowdStranded" d=""/>
+          <circle class="dot active" id="crowdWalkDot" r="2.4" cx="4" cy="4" opacity="0"/>
+          <circle class="dot arrived" id="crowdArrivedDot" r="2.4" cx="4" cy="4" opacity="0"/>
+          <circle class="dot stranded" id="crowdStrandedDot" r="2.4" cx="4" cy="4" opacity="0"/>
+        </svg>
+        <div class="chartKey" aria-hidden="true"><span class="kActive"><i></i>Walking</span><span class="kArrived"><i></i>Arrived</span><span class="kStranded"><i></i>Stranded</span></div>
+      </div>
+      <div class="chart" id="chartWalk">
+        <div class="chartTop"><span class="chartName">Mean walk</span><span class="chartNow" id="chartWalkNow">–</span></div>
+        <svg id="chartWalkSvg" viewBox="0 0 260 52" role="img" aria-label="Live Mesa chart of mean walk time in minutes">
+          <g class="grid" aria-hidden="true"><line x1="0" y1="13" x2="260" y2="13"/><line x1="0" y1="26" x2="260" y2="26"/><line x1="0" y1="39" x2="260" y2="39"/></g>
+          <path class="fill mean" id="walkFill" d=""/>
+          <path class="line mean" id="walkLine" d=""/>
+          <circle class="dot mean" id="walkDot" r="2.4" cx="4" cy="4" opacity="0"/>
+        </svg>
+        <div class="chartAxis" aria-hidden="true"><span>0</span><span id="chartMinute">t + 0 min</span></div>
+      </div>
+    </section>
   </aside>
 
   <section class="stageCol" aria-label="Simulation view">
@@ -1547,6 +1606,89 @@ function edgeIndex(u, v){
 function fmtMinute(m){
   return `t + ${Math.round(m)} min`;
 }
+// ---------------------------------------------------------------------------
+// Live Mesa charts: redrawn from the server's DataCollector timeseries.
+// ---------------------------------------------------------------------------
+const CHART_GEOM = {
+  crowd: {w: 260, h: 64, padX: 4, padY: 5},
+  walk: {w: 260, h: 52, padX: 4, padY: 5},
+};
+function chartXY(values, yMax, g){
+  const n = values.length;
+  return values.map((v, i) => [
+    n <= 1 ? g.padX : g.padX + (i / (n - 1)) * (g.w - 2 * g.padX),
+    g.h - g.padY - (Math.max(0, Number(v)) / yMax) * (g.h - 2 * g.padY),
+  ]);
+}
+function lineD(points){
+  return points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+}
+function areaD(points, g){
+  if (points.length < 2) return "";
+  const base = (g.h - g.padY).toFixed(1);
+  return `M${points[0][0].toFixed(1)},${base}` +
+    points.map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join("") +
+    `L${points[points.length - 1][0].toFixed(1)},${base}Z`;
+}
+function setDot(el, point){
+  if (!point) { el.setAttribute("opacity", "0"); return; }
+  el.setAttribute("cx", point[0].toFixed(1));
+  el.setAttribute("cy", point[1].toFixed(1));
+  el.setAttribute("opacity", "1");
+}
+function renderCharts(series, stats){
+  if (!series || !Array.isArray(series.minutes) || !series.minutes.length) return;
+  const n = series.minutes.length;
+  const lastMinute = Math.round(Number(series.minutes[n - 1]));
+  const total = Math.max(1, Number(stats && stats.total) || 0);
+  const active = (series.active || []).map(Number);
+  const arrived = (series.arrived || []).map(Number);
+  const stranded = (series.stranded || []).map(Number);
+  const g = CHART_GEOM.crowd;
+  const walkPts = chartXY(active, total, g);
+  const arrPts = chartXY(arrived, total, g);
+  const strPts = chartXY(stranded, total, g);
+  $("crowdFill").setAttribute("d", areaD(walkPts, g));
+  $("crowdWalk").setAttribute("d", lineD(walkPts));
+  $("crowdArrived").setAttribute("d", lineD(arrPts));
+  $("crowdStranded").setAttribute("d", lineD(strPts));
+  setDot($("crowdWalkDot"), walkPts[n - 1]);
+  setDot($("crowdArrivedDot"), arrPts[n - 1]);
+  setDot($("crowdStrandedDot"), strPts[n - 1]);
+  $("chartCrowdNow").textContent = String(active[n - 1]);
+  $("chartCrowdSvg").setAttribute("aria-label",
+    `Live Mesa chart: ${active[n - 1]} walking, ${arrived[n - 1]} arrived, ` +
+    `${stranded[n - 1]} stranded at ${lastMinute} simulated minutes.`);
+
+  const gw = CHART_GEOM.walk;
+  const means = series.mean_travel_min || [];
+  const known = means
+    .map((v, i) => [i, v])
+    .filter(([, v]) => v !== null && v !== undefined && !Number.isNaN(Number(v)));
+  if (known.length) {
+    const yMax = Math.max(1, ...known.map(([, v]) => Number(v))) * 1.15;
+    const pts = known.map(([i, v]) => {
+      const x = n <= 1 ? gw.padX : gw.padX + (i / (n - 1)) * (gw.w - 2 * gw.padX);
+      const y = gw.h - gw.padY - (Number(v) / yMax) * (gw.h - 2 * gw.padY);
+      return [x, y];
+    });
+    const latest = Number(known[known.length - 1][1]);
+    $("walkLine").setAttribute("d", lineD(pts));
+    $("walkFill").setAttribute("d", areaD(pts, gw));
+    setDot($("walkDot"), pts[pts.length - 1]);
+    $("chartWalkNow").textContent = `${latest.toFixed(1)} min`;
+    $("chartWalkSvg").setAttribute("aria-label",
+      `Live Mesa chart: mean walk ${latest.toFixed(1)} minutes at ${lastMinute} simulated minutes.`);
+  } else {
+    $("walkLine").setAttribute("d", "");
+    $("walkFill").setAttribute("d", "");
+    setDot($("walkDot"), null);
+    $("chartWalkNow").textContent = "–";
+    $("chartWalkSvg").setAttribute("aria-label",
+      "Live Mesa chart: mean walk time, waiting for the first arrival.");
+  }
+  $("chartMinute").textContent = `t + ${lastMinute} min`;
+}
 function decodeSnapshot(snap){
   // Wire format v2: agents are [id, x, y, profileIndex, status] rows and
   // `profiles` lists the labels once. Rebuild the objects the renderer uses.
@@ -1594,6 +1736,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
     foot.innerHTML = `on unlit <b>${(Number(s.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
       `reroutes <b>${s.reroutes || 0}</b>`;
   }
+  if (snap.series) renderCharts(snap.series, s);
 
   const banner = $("banner");
   if (s.active === 0 && s.total > 0) {
