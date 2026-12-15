@@ -410,8 +410,8 @@ function initGL(){
   cnv.tabIndex = 0;
   cnv.setAttribute("role", "application");
   cnv.setAttribute("aria-label",
-    "3D view of Kapan. Arrow keys and W A S D orbit the camera from anywhere on the page, "
-    + "plus and minus zoom, Shift plus arrows or WASD pans, R resets the view, "
+    "3D view of Kapan. Arrow keys and W A S D move the camera from anywhere on the page, "
+    + "Shift plus arrows or WASD rotates, plus and minus zoom, R resets the view, "
     + "keys 1 2 3 choose camera presets, Space plays or pauses.");
 
   scene = new THREE.Scene();
@@ -1172,8 +1172,8 @@ function bindPointerControls(){
   }, {passive: false});
 }
 // ---------------------------------------------------------------------------
-// Keyboard navigation. Arrow keys and WASD orbit the camera from anywhere on
-// the page (Shift + those keys pans instead); 1/2/3 choose camera presets,
+// Keyboard navigation. Arrow keys and WASD move the camera from anywhere
+// on the page (Shift + those keys rotates instead); 1/2/3 choose presets,
 // R resets the view, Space/P toggles play, +/− zoom. Holding any camera key
 // glides continuously through the same damped camera goals the pointer uses.
 // ---------------------------------------------------------------------------
@@ -1241,16 +1241,17 @@ document.addEventListener("keydown", ev => {
     const d = code === "KeyQ" ? 0.03 : -0.03;
     cam.gPhi = clamp(cam.gPhi + d, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
   } else if (shiftHeld) {
+    // Shift rotates (D5/Enscape-style); plain arrows/WASD move, below.
+    if (code === "ArrowLeft" || code === "KeyA") cam.gTheta += 0.035;
+    else if (code === "ArrowRight" || code === "KeyD") cam.gTheta -= 0.035;
+    else if (code === "ArrowUp" || code === "KeyS") cam.gPhi = clamp(cam.gPhi - 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+    else if (code === "ArrowDown" || code === "KeyW") cam.gPhi = clamp(cam.gPhi + 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+  } else {
     if (code === "ArrowLeft" || code === "KeyA") panBy(-0.6, 0);
     else if (code === "ArrowRight" || code === "KeyD") panBy(0.6, 0);
     else if (code === "ArrowUp" || code === "KeyW") panBy(0, 0.6);
     else if (code === "ArrowDown" || code === "KeyS") panBy(0, -0.6);
-  } else if (code === "ArrowLeft" || code === "KeyA") cam.gTheta += 0.035;
-  else if (code === "ArrowRight" || code === "KeyD") cam.gTheta -= 0.035;
-  else if (code === "ArrowUp") cam.gPhi = clamp(cam.gPhi - 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
-  else if (code === "ArrowDown") cam.gPhi = clamp(cam.gPhi + 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
-  else if (code === "KeyW") cam.gPhi = clamp(cam.gPhi + 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
-  else if (code === "KeyS") cam.gPhi = clamp(cam.gPhi - 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+  }
 });
 document.addEventListener("keyup", ev => {
   if (ev.key === "Shift" || !ev.shiftKey) shiftHeld = false;
@@ -1300,15 +1301,15 @@ function applyHeldKeys(dt){
     if (code === "KeyQ") { tilt += 1; continue; }
     if (code === "KeyE") { tilt -= 1; continue; }
     if (shiftHeld) {
-      if (code === "ArrowLeft" || code === "KeyA") panR -= 1;
-      else if (code === "ArrowRight" || code === "KeyD") panR += 1;
-      else if (code === "ArrowUp" || code === "KeyW") panF += 1;
-      else if (code === "ArrowDown" || code === "KeyS") panF -= 1;
-    } else {
       if (code === "ArrowLeft" || code === "KeyA") orbit += 1;
       else if (code === "ArrowRight" || code === "KeyD") orbit -= 1;
       else if (code === "ArrowUp" || code === "KeyS") tilt -= 1;
       else if (code === "ArrowDown" || code === "KeyW") tilt += 1;
+    } else {
+      if (code === "ArrowLeft" || code === "KeyA") panR -= 1;
+      else if (code === "ArrowRight" || code === "KeyD") panR += 1;
+      else if (code === "ArrowUp" || code === "KeyW") panF += 1;
+      else if (code === "ArrowDown" || code === "KeyS") panF -= 1;
     }
   }
   if (orbit) cam.gTheta += orbit * KEY_ORBIT_RATE * dt;

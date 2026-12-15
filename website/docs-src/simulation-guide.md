@@ -91,8 +91,9 @@ inside text fields):
 
 | Keys | Action |
 |---|---|
-| Arrow keys or WASD | Orbit the camera (A/D turn, W/S tilt) |
-| Shift + arrows / WASD | Pan the view |
+| Arrow keys or WASD | Move (strafe left/right, forward/back) |
+| Shift + arrows / WASD | Rotate (turn, tilt) |
+| `Q` / `E` | Look up / down (or hold the Q/E buttons) |
 | `+` / `-` | Zoom in / out |
 | `1` / `2` / `3` | Camera presets (Orbit / Plan / Street) |
 | `R` | Reset the view |

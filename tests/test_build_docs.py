@@ -423,6 +423,31 @@ def test_sim_ui_minimal_and_qe_controls():
     assert 'aria-label="Look down (E)"' in sim_html
 
 
+def test_shift_arrows_rotate_normal_arrows_move():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    # Tap handler: Shift branch rotates, plain branch pans.
+    tap_rest = sim_html.split("} else if (shiftHeld) {", 1)[1]
+    tap_shift, tap_normal = tap_rest.split("} else {", 1)
+    tap_normal = tap_normal.split("});", 1)[0]
+    assert "cam.gTheta +=" in tap_shift
+    assert "panBy" not in tap_shift
+    assert "panBy(-0.6, 0)" in tap_normal
+    assert "cam.gTheta" not in tap_normal
+    # Held-glide path: same reversal.
+    held_rest = sim_html.split("\n    if (shiftHeld) {", 1)[1]
+    held_shift, held_normal = held_rest.split("\n    } else {", 1)
+    assert "orbit +=" in held_shift
+    assert "panR" not in held_shift
+    assert "panR +=" in held_normal[:600]
+    assert "orbit +=" not in held_normal[:600]
+    # Docs guide describes the same scheme.
+    guide = _read_src("simulation-guide.md")
+    assert "Shift + arrows / WASD" in guide and "Rotate" in guide
+    assert "Arrow keys or WASD | Move" in guide
+
+
 def test_server_doc_pages_match_build_script_pages():
     server = load_server()
     build_docs = load_build_docs()
