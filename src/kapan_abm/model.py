@@ -24,7 +24,9 @@ via ``run_for`` so time bookkeeping stays in one place.
 
 from __future__ import annotations
 
+import warnings
 from collections import Counter, defaultdict
+from dataclasses import replace
 from typing import Any, Iterable, Sequence
 
 import mesa
@@ -35,7 +37,16 @@ from mesa.discrete_space import Network as MesaNetwork
 
 from kapan_abm.agents import DEFAULT_WALK_SPEED_M_PER_MIN, Pedestrian
 from kapan_abm.network import StreetNetwork, build_toy_network
-from kapan_abm.route_choice import RoutePreferences
+from kapan_abm.route_choice import (
+    RoutePreferences,
+    directional_elevations,
+    directional_gradient_pct,
+)
+
+#: DEM postings at or above this spacing are diagrammatic only (SRTM is
+#: 90 m): the model refuses them as lane-level slope and forces every
+#: gradient term to zero, with a warning. See scripts/build_terrain.py.
+COARSE_DEM_MAX_RESOLUTION_M = 50.0
 
 
 class KapanModel(mesa.Model):
@@ -53,6 +64,10 @@ class KapanModel(mesa.Model):
         step_seconds: float = 60.0,
         walk_speed_m_per_min: float = DEFAULT_WALK_SPEED_M_PER_MIN,
         rng: int | None = 42,
+        departure_window_min: float = 0.0,
+        lighting_by_time: bool = False,
+        dusk_minute: float | None = None,
+        emergent_crowding: bool = False,
     ) -> None:
         super().__init__(rng=rng)
 
@@ -63,6 +78,53 @@ class KapanModel(mesa.Model):
         self.walk_speed = float(walk_speed_m_per_min)
         self.prefs = prefs or RoutePreferences()
         self.seed = rng
+        # Dynamic-realism flags (all default off; the published baseline is
+        # every trip at t=0 under one static lighting prior):
+        # - departure_window_min > 0 draws each departure uniformly in
+        #   [0, window] from the model RNG at spawn;
+        # - lighting_by_time flips ``lit`` from the class prior to the
+        #   spine prior once the clock passes ``dusk_minute``;
+        # - emergent_crowding recomputes each segment's crowding from the
+        #   agents currently on it, every tick.
+        self.departure_window_min = float(departure_window_min)
+        self.lighting_by_time = bool(lighting_by_time)
+        self.dusk_minute = None if dusk_minute is None else float(dusk_minute)
+        if self.lighting_by_time and self.dusk_minute is None:
+            raise ValueError("lighting_by_time=True needs dusk_minute.")
+        self.emergent_crowding = bool(emergent_crowding)
+        self._dusk_applied = False
+
+        # Terrain gate: gradient terms are honoured only when the network
+        # carries fine-DEM elevations. SRTM-tagged or >=50 m postings are
+        # diagrammatic - warn once and force every slope term to zero so a
+        # coarse grid can never masquerade as lane-level slope.
+        self.terrain_source = ""
+        coarse_reason = ""
+        has_elevation = False
+        for _u, _v, _data in self.graph.edges(data=True):
+            if _data.get("elev_u") is None:
+                continue
+            has_elevation = True
+            source = str(_data.get("elev_source") or "")
+            if not self.terrain_source:
+                self.terrain_source = source
+            resolution = _data.get("dem_resolution_m")
+            if "srtm" in source.lower():
+                coarse_reason = f"SRTM-tagged elevation (elev_source={source!r})"
+            elif resolution is not None and float(resolution) >= COARSE_DEM_MAX_RESOLUTION_M:
+                coarse_reason = (
+                    f"coarse DEM resolution {float(resolution):g} m "
+                    f"(>= {COARSE_DEM_MAX_RESOLUTION_M:g} m) from {source or 'unknown source'}"
+                )
+        self.terrain_enabled = has_elevation and not coarse_reason
+        if coarse_reason:
+            warnings.warn(
+                f"{coarse_reason} refused as lane-level slope: gradient weights "
+                "forced to 0 and Tobler speed factors disabled. Supply a DEM of "
+                "5 m or finer (scripts/build_terrain.py) to enable terrain.",
+                UserWarning,
+                stacklevel=2,
+            )
 
         if profile_mix:
             labels = [p.label for p, _w in profile_mix]
@@ -86,7 +148,7 @@ class KapanModel(mesa.Model):
         #: Per-profile routing graphs with the perceived cost precomputed into
         #: an edge attribute (see :meth:`weighted_graph_for`). Keyed by the
         #: frozen :class:`RoutePreferences`, so equal profiles share a graph.
-        self._weighted_graphs: dict[RoutePreferences, nx.Graph] = {}
+        self._weighted_graphs: dict[RoutePreferences, nx.DiGraph] = {}
         #: Single-source Dijkstra path trees, keyed ``(prefs, source)``. One
         #: tree answers every destination from that source for that profile,
         #: which replaces one Dijkstra per pedestrian at spawn - the measured
@@ -167,23 +229,35 @@ class KapanModel(mesa.Model):
         self._weighted_graphs.clear()
         self._route_trees.clear()
 
-    def weighted_graph_for(self, prefs: RoutePreferences) -> nx.Graph:
-        """Passable graph with each segment's perceived cost precomputed.
+    def weighted_graph_for(self, prefs: RoutePreferences) -> nx.DiGraph:
+        """Directed passable graph with perceived cost precomputed per arc.
 
-        NetworkX calls a ``weight`` callable once per edge relaxation, so
-        routing 1,200 pedestrians on a 397-segment network meant ~376k Python
-        calls into :meth:`RoutePreferences.cost`. Computing the same numbers
-        once per profile into an attribute and routing on the string name
-        returns bit-identical paths (same Dijkstra, same weights, same
-        exploration order) without the per-relaxation function call. Cached
-        per profile and rebuilt whenever the routing graph is invalidated.
+        Gradient makes the two directions of one segment different routes
+        with different prices, so the routing graph is a ``DiGraph``: each
+        undirected segment contributes both arcs, costed with that arc's
+        signed ``gradient_pct``. The undirected graph stays the record for
+        counts and reporting. With no terrain (or refused coarse terrain)
+        every arc pair costs the same as before and gradient weights are
+        forced to zero, so flat-baseline routes are unchanged.
+
+        Precomputing once per profile into an attribute (instead of a
+        ``weight`` callable per relaxation) is what kept the performance
+        pass bit-identical; that property is preserved arc by arc.
         """
         weighted = self._weighted_graphs.get(prefs)
         if weighted is None:
-            weighted = nx.Graph()
+            effective = prefs
+            if not self.terrain_enabled:
+                effective = replace(prefs, w_uphill=0.0, w_downhill=0.0)
+            weighted = nx.DiGraph()
             weighted.add_nodes_from(self.route_graph.nodes)
             for u, v, data in self.route_graph.edges(data=True):
-                weighted.add_edge(u, v, perceived_cost_m=prefs.cost(data))
+                for a, b in ((u, v), (v, u)):
+                    arc = dict(data)
+                    arc["gradient_pct"] = (
+                        directional_gradient_pct(data, a, b) if self.terrain_enabled else 0.0
+                    )
+                    weighted.add_edge(a, b, perceived_cost_m=effective.cost(arc))
             self._weighted_graphs[prefs] = weighted
         return weighted
 
@@ -256,7 +330,11 @@ class KapanModel(mesa.Model):
         else:
             pairs = list(trips)
 
-        for origin, destination in pairs:
+        for trip in pairs:
+            origin, destination = str(trip[0]), str(trip[1])
+            departure = float(trip[2]) if len(trip) > 2 else None
+            if departure is None and self.departure_window_min > 0:
+                departure = float(self.rng.uniform(0.0, self.departure_window_min))
             for node in (origin, destination):
                 if node not in self.graph:
                     raise ValueError(f"Trip endpoint {node!r} is not a junction in the network.")
@@ -272,6 +350,7 @@ class KapanModel(mesa.Model):
                 destination=destination,
                 prefs=prefs,
                 speed_m_per_min=prefs.speed_m_per_min or self.walk_speed,
+                departure_min=departure,
             )
             self._all_pedestrians.append(agent)
 
@@ -337,8 +416,43 @@ class KapanModel(mesa.Model):
         what happened during development (a 200 m trip at 72 m/min reported 6
         minutes instead of 3).
         """
+        if (
+            self.lighting_by_time
+            and not self._dusk_applied
+            and self.dusk_minute is not None
+            and self.clock_min >= self.dusk_minute
+        ):
+            for _u, _v, _data in self.graph.edges(data=True):
+                _data["lit"] = bool(_data.get("lit_spine", _data.get("lit", True)))
+            self._dusk_applied = True
+            self.invalidate_route_graph()
+        if self.emergent_crowding:
+            self._update_emergent_crowding()
         self.agents.do("step")
         self.datacollector.collect(self)
+
+    def _update_emergent_crowding(self) -> None:
+        """Recompute segment crowding from who is standing on it right now.
+
+        Occupancy is agents whose current segment is the edge (both
+        directions); crowding saturates at 1.0 when occupancy reaches five
+        walkers per metre of width — a stated prior for the flag-on
+        experiment, not a measured capacity. Routes are not replanned
+        mid-walk (pedestrians replan only on closure), so the loop closes
+        through reroutes and later departures, exactly as flagged.
+        """
+        occupancy: Counter[tuple[str, str]] = Counter()
+        for agent in self._all_pedestrians:
+            if agent.arrived or agent.stranded:
+                continue
+            if agent._path_index < len(agent.path) - 1:
+                a, b = agent.path[agent._path_index], agent.path[agent._path_index + 1]
+                occupancy[(a, b) if a <= b else (b, a)] += 1
+        for u, v, data in self.graph.edges(data=True):
+            key = (u, v) if u <= v else (v, u)
+            width = max(float(data.get("width_m", 6.0)), 0.5)
+            data["crowding"] = min(1.0, occupancy.get(key, 0) / (5.0 * width))
+        self.invalidate_route_graph()
 
     @property
     def active_pedestrians(self) -> list[Pedestrian]:
@@ -378,21 +492,36 @@ class KapanModel(mesa.Model):
         by_segment: dict[tuple[str, str], dict[str, int]] = {}
         for (u, v), count in traversals.items():
             key = (u, v) if u <= v else (v, u)
-            bucket = by_segment.setdefault(key, {"count": 0, "count_uv": 0, "count_vu": 0})
+            bucket = by_segment.setdefault(
+                key, {"count": 0, "count_uv": 0, "count_vu": 0, "uphill": 0, "downhill": 0}
+            )
             bucket["count"] += count
             if (u, v) == key:
                 bucket["count_uv"] += count
             else:
                 bucket["count_vu"] += count
+            data = self.graph[u][v] if self.graph.has_edge(u, v) else self.graph[v][u]
+            ends = directional_elevations(data, u, v)
+            if ends is not None:
+                if ends[1] > ends[0] + 1e-9:
+                    bucket["uphill"] += count
+                elif ends[0] > ends[1] + 1e-9:
+                    bucket["downhill"] += count
 
         rows = []
         for (u, v), counts in by_segment.items():
             data = self.graph[u][v]
+            ends = directional_elevations(data, u, v)
             row = {
                 "u": u, "v": v,
                 "count": counts["count"],
                 "count_uv": counts["count_uv"],
                 "count_vu": counts["count_vu"],
+                "traversals_uphill": counts["uphill"],
+                "traversals_downhill": counts["downhill"],
+                "elev_from_m": None if ends is None else round(ends[0], 2),
+                "elev_to_m": None if ends is None else round(ends[1], 2),
+                "gradient_pct": None if ends is None else round(directional_gradient_pct(data, u, v), 2),
                 "length_m": data["length_m"],
                 "name": data.get("name", ""),
                 "kind": data.get("kind", "street"),
@@ -416,7 +545,9 @@ class KapanModel(mesa.Model):
         rows = self._edge_rows(self.traversals)
         if not rows:
             return pd.DataFrame(
-                columns=["u", "v", "count", "count_uv", "count_vu", "length_m",
+                columns=["u", "v", "count", "count_uv", "count_vu",
+                         "traversals_uphill", "traversals_downhill",
+                         "elev_from_m", "elev_to_m", "gradient_pct", "length_m",
                          "name", "kind", "lit", "steps", "passable", "core"]
             )
         return pd.DataFrame(rows).sort_values("count", ascending=False).reset_index(drop=True)
@@ -440,9 +571,16 @@ class KapanModel(mesa.Model):
         walked_m = float(arrived["travelled_m"].sum())
         unlit_m = float(arrived["unlit_m"].sum())
         n = len(self._all_pedestrians) or 1
+        def _mean(column: str) -> float | None:
+            return round(float(arrived[column].mean()), 2) if not arrived.empty else None
+
         return {
             "network": self.network.name,
             "seed": self.seed,
+            "terrain": {
+                "enabled": self.terrain_enabled,
+                "source": self.terrain_source,
+            },
             "profile": self.prefs.label if len(self._profile_choices) == 1 else "mixed",
             "profile_mix": self.profile_mix,
             "n_pedestrians": len(self._all_pedestrians),
@@ -457,6 +595,9 @@ class KapanModel(mesa.Model):
             if not arrived.empty else None,
             "mean_unlit_m": round(float(arrived["unlit_m"].mean()), 2)
             if not arrived.empty else None,
+            "mean_climb_m": _mean("climb_m"),
+            "mean_descent_m": _mean("descent_m"),
+            "mean_gradient_pct": _mean("mean_gradient_pct"),
             "share_unlit": round(unlit_m / walked_m, 4) if walked_m else None,
             "reroutes": self.n_reroutes,
             "segments_used": segments_used,

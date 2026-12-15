@@ -51,8 +51,12 @@ aggregate state (counts), not its own behaviour.
 | `arrived`, `stranded`, `reroutes` | bool, bool, int | outcome and adaptation events |
 
 **Segment state variables:** `length_m`, `width_m`, `lit`, `lit_class`,
-`lit_spine`, `steps`, `crowding` (0–1), `passable`, `name`, `kind`, `core`.
-Lighting priors are scenario inputs, not observed OSM data.
+`lit_spine`, `steps`, `crowding` (0–1), `passable`, `name`, `kind`, `core`, and
+optionally terrain (`elev_u`, `elev_v`, `slope_pct`, `ascent_m`, `descent_m`,
+`elev_source`, `dem_resolution_m`) sampled from a fine DEM by
+`scripts/build_terrain.py`. Lighting priors are scenario inputs, not observed
+OSM data. Terrain is absent from the current demonstration network, so every
+gradient term is inert there (see §7.1).
 
 **Scales.** Spatial: the model runs on the surrounding 89.7-ha neighbourhood
 network because the 15.6-ha core alone is disconnected when clipped. The graph
@@ -111,19 +115,29 @@ period; the network is empty at t = 0.
 | Trip demand (OD matrix or observed inflows) | Synthetic distance-decayed gravity set; observed flows missing |
 | Behavioural weights | Expert priors for demonstration; vignette estimates missing |
 | Observed segment counts (validation) | Missing — field counts required |
-| Slope, crossings, surface effects | Not represented or not used; require field data and defensible parameters |
+| Slope, crossings, surface effects | DEM pipeline built (`scripts/build_terrain.py`, ≤5 m target, SRTM refused as lane slope); **no fine DEM supplied yet**, so all gradient weights are inert until one arrives. Crossings/surfaces: not represented; require field data and defensible parameters |
 
 ## 7. Submodels
 
-**7.1 Route choice.** `cost(segment) = length_m × (1 + w_unlit·[unlit] +
-w_crowding·crowding) + step_penalty_m·[steps]`. Lighting and crowding are
-multiplicative perceived-length terms; steps use a fixed additive penalty.
-The planned route minimises total perceived cost (Dijkstra). Demonstration
-weights are expert priors, not estimates; see `notes/impl_route_choice.md`.
+**7.1 Route choice.** `cost(segment, direction) = length_m × (1 +
+w_unlit·[unlit] + w_crowding·crowding + w_uphill·climb_share +
+w_downhill·descent_share) + step_penalty_m·[steps]`, where a share is
+`clamp(|gradient|/0.10, 0, 1)` for the direction of travel. Routing runs on a
+directed graph of per-arc costs with cached single-source trees; the
+undirected graph remains the record for counts. Lighting and crowding are
+multiplicative perceived-length terms; steps use a fixed additive penalty;
+gradient terms are inert (exactly zero) when no fine-DEM elevations are
+present or when only coarse (SRTM ≥50 m) elevations exist, which the model
+refuses with a warning. Demonstration weights are expert priors, not
+estimates; see `notes/impl_route_choice.md`.
 
-**7.2 Movement.** Distance-budgeted walking at each profile's constant speed;
-the residual budget carries into the next tick and arrival is interpolated so
-travel time equals distance ÷ speed, subject to recorded-distance rounding.
+**7.2 Movement.** Distance-budgeted walking at each profile's base speed,
+with a Tobler gradient prior (normalised to 1.0 on the flat, clamped
+[0.25, 1.20]) applied as effective distance consumed per segment when fine
+terrain is enabled. The residual budget carries into the next tick and
+arrival is interpolated so travel time equals effective distance ÷ speed.
+Each trip records `climb_m`, `descent_m` and `mean_gradient_pct`; edges
+record uphill/downhill traversal counts.
 
 **7.3 Scenario switching.** Scenario setup selects a lighting prior and
 assigns class-level crowding assumptions. A segment's `passable` flag can be

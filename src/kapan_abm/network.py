@@ -19,6 +19,8 @@ Required columns, one row per undirected street segment::
 
     u, v, length_m, u_x, u_y, v_x, v_y
     width_m, lit, steps, crowding, passable, name, kind   (optional)
+    elev_u, elev_v, slope_pct, ascent_m, descent_m,
+    elev_source, dem_resolution_m                        (optional terrain)
 
 * ``u`` / ``v`` are junction ids (any string, unique per junction).
 * ``u_x``, ``u_y`` etc. are projected coordinates in **metres**
@@ -35,6 +37,8 @@ almost always a GIS export mistake, and it silently produces nonsense routes.
 
 from __future__ import annotations
 
+import math
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -53,7 +57,24 @@ DEFAULT_EDGE_ATTRS: dict[str, Any] = {
     "passable": True,
     "kind": "street",
     "name": "",
+    # Terrain (optional; ``None`` elevations mean "no DEM supplied" and the
+    # model behaves exactly as the flat baseline). See scripts/build_terrain.py.
+    "elev_u": None,
+    "elev_v": None,
+    "elev_u_node": None,
+    "elev_v_node": None,
+    "slope_pct": 0.0,
+    "ascent_m": 0.0,
+    "descent_m": 0.0,
+    "elev_source": "",
+    "dem_resolution_m": None,
 }
+
+#: Plausible elevation window (metres) for a Kathmandu-valley DEM check.
+ELEVATION_RANGE_M = (-100.0, 9000.0)
+#: Grades steeper than this without a steps flag are flagged as probable
+#: DEM artefacts (a warning, not an error: real stair lanes exist).
+STEEP_GRADE_PCT = 60.0
 
 
 @dataclass
@@ -103,6 +124,7 @@ def validate_network(graph: nx.Graph) -> None:
                 f"Edge {u!r}-{v!r} has length_m={length}. Every segment needs a "
                 "positive plan length in metres."
             )
+        _validate_terrain_edge(u, v, data)
 
     if not nx.is_connected(graph):
         components = list(nx.connected_components(graph))
@@ -111,6 +133,58 @@ def validate_network(graph: nx.Graph) -> None:
             f"Network is disconnected ({len(components)} components, sizes {sizes}). "
             "Pedestrians cannot reach every destination. Check for junctions that "
             "should share an id, or snap tolerance in the GIS export."
+        )
+
+
+def _validate_terrain_edge(u: str, v: str, data: dict[str, Any]) -> None:
+    """Check one edge's optional terrain attributes, if it carries any.
+
+    Hard errors (raise): non-finite or implausible elevations, and an
+    ascent/descent pair that does not reproduce the endpoint difference.
+    Soft flag (warn): a grade above ``STEEP_GRADE_PCT`` with no steps flag,
+    which on a DEM usually means a sampling artefact at a wall or a
+    building edge rather than a walkable lane.
+    """
+    elev_u = data.get("elev_u")
+    elev_v = data.get("elev_v")
+    if elev_u is None and elev_v is None:
+        return
+    if elev_u is None or elev_v is None:
+        raise ValueError(
+            f"Edge {u!r}-{v!r} carries only one endpoint elevation "
+            f"(elev_u={elev_u}, elev_v={elev_v}); supply both or neither."
+        )
+    elev_u, elev_v = float(elev_u), float(elev_v)
+    low, high = ELEVATION_RANGE_M
+    for label, value in (("elev_u", elev_u), ("elev_v", elev_v)):
+        if not math.isfinite(value) or not (low <= value <= high):
+            raise ValueError(
+                f"Edge {u!r}-{v!r} {label}={value} is outside the plausible "
+                f"elevation range {low:g}..{high:g} m - check the DEM export."
+            )
+    ascent = float(data.get("ascent_m", 0.0))
+    descent = float(data.get("descent_m", 0.0))
+    if not (math.isfinite(ascent) and math.isfinite(descent)) or ascent < 0 or descent < 0:
+        raise ValueError(
+            f"Edge {u!r}-{v!r} ascent/descent must be finite and >= 0 "
+            f"(got ascent_m={ascent}, descent_m={descent})."
+        )
+    net = elev_v - elev_u
+    implied = ascent - descent
+    tolerance = max(1.5, 0.05 * (ascent + descent))
+    if abs(net - implied) > tolerance:
+        raise ValueError(
+            f"Edge {u!r}-{v!r} elevation inconsistency: elev_v - elev_u = {net:.2f} m "
+            f"but ascent - descent = {implied:.2f} m (tolerance {tolerance:.2f} m). "
+            "Re-derive ascent_m/descent_m from the same sampled profile as the endpoints."
+        )
+    slope_pct = float(data.get("slope_pct", 0.0))
+    if slope_pct > STEEP_GRADE_PCT and not data.get("steps", False):
+        warnings.warn(
+            f"Edge {u!r}-{v!r} has slope {slope_pct:.0f}% (above {STEEP_GRADE_PCT:.0f}%) "
+            "without a steps flag - probable DEM artefact; verify on the ground.",
+            UserWarning,
+            stacklevel=3,
         )
 
 
@@ -267,6 +341,18 @@ def load_from_csv(path: str | Path, *, name: str | None = None) -> StreetNetwork
                     points.append((float(parts[0]), float(parts[1])))
             if len(points) >= 2:
                 attrs["geometry"] = points
+
+        # Optional terrain block (written by scripts/build_terrain.py).
+        # ``elev_u`` is the elevation at the row's ``u`` junction; the node
+        # tags record that binding so directional helpers never guess.
+        for column in ("elev_u", "elev_v", "slope_pct", "ascent_m", "descent_m", "dem_resolution_m"):
+            if column in table.columns and pd.notna(row[column]):
+                attrs[column] = float(row[column])
+        if attrs.get("elev_u") is not None and attrs.get("elev_v") is not None:
+            attrs["elev_u_node"] = u
+            attrs["elev_v_node"] = v
+        if "elev_source" in table.columns and pd.notna(row["elev_source"]):
+            attrs["elev_source"] = str(row["elev_source"])
 
         attrs["length_m"] = length
         g.add_edge(u, v, **attrs)

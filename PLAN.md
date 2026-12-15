@@ -43,6 +43,7 @@ for the demonstration-versus-validation distinction and
 |---|---|---|---|
 | 1 | Toy network + walking agents + route choice + tests | **done** | — |
 | 2 | First real-neighbourhood graph from cached OSM, exported to the CSV contract | **done (first pass)** | Field verification of geometry, widths and missing steps remains |
+| 2b | Terrain: DEM → per-edge elevation/gradient (`scripts/build_terrain.py`), directed routing, Tobler speed prior | **done (demonstration level)** | A ≤5 m DEM in `data/raw/dem/`; field validation of elevations pending. Until then gradient weights are inert and baseline results are bit-identical |
 | 3 | Observed pedestrian counts at named segments / times | **next** | Field survey; the counts format is in `data/README.md` |
 | 4 | Validation of stage 1 against those counts | **later** | Milestones 2 + 3 |
 | 5 | Route-choice weights estimated from the vignette survey | **blocked** | Survey instrument + ~120 responses + a discrete-choice model run outside this repo |
@@ -71,6 +72,7 @@ for the demonstration-versus-validation distinction and
 ## Verification gate for every change
 
 ```powershell
+uv sync --extra web --extra dev
 uv run python -m pytest
 ```
 
@@ -81,9 +83,10 @@ that asserts "whatever the code currently prints" is not a test.
 
 ## Deliberate non-goals
 
-- No web interface, no dashboard, no API. The output is CSV and figures for a
-  thesis, not a product.
+- No LLM agents until milestones 4–5 are done. (The live website in `website/` is a
+  demonstration viewer for the same model, not a product surface; see
+  `website/README.md`.)
 - No GIS dependency in the core install. `uv sync --extra gis` adds GeoPandas /
   OSMnx when the study-area export needs it; the model itself stays on
-  NetworkX so it runs anywhere.
-- No LLM agents until milestones 4–5 are done.
+  NetworkX + Mesa so it runs anywhere. Rasterio lives only in the `terrain`
+  extra (`scripts/build_terrain.py`).

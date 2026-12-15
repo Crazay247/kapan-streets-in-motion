@@ -12,7 +12,8 @@ The cost function
 -----------------
 ::
 
-    cost(segment) = length_m * (1 + w_unlit * [unlit] + w_crowding * crowding)
+    cost(segment) = length_m * (1 + w_unlit * [unlit] + w_crowding * crowding
+                              + w_uphill * climb_share + w_downhill * descent_share)
                     + step_penalty_m * [steps]
 
 Two kinds of term, on purpose:
@@ -48,6 +49,62 @@ from typing import Any
 #: the network export contract in ``network.py`` as well.
 REQUIRED_EDGE_ATTRS = ("length_m",)
 
+#: Gradient (rise/run) at which the uphill/downhill cost share saturates.
+#: Beyond a 10% grade the perceived penalty stops growing linearly - a
+#: modelling choice, recorded here so it can be swept like any other prior.
+GRADIENT_FULL_SHARE = 0.10
+
+
+def directional_elevations(
+    segment: dict[str, Any], from_node: str, to_node: str
+) -> tuple[float, float] | None:
+    """``(elev_from, elev_to)`` for one traversal direction, or ``None``.
+
+    Stored ``elev_u``/``elev_v`` belong to the CSV direction (``elev_u_node``
+    / ``elev_v_node`` say which junctions those are). Without node tags the
+    stored orientation is assumed to start at ``from_node`` - callers that
+    iterate stored edges get this right by construction, and row-by-row
+    loaders should always write the tags (``network.load_from_csv`` does).
+    """
+    elev_u = segment.get("elev_u")
+    elev_v = segment.get("elev_v")
+    if elev_u is None or elev_v is None:
+        return None
+    if segment.get("elev_u_node") == to_node and segment.get("elev_v_node", from_node) == from_node:
+        return float(elev_v), float(elev_u)
+    if segment.get("elev_u_node") == to_node:
+        return float(elev_v), float(elev_u)
+    return float(elev_u), float(elev_v)
+
+
+def directional_gradient_pct(
+    segment: dict[str, Any], from_node: str, to_node: str
+) -> float:
+    """Signed gradient (rise/run × 100) for ``from_node -> to_node``; 0 if flat/unknown."""
+    ends = directional_elevations(segment, from_node, to_node)
+    if ends is None:
+        return 0.0
+    length = float(segment["length_m"])
+    if length <= 0:
+        return 0.0
+    return (ends[1] - ends[0]) / length * 100.0
+
+
+def directional_ascent_descent(
+    segment: dict[str, Any], from_node: str, to_node: str
+) -> tuple[float, float]:
+    """Cumulative ``(ascent_m, descent_m)`` along one traversal direction.
+
+    Reversing a sampled profile swaps ascent and descent exactly, so the
+    stored CSV-direction totals are reused with the tags deciding the swap.
+    """
+    stored = (float(segment.get("ascent_m", 0.0)), float(segment.get("descent_m", 0.0)))
+    if segment.get("elev_u_node") == to_node and segment.get("elev_v_node", from_node) == from_node:
+        return stored[1], stored[0]
+    if segment.get("elev_u_node") == to_node:
+        return stored[1], stored[0]
+    return stored
+
 
 @dataclass(frozen=True)
 class RoutePreferences:
@@ -64,6 +121,12 @@ class RoutePreferences:
     w_crowding:
         Extra perceived length per unit of crowding (crowding is 0-1, the
         share of comfortable width occupied).
+    w_uphill / w_downhill:
+        Extra perceived length on climbing/descending ground, scaled by
+        ``clamp(|gradient| / 0.10, 0, 1)`` so a 10% grade costs the full
+        share and steeper grades saturate. ``gradient_pct`` is the signed
+        directional gradient on the arc being costed; absent (today's
+        networks) it is 0 and the baseline is unchanged.
     step_penalty_m:
         Fixed perceived-metres penalty for a segment with steps.
     speed_m_per_min:
@@ -78,6 +141,8 @@ class RoutePreferences:
     label: str = "baseline_shortest_path"
     w_unlit: float = 0.0
     w_crowding: float = 0.0
+    w_uphill: float = 0.0
+    w_downhill: float = 0.0
     step_penalty_m: float = 0.0
     speed_m_per_min: float | None = None
     source: str = field(default="no behavioural estimate yet (all weights 0.0)")
@@ -89,11 +154,16 @@ class RoutePreferences:
         return self.step_penalty_m
 
     def multiplier(self, attrs: dict[str, Any]) -> float:
-        """Length multiplier from the lighting and crowding terms."""
+        """Length multiplier from the lighting, crowding and gradient terms."""
         m = 1.0
         if not attrs.get("lit", True):
             m += self.w_unlit
         m += self.w_crowding * float(attrs.get("crowding", 0.0))
+        gradient = float(attrs.get("gradient_pct", 0.0)) / 100.0
+        if gradient > 0:
+            m += self.w_uphill * min(gradient / GRADIENT_FULL_SHARE, 1.0)
+        elif gradient < 0:
+            m += self.w_downhill * min(-gradient / GRADIENT_FULL_SHARE, 1.0)
         return m
 
     def cost(self, attrs: dict[str, Any]) -> float:
@@ -106,7 +176,8 @@ class RoutePreferences:
     def describe(self) -> str:
         return (
             f"{self.label}: w_unlit={self.w_unlit:g}, "
-            f"w_crowding={self.w_crowding:g}, step_penalty_m={self.step_penalty_m:g}"
+            f"w_crowding={self.w_crowding:g}, w_uphill={self.w_uphill:g}, "
+            f"w_downhill={self.w_downhill:g}, step_penalty_m={self.step_penalty_m:g}"
         )
 
 

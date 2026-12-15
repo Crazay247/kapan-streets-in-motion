@@ -14,22 +14,46 @@ The correct response is to record the disagreement and go back to the data.
 Formula, from `src/kapan_abm/route_choice.py`:
 
 ```
-perceived_cost(segment) = length_m * (1 + w_unlit * [unlit] + w_crowding * crowding)
-                        + step_penalty_m * [steps]
+perceived_cost(segment, direction) =
+    length_m * (1 + w_unlit * [unlit] + w_crowding * crowding
+              + w_uphill * climb_share + w_downhill * descent_share)
+  + step_penalty_m * [steps]
 ```
 
-Lighting and crowding are multiplicative perceived-length terms; steps use a
-fixed additive penalty in perceived metres. This makes the step cost depend on
+where a *share* is `clamp(|gradient| / 0.10, 0, 1)` for the direction of
+travel (a 10% grade costs the full share; steeper saturates). Lighting and
+crowding are multiplicative perceived-length terms; steps use a fixed
+additive penalty in perceived metres. This makes the step cost depend on
 encountering a stair flight, not on the mapped length of that segment.
+Gradient terms are directional (the routing graph is a `DiGraph`) and are
+exactly zero when a network carries no fine-DEM elevations.
 
-| Profile | `w_unlit` | `w_crowding` | `step_penalty_m` | Speed (m/min) | Status |
-|---|---:|---:|---:|---:|---|
-| `P0_shortest_path` | 0.00 | 0.00 | 0 | 72 | Geometry reference; no behaviour |
-| `P1_day_ambient` | 0.15 | +0.35 | 45 | 72 | Expert prior; replace with survey estimates |
-| `P2_evening_cautious` | 0.55 | -0.15 | 45 | 72 | Expert prior; replace with survey estimates |
-| `P3_evening_avoidant` | 1.10 | -0.35 | 30 | 72 | Expert prior; replace with survey estimates |
-| `P4_mobility_limited` | 0.25 | +0.15 | 220 | 52 | Expert prior; replace with survey estimates |
-| `P5_evacuation` | 0.00 | 0.00 | 10 | 72 | Registered for later; not used in the current seven scenarios |
+| Profile | `w_unlit` | `w_crowding` | `w_uphill` | `w_downhill` | `step_penalty_m` | Speed (m/min) | Status |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `P0_shortest_path` | 0.00 | 0.00 | 0.00 | 0.00 | 0 | 72 | Geometry reference; no behaviour |
+| `P1_day_ambient` | 0.15 | +0.35 | 0.50 | 0.00 | 45 | 72 | Expert prior; replace with survey estimates |
+| `P2_evening_cautious` | 0.55 | -0.15 | 0.80 | 0.00 | 45 | 72 | Expert prior; replace with survey estimates |
+| `P3_evening_avoidant` | 1.10 | -0.35 | 1.00 | 0.00 | 30 | 72 | Expert prior; replace with survey estimates |
+| `P4_mobility_limited` | 0.25 | +0.15 | 2.50 | 0.50 | 220 | 52 | Expert prior; replace with survey estimates |
+| `P5_evacuation` | 0.00 | 0.00 | 0.00 | 0.00 | 10 | 72 | Registered for later; not used in the current seven scenarios (used by the website showcase) |
+
+Gradient speed (prior, `agents.py`): walking speed on a slope uses Tobler's
+hiking function normalised to 1.0 on the flat — factor(S) =
+exp(−3.5·|S+0.05|) / exp(−3.5·0.05), clamped to [0.25, 1.20] — applied as
+effective distance consumed per segment (``length_m / factor``). Tobler
+(1993, NCGIA Tech. Report 93-1) estimated the function from Imhof's Swiss
+hiking data; it is a trail pace, not an urban-lane measurement, and enters
+here only as a labelled demonstration prior. With no fine DEM (or with
+SRTM/coarse elevations, which the model refuses) every factor is 1.0 and
+results are bit-identical to the flat baseline — asserted in
+`tests/test_terrain.py` and against the saved `baseline_no_terrain` ensemble.
+
+Dynamic-realism flags (all default off, baseline unchanged):
+`departure_window_min` (uniform staggered departures), `lighting_by_time`
+with `dusk_minute` (lit flips from the class prior to the spine prior),
+and `emergent_crowding` (crowding recomputed each tick from live occupancy,
+saturating at five walkers per metre of width — a stated prior, not a
+measured capacity).
 
 All non-reference values are **expert-elicited demonstration priors**, not
 estimates and not calibrated coefficients. Their mechanisms are informed by the

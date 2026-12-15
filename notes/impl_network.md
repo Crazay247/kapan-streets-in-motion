@@ -18,10 +18,15 @@ each with a plan length in metres and a few observable attributes.
 | `crowding` | 0–1, share of comfortable width occupied | observational estimate at the counted hour, not a guess at peak |
 | `passable` | scenario toggle | `True` everywhere in the baseline; earthquake sets some to `False` |
 | `name`, `kind` | readable output; separates streets from passages | manual |
+| `elev_u`, `elev_v`, `slope_pct`, `ascent_m`, `descent_m` | directional gradient cost + Tobler speed | **derived, never digitised**: `scripts/build_terrain.py` samples a ≤5 m DEM along each segment (see below) |
 
-Everything else (surface, footpath presence, slope, drainage) can be added
+Everything else (surface, footpath presence, drainage, lamp counts, shade,
+step counts, obstructions) can be added
 later as a new attribute **only when a weight needs it**. Attributes with no
-weight attached are decoration and add digitising work for nothing.
+weight attached are decoration and add digitising work for nothing. Reserved
+names for a future audited pass — `footpath`, `surface`, `obstruction`,
+`lamp_count`, `shade`, `step_count` — must not enter the model until a weight
+reads them and the register records the source.
 
 ## The export contract
 
@@ -48,6 +53,40 @@ Export from QGIS: *Layer → Export → Save Features As → CSV*, with
 so the easiest reliable route is to build the edge table in a spreadsheet or a
 short Python script from two point layers (junctions) plus a segment list, then
 save as CSV. Both are legitimate; the CSV is the contract, not the tool.
+
+## Terrain block (optional, derived from a DEM)
+
+`scripts/build_terrain.py` (the `terrain` extra adds rasterio) enriches a
+copy of the network CSV — never the original — with:
+
+- `elev_u`, `elev_v`: elevation (m) at the row's `u`/`v` junction, sampled
+  from the DEM at the profile endpoints, so `elev_v − elev_u` telescopes
+  with the cumulative totals below.
+- `slope_pct`: mean absolute gradient along the sampled profile
+  (total vertical variation ÷ profile length × 100), in the `u → v`
+  direction’s terms of ascent/descent.
+- `ascent_m`, `descent_m`: cumulative climb/descent `u → v` at 5 m sampling
+  along the segment `geometry` (or the straight junction line).
+- `elev_source`, `dem_resolution_m`: provenance. The model refuses
+  `srtm90m` values and any DEM coarser than 50 m as lane-level slope
+  (warning, gradient weights forced to zero): the committed SRTM 90 m grid
+  is diagrammatic relief only, coarser than most lanes.
+
+`validate_network()` checks the terrain block when present: finite,
+plausible elevations; `|(elev_v − elev_u) − (ascent − descent)|` within
+tolerance (hard error); grades over 60% without a `steps` flag warn as
+probable DEM artefacts.
+
+Build commands (DEM placed in `data/raw/dem/`, git-ignored):
+
+```powershell
+uv sync --extra terrain
+uv run python scripts/build_terrain.py --dem data/raw/dem/kapan_5m.tif
+# output: data/processed/kapan_block_terrain.csv + website/static/data/heightmap.json
+```
+
+With no DEM the script refuses rather than inventing elevations;
+`--srtm-fallback` writes SRTM-tagged values for contour purposes only.
 
 ## The three mistakes that bite
 

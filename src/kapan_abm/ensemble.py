@@ -134,6 +134,8 @@ def run_ensemble(
     trips: list[pd.DataFrame] = []
     timeseries: list[pd.DataFrame] = []
     edge_totals: dict[tuple[str, str], list[int]] = {}
+    edge_uphill_totals: dict[tuple[str, str], list[int]] = {}
+    edge_downhill_totals: dict[tuple[str, str], list[int]] = {}
     profile_totals: dict[str, dict[tuple[str, str], list[int]]] = {}
 
     for result in results:
@@ -146,7 +148,11 @@ def run_ensemble(
             timeseries.append(result["timeseries"])
 
         for _, edge in result["edges"].iterrows():
-            edge_totals.setdefault((edge["u"], edge["v"]), []).append(int(edge["count"]))
+            key = (edge["u"], edge["v"])
+            edge_totals.setdefault(key, []).append(int(edge["count"]))
+            if "traversals_uphill" in edge:
+                edge_uphill_totals.setdefault(key, []).append(int(edge["traversals_uphill"]))
+                edge_downhill_totals.setdefault(key, []).append(int(edge["traversals_downhill"]))
 
         for profile, counter in result["by_profile"].items():
             bucket = profile_totals.setdefault(profile, {})
@@ -155,20 +161,26 @@ def run_ensemble(
 
     n_seeds = len(summaries)
 
-    def summarise(totals: dict[tuple[str, str], list[int]]) -> pd.DataFrame:
+    def summarise(totals: dict[tuple[str, str], list[int]],
+                  extra: dict[tuple[str, str], dict[str, list[int]]] | None = None) -> pd.DataFrame:
         rows = []
         for (u, v), counts in totals.items():
             # Seeds in which a segment was never used contribute a zero to the
             # mean; without that padding the mean is taken over the seeds that
             # happened to use it and every count is biased upward.
             padded = counts + [0] * (n_seeds - len(counts))
-            rows.append({
+            row = {
                 "u": u, "v": v,
                 "mean_count": sum(padded) / n_seeds,
                 "min_count": min(padded),
                 "max_count": max(padded),
                 "n_seeds_with_traversal": sum(1 for c in padded if c > 0),
-            })
+            }
+            if extra is not None:
+                for name, series in extra.get((u, v), {}).items():
+                    padded_extra = series + [0] * (n_seeds - len(series))
+                    row[name] = sum(padded_extra) / n_seeds
+            rows.append(row)
         if not rows:
             return pd.DataFrame()
         return pd.DataFrame(rows).sort_values("mean_count", ascending=False, ignore_index=True)
@@ -204,7 +216,16 @@ def run_ensemble(
     return {
         "summary": pd.DataFrame(summaries),
         "trips": pd.concat(trips, ignore_index=True) if trips else pd.DataFrame(),
-        "edges": summarise(edge_totals),
+        "edges": summarise(
+            edge_totals,
+            {
+                key: {
+                    "mean_uphill": edge_uphill_totals.get(key, []),
+                    "mean_downhill": edge_downhill_totals.get(key, []),
+                }
+                for key in edge_totals
+            } if edge_uphill_totals else None,
+        ),
         "edges_by_profile": pd.concat(edges_by_profile, ignore_index=True)
         if edges_by_profile else pd.DataFrame(),
         "timeseries": pooled_timeseries,

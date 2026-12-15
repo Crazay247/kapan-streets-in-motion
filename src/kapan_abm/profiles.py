@@ -71,30 +71,33 @@ PROFILES: dict[str, Profile] = {
     "P1_day_ambient": Profile(
         prefs=RoutePreferences(
             label="P1_day_ambient",
-            w_unlit=0.15, w_crowding=0.35, step_penalty_m=45.0,
+            w_unlit=0.15, w_crowding=0.35, w_uphill=0.5, step_penalty_m=45.0,
             source=PRIOR,
         ),
         rationale="Daytime walking. Lighting barely matters in daylight "
                   "(0.15). Crowding is a mild nuisance (0.35) - people step "
                   "around a blocked lane but do not detour a block for it. A "
                   "flight of stairs costs about 45 perceived metres, roughly "
-                  "40 seconds of walking.",
+                  "40 seconds of walking. Gradient (prior): w_uphill=0.5, so a "
+                  "full 10% climb costs half as far again; descents are free.",
     ),
     "P2_evening_cautious": Profile(
         prefs=RoutePreferences(
             label="P2_evening_cautious",
-            w_unlit=0.55, w_crowding=-0.15, step_penalty_m=45.0,
+            w_unlit=0.55, w_crowding=-0.15, w_uphill=0.8, step_penalty_m=45.0,
             source=PRIOR,
         ),
         rationale="After dark, general population. Would walk about half as "
                   "far again to stay on a lit street (0.55), and mildly prefers "
                   "the busy spine over an empty lane (-0.15) - 'eyes on the "
-                  "street'. Follows Filomena & Wozniak (2025), conditions 1-2.",
+                  "street'. Follows Filomena & Wozniak (2025), conditions 1-2. "
+                  "Gradient (prior): w_uphill=0.8 - a loaded evening climb is "
+                  "worth detouring around when a flatter lit lane exists.",
     ),
     "P3_evening_avoidant": Profile(
         prefs=RoutePreferences(
             label="P3_evening_avoidant",
-            w_unlit=1.10, w_crowding=-0.35, step_penalty_m=30.0,
+            w_unlit=1.10, w_crowding=-0.35, w_uphill=1.0, step_penalty_m=30.0,
             source=PRIOR,
         ),
         rationale="After dark, the 'geography of fear' profile described in "
@@ -102,12 +105,15 @@ PROFILES: dict[str, Profile] = {
                   "twice the distance to stay lit (1.10) and actively seeks "
                   "overlooked, busy streets (-0.35). Steps are less of an "
                   "obstacle than darkness (30). Cui et al. (2023) find the "
-                  "strongest lighting effects on perceived safety for women.",
+                  "strongest lighting effects on perceived safety for women. "
+                  "Gradient (prior): w_uphill=1.0 - a steep dark climb is "
+                  "treated as twice its length, on top of the lighting term.",
     ),
     "P4_mobility_limited": Profile(
         prefs=RoutePreferences(
             label="P4_mobility_limited",
-            w_unlit=0.25, w_crowding=0.15, step_penalty_m=220.0,
+            w_unlit=0.25, w_crowding=0.15, w_uphill=2.5, w_downhill=0.5,
+            step_penalty_m=220.0,
             speed_m_per_min=52.0,
             source=PRIOR,
         ),
@@ -115,7 +121,11 @@ PROFILES: dict[str, Profile] = {
                   "about 52 m/min, seven tenths of the design speed. A stepped "
                   "passage is effectively impassable (220 perceived metres, "
                   "about four minutes at that pace), while lighting matters less "
-                  "than footing (0.25). This profile is what makes the "
+                  "than footing (0.25). Gradient (prior): w_uphill=2.5 and "
+                  "w_downhill=0.5 — climbs are by far the strongest gradient "
+                  "sensitivity of any profile, and descents cost something too "
+                  "(braking with a stick or a child), unlike the P1 prior. This "
+                  "profile is what makes the "
                   "stepped-passage scenario a design question rather than a "
                   "routing curiosity.",
     ),
@@ -128,7 +138,9 @@ PROFILES: dict[str, Profile] = {
         rationale="Emergency egress. Under stress people take the shortest "
                   "route they know; lighting and comfort stop mattering and "
                   "distance dominates. Steps are still a real cost (10), but "
-                  "not a deterrent.",
+                  "not a deterrent. Gradient (prior): w_uphill=0 - gradient is "
+                  "deliberately ignored here, which is exactly the assumption "
+                  "a supervisor should question for hillside egress.",
     ),
 }
 
