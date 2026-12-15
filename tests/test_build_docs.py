@@ -416,3 +416,23 @@ def test_docs_src_data_and_behaviour_markers():
     assert "Dawa" in behaviour
     assert "Kiran" in behaviour
     assert "length_m * (1 + w_unlit" in behaviour
+
+
+def test_docs_src_results_markers():
+    results = _read_src("results.md")
+    for token in (
+        "{{scenario_table}}",
+        "{{sweep_table}}",
+        "{{report_links}}",
+        "{{gallery:demo-figures}}",
+        "{{gallery:visual-atlas}}",
+    ):
+        assert token in results
+    assert "not an earthquake" in results
+    assert "field validation" in results
+
+
+def test_results_source_has_no_typed_result_numbers():
+    results = _read_src("results.md")
+    for typed in ("8.18", "8.56", "964", "236", "0.70"):
+        assert typed not in results, typed
