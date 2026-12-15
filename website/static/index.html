@@ -7,177 +7,314 @@
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
 <style>
   :root{
-    --paper:#fbfbf9; --ink:#141414; --muted:#707070; --line:#e3e1dc;
-    --green:#d7e6cd; --green-line:#b9cda9;
+    --paper:#f5f4ef; --panel:#ffffff; --ink:#171613; --ink-soft:#3c3a35;
+    --muted:#7b776d; --faint:#a8a399; --line:#e9e6df; --line-2:#dbd7cd;
+    --chip:#f6f5f1; --ok:#1a8f4c; --ring:#171613;
+    --shadow-sm:0 1px 2px rgba(23,22,19,.06);
+    --shadow-md:0 10px 30px rgba(23,22,19,.10), 0 2px 6px rgba(23,22,19,.05);
+    --glass:rgba(255,255,255,.84); --glass-line:rgba(23,22,19,.08);
+    --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
-  body{background:var(--paper);color:var(--ink);font-family:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-  header{padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--ink)}
-  header h1{font-size:18px;letter-spacing:.24em;margin:0;font-weight:800}
-  header .tagline{color:var(--muted);font-size:12px}
-  header .clock{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:.12em;border:1px solid var(--ink);border-radius:999px;padding:6px 12px;background:#fff;white-space:nowrap}
-  header .clock .led{width:7px;height:7px;border-radius:50%;background:#1a8f4c;flex:none}
-  header .clock b{font-variant-numeric:tabular-nums;letter-spacing:.04em}
-  header .docs-link{font-size:11.5px;letter-spacing:.12em;border:1px solid var(--ink);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);text-decoration:none;white-space:nowrap}
-  header .docs-link:focus-visible{outline:3px solid #0072B2;outline-offset:2px}
-  main{flex:1;display:grid;grid-template-columns:300px 1fr;min-height:0}
-  aside{background:#fff;border-right:1px solid var(--line);overflow-y:auto;padding:14px 16px 24px}
-  aside h2{font-size:10px;letter-spacing:.22em;color:var(--ink);margin:20px 0 8px;font-weight:800;text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:5px}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.45;
+    -webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
+  button{font:inherit;color:inherit}
+
+  /* ---------- header ---------- */
+  header{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;min-height:54px;padding:8px 18px;background:var(--panel);
+    border-bottom:1px solid var(--line);position:relative;z-index:5}
+  .brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+  .brand .mark{width:10px;height:10px;border-radius:3px;background:var(--ink);
+    box-shadow:4px 4px 0 -1px rgba(23,22,19,.22);flex:none}
+  header h1{font-size:14px;letter-spacing:.17em;margin:0;font-weight:800;text-transform:uppercase}
+  header h1 span{color:var(--faint);margin:0 3px;font-weight:600}
+  header .tagline{color:var(--muted);font-size:11.5px;line-height:1.35;max-width:790px;
+    border-left:1px solid var(--line-2);padding-left:14px}
+  header .docsLink{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650;
+    color:var(--ink-soft);text-decoration:none;border:1px solid var(--line-2);border-radius:999px;
+    padding:6px 12px;background:var(--panel);white-space:nowrap;
+    transition:border-color .16s,color .16s,background .16s}
+  header .docsLink:hover{color:var(--ink);border-color:#cfcabf;background:var(--chip)}
+  header .docsLink svg{width:11px;height:11px;flex:none;opacity:.8}
+  header .clock{margin-left:0;display:flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.12em;
+    font-weight:650;color:var(--ink-soft);border:1px solid var(--line-2);border-radius:999px;
+    padding:6px 12px 6px 10px;background:var(--chip);white-space:nowrap}
+  header .clock .led{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none;
+    box-shadow:0 0 0 3px rgba(26,143,76,.14);animation:pulse 2.6s ease-in-out infinite}
+  header .clock b{color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.03em;font-weight:750;
+    min-width:62px;text-align:right}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(26,143,76,.14)}50%{box-shadow:0 0 0 5px rgba(26,143,76,.05)}}
+
+  /* ---------- layout ---------- */
+  main{flex:1;display:grid;grid-template-columns:316px minmax(0,1fr);min-height:0}
+  aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:12px 16px;
+    scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+  aside::-webkit-scrollbar{width:8px}
+  aside::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:99px;border:2px solid var(--panel)}
+  aside h2{display:flex;align-items:center;gap:10px;font-size:9.5px;letter-spacing:.19em;color:var(--muted);
+    margin:10px 0 6px;font-weight:750;text-transform:uppercase}
+  aside h2::after{content:"";height:1px;flex:1;background:var(--line)}
   aside h2:first-child{margin-top:0}
-  .cases{display:flex;flex-direction:column;gap:5px}
-  .case{display:flex;gap:9px;align-items:flex-start;text-align:left;width:100%;border:1px solid var(--line);background:#fff;border-radius:5px;padding:8px 9px;cursor:pointer;font:inherit;transition:border-color .12s,background .12s}
-  .case:hover{border-color:#9d9d9d}
-  .case.active{border-color:var(--ink);background:#f6f6f3}
-  .case .no{font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:700;padding-top:2px;font-variant-numeric:tabular-nums}
-  .case .ct b{display:block;font-size:12.5px;line-height:1.25}
-  .case .ct em{display:block;font-style:normal;font-size:11px;color:var(--muted);line-height:1.3;margin-top:2px}
-  .caseBrief{margin-top:9px;border-left:2px solid var(--ink);padding:2px 0 2px 10px}
-  .caseBrief p{margin:0;font-size:11.5px;line-height:1.5;color:#333}
-  .caseBrief .watch{margin-top:5px;color:var(--muted)}
-  .caseBrief .watch b{color:var(--ink);letter-spacing:.04em}
-  .btnrow{display:flex;gap:6px;margin-top:10px}
-  .btnrow button{flex:1;min-width:0;border:1px solid var(--ink);background:#fff;color:var(--ink);border-radius:5px;padding:9px 4px;font-size:12px;font-weight:700;cursor:pointer}
-  .btnrow button:hover{background:#f1f1ee}
-  .btnrow button.primary{background:var(--ink);color:#fff}
-  .btnrow button.primary:hover{background:#333}
-  .btnrow button:disabled{opacity:.4;cursor:wait}
-  .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .stat{border:1px solid var(--line);border-radius:5px;padding:7px 9px}
-  .stat .k{font-size:9px;letter-spacing:.13em;color:var(--muted);text-transform:uppercase}
-  .stat .v{font-size:18px;font-weight:750;margin-top:1px;font-variant-numeric:tabular-nums;line-height:1.15}
-  .stat .v small{font-size:10px;color:var(--muted);font-weight:500}
-  .legend{display:flex;flex-direction:column;gap:6px}
-  .agent{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-left:5px solid #999;
-    border-radius:6px;padding:7px 9px;background:#fff}
-  .agent .dot{width:16px;height:16px;border-radius:50%;margin-top:2px;flex:none;border:2px solid rgba(0,0,0,.22)}
+
+  /* ---------- cases ---------- */
+  .cases{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .case{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;width:100%;
+    border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:5px 9px 6px;cursor:pointer;
+    min-height:40px;transition:border-color .16s,background .16s,color .16s,box-shadow .16s,transform .12s}
+  .case:hover{border-color:var(--line-2);background:#faf9f6;box-shadow:var(--shadow-sm)}
+  .case:active{transform:scale(.985)}
+  .case .no{font-size:9px;letter-spacing:.12em;color:var(--faint);font-weight:700;
+    font-variant-numeric:tabular-nums;line-height:1.15}
+  .case .ct{display:block}
+  .case .ct b{display:block;font-size:11.2px;line-height:1.24;font-weight:650}
+  .case.active{border-color:var(--ink);background:var(--ink);color:#fff;
+    box-shadow:0 6px 16px -8px rgba(23,22,19,.45)}
+  .case.active .no{color:rgba(255,255,255,.55)}
+  .case.active:hover{background:#22211d;border-color:var(--ink)}
+  .caseBrief{margin-top:6px;border:1px solid var(--line);background:var(--chip);border-radius:12px;padding:8px 11px 9px}
+  .caseBrief p{margin:0;font-size:11.5px;line-height:1.46;color:var(--ink-soft)}
+  .caseBrief .watch{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line-2);color:var(--muted);
+    font-size:11px;line-height:1.45}
+  .caseBrief .watch b{display:inline-block;font-size:8.5px;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:1px 7px;margin-right:5px;vertical-align:1px;font-weight:750}
+  .caseBrief.swap #caseBrief,.caseBrief.swap #caseWatch{animation:swap .28s ease}
+  @keyframes swap{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+
+  /* ---------- agents legend ---------- */
+  .legend{display:flex;flex-direction:column;gap:3px}
+  .agent{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);
+    border-left:3px solid var(--tone,#999);border-radius:11px;padding:5px 10px 5px 9px;
+    background:var(--agent-bg,#fff);transition:box-shadow .18s ease,border-color .18s ease,opacity .2s ease}
+  .agent:hover{box-shadow:var(--shadow-sm);border-color:var(--line-2);border-left-color:var(--tone,#999)}
+  .agent .dot{width:11px;height:11px;border-radius:50%;margin-top:2px;flex:none;
+    border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(23,22,19,.14)}
   .agent .txt{min-width:0;flex:1}
-  .agent .nm{font-size:13px;font-weight:800;line-height:1.25;display:block}
-  .agent .nm span{font-weight:600;color:var(--muted);font-size:10.5px;margin-left:4px}
-  .agent .ln{font-size:10.5px;color:#555;line-height:1.35;margin-top:1px;display:block}
-  .agent .n{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
-  .toggles{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-  .tog{border:1px solid var(--line);border-radius:999px;padding:5px 9px;font-size:10.5px;display:flex;align-items:center;gap:6px;cursor:pointer;background:#fff}
-  .tog input{accent-color:#111;width:13px;height:13px;margin:0}
-  button:focus-visible, input:focus-visible{outline:3px solid #111;outline-offset:2px}
-  label.tog:focus-within{outline:3px solid #111;outline-offset:2px}
-  #gl canvas:focus-visible{outline:3px solid #111;outline-offset:-3px}
-  .skipLink{position:absolute;left:-9999px;top:8px;z-index:20;background:#111;color:#fff;
-    border:0;border-radius:999px;padding:7px 12px;font-size:11px;font-weight:700;cursor:pointer}
-  .skipLink:focus-visible{left:8px;outline:3px solid #fff;outline-offset:2px}
-  .foot{font-size:10.5px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);margin-top:18px;padding-top:9px}
-  #stage{position:relative;min-width:0;overflow:hidden;background:#f7f6f2}
+  .agent .nm{font-size:12px;font-weight:750;line-height:1.28;display:block}
+  .agent .nm span{font-weight:550;color:var(--muted);font-size:10.5px;margin-left:4px}
+  .agent .ln{font-size:10.3px;color:#6c685f;line-height:1.34;margin-top:1px;display:block}
+  .agent .n{margin-left:auto;font-size:11px;font-weight:750;color:var(--ink-soft);
+    font-variant-numeric:tabular-nums;background:rgba(255,255,255,.78);border:1px solid var(--line);
+    border-radius:999px;padding:1px 7px;min-width:30px;text-align:center;line-height:1.45;flex:none}
+  .foot{margin-top:10px;border-top:1px solid var(--line);padding-top:7px;font-size:10.5px;
+    color:var(--muted);line-height:1.6}
+  .foot summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;font-size:9.5px;
+    letter-spacing:.16em;text-transform:uppercase;font-weight:750;color:var(--muted)}
+  .foot summary::-webkit-details-marker{display:none}
+  .foot summary::before{content:"";width:0;height:0;border-left:4px solid currentColor;
+    border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;transition:transform .18s ease}
+  .foot[open] summary::before{transform:rotate(90deg)}
+  .foot p{margin:8px 0 0}
+
+  /* ---------- focus + skip link ---------- */
+  button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{
+    outline:2px solid var(--ring);outline-offset:2px}
+  .tog:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+  #gl canvas:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
+  .skipLink{position:fixed;left:12px;top:10px;z-index:60;background:var(--ink);color:#fff;border:0;
+    border-radius:999px;padding:8px 14px;font-size:11px;font-weight:700;cursor:pointer;
+    box-shadow:var(--shadow-md);transform:translateY(-200%);transition:transform .16s ease}
+  .skipLink:focus{transform:none;outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- stage column ---------- */
+  .stageCol{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--paper);
+    padding:14px 16px 12px;gap:10px}
+  #stage{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden;border-radius:18px;
+    background:#f4f3ee;border:1px solid rgba(23,22,19,.08);
+    box-shadow:0 24px 48px -30px rgba(23,22,19,.35),0 2px 8px rgba(23,22,19,.05)}
   #gl{position:absolute;inset:0}
   #gl canvas{display:block;cursor:grab;touch-action:none}
   #gl canvas:active{cursor:grabbing}
-  #tooltip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--ink);border-radius:5px;padding:8px 10px;font-size:11.5px;line-height:1.5;max-width:250px;display:none;z-index:7;box-shadow:3px 3px 0 rgba(0,0,0,.10)}
-  #tooltip b{font-size:12px}
+
+  /* ---------- stage overlays ---------- */
+  #tooltip{position:absolute;pointer-events:none;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
+    border:1px solid var(--glass-line);border-radius:12px;padding:9px 11px;font-size:11.5px;line-height:1.5;
+    max-width:250px;display:none;z-index:8;box-shadow:var(--shadow-md);color:var(--ink-soft)}
+  #tooltip b{font-size:12px;color:var(--ink)}
   #tooltip .dim{color:var(--muted)}
-  #banner{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid var(--ink);padding:8px 15px;border-radius:999px;font-size:12px;font-weight:600;display:none;z-index:7;white-space:nowrap}
-  #loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:.16em;color:var(--muted);z-index:5;background:rgba(255,255,255,.9);padding:8px 13px;border:1px solid var(--line);border-radius:4px}
-  .stagebar{position:absolute;left:12px;bottom:12px;display:flex;gap:5px;z-index:5;flex-wrap:wrap}
-  .stagebar button{border:1px solid var(--ink);background:#fff;color:var(--ink);font-size:10.5px;font-weight:700;padding:6px 9px;border-radius:999px;cursor:pointer}
-  .stagebar button:hover{background:#f1f1ee}
-  .stagebar .sep{width:6px}
-  .stagebar label{display:flex;align-items:center;gap:5px;font-size:10.5px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 9px;cursor:pointer}
-  .stagebar input{accent-color:#111;width:12px;height:12px;margin:0}
-  .orbitHint{position:absolute;right:12px;bottom:12px;font-size:10.5px;color:var(--muted);z-index:5;background:rgba(255,255,255,.85);padding:4px 8px;border:1px solid var(--line);border-radius:999px}
-  .facLegend{position:absolute;right:12px;top:12px;z-index:5;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:10px;line-height:1.55;color:var(--muted)}
-  .facLegend b{display:block;color:var(--ink);font-size:9px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:3px}
-  .facLegend .fi{display:flex;align-items:center;gap:6px}
-  .facLegend i{width:8px;height:8px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.25)}
-  .facLegend i.sq{width:11px;height:6px;border-radius:1px}
-  .focusTag{position:absolute;left:12px;top:12px;z-index:5;background:rgba(255,255,255,.92);
-    border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:9px;
-    letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-  .focusTag b{color:var(--ink);letter-spacing:.14em}
-  @media (max-width:600px){
-    .facLegend{display:none}
-    .focusTag{display:none}
+  #banner{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(23,22,19,.92);
+    color:#fff;backdrop-filter:blur(8px);padding:8px 16px;border-radius:999px;font-size:11.5px;
+    font-weight:600;display:none;z-index:8;white-space:nowrap;box-shadow:var(--shadow-md)}
+  #loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:9.5px;
+    letter-spacing:.2em;color:var(--muted);z-index:6;background:var(--glass);backdrop-filter:blur(10px);
+    padding:9px 15px;border:1px solid var(--glass-line);border-radius:999px;box-shadow:var(--shadow-sm)}
+  .stagebar{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:2px;z-index:6;
+    padding:3px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--glass-line);
+    border-radius:999px;box-shadow:var(--shadow-sm)}
+  .stagebar button{border:0;background:transparent;color:var(--ink-soft);font-size:10.5px;font-weight:650;
+    letter-spacing:.02em;padding:5px 11px;border-radius:999px;cursor:pointer;
+    transition:background .16s,color .16s}
+  .stagebar button:hover{background:rgba(23,22,19,.06);color:var(--ink)}
+  .stagebar button.active,.stagebar button.active:hover{background:var(--ink);color:#fff}
+  .stagebar button:focus-visible{outline-offset:1px}
+  .orbitHint{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:4px;
+    font-size:10px;color:var(--muted);z-index:6;background:var(--glass);backdrop-filter:blur(12px);
+    padding:5px 10px;border:1px solid var(--glass-line);border-radius:999px;box-shadow:var(--shadow-sm);
+    white-space:nowrap}
+  .orbitHint kbd{font:inherit;font-size:9.5px;font-weight:650;color:var(--ink-soft);background:#fff;
+    border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:0 4px;line-height:1.45}
+  .orbitHint .sep{color:var(--faint);margin:0 2px}
+  .facLegend{position:absolute;right:12px;top:12px;z-index:6;background:var(--glass);
+    backdrop-filter:blur(12px);border:1px solid var(--glass-line);border-radius:14px;padding:10px 12px;
+    font-size:10px;line-height:1.6;color:var(--ink-soft);box-shadow:var(--shadow-sm);min-width:156px}
+  .facLegend b{display:block;color:var(--muted);font-size:8.5px;letter-spacing:.15em;
+    text-transform:uppercase;margin-bottom:4px;font-weight:750}
+  .facLegend b.grp{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+  .facLegend .fi{display:flex;align-items:center;gap:7px}
+  .facLegend .fi .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+  .facLegend i{width:8px;height:8px;border-radius:50%;display:inline-block;
+    border:1px solid rgba(0,0,0,.15);flex:none}
+  .facLegend i.sq{width:11px;height:6px;border-radius:2px}
+  .focusTag{position:absolute;left:12px;top:12px;z-index:6;display:flex;align-items:center;gap:7px;
+    background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--glass-line);
+    border-radius:999px;padding:6px 12px 6px 10px;font-size:9px;letter-spacing:.13em;
+    text-transform:uppercase;color:var(--muted);box-shadow:var(--shadow-sm)}
+  .focusTag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink);flex:none}
+  .focusTag b{color:var(--ink);font-weight:750;letter-spacing:.13em}
+
+  /* ---------- dock (transport, layers, live stats) ---------- */
+  .dock{flex:none;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:0 2px}
+  .transport{display:flex;align-items:center;gap:6px}
+  .transport button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;
+    padding:0 13px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel);
+    color:var(--ink);font-size:11.5px;font-weight:650;cursor:pointer;white-space:nowrap;
+    transition:background .16s,border-color .16s,transform .12s,box-shadow .16s,opacity .16s}
+  .transport button:hover{background:var(--chip);border-color:#cfcabf}
+  .transport button:active{transform:scale(.97)}
+  .transport button.primary{background:var(--ink);border-color:var(--ink);color:#fff;min-width:88px;
+    box-shadow:0 6px 14px -8px rgba(23,22,19,.5)}
+  .transport button.primary:hover{background:#26241f;border-color:#26241f}
+  .transport button:disabled{opacity:.4;cursor:wait;transform:none}
+  .transport svg{width:11px;height:11px;fill:currentColor;flex:none}
+  .toggles{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .tog{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;
+    padding:5px 11px 5px 9px;font-size:10.5px;font-weight:600;color:var(--muted);cursor:pointer;
+    background:var(--panel);transition:border-color .16s,color .16s,box-shadow .16s;user-select:none}
+  .tog:hover{border-color:var(--line-2);color:var(--ink)}
+  .tog input{accent-color:var(--ink);width:13px;height:13px;margin:0}
+  .tog:has(input:checked){color:var(--ink);border-color:var(--line-2);box-shadow:var(--shadow-sm)}
+  .stats{display:flex;align-items:stretch;margin-left:auto}
+  .stat{padding:0 14px;border-left:1px solid var(--line-2);min-width:76px}
+  .stat:first-child{border-left:0}
+  .stat .k{font-size:8.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;
+    font-weight:700;line-height:1.3}
+  .stat .v{font-size:16px;font-weight:750;margin-top:1px;font-variant-numeric:tabular-nums;
+    line-height:1.2;letter-spacing:-.01em}
+  .stat .v small{font-size:10px;color:var(--muted);font-weight:550;letter-spacing:0}
+
+  @media (max-width:1100px){
+    header .tagline{display:none}
+    header{min-height:56px;padding:8px 16px}
   }
   @media (max-width:900px){
-    body{overflow-y:auto;overflow-x:hidden}
-    header{padding:10px 12px;gap:8px}
-    header h1{font-size:14px}
-    header .tagline{display:none}
-    header .clock{font-size:10px;padding:5px 9px}
-    main{display:flex;flex-direction:column}
-    #stage{order:-1;height:54vh;flex:none}
-    aside{border-right:none;border-top:1px solid var(--line);overflow:visible;padding:12px 12px 28px}
+    html,body{height:auto}
+    body{min-height:100%;overflow-y:auto;overflow-x:hidden}
+    header{height:auto;min-height:52px;padding:9px 12px;gap:8px}
+    header h1{font-size:12.5px;letter-spacing:.14em}
+    header .docsLink{margin-left:0;padding:5px 10px;font-size:10.5px}
+    header .clock{margin-left:auto;font-size:9.5px;padding:5px 9px 5px 8px}
+    main{display:flex;flex-direction:column;flex:none;min-height:0}
+    .stageCol{order:-1;flex:none;padding:8px 8px 10px;gap:8px}
+    #stage{flex:none;height:48vh;min-height:300px;border-radius:14px}
+    aside{flex:none;border-right:none;border-top:1px solid var(--line);overflow:visible;padding:14px 14px 30px}
     .orbitHint{display:none}
-    .facLegend{font-size:9px;padding:6px 8px;max-width:46%}
-    .stagebar{left:8px;bottom:8px;gap:4px}
-    .stagebar button{padding:5px 7px;font-size:10px}
+    .facLegend{font-size:9px;padding:6px 8px;max-width:46%;max-height:42%;overflow:auto}
+    .stagebar{left:8px;bottom:8px}
+    .stagebar button{padding:6px 11px;font-size:10.5px}
     #banner{white-space:normal;text-align:center;max-width:88%}
+    .dock{padding:0}
+    .transport button{height:40px;padding:0 14px}
+    .tog{min-height:40px;padding:0 13px 0 11px}
+    .case{min-height:44px;padding:7px 10px}
+    .stats{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+    .stat{padding:0 8px;min-width:0}
+    .stat:first-child{padding-left:2px}
+    .stat .v{font-size:15px}
+    .stat .k{font-size:8px;letter-spacing:.1em}
+  }
+  @media (max-width:600px){
+    .facLegend,.focusTag{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
+      transition-duration:.001ms!important}
   }
 </style>
 </head>
 <body>
+<button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
 <header>
-  <h1>KAPAN · STREETS IN MOTION</h1>
+  <div class="brand"><span class="mark" aria-hidden="true"></span><h1>Kapan <span>·</span> Streets in Motion</h1></div>
   <span class="tagline">Six coloured AI-agent characters walking the real Mesa model on the OSM street network — hover a character to meet them</span>
-  <a class="docs-link" href="/docs">Documentation</a>
-  <div class="clock"><span class="led"></span> LIVE MESA <b id="clock">t + 0 min</b></div>
+  <a class="docsLink" href="/docs"><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.2C5.7 2.3 3.9 2 1.8 2.2v8.1c2.1-.2 3.9.1 5.2 1 1.3-.9 3.1-1.2 5.2-1V2.2C10.1 2 8.3 2.3 7 3.2z"/><path d="M7 3.2v8.1"/></svg>Documentation</a>
+  <div class="clock"><span class="led" aria-hidden="true"></span> LIVE MESA <b id="clock">t + 0 min</b></div>
 </header>
 
 <main>
   <aside>
     <h2>Simulation cases</h2>
     <div class="cases" id="caseList"></div>
-    <div class="caseBrief">
+    <div class="caseBrief" id="caseBriefCard">
       <p id="caseBrief"></p>
-      <p class="watch"><b>Watch for</b> — <span id="caseWatch"></span></p>
+      <p class="watch"><b>Watch for</b><span id="caseWatch"></span></p>
     </div>
 
     <h2>Meet the six agents</h2>
     <div class="legend" id="legend"></div>
 
-    <h2>Run</h2>
-    <div class="btnrow">
-      <button class="primary" id="playBtn">▶ Play</button>
-      <button id="stepBtn">Step</button>
-      <button id="resetBtn">Reset</button>
-    </div>
-    <div class="toggles">
-      <label class="tog"><input type="checkbox" id="showRoutes"> Routes</label>
-      <label class="tog"><input type="checkbox" id="showTrees" checked> Trees</label>
-      <label class="tog"><input type="checkbox" id="showFacilities" checked> Facilities</label>
-    </div>
-
-    <h2>Now</h2>
-    <div class="stats">
-      <div class="stat"><div class="k">Walking</div><div class="v" id="stWalk">–</div></div>
-      <div class="stat"><div class="k">Arrived</div><div class="v" id="stArrived">–</div></div>
-      <div class="stat"><div class="k">Stranded</div><div class="v" id="stStranded">–</div></div>
-      <div class="stat"><div class="k">Mean walk</div><div class="v" id="stMean">–</div></div>
-    </div>
-
-    <p class="foot">
-      Real Mesa model, server-side: distance-budgeted walkers, cached shortest-path
-      routing, reroute-on-closure. Behaviour weights are stated demonstration priors,
-      not field estimates. Streets, buildings, green space and facilities:
-      OpenStreetMap contributors (ODbL), exported with QGIS/GDAL; trees are mostly
-      illustrative planting (OSM maps almost none). Click a street to close it.
-    </p>
+    <details class="foot">
+      <summary>Model &amp; data notes</summary>
+      <p>
+        Real Mesa model, server-side: distance-budgeted walkers, cached shortest-path
+        routing, reroute-on-closure. Behaviour weights are stated demonstration priors,
+        not field estimates. Streets, buildings, green space and facilities:
+        OpenStreetMap contributors (ODbL), exported with QGIS/GDAL; trees are mostly
+        illustrative planting (OSM maps almost none). Click a street to close it.
+      </p>
+    </details>
   </aside>
 
-  <section id="stage">
-    <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
-    <div id="gl"></div>
-    <div id="loading">BUILDING THE BLOCK…</div>
-    <div id="tooltip"></div>
-    <div id="banner"></div>
-    <div class="focusTag"><b>Focus block</b> · Kapan core</div>
-    <div class="facLegend" id="facLegend"></div>
-    <div class="stagebar">
-      <button id="viewOrbit" type="button" title="Orbit view (key 1)">Orbit</button>
-      <button id="viewTop" type="button" title="Plan view (key 2)">Plan</button>
-      <button id="viewStreet" type="button" title="Block view (key 3)">Block</button>
+  <section class="stageCol" aria-label="Simulation view">
+    <section id="stage">
+      <div id="gl"></div>
+      <div id="loading">BUILDING THE BLOCK…</div>
+      <div id="tooltip"></div>
+      <div id="banner" role="status"></div>
+      <div class="focusTag"><b>Focus block</b> · Kapan core</div>
+      <div class="facLegend" id="facLegend"></div>
+      <div class="stagebar" role="group" aria-label="Camera view">
+        <button id="viewOrbit" type="button" title="Orbit view (key 1)">Orbit</button>
+        <button id="viewTop" type="button" title="Plan view (key 2)">Plan</button>
+        <button id="viewStreet" type="button" title="Block view (key 3)">Block</button>
+      </div>
+      <div class="orbitHint" aria-hidden="true">
+        <kbd>Arrows</kbd><kbd>WASD</kbd> orbit <span class="sep">·</span>
+        <kbd>Shift</kbd> pan <span class="sep">·</span>
+        <kbd>+</kbd><kbd>−</kbd> zoom <span class="sep">·</span>
+        <kbd>Space</kbd> play
+      </div>
+    </section>
+    <div class="dock" role="group" aria-label="Simulation controls">
+      <div class="transport">
+        <button class="primary" id="playBtn" type="button" title="Play or pause (Space or P)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg><span>Play</span></button>
+        <button id="stepBtn" type="button" title="Advance one tick">Step</button>
+        <button id="resetBtn" type="button" title="Restart the selected case">Reset</button>
+      </div>
+      <div class="toggles">
+        <label class="tog"><input type="checkbox" id="showRoutes"> Routes</label>
+        <label class="tog"><input type="checkbox" id="showTrees" checked> Trees</label>
+        <label class="tog"><input type="checkbox" id="showFacilities" checked> Facilities</label>
+      </div>
+      <div class="stats" aria-label="Run statistics">
+        <div class="stat"><div class="k">Walking</div><div class="v" id="stWalk">–</div></div>
+        <div class="stat"><div class="k">Arrived</div><div class="v" id="stArrived">–</div></div>
+        <div class="stat"><div class="k">Stranded</div><div class="v" id="stStranded">–</div></div>
+        <div class="stat"><div class="k">Mean walk</div><div class="v" id="stMean">–</div></div>
+      </div>
     </div>
-    <div class="orbitHint">drag · orbit &nbsp; wheel · zoom &nbsp; right-drag · pan &nbsp; keys: arrows / WASD orbit · Shift+WASD pan · +/− zoom</div>
   </section>
 </main>
-
 <script src="/static/vendor/three.min.js"></script>
 <script>
 "use strict";
@@ -356,20 +493,35 @@ function coreLocalTarget(){
   const [cx0, cx1, cy0, cy1] = meta.core_bounds;
   return localVec3((cx0 + cx1) / 2, (cy0 + cy1) / 2, 0);
 }
+let activePreset = "orbit";
+function setPreset(name){
+  activePreset = name;
+  for (const [id, key] of [["viewOrbit", "orbit"], ["viewTop", "plan"], ["viewStreet", "block"]]) {
+    const on = key === name;
+    const b = $(id);
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+}
+// Any manual camera move (drag, wheel, keys) leaves the preset state.
+function manualCamera(){ if (activePreset !== null) setPreset(null); }
 function resetView(){
   cam.gTheta = 0.72; cam.gPhi = 0.94; cam.gRadius = 235;
   cam.vTheta = 0; cam.vPhi = 0;
   cam.gTarget.copy(coreLocalTarget());
+  setPreset("orbit");
 }
 $("viewOrbit").addEventListener("click", resetView);
 $("viewTop").addEventListener("click", () => {
   cam.gTheta = 0.72; cam.gPhi = 0.12; cam.gRadius = 1150;
   cam.vTheta = 0; cam.vPhi = 0; cam.gTarget.set(0, 0, 0);
+  setPreset("plan");
 });
 $("viewStreet").addEventListener("click", () => {
   cam.gTheta = 0.72; cam.gPhi = 1.22; cam.gRadius = 150;
   cam.vTheta = 0; cam.vPhi = 0;
   cam.gTarget.copy(coreLocalTarget());
+  setPreset("block");
 });
 
 // ---------------------------------------------------------------------------
@@ -591,11 +743,11 @@ function buildFacilities(geojson){
   }));
 
   const rows = Object.keys(counts).sort().map(cat =>
-    `<div class="fi"><i style="background:#${(FACILITY_TONE[cat] || 0x333333).toString(16).padStart(6, "0")}"></i>${FACILITY_LABEL[cat] || cat} <span style="margin-left:auto">${counts[cat]}</span></div>`
+    `<div class="fi"><i style="background:#${(FACILITY_TONE[cat] || 0x333333).toString(16).padStart(6, "0")}"></i>${FACILITY_LABEL[cat] || cat}<span class="n">${counts[cat]}</span></div>`
   ).join("");
   $("facLegend").innerHTML =
     `<b>Places in the model</b>${rows}` +
-    `<b style="margin-top:7px">Ground</b>` +
+    `<b class="grp">Ground</b>` +
     `<div class="fi"><i class="sq" style="background:#4f4f4f"></i>Asphalt road</div>` +
     `<div class="fi"><i class="sq" style="background:#bdb5a3"></i>Footpath</div>` +
     `<div class="fi"><i class="sq" style="background:#d3e5c6"></i>Green space</div>`;
@@ -888,6 +1040,13 @@ function nearestEdge(mx, my){
   });
   return {index: best, dist: bestD};
 }
+function placeTooltip(mx, my){
+  const r = wrap.getBoundingClientRect();
+  tooltip.style.left = "0px"; tooltip.style.top = "0px";
+  const tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+  tooltip.style.left = clamp(mx + 14, 8, Math.max(8, r.width - tw - 8)) + "px";
+  tooltip.style.top = clamp(my + 14, 8, Math.max(8, r.height - th - 8)) + "px";
+}
 function showTooltip(i, mx, my){
   const e = meta.edges[i];
   const closedSet = new Set((snapshot?.closed || []).map(([u, v]) => u + "|" + v));
@@ -902,9 +1061,7 @@ function showTooltip(i, mx, my){
     `Lighting priors: class ${e.lit_class ? "lit" : "unlit"} · spine ${e.lit_spine ? "lit" : "unlit"}<br>` +
     `<b>${closed ? "CLOSED — click to reopen" : "Open — click to close"}</b>`;
   tooltip.style.display = "block";
-  const r = wrap.getBoundingClientRect();
-  tooltip.style.left = Math.min(mx + 14, r.width - 262) + "px";
-  tooltip.style.top = Math.min(my + 14, r.height - 150) + "px";
+  placeTooltip(mx, my);
 }
 const raycaster = new THREE.Raycaster();
 const _ndc = new THREE.Vector2();
@@ -931,9 +1088,7 @@ function showFacilityTooltip(item, mx, my){
     `${FACILITY_LABEL[item.cat] || esc(item.cat)}${item.kind ? " · " + esc(item.kind) : ""}</span><br>` +
     `<span class="dim">Mapped in OpenStreetMap</span>`;
   tooltip.style.display = "block";
-  const r = wrap.getBoundingClientRect();
-  tooltip.style.left = Math.min(mx + 14, r.width - 262) + "px";
-  tooltip.style.top = Math.min(my + 14, r.height - 120) + "px";
+  placeTooltip(mx, my);
 }
 function pickAgent(mx, my){
   if (!bodyMesh || !agentList.length) return null;
@@ -956,9 +1111,7 @@ function showAgentTooltip(a, mx, my){
     `<span class="dim">${esc(info.line || "")}</span><br>` +
     `${state} · agent #${a.id}`;
   tooltip.style.display = "block";
-  const r = wrap.getBoundingClientRect();
-  tooltip.style.left = Math.min(mx + 14, r.width - 262) + "px";
-  tooltip.style.top = Math.min(my + 14, r.height - 130) + "px";
+  placeTooltip(mx, my);
 }
 function bindPointerControls(){
   const el = renderer.domElement;
@@ -982,6 +1135,7 @@ function bindPointerControls(){
       const dx = ev.clientX - prev.x, dy = ev.clientY - prev.y;
       pointers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
       if (downInfo) downInfo.moved += Math.abs(dx) + Math.abs(dy);
+      if (dx || dy) manualCamera();
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         const nd = Math.hypot(a.x - b.x, a.y - b.y);
@@ -1048,15 +1202,15 @@ function bindPointerControls(){
   el.addEventListener("pointercancel", endPointer);
   el.addEventListener("wheel", ev => {
     ev.preventDefault();
+    manualCamera();
     cam.gRadius = clamp(cam.gRadius * Math.exp(ev.deltaY * 0.0011), CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
   }, {passive: false});
 }
 // ---------------------------------------------------------------------------
-// Keyboard navigation: Arrow keys and WASD orbit the camera from anywhere
-// on the page (Shift + those keys pans instead); 1/2/3 (presets), R (reset
-// view) and Space/P (play-pause) work anywhere except inside text fields.
-// All camera keys write to the same damped goal state the pointer uses, so
-// the feel matches mouse orbit.
+// Keyboard navigation. Arrow keys and WASD orbit the camera from anywhere on
+// the page (Shift + those keys pans instead); 1/2/3 choose camera presets,
+// R resets the view, Space/P toggles play, +/− zoom. Holding any camera key
+// glides continuously through the same damped camera goals the pointer uses.
 // ---------------------------------------------------------------------------
 function panBy(rightSteps, fwdSteps){
   const f = cam.gRadius * 0.045;
@@ -1067,51 +1221,69 @@ function panBy(rightSteps, fwdSteps){
   cam.gTarget.x = clamp(cam.gTarget.x, -800, 800);
   cam.gTarget.z = clamp(cam.gTarget.z, -800, 800);
 }
+const heldCodes = new Set();
+let shiftHeld = false;
+const CAMERA_CODES = new Set([
+  "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown",
+  "KeyW", "KeyA", "KeyS", "KeyD", "Equal", "Minus", "NumpadAdd", "NumpadSubtract",
+]);
+function clearHeld(){ heldCodes.clear(); shiftHeld = false; }
+window.addEventListener("blur", clearHeld);
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearHeld(); });
 document.addEventListener("keydown", ev => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;  // leave browser shortcuts alone
   const t = ev.target;
   const tag = (t && t.tagName || "").toLowerCase();
   const inputType = tag === "input" ? ((t.type || "text") + "").toLowerCase() : "";
   const isTextField = tag === "textarea" || tag === "select" || (t && t.isContentEditable)
     || (tag === "input" && inputType !== "checkbox");
   if (isTextField) return;
-  const k = ev.key;
-  if (k === "1") { resetView(); return; }
-  if (k === "2") { $("viewTop").click(); return; }
-  if (k === "3") { $("viewStreet").click(); return; }
-  if (k === "r" || k === "R") { resetView(); return; }
+  const k = ev.key, code = ev.code;
+  if (k === "Shift") { shiftHeld = true; return; }
+  shiftHeld = ev.shiftKey;
+  // Space belongs to the focused button or checkbox; P always toggles play.
+  if (k === " " && (tag === "button" || tag === "input")) return;
   if (k === " " || k === "p" || k === "P") {
-    if (tag === "button") return;  // Space/Enter already activate the focused button
     ev.preventDefault();
     setPlaying(!playing);
     return;
   }
-  // Arrow keys and WASD orbit the camera from anywhere on the page (holding
-  // Shift turns the same keys into panning, like right-drag with the mouse).
-  const panMode = ev.shiftKey;
-  switch (k) {
-    case "ArrowLeft": if (panMode) panBy(-1, 0); else { cam.gTheta += 0.07; cam.vTheta = 0; } break;
-    case "ArrowRight": if (panMode) panBy(1, 0); else { cam.gTheta -= 0.07; cam.vTheta = 0; } break;
-    case "ArrowUp": if (panMode) panBy(0, 1); else { cam.gPhi = clamp(cam.gPhi - 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; } break;
-    case "ArrowDown": if (panMode) panBy(0, -1); else { cam.gPhi = clamp(cam.gPhi + 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; } break;
-    case "+": case "=": cam.gRadius = clamp(cam.gRadius * 0.88, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius); break;
-    case "-": case "_": cam.gRadius = clamp(cam.gRadius * 1.14, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius); break;
-    case "a": case "A": if (panMode) panBy(-1, 0); else { cam.gTheta += 0.07; cam.vTheta = 0; } break;
-    case "d": case "D": if (panMode) panBy(1, 0); else { cam.gTheta -= 0.07; cam.vTheta = 0; } break;
-    case "w": case "W":
-      if (panMode) panBy(0, 1);
-      else { cam.gPhi = clamp(cam.gPhi + 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; }
-      break;
-    case "s": case "S":
-      if (panMode) panBy(0, -1);
-      else { cam.gPhi = clamp(cam.gPhi - 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; }
-      break;
-    case "Escape":
-      tooltip.style.display = "none";
-      if (renderer) renderer.domElement.blur();
-      break;
-    default: return;
+  if (k === "1") { resetView(); return; }
+  if (k === "2") { $("viewTop").click(); return; }
+  if (k === "3") { $("viewStreet").click(); return; }
+  if (k === "r" || k === "R") { resetView(); return; }
+  if (k === "Escape") {
+    tooltip.style.display = "none";
+    clearHeld();
+    if (renderer) renderer.domElement.blur();
+    return;
   }
+  if (!CAMERA_CODES.has(code)) return;
   ev.preventDefault();
+  manualCamera();
+  cam.vTheta = 0; cam.vPhi = 0;
+  if (ev.repeat) return;   // holding a key is integrated smoothly in applyHeldKeys()
+  heldCodes.add(code);
+  // A quick tap still nudges the goal one visible step.
+  if (code === "Equal" || code === "NumpadAdd") {
+    cam.gRadius = clamp(cam.gRadius * 0.92, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
+  } else if (code === "Minus" || code === "NumpadSubtract") {
+    cam.gRadius = clamp(cam.gRadius * 1.09, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
+  } else if (shiftHeld) {
+    if (code === "ArrowLeft" || code === "KeyA") panBy(-0.6, 0);
+    else if (code === "ArrowRight" || code === "KeyD") panBy(0.6, 0);
+    else if (code === "ArrowUp" || code === "KeyW") panBy(0, 0.6);
+    else if (code === "ArrowDown" || code === "KeyS") panBy(0, -0.6);
+  } else if (code === "ArrowLeft" || code === "KeyA") cam.gTheta += 0.035;
+  else if (code === "ArrowRight" || code === "KeyD") cam.gTheta -= 0.035;
+  else if (code === "ArrowUp") cam.gPhi = clamp(cam.gPhi - 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+  else if (code === "ArrowDown") cam.gPhi = clamp(cam.gPhi + 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+  else if (code === "KeyW") cam.gPhi = clamp(cam.gPhi + 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+  else if (code === "KeyS") cam.gPhi = clamp(cam.gPhi - 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+});
+document.addEventListener("keyup", ev => {
+  if (ev.key === "Shift" || !ev.shiftKey) shiftHeld = false;
+  heldCodes.delete(ev.code);
 });
 $("skipToView").addEventListener("click", () => {
   if (renderer) renderer.domElement.focus();
@@ -1122,8 +1294,38 @@ $("skipToView").addEventListener("keydown", ev => {
     renderer.domElement.focus();
   }
 });
+// Held camera keys: continuous, frame-rate independent glide into the same
+// damped goal state, so holding a key eases instead of stuttering on OS repeat.
+const KEY_ORBIT_RATE = 1.35;   // rad/s while held: azimuth
+const KEY_TILT_RATE = 0.85;    // rad/s while held: tilt
+const KEY_ZOOM_RATE = 0.65;    // log-radius per second while held
+const KEY_PAN_RATE = 2.1;      // pan steps per second while held
+function applyHeldKeys(dt){
+  if (!heldCodes.size) return;
+  let orbit = 0, tilt = 0, zoom = 0, panR = 0, panF = 0;
+  for (const code of heldCodes) {
+    if (code === "Equal" || code === "NumpadAdd") { zoom -= 1; continue; }
+    if (code === "Minus" || code === "NumpadSubtract") { zoom += 1; continue; }
+    if (shiftHeld) {
+      if (code === "ArrowLeft" || code === "KeyA") panR -= 1;
+      else if (code === "ArrowRight" || code === "KeyD") panR += 1;
+      else if (code === "ArrowUp" || code === "KeyW") panF += 1;
+      else if (code === "ArrowDown" || code === "KeyS") panF -= 1;
+    } else {
+      if (code === "ArrowLeft" || code === "KeyA") orbit += 1;
+      else if (code === "ArrowRight" || code === "KeyD") orbit -= 1;
+      else if (code === "ArrowUp" || code === "KeyS") tilt -= 1;
+      else if (code === "ArrowDown" || code === "KeyW") tilt += 1;
+    }
+  }
+  if (orbit) cam.gTheta += orbit * KEY_ORBIT_RATE * dt;
+  if (tilt) cam.gPhi = clamp(cam.gPhi + tilt * KEY_TILT_RATE * dt, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+  if (zoom) cam.gRadius = clamp(cam.gRadius * Math.exp(zoom * KEY_ZOOM_RATE * dt), CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
+  if (panR || panF) panBy(panR * KEY_PAN_RATE * dt, panF * KEY_PAN_RATE * dt);
+}
 function updateCamera(dt){
   const f60 = dt * 60;  // velocities below are authored per 60 fps frame
+  applyHeldKeys(dt);
   if (pointers.size === 0) {
     // inertial release: last drag velocity decays into the goal angles
     cam.gTheta += cam.vTheta * f60;
@@ -1135,8 +1337,8 @@ function updateCamera(dt){
     if (Math.abs(cam.vPhi) < 1e-5) cam.vPhi = 0;
   }
   // Frame-rate independent damping so the feel is the same at 30 or 144 fps
-  const aAng = 1 - Math.exp(-dt * 9);
-  const aRad = 1 - Math.exp(-dt * 7.2);
+  const aAng = 1 - Math.exp(-dt * 8);
+  const aRad = 1 - Math.exp(-dt * 6.5);
   cam.theta += (cam.gTheta - cam.theta) * aAng;
   cam.phi += (cam.gPhi - cam.phi) * aAng;
   cam.radius += (cam.gRadius - cam.radius) * aRad;
@@ -1194,11 +1396,22 @@ function applySnapshot(snap, {freshRun = false} = {}){
   rebuildClosed();
   rebuildRoutes();
 }
-function setCaseUI(c, reset = true){
+const briefCard = $("caseBriefCard");
+function setCaseUI(c, animate = true){
+  const changed = !activeCase || activeCase.key !== c.key;
   activeCase = c;
-  document.querySelectorAll("#caseList .case").forEach(b => b.classList.toggle("active", b.dataset.key === c.key));
+  document.querySelectorAll("#caseList .case").forEach(b => {
+    const on = b.dataset.key === c.key;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
   $("caseBrief").textContent = c.brief;
   $("caseWatch").textContent = c.watch;
+  if (animate && changed && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    briefCard.classList.remove("swap");
+    void briefCard.offsetWidth;
+    briefCard.classList.add("swap");
+  }
 }
 async function runCase(c){
   if (resetting) return;
@@ -1218,9 +1431,11 @@ async function runCase(c){
   $("resetBtn").disabled = false; $("stepBtn").disabled = false;
   setPlaying(true);
 }
+const ICON_PLAY = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg>`;
+const ICON_PAUSE = `<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".7"/><rect x="7" y="1.5" width="3" height="9" rx=".7"/></svg>`;
 function setPlaying(on){
   playing = on;
-  $("playBtn").textContent = on ? "❚❚ Pause" : "▶ Play";
+  $("playBtn").innerHTML = `${on ? ICON_PAUSE : ICON_PLAY}<span>${on ? "Pause" : "Play"}</span>`;
   clearInterval(playTimer);
   if (on) playTimer = setInterval(() => stepOnce(false), 800);
 }
@@ -1291,6 +1506,7 @@ function tick(now){
   for (const c of meta.cases) {
     const b = document.createElement("button");
     b.className = "case"; b.dataset.key = c.key; b.type = "button";
+    b.setAttribute("aria-pressed", "false");
     b.innerHTML = `<span class="no">${c.no}</span><span class="ct"><b>${c.name}</b></span>`;
     b.title = c.brief;
     b.addEventListener("click", () => runCase(c));
@@ -1301,8 +1517,8 @@ function tick(now){
   for (const p of personas) {
     const div = document.createElement("div");
     div.className = "agent"; div.dataset.profile = p.label;
-    div.style.borderLeftColor = p.tone;
-    div.style.background = `${p.tone}14`;
+    div.style.setProperty("--tone", p.tone);
+    div.style.setProperty("--agent-bg", `${p.tone}12`);
     div.innerHTML =
       `<span class="dot" style="background:${p.tone}"></span>` +
       `<span class="txt"><span class="nm">${p.name} <span>${p.archetype}</span></span>` +
