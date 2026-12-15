@@ -35,16 +35,17 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   | P4 | **Budi**, walking with a child | Slower (52 m/min); stepped passages are effectively impassable. |
   | P5 | **Kiran**, emergency egress | Shortest known route; lighting and comfort stop mattering. |
 
-  Walkers are board-game pawns, deliberately oversized (~3.6× life-size) and
-  drawn in flat, saturated persona colour on a coloured base disc, so they
-  read at block scale against the monochrome city: Dawa carries a courier
-  backpack, Sita wears a wide shopkeeper hat, Ramesh carries a briefcase,
-  Anita a student backpack, Budi walks with a small child beside her, and
-  Kiran wears a white emergency helmet. They bob as they move and turn to
-  face their heading; arrived walkers fade, stranded ones turn near-black.
-  **Hover any character** to meet them — name, archetype, behaviour line and
-  state. The six are also introduced in colour cards at the top of the panel
-  ("Meet the six agents"), above the run controls.
+  Walkers are flat, saturated board-game pawns on a coloured base disc, drawn
+  in persona colour against the monochrome city; their size follows the
+  camera — near life-size (~1.15×) at street zoom, the familiar 3.6× at the
+  opening view, growing to ~6.6–7.5× in plan so they stay readable from
+  above. Dawa carries a courier backpack, Sita wears a wide shopkeeper hat,
+  Ramesh carries a briefcase, Anita a student backpack, Budi walks with a
+  small child beside her, and Kiran wears a white emergency helmet. They bob
+  as they move and turn to face their heading; arrived walkers fade,
+  stranded ones turn near-black. **Hover any character** to meet them — name,
+  archetype, behaviour line and state. The left panel keeps a minimal live
+  ledger: one line per character with walking now, arrived and mean walk.
 
 - **Six simulation cases**, each mapped to real model levers — a scenario, a
   trip count and a seed, not invented physics:
@@ -58,8 +59,13 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   | 05 | Night crowd | `night_spine` | 2,000 |
   | 06 | All six, one street | `all_profiles` (website-only showcase) | 1,200 |
 
-  The page opens on case 06, plays automatically, and lists what to watch
-  for under each brief.
+  The page opens on case 06, plays automatically, and shows the active case's
+  brief as one quiet line under the case buttons (the watch-for sentence is
+  the case button's hover title). Case 04 closes the three diagnostic
+  dead-end lanes from the full run: `server.py` reads them from
+  `outputs/demo/full/run.json` when present and otherwise falls back to the
+  same three segment pairs bundled in the module, so the case works on a
+  fresh clone and on the hosted deployment (where `outputs/` is not shipped).
 
 - **Play / pause / step / reset** the live model (1 Mesa tick = 1 minute).
   Each case run takes ~30 model-minutes; stepping is one minute at a time.
@@ -94,17 +100,27 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   only way out they are stranded — the model's real behaviour.
 
 - **The map key** in the stage corner explains the place categories and the
-  ground colours; toggles hide trees or facilities. Live stats show clock,
-  walking/arrived/stranded, mean walk of arrivals and per-character counts.
+  ground colours; toggles hide trees or facilities. The dock shows clock-end
+  totals — walking, arrived, stranded, mean walk of arrivals — while the left
+  ledger breaks the run down per character (now / arrived / avg min) and
+  ends with the share of distance walked on unlit streets and the reroute
+  count. A quiet download button beside Reset exports the current run as a
+  ZIP (`summary.json`, `trips.csv`, `edges.csv`, `edges_by_profile.csv`,
+  `timeseries.csv`) with the same shape as a CLI run folder.
 
 ## How it works
 
 `website/server.py` is a small FastAPI app holding **one** `KapanModel` in
-memory. `POST /api/step` advances it and returns agent positions
-(interpolated along their current segment from the distance budget);
-`POST /api/reset` rebuilds it from a fresh OSM-derived network with the
-chosen scenario applied; `POST /api/toggle` calls the model's real
-`close_edges`/`reopen_edges`. Demand reuses the demonstration's fixed gravity
+memory. `POST /api/step` advances it and returns a compact snapshot (wire
+format v2: agents as `[id, x, y, profileIndex, status]` rows with the profile
+labels listed once, positions interpolated along the current segment from
+the distance budget) plus a server-computed summary — overall and per
+character (active / arrived / stranded / mean walk / share unlit) — so the
+browser never recounts agents. `POST /api/reset` rebuilds it from a fresh
+OSM-derived network with the chosen scenario applied; `POST /api/toggle`
+calls the model's real `close_edges`/`reopen_edges`. `POST /api/export`
+accepts the same run identity the page sends with every step and returns the
+run artefacts as a ZIP. Demand reuses the demonstration's fixed gravity
 trips (OD seed 20261208, out-and-back), so the website and the reports
 describe the same people. `/api/meta` carries the personas, cases and edge
 widths/classes the page draws.

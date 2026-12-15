@@ -478,6 +478,17 @@ def test_camera_speed_control_scales_movement():
     assert "localStorage" in sim_html
 
 
+def test_sim_has_river_contour_north_and_scale():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'id="northArrow"' in sim_html
+    assert 'id="scaleBar"' in sim_html
+    assert 'id="showContours"' in sim_html
+    assert "buildRiver" in sim_html
+    assert "buildContours" in sim_html
+
+
 def test_server_doc_pages_match_build_script_pages():
     server = load_server()
     build_docs = load_build_docs()

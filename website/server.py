@@ -24,14 +24,18 @@ POST /api/reset    {scenario, seed, trips, w_unlit} -> snapshot
 POST /api/step     {ticks} -> snapshot after advancing the model
 POST /api/toggle   {u, v} -> close/reopen one segment (agents reroute)
 GET  /api/state    current snapshot (auto-creates a day run on first call)
+POST /api/export   {run identity} -> ZIP of run artefacts (summary, trips,
+                   edges, edges by profile, timeseries)
 """
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import sys
 import threading
+import zipfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -44,7 +48,7 @@ if _SRC_DIR.is_dir() and str(_SRC_DIR) not in sys.path:
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from pyproj import Transformer
@@ -126,14 +130,27 @@ def _core_bounds() -> list[float]:
             round(min(y0, y1), 1), round(max(y0, y1), 1)]
 
 
+# The three diagnostic closures selected by scripts/run_demo.py from the full
+# run (the dead-end lanes that strand the most buildings). Kept here so a
+# fresh clone - whose outputs/ tree is generated and not committed - still
+# runs the "Close the bazaar lane" case for real; a local full run overrides.
+_FALLBACK_CLOSURE_SEGMENTS = [
+    ("j6225656990", "j6225657015"),
+    ("j5049940899", "j5049940901"),
+    ("j2169426628", "j2169426518"),
+]
+
+
 def _closure_segments() -> list[list[str]]:
     """The three diagnostic closures from the completed full run, if present."""
     run_json = PROJECT / "outputs" / "demo" / "full" / "run.json"
     try:
         segments = json.loads(run_json.read_text(encoding="utf-8"))["closures"]["segments"]
-        return [[str(u), str(v)] for u, v in segments]
+        if segments:
+            return [[str(u), str(v)] for u, v in segments]
     except Exception:
-        return []
+        pass
+    return [[u, v] for u, v in _FALLBACK_CLOSURE_SEGMENTS]
 
 
 _BASE_NETWORK = _fresh_network()
@@ -363,26 +380,60 @@ def _point_along(points, frac: float) -> tuple[float, float]:
 
 
 def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
+    """Compact live snapshot (wire format v2).
+
+    Agents travel as rows ``[id, x, y, profile_index, status]`` with the
+    profile labels listed once in ``profiles``; the page rebuilds its render
+    objects from that. The whole live summary - overall and per character -
+    is computed here so the browser never recounts agents.
+    """
     agents = []
     routes = []
     walked_m = 0.0
     unlit_m = 0.0
-    active = [a for a in model.agents if not a.arrived and not a.stranded]
-    stride = 1
-    if routes_sample and active:
-        stride = max(1, len(active) // routes_sample)
+    active = []
+    profile_labels: list[str] = []
+    profile_index: dict[str, int] = {}
+    buckets: dict[str, dict] = {}
     for agent in model.agents:
+        label = agent.prefs.label
+        idx = profile_index.get(label)
+        if idx is None:
+            idx = len(profile_labels)
+            profile_index[label] = idx
+            profile_labels.append(label)
+            buckets[label] = {
+                "active": 0, "arrived": 0, "stranded": 0,
+                "travel_sum": 0.0, "travel_n": 0,
+                "walked_m": 0.0, "unlit_m": 0.0,
+            }
+        bucket = buckets[label]
         x, y = _agent_xy(model, agent)
-        status = 1 if agent.arrived else 2 if agent.stranded else 0
-        agents.append({
-            "id": int(agent.unique_id),
-            "x": round(float(x), 1), "y": round(float(y), 1),
-            "profile": agent.prefs.label,
-            "status": status,
-        })
-        walked_m += float(agent.travelled_m)
-        unlit_m += float(agent.unlit_m)
+        if agent.arrived:
+            status = 1
+            bucket["arrived"] += 1
+            travel = agent.travel_min()
+            if travel is not None:
+                bucket["travel_sum"] += float(travel)
+                bucket["travel_n"] += 1
+        elif agent.stranded:
+            status = 2
+            bucket["stranded"] += 1
+        else:
+            status = 0
+            bucket["active"] += 1
+            active.append(agent)
+        agents.append([
+            int(agent.unique_id), round(float(x), 1), round(float(y), 1), idx, status,
+        ])
+        travelled = float(agent.travelled_m)
+        unlit = float(agent.unlit_m)
+        walked_m += travelled
+        unlit_m += unlit
+        bucket["walked_m"] += travelled
+        bucket["unlit_m"] += unlit
     if routes_sample:
+        stride = max(1, len(active) // routes_sample) if active else 1
         for agent in active[::stride][:routes_sample]:
             pts = [_agent_xy(model, agent)]
             for node in agent.path[agent._path_index + 1:]:
@@ -397,25 +448,25 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
         key = (u, v) if u <= v else (v, u)
         load_by_key[key] = load_by_key.get(key, 0) + int(count)
 
-    loads, lit, closed = [], [], []
+    loads, closed = [], []
     for edge in EDGES:
         key = (edge["u"], edge["v"]) if edge["u"] <= edge["v"] else (edge["v"], edge["u"])
         loads.append(load_by_key.get(key, 0))
         data = model.edge_data.get((edge["u"], edge["v"]), {})
-        lit.append(bool(data.get("lit", True)))
         if not data.get("passable", True):
             closed.append([edge["u"], edge["v"]])
 
     return {
+        "v": 2,
         "scenario": STATE.scenario,
         "seed": STATE.seed,
         "trips": STATE.n_trips,
         "minute": round(model.clock_min, 2),
         "steps": int(model.steps),
+        "profiles": profile_labels,
         "agents": agents,
         "routes": routes,
         "loads": loads,
-        "lit": lit,
         "closed": closed,
         "stats": {
             "active": int(model.n_active),
@@ -425,8 +476,56 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
             "mean_travel_min": model.mean_travel_min(),
             "share_unlit": round(unlit_m / walked_m, 4) if walked_m else 0.0,
             "reroutes": int(model.n_reroutes),
+            "profiles": {
+                label: {
+                    "active": bucket["active"],
+                    "arrived": bucket["arrived"],
+                    "stranded": bucket["stranded"],
+                    "mean_travel_min": (
+                        round(bucket["travel_sum"] / bucket["travel_n"], 3)
+                        if bucket["travel_n"] else None
+                    ),
+                    "share_unlit": (
+                        round(bucket["unlit_m"] / bucket["walked_m"], 4)
+                        if bucket["walked_m"] else 0.0
+                    ),
+                }
+                for label, bucket in buckets.items()
+            },
         },
     }
+
+
+def _export_zip(model: KapanModel, meta: dict) -> bytes:
+    """Run artefacts in the same shape as a CLI run folder, as one ZIP."""
+    summary = dict(model.summary())
+    summary.update({
+        "scenario": meta["scenario"],
+        "trips": int(meta["trips"]),
+        "minute": round(float(model.clock_min), 2),
+        "steps": int(model.steps),
+        "w_unlit": meta.get("w_unlit"),
+        "closure_events": meta.get("events", []),
+    })
+    by_profile = model.edge_counts_by_profile()
+    if by_profile.empty and not len(by_profile.columns):
+        by_profile_csv = (
+            "u,v,count,count_uv,count_vu,length_m,name,kind,lit,steps,passable,core,profile\n"
+        )
+    else:
+        by_profile_csv = by_profile.to_csv(index=False)
+    files = {
+        "summary.json": json.dumps(summary, indent=2),
+        "trips.csv": model.trip_table().to_csv(index=False),
+        "edges.csv": model.edge_counts().to_csv(index=False),
+        "edges_by_profile.csv": by_profile_csv,
+        "timeseries.csv": model.timeseries().to_csv(index=False),
+    }
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, text in files.items():
+            archive.writestr(name, text)
+    return buffer.getvalue()
 
 
 def _ensure_model() -> KapanModel:
@@ -538,6 +637,17 @@ class ToggleRequest(BaseModel):
     v: str
 
 
+class ExportRequest(BaseModel):
+    # Same run identity the page sends with every step, so export works on
+    # stateless hosts too. Omit scenario/minute to export the in-memory run.
+    scenario: str | None = None
+    seed: int | None = None
+    trips: int | None = None
+    w_unlit: float | None = None
+    minute: float | None = None
+    events: list[ClosureEvent] = []
+
+
 @app.get("/api/meta")
 def meta() -> dict:
     return {
@@ -602,6 +712,39 @@ def step(request: StepRequest) -> dict:
                 break
             model.step()
         return _snapshot(model, routes_sample=max(0, int(request.routes)))
+
+
+@app.post("/api/export")
+def export_run(request: ExportRequest) -> Response:
+    with STATE.lock:
+        try:
+            if request.scenario is not None and request.minute is not None:
+                model = _sync_model(
+                    request.scenario,
+                    0 if request.seed is None else int(request.seed),
+                    1200 if request.trips is None else int(request.trips),
+                    request.w_unlit,
+                    request.minute,
+                    request.events,
+                )
+            else:
+                model = _ensure_model()
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        payload = _export_zip(model, {
+            "scenario": STATE.scenario,
+            "trips": STATE.n_trips,
+            "w_unlit": STATE.w_unlit,
+            "events": [event.model_dump() for event in request.events],
+        })
+        filename = (
+            f"kapan-{STATE.scenario}-seed{STATE.seed}-t{int(round(model.clock_min))}.zip"
+        )
+    return Response(
+        content=payload,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @app.post("/api/toggle")

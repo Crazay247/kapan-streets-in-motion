@@ -63,7 +63,7 @@ and a seed — not invented physics. The page opens on case 06, playing.
 - **Hover picking.** Any street segment shows its name, class, width,
   length, lighting priors and walker count; facility markers show
   name and category; characters introduce themselves (above).
-- **Layer toggles.** Toggles hide trees or facilities.
+- **Layer toggles.** Toggles hide trees, facilities or contours (C).
 
 ## Reading the map
 
@@ -81,6 +81,12 @@ and a seed — not invented physics. The page opens on case 06, playing.
   trees in this extract. The simulation does not read them.
 - The **core block** is drawn darker with a dashed boundary; the wider
   network around it stays walkable and carries the through-routes.
+- **River and contours.** OSM waterways draw as muted ribbons with
+  banks — the Dhobi Khola along the west edge, the Rudramati Khola
+  stream — with raised decks where OSM tags bridges. Hairline contours
+  (SRTM 90 m, diagrammatic; toggle **C**) drape the ground. The **N
+  arrow** tracks true north as you turn; the **scale bar** recomputes
+  a round distance as you zoom.
 
 ## Keyboard operation
 

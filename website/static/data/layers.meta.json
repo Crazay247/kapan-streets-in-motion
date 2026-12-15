@@ -40,5 +40,38 @@
     "illustrative_street": 527,
     "illustrative_park": 8,
     "output": "trees.geojson"
+  },
+  "river": {
+    "count": 2,
+    "total_length_m": 9256,
+    "output": "river.geojson"
+  },
+  "bridges": {
+    "count": 4,
+    "output": "bridges.geojson"
+  },
+  "contours": {
+    "interval_m": 5,
+    "levels_m": [
+      1315.0,
+      1320.0,
+      1325.0,
+      1330.0,
+      1335.0,
+      1340.0,
+      1345.0,
+      1350.0,
+      1355.0,
+      1360.0,
+      1365.0,
+      1370.0,
+      1375.0,
+      1380.0
+    ],
+    "features": 27,
+    "source_grid": "elevation_grid.json",
+    "dataset": "SRTM 90m via OpenTopoData (api.opentopodata.org/v1/srtm90m)",
+    "note": "Plan-position contours from the SRTM 90 m grid, draped flat for diagrammatic relief \u2014 not a survey DEM.",
+    "output": "contours.geojson"
   }
 }

@@ -40,6 +40,10 @@ OUT_PATH = OUT_DIR / "buildings.geojson"
 GREEN_PATH = OUT_DIR / "green.geojson"
 TREES_PATH = OUT_DIR / "trees.geojson"
 FACILITIES_PATH = OUT_DIR / "facilities.geojson"
+RIVER_PATH = OUT_DIR / "river.geojson"
+BRIDGES_PATH = OUT_DIR / "bridges.geojson"
+CONTOURS_PATH = OUT_DIR / "contours.geojson"
+GRID_PATH = OUT_DIR / "elevation_grid.json"
 META_PATH = OUT_DIR / "buildings.meta.json"
 LAYERS_META_PATH = OUT_DIR / "layers.meta.json"
 SEGMENTS_CSV = PROJECT / "data" / "processed" / "kapan_block.csv"
@@ -276,8 +280,13 @@ def run_ogr(ogr2ogr: Path, gdal_data: Path, tmp: Path, layer: str,
         cmd += ["-where", where]
     cmd += ["-t_srs", "EPSG:32645", "-lco", "COORDINATE_PRECISION=1"]
     print("Running (QGIS/GDAL):", " ".join(cmd))
-    subprocess.run(cmd, check=True, env=env, cwd=PROJECT,
-                   capture_output=True, text=True)
+    result = subprocess.run(cmd, env=env, cwd=PROJECT,
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        raise SystemExit(
+            f"ogr2ogr failed ({result.returncode}) for layer {layer!r}:\n"
+            f"{result.stderr.strip()}"
+        )
     return json.loads(out.read_text(encoding="utf-8"))
 
 
@@ -363,6 +372,148 @@ def build_facilities(source: dict) -> list[dict]:
     return features
 
 
+def _line_parts(geometry: dict) -> list[list[list[float]]]:
+    """LineString/MultiLineString geometry -> list of float point lists."""
+    if geometry.get("type") == "LineString":
+        raw_parts = [geometry.get("coordinates", [])]
+    elif geometry.get("type") == "MultiLineString":
+        raw_parts = geometry.get("coordinates", [])
+    else:
+        return []
+    parts = []
+    for raw in raw_parts:
+        points = [[float(c[0]), float(c[1])] for c in raw if len(c) >= 2]
+        points = [p for i, p in enumerate(points) if i == 0 or p != points[i - 1]]
+        if len(points) >= 2:
+            parts.append(points)
+    return parts
+
+
+def _line_length(points: list[list[float]]) -> float:
+    return sum(
+        ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
+        for a, b in zip(points, points[1:])
+    )
+
+
+def build_river(source: dict) -> list[dict]:
+    """Waterway lines (river/stream/...) simplified for the viewer."""
+    features = []
+    for feature in source.get("features", []):
+        props = feature.get("properties", {}) or {}
+        kind = (props.get("waterway") or "").strip()
+        if not kind:
+            continue
+        name = (props.get("name") or "").strip()
+        for points in _line_parts(feature.get("geometry") or {}):
+            simplified = simplify_ring(points, tolerance=1.5)
+            if len(simplified) < 2:
+                continue
+            length = _line_length(simplified)
+            if length < 25:  # fragments below the viewer's visible scale
+                continue
+            features.append({
+                "type": "Feature",
+                "properties": {"kind": kind, "name": name, "length_m": round(length)},
+                "geometry": {
+                    "type": "LineString",
+                    "coordinates": [[round(x, 1), round(y, 1)] for x, y in simplified],
+                },
+            })
+    return features
+
+
+def build_bridges(source: dict) -> list[dict]:
+    """Ways tagged bridge=* (decks drawn raised over the water/roads)."""
+    features = []
+    for feature in source.get("features", []):
+        props = feature.get("properties", {}) or {}
+        # bridge is not a promoted OSM-driver field on lines; it arrives
+        # via other_tags (the lines export is unfiltered for this reason —
+        # filtering happens here in Python).
+        tags = parse_other_tags(props.get("other_tags"))
+        bridge = props.get("bridge") or tags.get("bridge")
+        if bridge is None or str(bridge).strip().lower() in ("", "no", "none", "0", "false"):
+            continue
+        kind = (props.get("waterway") or props.get("highway") or "").strip()
+        name = (props.get("name") or "").strip()
+        for points in _line_parts(feature.get("geometry") or {}):
+            simplified = simplify_ring(points, tolerance=1.0)
+            if len(simplified) < 2:
+                continue
+            features.append({
+                "type": "Feature",
+                "properties": {"kind": kind, "name": name},
+                "geometry": {
+                    "type": "LineString",
+                    "coordinates": [[round(x, 1), round(y, 1)] for x, y in simplified],
+                },
+            })
+    return features
+
+
+CONTOUR_INTERVAL_M = 5
+
+
+def build_contours(grid: dict) -> list[dict]:
+    """5 m contour lines from the committed SRTM elevation grid.
+
+    Plan-position linework draped flat on the ground for the viewer;
+    the grid is SRTM 90 m, so contours are diagrammatic at this scale
+    (recorded as such in the layer metadata).
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    nx, ny = int(grid["nx"]), int(grid["ny"])
+    spacing = float(grid["spacing_m"])
+    ox, oy = float(grid["origin_x"]), float(grid["origin_y"])
+    z = np.asarray(grid["values"], dtype=float).reshape(ny, nx)
+    xs = ox + np.arange(nx) * spacing
+    ys = oy + np.arange(ny) * spacing
+    lo = float(np.ceil(z.min() / CONTOUR_INTERVAL_M) * CONTOUR_INTERVAL_M)
+    hi = float(np.floor(z.max() / CONTOUR_INTERVAL_M) * CONTOUR_INTERVAL_M)
+    if hi < lo:
+        return []
+    levels = np.arange(lo, hi + 1, CONTOUR_INTERVAL_M)
+    fig, ax = plt.subplots()
+    try:
+        cs = ax.contour(xs, ys, z, levels=levels)
+        if hasattr(cs, "allsegs"):
+            segment_groups = [(lv, segs) for lv, segs in zip(cs.levels, cs.allsegs)]
+        else:
+            segment_groups = [
+                (lv, [poly for poly in path.to_polygons()])
+                for lv, path in zip(cs.levels, cs.get_paths())
+            ]
+        features = []
+        for level, segments in segment_groups:
+            for seg in segments:
+                points = [[round(float(x), 1), round(float(y), 1)] for x, y in seg]
+                points = [p for i, p in enumerate(points) if i == 0 or p != points[i - 1]]
+                if len(points) < 3:
+                    continue
+                simplified = simplify_ring(points, tolerance=4.0)
+                if len(simplified) < 2:
+                    continue
+                if _line_length(simplified) < 40:  # drop specks
+                    continue
+                features.append({
+                    "type": "Feature",
+                    "properties": {"ele": float(level)},
+                    "geometry": {
+                        "type": "LineString",
+                        "coordinates": [[round(x, 1), round(y, 1)] for x, y in simplified],
+                    },
+                })
+        return features
+    finally:
+        plt.close(fig)
+
+
 def dedupe_points(points: list[list[float]], grid: float = 3.5) -> list[list[float]]:
     seen: set[tuple[int, int]] = set()
     kept = []
@@ -396,6 +547,10 @@ def main() -> int:
         point_source = run_ogr(
             ogr2ogr, gdal_data, tmp_path, "points", None, "points_raw.geojson",
         )
+        lines_source = run_ogr(
+            ogr2ogr, gdal_data, tmp_path, "lines",
+            None, "water_lines_raw.geojson",
+        )
 
     features, height_sources = build_buildings(building_source)
     OUT_PATH.write_text(
@@ -412,6 +567,31 @@ def main() -> int:
     facilities = build_facilities(point_source)
     FACILITIES_PATH.write_text(
         json.dumps({"type": "FeatureCollection", "features": facilities}, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+    river = build_river(lines_source)
+    RIVER_PATH.write_text(
+        json.dumps({"type": "FeatureCollection", "features": river}, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+    bridges = build_bridges(lines_source)
+    BRIDGES_PATH.write_text(
+        json.dumps({"type": "FeatureCollection", "features": bridges}, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+    grid = None
+    if GRID_PATH.exists():
+        grid = json.loads(GRID_PATH.read_text(encoding="utf-8"))
+    else:
+        print(f"WARNING: elevation grid missing ({GRID_PATH}); run "
+              "scripts/fetch_elevation_grid.py — contours will be empty.",
+              file=sys.stderr)
+    contours = build_contours(grid) if grid else []
+    CONTOURS_PATH.write_text(
+        json.dumps({"type": "FeatureCollection", "features": contours}, separators=(",", ":")),
         encoding="utf-8",
     )
 
@@ -476,6 +656,25 @@ def main() -> int:
             "illustrative_street": len(street_trees),
             "illustrative_park": len(in_parks),
             "output": TREES_PATH.name,
+        },
+        "river": {
+            "count": len(river),
+            "total_length_m": round(sum(f["properties"]["length_m"] for f in river)),
+            "output": RIVER_PATH.name,
+        },
+        "bridges": {
+            "count": len(bridges),
+            "output": BRIDGES_PATH.name,
+        },
+        "contours": {
+            "interval_m": CONTOUR_INTERVAL_M,
+            "levels_m": sorted({f["properties"]["ele"] for f in contours}),
+            "features": len(contours),
+            "source_grid": GRID_PATH.name,
+            "dataset": (grid or {}).get("dataset", ""),
+            "note": "Plan-position contours from the SRTM 90 m grid, draped flat "
+                    "for diagrammatic relief — not a survey DEM.",
+            "output": CONTOURS_PATH.name,
         },
     }
     META_PATH.write_text(json.dumps(meta, indent=2), encoding="utf-8")

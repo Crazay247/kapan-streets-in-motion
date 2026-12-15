@@ -154,6 +154,18 @@
   .orbitHint kbd{font:inherit;font-size:9.5px;font-weight:650;color:var(--ink-soft);background:#fff;
     border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:0 4px;line-height:1.45}
   .orbitHint .sep{color:var(--faint);margin:0 2px}
+  .northArrow{position:absolute;right:12px;top:12px;z-index:6;display:flex;flex-direction:column;
+    align-items:center;gap:1px;background:var(--glass);backdrop-filter:blur(12px);
+    border:1px solid var(--glass-line);border-radius:10px;padding:6px 8px 5px;
+    color:var(--ink);font-size:9.5px;font-weight:750;letter-spacing:.08em;box-shadow:var(--shadow-sm)}
+  .northArrow .nArrow{display:block;width:14px;height:14px;will-change:transform}
+  .northArrow svg{display:block;width:14px;height:14px}
+  .scaleBar{position:absolute;right:12px;bottom:12px;z-index:6;display:flex;align-items:center;gap:7px;
+    background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--glass-line);
+    border-radius:999px;padding:6px 11px;color:var(--ink-soft);font-size:9.5px;font-weight:650;
+    box-shadow:var(--shadow-sm);font-variant-numeric:tabular-nums}
+  #scaleBarLine{display:block;width:60px;height:4px;border-left:2px solid var(--ink);
+    border-right:2px solid var(--ink);border-bottom:2px solid var(--ink)}
   .facLegend{position:absolute;right:12px;top:12px;z-index:6;background:var(--glass);
     backdrop-filter:blur(12px);border:1px solid var(--glass-line);border-radius:14px;padding:10px 12px;
     font-size:10px;line-height:1.6;color:var(--ink-soft);box-shadow:var(--shadow-sm);min-width:156px}
@@ -280,6 +292,8 @@
         <button id="tiltUpBtn" type="button" title="Look up (Q)" aria-label="Look up (Q)">Q</button>
         <button id="tiltDownBtn" type="button" title="Look down (E)" aria-label="Look down (E)">E</button>
       </div>
+      <div class="northArrow" id="northArrow" aria-hidden="true"><span class="nArrow" id="northArrowSvg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L17.5 21 L12 16.8 L6.5 21 Z" fill="currentColor"/></svg></span><span>N</span></div>
+      <div class="scaleBar" id="scaleBar" aria-hidden="true"><span id="scaleBarLine"></span><span id="scaleBarLabel">100 m</span></div>
     </section>
     <div class="dock" role="group" aria-label="Simulation controls">
       <div class="transport">
@@ -292,6 +306,7 @@
         <label class="tog" title="Routes"><input type="checkbox" id="showRoutes" aria-label="Routes"> R</label>
         <label class="tog" title="Trees"><input type="checkbox" id="showTrees" checked aria-label="Trees"> T</label>
         <label class="tog" title="Facilities"><input type="checkbox" id="showFacilities" checked aria-label="Facilities"> F</label>
+        <label class="tog" title="Contour lines"><input type="checkbox" id="showContours" checked aria-label="Contour lines"> C</label>
       </div>
       <div class="speed" role="group" aria-label="Camera speed">
         <button id="speedDownBtn" type="button" title="Slower ([)" aria-label="Slower ([)">−</button>
@@ -409,7 +424,7 @@ let runEvents = [];
 const wrap = $("stage"), glHost = $("gl"), tooltip = $("tooltip");
 let renderer = null, scene = null, camera = null;
 let centerX = 0, centerY = 0;
-let buildingsGroup = null, greenGroup = null, treesGroup = null, facilitiesGroup = null;
+let buildingsGroup = null, greenGroup = null, treesGroup = null, facilitiesGroup = null, contoursGroup = null;
 let facilityHeads = null, facilityItems = [];
 let routesLines = null, closedGroup = null;
 let bodyMesh = null, headMesh = null, haloMesh = null;
@@ -747,6 +762,61 @@ function buildFacilities(geojson){
     cat: f.properties.cat || "",
     x: f.geometry.coordinates[0], y: f.geometry.coordinates[1],
   }));
+}
+
+// ---------------------------------------------------------------------------
+// River, bridges, contours (OSM waterway lines + SRTM grid contours)
+// ---------------------------------------------------------------------------
+function buildRiver(geojson){
+  const banks = {pos: [], col: []}, water = {pos: [], col: []};
+  const bankCol = new THREE.Color(0xd9d6c9);
+  const riverCol = new THREE.Color(0x7e97a8), streamCol = new THREE.Color(0x93a9b8);
+  for (const f of geojson.features) {
+    const pts = f.geometry.coordinates.map(([x, y]) => localVec3(x, y, 0));
+    if (pts.length < 2) continue;
+    const norms = normalsFor(pts);
+    const w = f.properties.kind === "river" ? 7 : 3.5;
+    strip(banks, pts, norms, 0, w + 5, 0.04, bankCol);
+    strip(water, pts, norms, 0, w, 0.1, f.properties.kind === "river" ? riverCol : streamCol);
+  }
+  const flat = new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide});
+  if (banks.pos.length) scene.add(meshFrom(banks.pos, banks.col, flat));
+  if (water.pos.length) scene.add(meshFrom(water.pos, water.col, flat));
+}
+function buildBridges(geojson){
+  const decks = {pos: [], col: []};
+  const deckCol = new THREE.Color(0x8a8378);
+  for (const f of geojson.features) {
+    const pts = f.geometry.coordinates.map(([x, y]) => localVec3(x, y, 0));
+    if (pts.length < 2) continue;
+    strip(decks, pts, normalsFor(pts), 0, 3.5, 0.5, deckCol);
+  }
+  if (!decks.pos.length) return;
+  scene.add(meshFrom(decks.pos, decks.col,
+    new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide})));
+}
+function buildContours(geojson){
+  const minor = [], index = [];
+  for (const f of geojson.features) {
+    const pts = f.geometry.coordinates.map(([x, y]) => localVec3(x, y, 0.14));
+    const arr = (Math.round(f.properties.ele) % 50 === 0) ? index : minor;
+    for (let i = 1; i < pts.length; i++) {
+      arr.push(pts[i - 1].x, pts[i - 1].y, pts[i - 1].z, pts[i].x, pts[i].y, pts[i].z);
+    }
+  }
+  contoursGroup = new THREE.Group();
+  const mk = (pos, color, opacity) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    const lines = new THREE.LineSegments(g,
+      new THREE.LineBasicMaterial({color, transparent: true, opacity}));
+    lines.frustumCulled = false;
+    return lines;
+  };
+  if (minor.length) contoursGroup.add(mk(minor, 0x978d76, 0.95));
+  if (index.length) contoursGroup.add(mk(index, 0x776f5e, 1));
+  contoursGroup.visible = $("showContours").checked;
+  scene.add(contoursGroup);
 }
 
 // ---------------------------------------------------------------------------
@@ -1401,6 +1471,31 @@ function applyHeldKeys(dt){
   if (panR) panBy(panR * KEY_PAN_RATE * speedMul * dt, 0);
   if (panF) flyBy(panF * KEY_PAN_RATE * speedMul * dt);
 }
+const _northVec = new THREE.Vector3();
+let northCache = 0;
+function updateNorthArrow(){
+  if (!camera) return;
+  _northVec.set(0, 0, -1).transformDirection(camera.matrixWorldInverse);
+  const ang = Math.atan2(_northVec.x, _northVec.y);
+  if (Math.abs(ang - northCache) < 0.01) return;
+  northCache = ang;
+  const el = $("northArrowSvg");
+  if (el) el.style.transform = `rotate(${ang}rad)`;
+}
+let scaleCache = "";
+function updateScaleBar(){
+  const labelEl = $("scaleBarLabel"), lineEl = $("scaleBarLine");
+  if (!labelEl || !lineEl || !camera) return;
+  const h = Math.max(1, wrap.clientHeight);
+  const wpp = 2 * cam.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / h;
+  let metres = 100;
+  for (const n of [10, 20, 50, 100, 200, 500, 1000]) if (n / wpp <= 110) metres = n;
+  const label = metres >= 1000 ? `${metres / 1000} km` : `${metres} m`;
+  if (label === scaleCache) return;
+  scaleCache = label;
+  lineEl.style.width = `${Math.round(metres / wpp)}px`;
+  labelEl.textContent = label;
+}
 function updateCamera(dt){
   const f60 = dt * 60;  // velocities below are authored per 60 fps frame
   applyHeldKeys(dt);
@@ -1421,6 +1516,8 @@ function updateCamera(dt){
   cam.radius += (cam.gRadius - cam.radius) * aRad;
   cam.target.lerp(cam.gTarget, aAng);
   placeCamera();
+  updateNorthArrow();
+  updateScaleBar();
 }
 
 // ---------------------------------------------------------------------------
@@ -1582,6 +1679,7 @@ $("exportBtn").addEventListener("click", exportRun);
 $("showRoutes").addEventListener("change", () => { rebuildRoutes(); if (snapshot && $("showRoutes").checked) stepOnce(false); });
 $("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked; });
 $("showFacilities").addEventListener("change", ev => { if (facilitiesGroup) facilitiesGroup.visible = ev.target.checked; });
+$("showContours").addEventListener("change", ev => { if (contoursGroup) contoursGroup.visible = ev.target.checked; });
 
 // ---------------------------------------------------------------------------
 // Frame loop
@@ -1657,7 +1755,7 @@ function tick(now){
   resetView();
 
   // Load the real-world layers in parallel; the live simulation does not wait.
-  const layers = ["buildings", "green", "trees", "facilities"];
+  const layers = ["buildings", "green", "trees", "facilities", "river", "bridges", "contours"];
   layers.forEach(async name => {
     try {
       const res = await fetch(`/static/data/${name}.geojson`);
@@ -1667,6 +1765,9 @@ function tick(now){
       if (name === "green") buildGreen(gj);
       if (name === "trees") buildTrees(gj);
       if (name === "facilities") buildFacilities(gj);
+      if (name === "river") buildRiver(gj);
+      if (name === "bridges") buildBridges(gj);
+      if (name === "contours") buildContours(gj);
       if (name === "buildings") $("loading").style.display = "none";
     } catch (e) {
       console.error(e);
