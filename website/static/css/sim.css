@@ -313,6 +313,7 @@
     .orbitHint{display:none}
     .transport button,.tog,.speed button,.modeGroup button,.stagebar button,header .docsLink{min-height:var(--tap)}
     .transport button,.speed button{min-width:var(--tap)}
+    .modeGroup button,button.tog{min-width:var(--tap)}
     header .demoBadge{min-height:var(--tap)}
     .stagebar button{padding:8px 13px;font-size:11px}
     .stagebar button#tiltUpBtn,.stagebar button#tiltDownBtn{min-width:var(--tap)}

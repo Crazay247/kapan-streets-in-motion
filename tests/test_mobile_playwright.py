@@ -1,0 +1,284 @@
+"""Mobile/responsive browser tests (Playwright).
+
+Runs the real site at phone/tablet/desktop viewports and asserts the
+Phase 0-7 outcomes: no horizontal overflow, >=44px touch targets on touch
+viewports, tappable transport, bottom-sheet behaviour, canvas touch
+gestures, docs menu. Skips cleanly when Playwright or a browser is
+unavailable (the CSS/JS marker tests in test_build_docs.py still cover
+the static side). Desktop at 1440 keeps its dense mouse-oriented UI by
+design, so the 44px assertion runs on touch viewports only.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+playwright = pytest.importorskip("playwright.sync_api")
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PORT = 8199
+BASE = f"http://127.0.0.1:{PORT}"
+
+VIEWPORTS = {
+    "phone390": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True, "device_scale_factor": 2},
+    "small320": {"viewport": {"width": 320, "height": 568}, "is_mobile": True, "has_touch": True, "device_scale_factor": 2},
+    "tablet768": {"viewport": {"width": 768, "height": 1024}, "is_mobile": True, "has_touch": True, "device_scale_factor": 2},
+    "landscape844": {"viewport": {"width": 844, "height": 390}, "is_mobile": True, "has_touch": True, "device_scale_factor": 2},
+    "desktop1440": {"viewport": {"width": 1440, "height": 900}, "is_mobile": False, "has_touch": False, "device_scale_factor": 1},
+}
+
+
+@pytest.fixture(scope="module")
+def server_url():
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "website.server:app", "--port", str(PORT)],
+        cwd=REPO_ROOT,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        deadline = time.time() + 60
+        while time.time() < deadline:
+            try:
+                with urllib.request.urlopen(BASE + "/api/meta", timeout=5) as res:
+                    if res.status == 200:
+                        break
+            except Exception:
+                time.sleep(0.5)
+        else:
+            pytest.skip("uvicorn test server did not come up")
+        yield BASE
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+
+
+@pytest.fixture(scope="module")
+def browser():
+    from playwright.sync_api import sync_playwright
+
+    edge = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+    with sync_playwright() as pw:
+        kwargs = {"args": ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--no-first-run"]}
+        if edge.is_file():
+            kwargs["executable_path"] = str(edge)
+        try:
+            browser = pw.chromium.launch(**kwargs)
+        except Exception as exc:  # no usable browser in this environment
+            pytest.skip(f"playwright browser unavailable: {exc}")
+        yield browser
+        browser.close()
+
+
+def make_page(browser, viewport_name):
+    context = browser.new_context(**VIEWPORTS[viewport_name])
+    page = context.new_page()
+    page.set_default_timeout(30000)
+    return context, page
+
+
+def load_sim(page, base):
+    page.goto(base + "/", wait_until="domcontentloaded")
+    page.wait_for_function("agentList.length > 0 && playing === true", timeout=60000)
+
+
+def test_no_horizontal_overflow(browser, server_url):
+    for name in ("small320", "phone390", "tablet768", "landscape844", "desktop1440"):
+        context, page = make_page(browser, name)
+        try:
+            load_sim(page, server_url)
+            dims = page.evaluate(
+                "({sw: document.documentElement.scrollWidth, iw: window.innerWidth})"
+            )
+            assert dims["sw"] <= dims["iw"] + 1, (name, dims)
+            page.goto(server_url + "/docs/results/", wait_until="domcontentloaded")
+            page.wait_for_selector("#docsNavToggle", state="attached", timeout=15000)
+            dims = page.evaluate(
+                "({sw: document.documentElement.scrollWidth, iw: window.innerWidth})"
+            )
+            assert dims["sw"] <= dims["iw"] + 1, (name + " docs", dims)
+        finally:
+            context.close()
+
+
+def test_tap_targets_at_least_44px_on_touch_viewports(browser, server_url):
+    small = """
+    () => {
+      const out = [];
+      const effRect = el => {
+        const lab = el.closest('label');
+        const t = (el.tagName === 'INPUT' && lab) ? lab : el;
+        const r = t.getBoundingClientRect();
+        const s = getComputedStyle(t);
+        const sv = getComputedStyle(el).visibility;
+        const ok = s.display !== 'none' && sv !== 'hidden' && r.width > 1 && r.height > 0 &&
+          r.bottom > 0 && r.top < window.innerHeight;
+        return ok ? r : null;
+      };
+      for (const el of document.querySelectorAll('button, a[href], select, input, label.tog')) {
+        if (el.classList.contains('skipLink')) continue;
+        if (el.type === 'checkbox' && el.closest('label')) continue; // label is the target
+        const r = effRect(el);
+        if (!r) continue;
+        if (r.width < 44 || r.height < 44) {
+          out.push(el.tagName + '#' + el.id + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+        }
+      }
+      return out;
+    }
+    """
+    for name in ("small320", "phone390", "landscape844"):
+        context, page = make_page(browser, name)
+        try:
+            load_sim(page, server_url)
+            offenders = page.evaluate(small)
+            assert offenders == [], (name, offenders)
+        finally:
+            context.close()
+
+
+def test_transport_by_tap(browser, server_url):
+    context, page = make_page(browser, "phone390")
+    try:
+        load_sim(page, server_url)
+        page.tap("#playBtn")  # pause
+        page.wait_for_function("playing === false", timeout=10000)
+        minute0 = page.evaluate("snapshot.minute")
+        page.tap("#stepBtn")
+        page.wait_for_function(f"snapshot.minute > {minute0}", timeout=15000)
+        page.tap("#resetBtn")
+        page.wait_for_function("snapshot.minute < 2", timeout=20000)
+    finally:
+        context.close()
+
+
+def test_bottom_sheet_snaps_and_keyboard(browser, server_url):
+    context, page = make_page(browser, "phone390")
+    try:
+        load_sim(page, server_url)
+        state = page.evaluate(
+            "({snap: sheetSnap, expanded: sheetHandle.getAttribute('aria-expanded')})"
+        )
+        assert state == {"snap": "peek", "expanded": "false"}
+        page.tap("#sheetHandle")
+        page.wait_for_function("sheetSnap === 'half'", timeout=10000)
+        assert page.get_attribute("#sheetHandle", "aria-expanded") == "true"
+        page.tap("#sheetHandle")
+        page.wait_for_function("sheetSnap === 'full'", timeout=10000)
+        page.focus("#sheetHandle")
+        page.keyboard.press("ArrowDown")
+        page.wait_for_function("sheetSnap === 'half'", timeout=10000)
+        page.keyboard.press("Escape")
+        page.wait_for_function("sheetSnap === 'peek'", timeout=10000)
+        focused = page.evaluate("document.activeElement.id")
+        assert focused == "sheetHandle"
+    finally:
+        context.close()
+
+
+def test_touch_gestures_move_camera_without_scrolling(browser, server_url):
+    context, page = make_page(browser, "phone390")
+    try:
+        load_sim(page, server_url)
+        cdp = context.new_cdp_session(page)
+        rect = page.evaluate(
+            "() => { const r = document.querySelector('#gl canvas').getBoundingClientRect();"
+            " return {x: r.left + r.width / 2, y: r.top + r.height / 2}; }"
+        )
+        start_theta = page.evaluate("cam.gTheta")
+        theta1 = start_theta
+        for _attempt in range(2):
+            cdp.send("Input.dispatchTouchEvent", {
+                "type": "touchStart",
+                "touchPoints": [{"x": rect["x"], "y": rect["y"], "id": 1}],
+            })
+            for i in range(1, 9):
+                cdp.send("Input.dispatchTouchEvent", {
+                    "type": "touchMove",
+                    "touchPoints": [{"x": rect["x"] + i * 14, "y": rect["y"], "id": 1}],
+                })
+                page.wait_for_timeout(60)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            page.wait_for_timeout(900)
+            theta1 = page.evaluate("cam.gTheta")
+            if abs(theta1 - start_theta) > 0.1:
+                break
+        assert abs(theta1 - start_theta) > 0.1, (start_theta, theta1)
+        assert page.evaluate("window.scrollY") == 0
+        radius0 = page.evaluate("cam.gRadius")
+        cdp.send("Input.dispatchTouchEvent", {
+            "type": "touchStart",
+            "touchPoints": [
+                {"x": rect["x"] - 30, "y": rect["y"], "id": 1},
+                {"x": rect["x"] + 30, "y": rect["y"], "id": 2},
+            ],
+        })
+        for i in range(1, 7):
+            cdp.send("Input.dispatchTouchEvent", {
+                "type": "touchMove",
+                "touchPoints": [
+                    {"x": rect["x"] - 30 - i * 12, "y": rect["y"], "id": 1},
+                    {"x": rect["x"] + 30 + i * 12, "y": rect["y"], "id": 2},
+                ],
+            })
+            page.wait_for_timeout(60)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        page.wait_for_timeout(600)
+        radius1 = page.evaluate("cam.gRadius")
+        assert radius1 < radius0 - 20, (radius0, radius1)
+    finally:
+        context.close()
+
+
+def test_layer_and_mode_toggles_by_tap(browser, server_url):
+    context, page = make_page(browser, "phone390")
+    try:
+        load_sim(page, server_url)
+        page.tap("label.tog:has(#showTrees)")
+        page.wait_for_function("treesGroup && treesGroup.visible === false", timeout=10000)
+        page.tap("#nightBtn")
+        page.wait_for_function("snapshot.scenario === 'night_spine'", timeout=20000)
+        page.wait_for_function("lampsSpine && lampsSpine.visible === true", timeout=10000)
+        page.tap("#dayBtn")
+        page.wait_for_function("snapshot.scenario === 'day'", timeout=20000)
+    finally:
+        context.close()
+
+
+def test_docs_menu_opens_and_table_scrolls_inside(browser, server_url):
+    context, page = make_page(browser, "phone390")
+    try:
+        page.goto(server_url + "/docs/results/", wait_until="domcontentloaded")
+        page.wait_for_selector("#docsNavToggle", state="attached", timeout=30000)
+        assert page.evaluate("getComputedStyle(document.getElementById('docsSidebar')).display") == "none"
+        page.tap("#docsNavToggle")
+        page.wait_for_function(
+            "document.getElementById('docsSidebar').classList.contains('open')", timeout=10000
+        )
+        assert page.get_attribute("#docsNavToggle", "aria-expanded") == "true"
+        wrap = page.evaluate(
+            "() => { const w = document.querySelector('.table-wrap');"
+            " return w ? getComputedStyle(w).overflowX : null; }"
+        )
+        assert wrap == "auto"
+    finally:
+        context.close()
+
+
+def test_no_console_errors_on_phone(browser, server_url):
+    context, page = make_page(browser, "phone390")
+    errors = []
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    try:
+        load_sim(page, server_url)
+        page.wait_for_timeout(2000)
+        assert errors == [], errors
+    finally:
+        context.close()
