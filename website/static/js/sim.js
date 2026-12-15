@@ -1998,6 +1998,73 @@ function tick(now){
 }
 
 // ---------------------------------------------------------------------------
+// Phone bottom sheet (peek / half / full) + tablet panel collapse.
+// The sheet is the sidebar in-flow at <=600px: expanding it shrinks the
+// stage instead of covering the transport dock, which stays visible.
+// ---------------------------------------------------------------------------
+const sheetHandle = $("sheetHandle"), sidebarBody = $("sidebarBody"), sidebarEl = $("sidebar");
+let sheetSnap = "peek", sheetDragMoved = false;
+function setSheetSnap(snap, focusHandle = false){
+  sheetSnap = snap;
+  document.body.classList.toggle("sheet-half", snap === "half");
+  document.body.classList.toggle("sheet-full", snap === "full");
+  if (sidebarEl) sidebarEl.style.height = "";
+  if (sheetHandle) {
+    sheetHandle.setAttribute("aria-expanded", snap !== "peek" ? "true" : "false");
+    const st = sheetHandle.querySelector(".sheetBtn");
+    if (st) st.textContent = snap === "peek" ? "Open" : snap === "half" ? "Larger" : "Close";
+  }
+  if (sidebarBody) {
+    sidebarBody.inert = snap === "peek"; // sheet content unreachable until opened
+    sidebarBody.style.visibility = snap === "peek" ? "hidden" : "";
+  }
+  if (focusHandle && sheetHandle) sheetHandle.focus({preventScroll: true});
+}
+if (sheetHandle) {
+  sheetHandle.addEventListener("click", () => {
+    if (sheetDragMoved) { sheetDragMoved = false; return; }
+    setSheetSnap(sheetSnap === "peek" ? "half" : sheetSnap === "half" ? "full" : "peek");
+  });
+  sheetHandle.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowUp") { ev.preventDefault(); setSheetSnap(sheetSnap === "peek" ? "half" : "full"); }
+    else if (ev.key === "ArrowDown") { ev.preventDefault(); setSheetSnap(sheetSnap === "full" ? "half" : "peek"); }
+    else if (ev.key === "Escape") { ev.preventDefault(); setSheetSnap("peek", true); }
+  });
+  let dragStart = null;
+  sheetHandle.addEventListener("pointerdown", ev => {
+    if (!window.matchMedia("(max-width: 600px)").matches) return;
+    dragStart = {y: ev.clientY, h: sidebarEl.offsetHeight};
+    try { sheetHandle.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointers */ }
+  });
+  sheetHandle.addEventListener("pointermove", ev => {
+    if (!dragStart) return;
+    const h = clamp(dragStart.h + (dragStart.y - ev.clientY), 56, window.innerHeight - 160);
+    if (Math.abs(ev.clientY - dragStart.y) > 6) sheetDragMoved = true;
+    sidebarEl.style.height = h + "px";
+    if (sidebarBody) sidebarBody.style.visibility = h > 90 ? "" : "hidden";
+  });
+  const endSheetDrag = () => {
+    if (!dragStart) return;
+    const h = sidebarEl.offsetHeight;
+    dragStart = null;
+    setSheetSnap(h < 120 ? "peek" : h < window.innerHeight * 0.68 ? "half" : "full");
+  };
+  sheetHandle.addEventListener("pointerup", endSheetDrag);
+  sheetHandle.addEventListener("pointercancel", endSheetDrag);
+}
+const panelToggleBtn = $("panelToggle");
+if (panelToggleBtn) {
+  panelToggleBtn.addEventListener("click", () => {
+    const collapsed = document.body.classList.toggle("panel-collapsed");
+    panelToggleBtn.setAttribute("aria-expanded", String(!collapsed));
+  });
+}
+window.matchMedia("(max-width: 600px)").addEventListener?.("change", ev => {
+  if (!ev.matches) setSheetSnap("peek");
+});
+setSheetSnap("peek");
+
+// ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
 (async function init(){

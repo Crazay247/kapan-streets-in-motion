@@ -416,6 +416,23 @@ def test_sim_assets_are_split_files():
     assert ".stagebar" in css.read_text(encoding="utf-8")
 
 
+def test_mobile_foundations_sheet_and_badge():
+    src = _sim_sources()
+    index = (REPO_ROOT / "website" / "static" / "index.html").read_text(encoding="utf-8")
+    assert "viewport-fit=cover" in index
+    for token in (
+        "env(safe-area-inset-bottom)",
+        "100dvh",
+        "sheetHandle",
+        "setSheetSnap",
+        "panelToggle",
+        "panel-collapsed",
+        "Demonstration model: priors, not measured behaviour",
+        "illustrative",
+    ):
+        assert token in src, token
+
+
 def test_sim_page_links_favicon_and_theme_color():
     sim_html = _sim_sources()
     assert "/static/favicon.svg" in sim_html

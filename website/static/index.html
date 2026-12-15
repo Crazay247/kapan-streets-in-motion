@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f5f4ef">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
@@ -12,19 +12,28 @@
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
 <header>
   <div class="brand"><span class="mark" aria-hidden="true"></span><h1>Kapan <span>·</span> Streets in Motion</h1></div>
+  <a class="demoBadge" href="/docs/simulation-guide/" aria-label="Demonstration model: priors, not measured behaviour">Demonstration model: priors, not measured behaviour</a>
+  <button type="button" class="panelToggle" id="panelToggle" aria-expanded="true" aria-controls="sidebar">Panel</button>
   <a class="docsLink" href="/docs"><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.2C5.7 2.3 3.9 2 1.8 2.2v8.1c2.1-.2 3.9.1 5.2 1 1.3-.9 3.1-1.2 5.2-1V2.2C10.1 2 8.3 2.3 7 3.2z"/><path d="M7 3.2v8.1"/></svg>Documentation</a>
   <div class="clock"><span class="led" aria-hidden="true"></span><b id="clock">t + 0 min</b></div>
   <span class="labBadge" id="labBadge" hidden>modified priors</span>
 </header>
 
 <main>
-  <aside>
+  <aside id="sidebar">
+    <button type="button" class="sheetHandle" id="sheetHandle" aria-expanded="false" aria-controls="sidebarBody">
+      <span class="grip" aria-hidden="true"></span>
+      <span class="sheetLabel">Cases, people &amp; results</span>
+      <span class="sheetBtn" aria-hidden="true">Open</span>
+    </button>
+    <div id="sidebarBody">
     <div class="cases" id="caseList"></div>
     <p class="caseLine" id="caseBrief"></p>
 
     <div class="legendHead" aria-hidden="true"><span></span><span>now</span><span>arrived</span><span>avg min</span></div>
     <div class="legend" id="legend" role="list" aria-label="Characters: walking now, arrived, average walk in minutes"></div>
     <div class="legendFoot" id="legendFoot"></div>
+    <p class="dataNote">Roads &amp; buildings: OpenStreetMap. Trees &amp; contours: illustrative (not mapped data). Behaviour weights are expert priors — demonstration, not measured behaviour.</p>
 
     <section class="mesaLive" id="mesaLive" aria-labelledby="mesaLiveTitle">
       <h2 id="mesaLiveTitle"><span class="led" aria-hidden="true"></span>Mesa live</h2>
@@ -65,6 +74,7 @@
       </div>
       <p class="labErr" id="labErr" role="status"></p>
     </section>
+    </div>
   </aside>
 
   <section class="stageCol" aria-label="Simulation view">
