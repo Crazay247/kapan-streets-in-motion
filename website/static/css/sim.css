@@ -268,7 +268,7 @@
   .transport button.primary{background:var(--ink);border-color:var(--ink);color:#fff;min-width:88px;
     box-shadow:0 6px 14px -8px rgba(23,22,19,.5)}
   .transport button.primary:hover{background:#26241f;border-color:#26241f}
-  .transport button:disabled{opacity:.4;cursor:wait;transform:none}
+  .transport button:disabled{background:var(--chip);color:var(--muted);cursor:wait;transform:none}
   .transport svg{width:11px;height:11px;fill:currentColor;flex:none}
   .transport svg.stroke{fill:none}
   .toggles{display:flex;align-items:center;gap:6px;flex-wrap:wrap}

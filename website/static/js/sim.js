@@ -100,6 +100,7 @@ let perfRenderCap = Infinity, perfMode = false;
 let lastSnapshotAt = 0, forceRenderFrames = 0;
 const __kapanPerf = {frames: 0, renders: 0};
 window.__kapanPerf = __kapanPerf;
+function markDirty(){ forceRenderFrames = Math.max(forceRenderFrames, 5); }
 let activeCase = null;
 // Closure toggles of the current run, sent with every step so the server can
 // reconstruct this exact run on any (serverless) instance: stateless sync.
@@ -947,6 +948,7 @@ function setSlopeMode(on){
   slopeMode = !!on;
   if (slopeToggleEl) slopeToggleEl.checked = slopeMode;
   rebuildSlopeOverlay();
+  markDirty();
 }
 function initSlopeToggle(){
   const note = document.querySelector(".dataNote");
@@ -1645,6 +1647,7 @@ function setFemaleMode(on){
   rebuildRoutes();
   rebuildLaneOverlay();
   updateLegendFoot();
+  markDirty();
 }
 let lastScenario = "";
 function refreshNightVisual(){
@@ -1939,7 +1942,7 @@ function initFigureHelpButtons(){
   figBtn.id = "figureBtn";
   figBtn.title = "Save figure (PNG, A4 300 dpi with caption)";
   figBtn.setAttribute("aria-label", "Save figure as PNG");
-  figBtn.textContent = "Fig";
+  figBtn.textContent = "Figure";
   figBtn.addEventListener("click", exportFigure);
   exportBtn.after(figBtn);
 
@@ -2169,13 +2172,13 @@ async function initLab(){
     fromHash();
   } catch (e) { console.error(e); }
 }
-$("showRoutes").addEventListener("change", () => { rebuildRoutes(); if (snapshot && $("showRoutes").checked) stepOnce(false); });
+$("showRoutes").addEventListener("change", () => { markDirty(); rebuildRoutes(); if (snapshot && $("showRoutes").checked) stepOnce(false); });
 $("dayBtn").addEventListener("click", () => { const c = meta.cases.find(x => x.key === "midday"); if (c) runCase(c); });
 $("nightBtn").addEventListener("click", () => { const c = meta.cases.find(x => x.key === "evening"); if (c) runCase(c); });
 $("femaleToggle").addEventListener("click", () => setFemaleMode(!femaleMode));
-$("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked && !perfMode; });
-$("showFacilities").addEventListener("change", ev => { if (facilitiesGroup) facilitiesGroup.visible = ev.target.checked; });
-$("showContours").addEventListener("change", ev => { if (contoursGroup) contoursGroup.visible = ev.target.checked && !perfMode; });
+$("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked && !perfMode; markDirty(); });
+$("showFacilities").addEventListener("change", ev => { if (facilitiesGroup) facilitiesGroup.visible = ev.target.checked; markDirty(); });
+$("showContours").addEventListener("change", ev => { if (contoursGroup) contoursGroup.visible = ev.target.checked && !perfMode; markDirty(); });
 
 // ---------------------------------------------------------------------------
 // Frame loop
@@ -2311,12 +2314,12 @@ function tick(now){
     } else followId = null;
   }
   if (renderer) {
-    updateCamera(dt);
-    __kapanPerf.frames++;
     const cameraMoving = pointers.size > 0 || cam.vTheta || cam.vPhi ||
       Math.abs(cam.theta - cam.gTheta) > 1e-6 || Math.abs(cam.phi - cam.gPhi) > 1e-6 ||
       Math.abs(cam.radius - cam.gRadius) > 1e-3 ||
       cam.target.distanceToSquared(cam.gTarget) > 1e-6;
+    updateCamera(dt);
+    __kapanPerf.frames++;
     let interpolating = false;
     if (!playing) {
       for (const st of pathState.values()) if (now - st.t0 < st.dur) { interpolating = true; break; }
