@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Agent-based pedestrian simulation of the Kapan study block - MSUrP thesis prototype"
 requires-python = ">=3.12,<3.14"
 dependencies = [
+    "fastapi>=0.115",
     "mesa>=3.5,<4",
     "networkx>=3.3",
     "numpy>=1.26",
@@ -47,3 +48,9 @@ addopts = "-q"
 # serverless build are mirrored in requirements.txt.
 [tool.vercel]
 entrypoint = "website.server:app"
+
+# Keep the StaticFiles mount directory in the function bundle as well as
+# promoting it to the CDN (Vercel FastAPI docs: promoted directories are
+# kept by default; this pins that behaviour).
+[tool.vercel.fastapi.static]
+exclude = false
