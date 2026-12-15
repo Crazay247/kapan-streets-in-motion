@@ -25,3 +25,4 @@ Thumbs.db
 # Generated research documentation (built from the thesis vault by
 # scripts/build_docs.py; local/private — never commit vault copies)
 website/static/docs/
+.vercel
