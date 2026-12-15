@@ -7,7 +7,7 @@ built from OpenStreetMap via QGIS.
 
 ## Run it
 
-From the project root (`Agentic Simulation Thesis\`):
+From the project root (`kapan-streets-in-motion\`):
 
 ```powershell
 uv sync --extra web
@@ -37,9 +37,9 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
 
   Walkers are flat, saturated board-game pawns on a coloured base disc, drawn
   in persona colour against the monochrome city; their size follows the
-  camera — near life-size (~1.15×) at street zoom, the familiar 3.6× at the
-  opening view, growing to ~6.6–7.5× in plan so they stay readable from
-  above. Dawa carries a courier backpack, Sita wears a wide shopkeeper hat,
+  camera just enough to stay readable (log-radius stops in
+  `AGENT_SCALE_STOPS`: 0.65× at street zoom rising to 4.2× in plan).
+  Dawa carries a courier backpack, Sita wears a wide shopkeeper hat,
   Ramesh carries a briefcase, Anita a student backpack, Budi walks with a
   small child beside her, and Kiran wears a white emergency helmet. They bob
   as they move and turn to face their heading; arrived walkers fade,
@@ -86,6 +86,12 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   - **Trees** — 535 mapped-style canopies. OSM has **no** tree nodes in this
     extract, so all 535 are illustrative planting (street verges and park
     interiors) and labelled as such in `static/data/layers.meta.json`.
+  - **River, bridges, contours** — the Dhobi Khola and Rudramati Khola
+    centrelines (OSM `waterway`), bridge-tagged ways drawn as raised decks,
+    and contour lines derived from the SRTM 90 m grid (diagrammatic: plan
+    positions only, draped flat). Day/Night pills rerun the midday or
+    spine-lit night case, and the ♀ toggle isolates Anita's profile
+    (routes saturated, others dimmed, her lanes glowing by her load).
 
 - **Focus block** — the core demand block is drawn darker, with a dashed
   boundary and an opening camera on it; the wider network stays walkable.
@@ -130,9 +136,9 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
 
 `website/server.py` is a small FastAPI app holding **one** `KapanModel` in
 memory. `POST /api/step` advances it and returns a compact snapshot (wire
-format v2: agents as `[id, x, y, profileIndex, status]` rows with the profile
-labels listed once, positions interpolated along the current segment from
-the distance budget) plus a server-computed summary — overall and per
+format v2: agents as `[id, x, y, profileIndex, status, nextNodeIndex]` rows
+with the profile labels listed once, positions interpolated along the current
+segment from the distance budget) plus a server-computed summary — overall and per
 character (active / arrived / stranded / mean walk / share unlit) — so the
 browser never recounts agents. The snapshot also carries that run's
 `series` (simulated minutes, walking, arrived, stranded, mean walk) read
@@ -148,7 +154,7 @@ widths/classes the page draws.
 
 The 3D fabric comes from QGIS: `website/build_3d_data.py` runs QGIS 3.38.1's
 bundled `ogr2ogr` (GDAL 3.9.1) on `data/raw/osm/kapan_area.osm`, reprojects
-to UTM 45N, and writes four compact GeoJSON layers plus `layers.meta.json`:
+to UTM 45N, and writes the GeoJSON layers plus `layers.meta.json`:
 
 | File | Contents |
 |---|---|
@@ -156,14 +162,47 @@ to UTM 45N, and writes four compact GeoJSON layers plus `layers.meta.json`:
 | `static/data/green.geojson` | 6 green polygons with kind + name |
 | `static/data/facilities.geojson` | 28 facility points with name, kind, category |
 | `static/data/trees.geojson` | 535 tree points (all illustrative) |
+| `static/data/river.geojson` | 2 waterway centrelines (Dhobi Khola + Rudramati Khola) |
+| `static/data/bridges.geojson` | 4 bridge-tagged ways |
+| `static/data/contours.geojson` | 27 SRTM-derived contour lines (diagrammatic, draped flat) |
+| `static/data/elevation_grid.json` | SRTM 90 m grid the contours derive from |
 
 Building heights: 259 from OSM `building:levels` × 3.1 m, 2 amenity fallback
 (9 m), 1,320 default 2-storey (6 m) — per-feature source codes in
 `buildings.geojson` and summarised in `buildings.meta.json`. The page
-(`website/static/index.html`) renders with a locally vendored Three.js
-(`static/vendor/`, no CDN) as merged building prisms, ribbon roads,
-triangulated green areas and instanced people, trees and markers, so it stays
-a single drop-in static file served by the app.
+renders with a locally vendored Three.js (`static/vendor/`, no CDN) as
+merged building prisms, ribbon roads, triangulated green areas and
+instanced people, trees and markers.
+
+## Terrain, calibration and sensitivity (model tooling)
+
+- **Terrain pipeline** — `scripts/build_terrain.py` (extra: `terrain`)
+  samples a fine DEM along every segment into
+  `data/processed/kapan_block_terrain.csv` plus a viewer heightmap. No DEM
+  is supplied yet, so gradient weights are inert and the flat baseline is
+  bit-identical; `--srtm-fallback` writes SRTM-tagged values the model
+  refuses as lane-level slope.
+- **Calibration harness** — `scripts/calibrate.py` compares simulated
+  segment shares with observed counts under the contract in
+  `data/README.md` (template: `data/observed_counts_template.csv`), with a
+  recorded train/hold-out split. It labels a run calibrated only on purely
+  real field data.
+- **Sensitivity + ensembles** — `scripts/sensitivity.py` (one-at-a-time
+  tornado CSV/SVG) and `scripts/run_ensemble.py` (median/p10/p90
+  intervals). On the current network the step-penalty and gradient sweeps
+  return exactly zero effect — there are no mapped steps and no DEM yet.
+
+## Data you still need to supply
+
+| Data | Where it goes | Then run |
+|---|---|---|
+| Fine DEM ≤5 m (drone DSM/DTM or rasterised survey contours), EPSG:32645 GeoTIFF | `data/raw/dem/` (git-ignored) | `uv sync --extra terrain` → `uv run python scripts/build_terrain.py` → `uv run python website/build_3d_data.py` |
+| Field-audited lamps, steps, surfaces, footpaths, obstructions | New columns on the network CSV per `notes/impl_network.md` (only behind a weight) | Rebuild network; register sources in `data/README.md` |
+| Pedestrian counts at named segments/times | CSV under the contract in `data/README.md` (template provided) | `uv run python scripts/calibrate.py --observed … --simulated …` |
+
+To regenerate the demonstration *with* terrain once a DEM exists, run
+`scripts/run_ensemble.py --network data/processed/kapan_block_terrain.csv`;
+the no-terrain run stays the labelled baseline (`outputs/baseline_no_terrain/`).
 
 ## Documentation pages (`/docs`)
 

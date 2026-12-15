@@ -113,26 +113,32 @@ departure times remain outstanding fieldwork.
 | Lighting | Not mapped in the extract; two explicit priors (`lit_class`, `lit_spine`) |
 | Trip demand | Synthetic distance-decayed gravity set; observed flows missing |
 | Behavioural weights | Expert priors for demonstration; vignette estimates missing |
-| Observed segment counts (validation) | Missing — field counts required |
-| Slope, crossings, surface effects | Not represented; would require field data and defensible parameters |
+| Observed segment counts (validation) | Contract + harness built (`data/README.md`, `scripts/calibrate.py`); field counts missing |
+| Slope, crossings, surface effects | Slope: DEM pipeline + directed gradient cost/Tobler speed built, awaiting a ≤5 m DEM (SRTM refused as lane slope). Crossings/surfaces: not represented; require field data and defensible parameters |
 
 ## 7. Submodels
 
 **7.1 Route choice.** The planned route minimises total perceived cost
-(Dijkstra), where per segment:
+(Dijkstra, per-arc on a directed graph), where per segment:
 
 ```
-cost(segment) = length_m × (1 + w_unlit·[unlit] + w_crowding·crowding) + step_penalty_m·[steps]
+cost(segment, direction) = length_m × (1 + w_unlit·[unlit] + w_crowding·crowding
+                                     + w_uphill·climb_share + w_downhill·descent_share)
+                           + step_penalty_m·[steps]
 ```
 
 Lighting and crowding are multiplicative perceived-length terms; steps
-use a fixed additive penalty in perceived metres. Demonstration weights
-are expert priors, not estimates — see Behaviour & parameters.
+use a fixed additive penalty in perceived metres; gradient shares
+saturate at a 10% grade and are exactly zero without fine-DEM elevations.
+Demonstration weights are expert priors, not estimates — see Behaviour
+& parameters.
 
-**7.2 Movement.** Distance-budgeted walking at each profile's constant
-speed; the residual budget carries into the next tick and arrival is
-interpolated, so travel time equals distance ÷ speed (up to
-recorded-distance rounding).
+**7.2 Movement.** Distance-budgeted walking at each profile's base
+speed, with a Tobler gradient prior (1.0 on the flat) applied as
+effective distance when fine terrain is enabled; the residual budget
+carries into the next tick and arrival is interpolated, so travel time
+equals effective distance ÷ speed. Trips record climb/descent and mean
+gradient; edges record uphill/downhill traversals.
 
 **7.3 Scenario switching.** Scenario setup selects a lighting prior and
 class-level crowding assumptions. Clearing a segment's `passable` flag

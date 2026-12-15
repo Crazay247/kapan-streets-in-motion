@@ -15,25 +15,29 @@ From `src/kapan_abm/route_choice.py` — the only place behaviour enters
 the model:
 
 ```
-perceived_cost(segment) = length_m * (1 + w_unlit * [unlit] + w_crowding * crowding)
-                        + step_penalty_m * [steps]
+perceived_cost(segment, direction) = length_m * (1 + w_unlit * [unlit] + w_crowding * crowding
+                                               + w_uphill * climb_share + w_downhill * descent_share)
+                                   + step_penalty_m * [steps]
 ```
 
 Lighting and crowding are multiplicative perceived-length terms; steps
 use a fixed additive penalty in perceived metres, so step cost depends
 on encountering a stair flight, not on the mapped length of that
-segment. The planned route minimises total perceived cost (Dijkstra).
+segment. A gradient share is `clamp(|gradient| / 0.10, 0, 1)` in the
+direction of travel (routing is on a directed graph), and is exactly
+zero when no fine-DEM elevations exist. The planned route minimises
+total perceived cost (Dijkstra).
 
 ## Current register
 
-| Profile | `w_unlit` | `w_crowding` | `step_penalty_m` | Speed (m/min) | Status |
-|---|---:|---:|---:|---:|---|
-| `P0_shortest_path` | 0.00 | 0.00 | 0 | 72 | Geometry reference; no behaviour |
-| `P1_day_ambient` | 0.15 | +0.35 | 45 | 72 | Expert prior; replace with survey estimates |
-| `P2_evening_cautious` | 0.55 | -0.15 | 45 | 72 | Expert prior; replace with survey estimates |
-| `P3_evening_avoidant` | 1.10 | -0.35 | 30 | 72 | Expert prior; replace with survey estimates |
-| `P4_mobility_limited` | 0.25 | +0.15 | 220 | 52 | Expert prior; replace with survey estimates |
-| `P5_evacuation` | 0.00 | 0.00 | 10 | 72 | Registered for later; not used in the current seven scenarios |
+| Profile | `w_unlit` | `w_crowding` | `w_uphill` | `w_downhill` | `step_penalty_m` | Speed (m/min) | Status |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `P0_shortest_path` | 0.00 | 0.00 | 0.00 | 0.00 | 0 | 72 | Geometry reference; no behaviour |
+| `P1_day_ambient` | 0.15 | +0.35 | 0.50 | 0.00 | 45 | 72 | Expert prior; replace with survey estimates |
+| `P2_evening_cautious` | 0.55 | -0.15 | 0.80 | 0.00 | 45 | 72 | Expert prior; replace with survey estimates |
+| `P3_evening_avoidant` | 1.10 | -0.35 | 1.00 | 0.00 | 30 | 72 | Expert prior; replace with survey estimates |
+| `P4_mobility_limited` | 0.25 | +0.15 | 2.50 | 0.50 | 220 | 52 | Expert prior; replace with survey estimates |
+| `P5_evacuation` | 0.00 | 0.00 | 0.00 | 0.00 | 10 | 72 | Registered for later; not used in the current seven scenarios (used by the website showcase) |
 
 All non-reference values are **expert-elicited demonstration priors**,
 not estimates and not calibrated coefficients. Their mechanisms follow
@@ -57,7 +61,13 @@ the literature, not from tuning.
 Speeds: the model default is 72 m/min (1.2 m/s); `P4` uses 52 m/min as
 a demonstration assumption for a mobility-limited walker. The survey
 and field timing should replace these values if they support a
-different local speed.
+different local speed. On sloping ground (fine DEM only), speed also
+carries a Tobler (1993) hiking prior — normalised to 1.0 on the flat,
+clamped to [0.25, 1.20], applied as effective distance per segment.
+Tobler's function comes from Swiss trail data, not urban lanes; it is
+labelled a prior wherever it acts, and with no fine DEM every gradient
+term (cost and speed) is exactly zero, reproducing the flat baseline
+bit-for-bit.
 
 ## The six characters on the website
 
