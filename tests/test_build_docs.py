@@ -402,6 +402,22 @@ def test_docs_unknown_slug_404(tmp_path, monkeypatch):
     assert client.get("/docs/nope").status_code == 404
 
 
+def test_docs_mobile_nav_and_foundations(tmp_path, monkeypatch):
+    client = _docs_client(tmp_path, monkeypatch, built=True)
+    html = client.get("/docs/").text
+    for token in (
+        "viewport-fit=cover",
+        "docsNavToggle",
+        "docsSidebar",
+        "aria-expanded",
+        "scroll-margin-top",
+        "font-size: 16px",
+        "th:first-child",
+        "env(safe-area-inset-top)",
+    ):
+        assert token in html, token
+
+
 def test_sim_assets_are_split_files():
     static = REPO_ROOT / "website" / "static"
     index = (static / "index.html").read_text(encoding="utf-8")
