@@ -66,11 +66,15 @@ from kapan_abm.agents import DEFAULT_WALK_SPEED_M_PER_MIN
 from kapan_abm.model import KapanModel
 from kapan_abm.network import attach_node_table, load_from_csv
 from kapan_abm.profiles import PROFILES
+from kapan_abm.route_choice import directional_gradient_pct
 from kapan_abm.scenarios import SCENARIOS, apply_scenario
 
 PROJECT = Path(__file__).resolve().parents[1]
 DATA = PROJECT / "data" / "processed"
-EDGE_CSV = DATA / "kapan_block.csv"
+#: Prefer the terrain-enriched network when a DEM build has produced it;
+#: otherwise the flat baseline. The choice is recorded in meta.terrain.
+TERRAIN_CSV = DATA / "kapan_block_terrain.csv"
+EDGE_CSV = TERRAIN_CSV if TERRAIN_CSV.exists() else DATA / "kapan_block.csv"
 NODE_CSV = DATA / "kapan_nodes.csv"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 DOCS_DIR = STATIC_DIR / "docs"
@@ -109,6 +113,8 @@ LAB_ENABLED = os.environ.get(
 LAB_LIMITS: dict[str, tuple[float, float]] = {
     "w_unlit": (0.0, 3.0),
     "w_crowding": (-1.0, 1.0),
+    "w_uphill": (0.0, 3.0),
+    "w_downhill": (0.0, 3.0),
     "step_penalty_m": (0.0, 400.0),
     "speed_m_per_min": (30.0, 100.0),
 }
@@ -138,6 +144,8 @@ def _build_static_edges(network) -> list[dict]:
         points = data.get("geometry") or [
             network.positions[u], network.positions[v]
         ]
+        elev_u = data.get("elev_u")
+        elev_v = data.get("elev_v")
         edges.append({
             "u": u, "v": v,
             "name": data.get("name", "") or "",
@@ -149,8 +157,57 @@ def _build_static_edges(network) -> list[dict]:
             "lit_class": bool(data.get("lit_class", True)),
             "lit_spine": bool(data.get("lit_spine", True)),
             "points": [[round(float(x), 1), round(float(y), 1)] for x, y in points],
+            # Terrain (nulls when no DEM build is loaded): stored-direction
+            # elevations + signed gradient for the slope view/tooltip.
+            "elev_u": None if elev_u is None else round(float(elev_u), 1),
+            "elev_v": None if elev_v is None else round(float(elev_v), 1),
+            "gradient_pct": (
+                None if elev_u is None
+                else round(directional_gradient_pct(data, u, v), 2)
+            ),
+            "slope_pct": (
+                None if elev_u is None else round(float(data.get("slope_pct", 0.0)), 2)
+            ),
+            "elev_source": str(data.get("elev_source") or ""),
+            "dem_resolution_m": (
+                None if data.get("dem_resolution_m") is None
+                else float(data["dem_resolution_m"])
+            ),
         })
     return edges
+
+
+def _terrain_info(network) -> dict:
+    """Terrain provenance for the viewer (source line + slope-mode gate)."""
+    source = ""
+    resolution = None
+    has_elevation = False
+    coarse = False
+    for _u, _v, data in network.graph.edges(data=True):
+        if data.get("elev_u") is None:
+            continue
+        has_elevation = True
+        if not source:
+            source = str(data.get("elev_source") or "")
+            resolution = data.get("dem_resolution_m")
+        res = data.get("dem_resolution_m")
+        if "srtm" in str(data.get("elev_source") or "").lower():
+            coarse = True
+        elif res is not None and float(res) >= 50.0:
+            coarse = True
+    enabled = has_elevation and not coarse
+    srtm_grid = (Path(__file__).resolve().parent / "static" / "data"
+                 / "elevation_grid.json").exists()
+    return {
+        "enabled": enabled,
+        "source": source,
+        "resolution_m": None if resolution is None else float(resolution),
+        "relief_note": (
+            f"DEM {float(resolution):g} m ({source})" if enabled
+            else "SRTM 90 m contours only, illustrative" if srtm_grid
+            else "no elevation data"
+        ),
+    }
 
 
 def _core_bounds() -> list[float]:
@@ -187,6 +244,7 @@ def _closure_segments() -> list[list[str]]:
 
 _BASE_NETWORK = _fresh_network()
 EDGES = _build_static_edges(_BASE_NETWORK)
+TERRAIN_INFO = _terrain_info(_BASE_NETWORK)
 
 # Node index for snapshot next-node refs (agents carry the index of the
 # junction they are heading to; the page maps it through meta["nodes"]).
@@ -260,6 +318,8 @@ def _persona_payload() -> list[dict]:
             "weights": {
                 "w_unlit": prefs.w_unlit,
                 "w_crowding": prefs.w_crowding,
+                "w_uphill": prefs.w_uphill,
+                "w_downhill": prefs.w_downhill,
                 "step_penalty_m": prefs.step_penalty_m,
                 "speed_m_per_min": prefs.speed_m_per_min,
             },
@@ -324,6 +384,8 @@ def _profile_priors() -> dict[str, dict[str, float]]:
         label: {
             "w_unlit": float(profile.prefs.w_unlit),
             "w_crowding": float(profile.prefs.w_crowding),
+            "w_uphill": float(profile.prefs.w_uphill),
+            "w_downhill": float(profile.prefs.w_downhill),
             "step_penalty_m": float(profile.prefs.step_penalty_m),
             "speed_m_per_min": float(
                 profile.prefs.speed_m_per_min or DEFAULT_WALK_SPEED_M_PER_MIN
@@ -567,6 +629,8 @@ def _params_payload(model: KapanModel) -> dict:
             prefs.label: {
                 "w_unlit": round(float(prefs.w_unlit), 4),
                 "w_crowding": round(float(prefs.w_crowding), 4),
+                "w_uphill": round(float(prefs.w_uphill), 4),
+                "w_downhill": round(float(prefs.w_downhill), 4),
                 "step_penalty_m": round(float(prefs.step_penalty_m), 2),
                 "speed_m_per_min": round(
                     float(
@@ -924,6 +988,7 @@ def meta() -> dict:
         ],
         "profiles": _persona_payload(),
         "cases": CASES,
+        "terrain": TERRAIN_INFO,
         "network": {
             "junctions": int(_BASE_NETWORK.graph.number_of_nodes()),
             "segments": len(EDGES),

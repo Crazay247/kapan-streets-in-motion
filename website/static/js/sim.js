@@ -113,6 +113,7 @@ let hemiLight = null, sunLight = null, lampsSpine = null, lampsAll = null;
 let facilityHeads = null, facilityItems = [];
 let routesLines = null, closedGroup = null;
 let femaleMode = false, laneOverlay = null, lastStats = null;
+let slopeMode = false, slopeOverlay = null, slopeToggleEl = null;
 let bodyMesh = null, headMesh = null, haloMesh = null;
 let propMeshes = {};   // per-character accessory instanced meshes, keyed P0..P5
 let childBodyMesh = null, childHeadMesh = null;  // P4 walks with a child
@@ -883,6 +884,80 @@ function rebuildLaneOverlay(){
   if (avoided.pos.length) laneOverlay.add(mk(avoided, 0.45));
   scene.add(laneOverlay);
 }
+// Slope view: lanes tinted by signed stored-direction gradient (Okabe-Ito
+// vermillion uphill / blue downhill, intensity to a 20% grade). Only built
+// when the server loaded fine-DEM terrain (meta.terrain.enabled); with the
+// SRTM-only network the toggle stays disabled rather than colouring lanes
+// by a 90 m grid the model itself refuses.
+function slopeColor(gradientPct){
+  const g = Number(gradientPct || 0);
+  const t = Math.min(1, Math.abs(g) / 20);
+  const flat = new THREE.Color(0xd8d2c4);
+  const target = g > 0.25 ? new THREE.Color(0xD55E00)
+    : g < -0.25 ? new THREE.Color(0x0072B2) : flat;
+  return flat.lerp(target, g === 0 ? 0 : t);
+}
+function rebuildSlopeOverlay(){
+  if (slopeOverlay) {
+    scene.remove(slopeOverlay);
+    slopeOverlay.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    slopeOverlay = null;
+  }
+  const legend = $("slopeLegend");
+  if (legend) legend.style.display = slopeMode ? "block" : "none";
+  if (!slopeMode || !meta) return;
+  const arr = {pos: [], col: []};
+  meta.edges.forEach((e, i) => {
+    const pts = edgesLocal[i];
+    if (!pts?.length || e.gradient_pct == null) return;
+    strip(arr, pts, normalsFor(pts), 0, Math.min(7, (e.width_m || 3) + 0.6), 0.1,
+      slopeColor(e.gradient_pct));
+  });
+  if (!arr.pos.length) return;
+  slopeOverlay = meshFrom(arr.pos, arr.col, new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false,
+    side: THREE.DoubleSide}));
+  slopeOverlay.renderOrder = 3;
+  scene.add(slopeOverlay);
+}
+function setSlopeMode(on){
+  slopeMode = !!on;
+  if (slopeToggleEl) slopeToggleEl.checked = slopeMode;
+  rebuildSlopeOverlay();
+}
+function initSlopeToggle(){
+  const note = document.querySelector(".dataNote");
+  const terrain = meta.terrain || {};
+  if (note && terrain.relief_note) {
+    note.textContent += ` Relief: ${terrain.relief_note}.`;
+  }
+  const routesLabel = $("showRoutes")?.closest("label");
+  if (!routesLabel) return;
+  const label = document.createElement("label");
+  label.className = "tog";
+  label.title = terrain.enabled
+    ? `Slope by lane (${terrain.relief_note})`
+    : "Slope needs a fine DEM (data/raw/dem) — SRTM contours are illustrative only";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.id = "showSlope";
+  input.setAttribute("aria-label", "Slope by lane");
+  input.disabled = !terrain.enabled;
+  input.addEventListener("change", ev => setSlopeMode(ev.target.checked));
+  slopeToggleEl = input;
+  label.append(input, document.createTextNode(" S"));
+  routesLabel.parentElement.insertBefore(label, routesLabel);
+  const legend = document.createElement("div");
+  legend.id = "slopeLegend";
+  legend.setAttribute("aria-label", "Slope legend: vermillion uphill, blue downhill, by signed grade to 20 percent");
+  legend.style.cssText = "position:absolute;left:12px;top:64px;z-index:6;display:none;" +
+    "background:var(--glass);border:1px solid var(--glass-line);border-radius:8px;" +
+    "padding:6px 9px;font-size:10px;color:var(--ink)";
+  legend.innerHTML = "<b>Slope</b> " +
+    '<span style="color:#D55E00">■</span> uphill ' +
+    '<span style="color:#0072B2">■</span> downhill · to 20%';
+  wrap.appendChild(legend);
+}
 function rebuildClosed(){
   while (closedGroup.children.length) closedGroup.remove(closedGroup.children[0]);
   const boxGeo = new THREE.BoxGeometry(2.4, 0.5, 2.4);
@@ -1200,7 +1275,15 @@ document.addEventListener("keydown", ev => {
   if (k === "3") { $("viewStreet").click(); return; }
   if (k === "r" || k === "R") { resetView(); return; }
   if (k === "Escape") {
+    const helpPanel = $("helpPanel");
+    if (helpPanel && !helpPanel.hidden) {
+      helpPanel.hidden = true;
+      $("helpBtn")?.setAttribute("aria-expanded", "false");
+      return;
+    }
     if (lab.open) { labSetOpen(false); return; }
+    tooltipPinned = false;
+    tooltip.classList.remove("pinned");
     tooltip.style.display = "none";
     clearHeld();
     if (renderer) renderer.domElement.blur();
@@ -1675,6 +1758,131 @@ async function exportRun(){
 }
 $("exportBtn").addEventListener("click", exportRun);
 
+// Figure export for the thesis: the current 3D view composited onto an
+// A4 landscape canvas (3508x2480 px at 300 dpi) with scale bar, north
+// arrow, scenario/seed/minute, terrain source note and the demonstration
+// disclaimer baked into a caption strip. The CSV/ZIP export above is
+// unchanged.
+function exportFigure(){
+  if (!renderer || !snapshot || !meta) return;
+  renderer.render(scene, camera);
+  const src = renderer.domElement;
+  const W = 3508, H = 2480, barH = 320;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#f5f4ef";
+  ctx.fillRect(0, 0, W, H);
+  const targetW = W, targetH = H - barH;
+  const scaleCover = Math.max(targetW / src.width, targetH / src.height);
+  const drawW = src.width * scaleCover, drawH = src.height * scaleCover;
+  ctx.drawImage(src, (targetW - drawW) / 2, (targetH - drawH) / 2, drawW, drawH);
+  // North arrow (angle tracks the camera, as on screen).
+  ctx.save();
+  ctx.translate(W - 150, 150);
+  ctx.rotate(northCache);
+  ctx.fillStyle = "#171613";
+  ctx.beginPath();
+  ctx.moveTo(0, -52); ctx.lineTo(26, 34); ctx.lineTo(0, 12); ctx.lineTo(-26, 34);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "#171613";
+  ctx.font = "600 44px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("N", W - 150, 250);
+  // Scale bar, recomputed for the exported magnification.
+  const labelEl = $("scaleBarLabel"), lineEl = $("scaleBarLine");
+  if (labelEl && lineEl) {
+    const screenPx = Math.max(1, parseFloat(lineEl.style.width) || 0);
+    const figPx = Math.round(screenPx * (drawW / src.width));
+    const x0 = W - 140 - figPx, y0 = H - barH - 70;
+    ctx.strokeStyle = "#171613";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0); ctx.lineTo(x0 + figPx, y0);
+    ctx.moveTo(x0, y0 - 16); ctx.lineTo(x0, y0 + 16);
+    ctx.moveTo(x0 + figPx, y0 - 16); ctx.lineTo(x0 + figPx, y0 + 16);
+    ctx.stroke();
+    ctx.font = "600 40px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(labelEl.textContent, x0 + figPx / 2, y0 - 28);
+  }
+  // Caption strip.
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, H - barH, W, barH);
+  ctx.strokeStyle = "#e9e6df";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, H - barH); ctx.lineTo(W, H - barH); ctx.stroke();
+  ctx.fillStyle = "#171613";
+  ctx.textAlign = "left";
+  ctx.font = "700 52px sans-serif";
+  const labSuffix = snapshot.params && snapshot.params.overridden ? " (modified priors — parameter lab)" : "";
+  ctx.fillText(
+    `Kapan — Streets in Motion · ${snapshot.scenario} · seed ${snapshot.seed} · t + ${Math.round(snapshot.minute)} min${labSuffix}`,
+    70, H - barH + 95);
+  ctx.font = "44px sans-serif";
+  const terrain = meta.terrain || {};
+  ctx.fillText(
+    `Relief: ${terrain.relief_note || "no elevation data"} · ${new Date().toISOString().slice(0, 10)}`,
+    70, H - barH + 180);
+  ctx.font = "600 44px sans-serif";
+  ctx.fillText(
+    "Demonstration model: expert priors, not measured behaviour.",
+    70, H - barH + 260);
+  canvas.toBlob(blob => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kapan-${snapshot.scenario}-seed${snapshot.seed}-t${Math.round(snapshot.minute)}-figure.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, "image/png");
+}
+function initFigureHelpButtons(){
+  const exportBtn = $("exportBtn");
+  if (!exportBtn) return;
+  const figBtn = document.createElement("button");
+  figBtn.type = "button";
+  figBtn.id = "figureBtn";
+  figBtn.title = "Save figure (PNG, A4 300 dpi with caption)";
+  figBtn.setAttribute("aria-label", "Save figure as PNG");
+  figBtn.textContent = "Fig";
+  figBtn.addEventListener("click", exportFigure);
+  exportBtn.after(figBtn);
+
+  const helpBtn = document.createElement("button");
+  helpBtn.type = "button";
+  helpBtn.id = "helpBtn";
+  helpBtn.title = "Keyboard shortcuts";
+  helpBtn.setAttribute("aria-label", "Show keyboard shortcuts");
+  helpBtn.setAttribute("aria-expanded", "false");
+  helpBtn.textContent = "?";
+  exportBtn.after(helpBtn);
+
+  const panel = document.createElement("div");
+  panel.id = "helpPanel";
+  panel.hidden = true;
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Keyboard shortcuts");
+  panel.style.cssText = "position:absolute;right:12px;top:64px;z-index:20;width:min(320px,86%);" +
+    "background:var(--glass);border:1px solid var(--glass-line);border-radius:10px;" +
+    "padding:12px 14px;font-size:12px;line-height:1.55;color:var(--ink);box-shadow:var(--shadow-md)";
+  panel.innerHTML = "<b>Keyboard</b><br>" +
+    "Arrows / WASD — orbit (Shift: look) · Q/E — tilt · +/− — zoom<br>" +
+    "1/2/3 — camera presets · R — reset view<br>" +
+    "Space/P — play or pause · [ ] — speed · 0 — 1× speed<br>" +
+    "L — parameter lab · Esc — close panel/tooltip<br>" +
+    "Click a lane to close/reopen it.";
+  wrap.appendChild(panel);
+  helpBtn.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    helpBtn.setAttribute("aria-expanded", String(!panel.hidden));
+  });
+  helpBtn._panel = panel;
+}
+initFigureHelpButtons();
+
 // ---------------------------------------------------------------------------
 // Hidden parameter lab. Available only when the server enables it; revealed by
 // #lab in the URL or the L key. Overrides are session-only and are sent with
@@ -1688,6 +1896,8 @@ const lab = {
 const LAB_FIELDS = [
   ["w_unlit", "unlit", "0.05"],
   ["w_crowding", "crowd", "0.05"],
+  ["w_uphill", "uphill", "0.05"],
+  ["w_downhill", "downhill", "0.05"],
   ["step_penalty_m", "steps", "1"],
   ["speed_m_per_min", "speed", "1"],
 ];
@@ -2115,6 +2325,7 @@ setSheetSnap("peek");
   }
   buildStreets();
   buildPeople();
+  initSlopeToggle();
   bindPointerControls();
   resizeGL();
   resetView();
