@@ -57,6 +57,12 @@
   .toggles{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
   .tog{border:1px solid var(--line);border-radius:999px;padding:5px 9px;font-size:10.5px;display:flex;align-items:center;gap:6px;cursor:pointer;background:#fff}
   .tog input{accent-color:#111;width:13px;height:13px;margin:0}
+  button:focus-visible, input:focus-visible{outline:3px solid #111;outline-offset:2px}
+  label.tog:focus-within{outline:3px solid #111;outline-offset:2px}
+  #gl canvas:focus-visible{outline:3px solid #111;outline-offset:-3px}
+  .skipLink{position:absolute;left:-9999px;top:8px;z-index:20;background:#111;color:#fff;
+    border:0;border-radius:999px;padding:7px 12px;font-size:11px;font-weight:700;cursor:pointer}
+  .skipLink:focus-visible{left:8px;outline:3px solid #fff;outline-offset:2px}
   .foot{font-size:10.5px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);margin-top:18px;padding-top:9px}
   #stage{position:relative;min-width:0;overflow:hidden;background:#f7f6f2}
   #gl{position:absolute;inset:0}
@@ -153,6 +159,7 @@
   </aside>
 
   <section id="stage">
+    <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
     <div id="gl"></div>
     <div id="loading">BUILDING THE BLOCK…</div>
     <div id="tooltip"></div>
@@ -160,11 +167,11 @@
     <div class="focusTag"><b>Focus block</b> · Kapan core</div>
     <div class="facLegend" id="facLegend"></div>
     <div class="stagebar">
-      <button id="viewOrbit" type="button">Orbit</button>
-      <button id="viewTop" type="button">Plan</button>
-      <button id="viewStreet" type="button">Block</button>
+      <button id="viewOrbit" type="button" title="Orbit view (key 1)">Orbit</button>
+      <button id="viewTop" type="button" title="Plan view (key 2)">Plan</button>
+      <button id="viewStreet" type="button" title="Block view (key 3)">Block</button>
     </div>
-    <div class="orbitHint">drag · orbit &nbsp; wheel · zoom &nbsp; right-drag · pan</div>
+    <div class="orbitHint">drag · orbit &nbsp; wheel · zoom &nbsp; right-drag · pan &nbsp; keys: click view, then arrows / WASD / + −</div>
   </section>
 </main>
 
@@ -281,6 +288,13 @@ function initGL(){
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   glHost.appendChild(renderer.domElement);
+  // Keyboard access to the 3D view (see the keydown handler below).
+  const cnv = renderer.domElement;
+  cnv.tabIndex = 0;
+  cnv.setAttribute("role", "application");
+  cnv.setAttribute("aria-label",
+    "3D view of Kapan. When this view is focused: arrow keys orbit, plus and minus zoom, "
+    + "W A S D pan, R resets the view, keys 1 2 3 choose camera presets, Space plays or pauses.");
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0xf4f3ee);
@@ -946,6 +960,7 @@ function bindPointerControls(){
   const el = renderer.domElement;
   el.addEventListener("contextmenu", ev => ev.preventDefault());
   el.addEventListener("pointerdown", ev => {
+    el.focus({preventScroll: true});  // keyboard camera keys follow the pointer
     el.setPointerCapture(ev.pointerId);
     pointers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
     cam.vTheta = 0; cam.vPhi = 0;
@@ -1032,6 +1047,66 @@ function bindPointerControls(){
     cam.gRadius = clamp(cam.gRadius * Math.exp(ev.deltaY * 0.0011), CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
   }, {passive: false});
 }
+// ---------------------------------------------------------------------------
+// Keyboard navigation: camera keys work while the 3D view is focused;
+// 1/2/3 (presets), R (reset view) and Space/P (play-pause) work anywhere
+// except inside form controls. All camera keys write to the same damped
+// goal state the pointer uses, so the feel matches mouse orbit.
+// ---------------------------------------------------------------------------
+function panBy(rightSteps, fwdSteps){
+  const f = cam.gRadius * 0.045;
+  const right = new THREE.Vector3(Math.cos(cam.gTheta), 0, -Math.sin(cam.gTheta));
+  const fwd = new THREE.Vector3(-Math.sin(cam.gTheta), 0, -Math.cos(cam.gTheta));
+  cam.gTarget.addScaledVector(right, rightSteps * f);
+  cam.gTarget.addScaledVector(fwd, fwdSteps * f);
+  cam.gTarget.x = clamp(cam.gTarget.x, -800, 800);
+  cam.gTarget.z = clamp(cam.gTarget.z, -800, 800);
+}
+document.addEventListener("keydown", ev => {
+  const t = ev.target;
+  const tag = (t && t.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select" || (t && t.isContentEditable)) return;
+  const k = ev.key;
+  if (k === "1") { resetView(); return; }
+  if (k === "2") { $("viewTop").click(); return; }
+  if (k === "3") { $("viewStreet").click(); return; }
+  if (k === "r" || k === "R") { resetView(); return; }
+  if (k === " " || k === "p" || k === "P") {
+    if (tag === "button") return;  // Space/Enter already activate the focused button
+    ev.preventDefault();
+    setPlaying(!playing);
+    return;
+  }
+  const canvasFocused = renderer && document.activeElement === renderer.domElement;
+  if (!canvasFocused) return;
+  switch (k) {
+    case "ArrowLeft": cam.gTheta += 0.07; cam.vTheta = 0; break;
+    case "ArrowRight": cam.gTheta -= 0.07; cam.vTheta = 0; break;
+    case "ArrowUp": cam.gPhi = clamp(cam.gPhi - 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; break;
+    case "ArrowDown": cam.gPhi = clamp(cam.gPhi + 0.045, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi); cam.vPhi = 0; break;
+    case "+": case "=": cam.gRadius = clamp(cam.gRadius * 0.88, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius); break;
+    case "-": case "_": cam.gRadius = clamp(cam.gRadius * 1.14, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius); break;
+    case "w": case "W": panBy(0, 1); break;
+    case "s": case "S": panBy(0, -1); break;
+    case "a": case "A": panBy(-1, 0); break;
+    case "d": case "D": panBy(1, 0); break;
+    case "Escape":
+      tooltip.style.display = "none";
+      renderer.domElement.blur();
+      break;
+    default: return;
+  }
+  ev.preventDefault();
+});
+$("skipToView").addEventListener("click", () => {
+  if (renderer) renderer.domElement.focus();
+});
+$("skipToView").addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && renderer) {
+    ev.preventDefault();
+    renderer.domElement.focus();
+  }
+});
 function updateCamera(dt){
   const f60 = dt * 60;  // velocities below are authored per 60 fps frame
   if (pointers.size === 0) {
