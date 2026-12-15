@@ -194,6 +194,7 @@
     border:1px solid var(--glass-line);border-radius:12px;padding:9px 11px;font-size:11.5px;line-height:1.5;
     max-width:250px;display:none;z-index:8;box-shadow:var(--shadow-md);color:var(--ink-soft)}
   #tooltip b{font-size:12px;color:var(--ink)}
+  #tooltip.pinned{border-color:var(--ink)}
   #tooltip .dim{color:var(--muted)}
   #banner{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(23,22,19,.92);
     color:#fff;backdrop-filter:blur(8px);padding:8px 16px;border-radius:999px;font-size:11.5px;
@@ -217,6 +218,12 @@
   .orbitHint kbd{font:inherit;font-size:9.5px;font-weight:650;color:var(--ink-soft);background:#fff;
     border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:0 4px;line-height:1.45}
   .orbitHint .sep{color:var(--faint);margin:0 2px}
+  .kbdHint,.touchHint{position:absolute;right:12px;bottom:56px;z-index:6;display:none;align-items:center;
+    font-size:10px;color:var(--muted);background:var(--glass);backdrop-filter:blur(12px);
+    padding:6px 11px;border:1px solid var(--glass-line);border-radius:999px;box-shadow:var(--shadow-sm);
+    max-width:62%;text-align:right}
+  @media (pointer:fine){ .kbdHint{display:flex} }
+  @media (pointer:coarse){ .touchHint{display:flex} .orbitHint{display:none} .kbdHint{display:none} }
   .northArrow{position:absolute;right:12px;top:12px;z-index:6;display:flex;flex-direction:column;
     align-items:center;gap:1px;background:var(--glass);backdrop-filter:blur(12px);
     border:1px solid var(--glass-line);border-radius:10px;padding:6px 8px 5px;

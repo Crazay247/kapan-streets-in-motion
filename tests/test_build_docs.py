@@ -433,6 +433,16 @@ def test_mobile_foundations_sheet_and_badge():
         assert token in src, token
 
 
+def test_touch_controls_pan_select_follow_and_hints():
+    src = _sim_sources()
+    for token in (
+        "pinchMid", "panTargetBy", "tooltipPinned", "lastTap",
+        "viewFollow", "followId", "touchHint", "kbdHint",
+        "reducedMotionMQ",
+    ):
+        assert token in src, token
+
+
 def test_sim_page_links_favicon_and_theme_color():
     sim_html = _sim_sources()
     assert "/static/favicon.svg" in sim_html

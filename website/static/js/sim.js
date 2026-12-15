@@ -209,7 +209,14 @@ function coreLocalTarget(){
   return localVec3((cx0 + cx1) / 2, (cy0 + cy1) / 2, 0);
 }
 let activePreset = "orbit";
+let followId = null;
+function clearFollow(){
+  followId = null;
+  const b = $("viewFollow");
+  if (b) { b.classList.remove("active"); b.setAttribute("aria-pressed", "false"); }
+}
 function setPreset(name){
+  clearFollow();
   activePreset = name;
   for (const [id, key] of [["viewOrbit", "orbit"], ["viewTop", "plan"], ["viewStreet", "block"]]) {
     const on = key === name;
@@ -237,6 +244,16 @@ $("viewStreet").addEventListener("click", () => {
   cam.vTheta = 0; cam.vPhi = 0;
   cam.gTarget.copy(coreLocalTarget());
   setPreset("block");
+});
+$("viewFollow").addEventListener("click", () => {
+  if (followId !== null) { clearFollow(); return; }
+  manualCamera();
+  const a = agentList.find(x => x.status === 0) || agentList[0];
+  if (!a) return;
+  followId = a.id;
+  const b = $("viewFollow");
+  b.classList.add("active");
+  b.setAttribute("aria-pressed", "true");
 });
 
 // ---------------------------------------------------------------------------
@@ -983,7 +1000,8 @@ function rebuildClosed(){
 // Camera interaction: damped orbit, inertial release, smoothed zoom & pan
 // ---------------------------------------------------------------------------
 const pointers = new Map();
-let downInfo = null, pinchDist = 0, lastPick = 0;
+let downInfo = null, pinchDist = 0, pinchMid = null, lastPick = 0;
+let tooltipPinned = false, lastTap = null;
 function screenPt(v3){
   const p = v3.clone().project(camera);
   return [(p.x * 0.5 + 0.5) * wrap.clientWidth, (-p.y * 0.5 + 0.5) * wrap.clientHeight];
@@ -1026,6 +1044,9 @@ function showTooltip(i, mx, my){
     `<span class="dim">${roadType} · ${e.highway || e.kind} · ${Math.round(e.length_m)} m · ${e.width_m} m wide${e.core ? " · focus block" : ""}</span><br>` +
     `Walkers so far: <b>${load}</b><br>` +
     (femaleMode ? `Anita so far: <b>${snapshot?.loadsP3?.[i] || 0}</b><br>` : "") +
+    (e.elev_u != null
+      ? `Elevation: ${e.elev_u} m → ${e.elev_v} m · grade ${e.gradient_pct}% (mean ${e.slope_pct}%)<br>`
+      : "") +
     `Lighting priors: class ${e.lit_class ? "lit" : "unlit"} · spine ${e.lit_spine ? "lit" : "unlit"}<br>` +
     `<b>${closed ? "CLOSED — click to reopen" : "Open — click to close"}</b>`;
   tooltip.style.display = "block";
@@ -1086,15 +1107,25 @@ function bindPointerControls(){
   el.addEventListener("contextmenu", ev => ev.preventDefault());
   el.addEventListener("pointerdown", ev => {
     el.focus({preventScroll: true});  // keyboard camera keys follow the pointer
-    el.setPointerCapture(ev.pointerId);
+    try { el.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointer */ }
     pointers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
     cam.vTheta = 0; cam.vPhi = 0;
     if (pointers.size === 1) downInfo = {x: ev.clientX, y: ev.clientY, t: performance.now(), moved: 0};
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+      pinchMid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
     }
   });
+  // Grab-the-world pan shared by Shift+drag (mouse) and two-finger drag (touch).
+  const panTargetBy = (dx, dy) => {
+    const f = cam.radius * 0.0015;
+    const right = new THREE.Vector3(Math.cos(cam.theta), 0, -Math.sin(cam.theta));
+    const fwd = new THREE.Vector3(-Math.sin(cam.theta), 0, -Math.cos(cam.theta));
+    cam.gTarget.addScaledVector(right, -dx * f);
+    cam.gTarget.addScaledVector(fwd, dy * f);
+    clampTarget();
+  };
   el.addEventListener("pointermove", ev => {
     const r = el.getBoundingClientRect();
     const mx = ev.clientX - r.left, my = ev.clientY - r.top;
@@ -1109,20 +1140,21 @@ function bindPointerControls(){
         const nd = Math.hypot(a.x - b.x, a.y - b.y);
         if (pinchDist > 0) cam.gRadius = clamp(cam.gRadius * (pinchDist / nd), CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
         pinchDist = nd;
+        const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+        if (pinchMid) panTargetBy(mid.x - pinchMid.x, mid.y - pinchMid.y);
+        pinchMid = mid;
       } else if (ev.buttons & 2 || ev.shiftKey) {
-        const f = cam.radius * 0.0015;
-        const right = new THREE.Vector3(Math.cos(cam.theta), 0, -Math.sin(cam.theta));
-        const fwd = new THREE.Vector3(-Math.sin(cam.theta), 0, -Math.cos(cam.theta));
-        cam.gTarget.addScaledVector(right, -dx * f);
-        cam.gTarget.addScaledVector(fwd, dy * f);
-        clampTarget();
+        panTargetBy(dx, dy);
       } else if (ev.buttons & 1) {
         lookBy(-dx * 0.0062, -dy * 0.0062);
         cam.vTheta = -dx * 0.0011;
         cam.vPhi = -dy * 0.0007;
       }
+      tooltipPinned = false;
+      tooltip.classList.remove("pinned");
       tooltip.style.display = "none";
     } else {
+      if (tooltipPinned) return;  // a tapped tooltip stays until dismissed
       const now = performance.now();
       if (now - lastPick < 70) return;
       lastPick = now;
@@ -1147,21 +1179,47 @@ function bindPointerControls(){
     const wasDown = downInfo;
     pointers.delete(ev.pointerId);
     if (pointers.size === 0) downInfo = null;
+    if (pointers.size < 2) pinchMid = null;
     if (wasDown && wasDown.moved < 6 && performance.now() - wasDown.t < 600) {
       const r = el.getBoundingClientRect();
-      const {index, dist} = nearestEdge(ev.clientX - r.left, ev.clientY - r.top);
-      if (dist <= 14 && index >= 0 && snapshot) {
-        const e = meta.edges[index];
-        const closedSet = new Set((snapshot.closed || []).map(([u, v]) => u + "|" + v));
-        const isClosed = closedSet.has(e.u + "|" + e.v) || closedSet.has(e.v + "|" + e.u);
-        const event = {u: e.u, v: e.v, closed: !isClosed, minute: Math.round(snapshot.minute)};
-        runEvents.push(event);
-        try { await applyApi("/api/step", stateParams({ticks: 0, routes: 0})); }
-        catch (err) {
-          console.error(err);
-          runEvents = runEvents.filter(ev => ev !== event);
+      const mx = ev.clientX - r.left, my = ev.clientY - r.top;
+      const now = performance.now();
+      const isDoubleTap = lastTap && now - lastTap.t < 320 &&
+        Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 48;
+      lastTap = {t: now, x: ev.clientX, y: ev.clientY};
+      const touchLike = ev.pointerType && ev.pointerType !== "mouse";
+      let handled = false;
+      if (touchLike) {
+        // Tap selects: facility / agent info pinned until dismissed
+        // (tap empty ground, drag, or Escape). Mouse keeps hover + lane tap.
+        const place = pickFacility(mx, my);
+        if (place) { showFacilityTooltip(place, mx, my); tooltipPinned = true; tooltip.classList.add("pinned"); handled = true; }
+        else {
+          const walker = pickAgent(mx, my);
+          if (walker) { showAgentTooltip(walker, mx, my); tooltipPinned = true; tooltip.classList.add("pinned"); handled = true; }
         }
       }
+      if (!handled) {
+        const {index, dist} = nearestEdge(mx, my);
+        if (dist <= 14 && index >= 0 && snapshot) {
+          const e = meta.edges[index];
+          const closedSet = new Set((snapshot.closed || []).map(([u, v]) => u + "|" + v));
+          const isClosed = closedSet.has(e.u + "|" + e.v) || closedSet.has(e.v + "|" + e.u);
+          const event = {u: e.u, v: e.v, closed: !isClosed, minute: Math.round(snapshot.minute)};
+          runEvents.push(event);
+          try { await applyApi("/api/step", stateParams({ticks: 0, routes: 0})); }
+          catch (err) {
+            console.error(err);
+            runEvents = runEvents.filter(ev => ev !== event);
+          }
+          if (touchLike) { showTooltip(index, mx, my); tooltipPinned = true; tooltip.classList.add("pinned"); }
+        } else if (touchLike) {
+          tooltipPinned = false;
+          tooltip.classList.remove("pinned");
+          tooltip.style.display = "none";
+        }
+      }
+      if (isDoubleTap) resetView();
     }
   };
   el.addEventListener("pointerup", endPointer);
@@ -1413,9 +1471,19 @@ function updateScaleBar(){
   lineEl.style.width = `${Math.round(metres / wpp)}px`;
   labelEl.textContent = label;
 }
+const reducedMotionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
 function updateCamera(dt){
   const f60 = dt * 60;  // velocities below are authored per 60 fps frame
   applyHeldKeys(dt);
+  if (reducedMotionMQ.matches) {
+    // No animated fly-throughs: snap straight to the goal.
+    cam.theta = cam.gTheta; cam.phi = cam.gPhi; cam.radius = cam.gRadius;
+    cam.target.copy(cam.gTarget);
+    placeCamera();
+    updateNorthArrow();
+    updateScaleBar();
+    return;
+  }
   if (pointers.size === 0) {
     // inertial release: last drag velocity decays into the goal angles
     if (cam.vTheta || cam.vPhi) lookBy(cam.vTheta * f60, cam.vPhi * f60);
@@ -2199,6 +2267,15 @@ function tick(now){
     d.x = p.x; d.y = p.y;
   }
   for (const id of [...displayed.keys()]) if (!targets.has(id)) displayed.delete(id);
+  if (followId !== null) {
+    const d = displayed.get(followId);
+    if (d) {
+      const lp = localVec3(d.x, d.y, 0);
+      if (reducedMotionMQ.matches) cam.gTarget.copy(lp);
+      else cam.gTarget.lerp(lp, 1 - Math.exp(-dt * 6));
+      clampTarget();
+    } else followId = null;
+  }
   if (renderer) {
     updateCamera(dt);
     updatePeople(now);
