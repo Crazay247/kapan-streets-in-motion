@@ -433,7 +433,7 @@ def test_shift_arrows_rotate_normal_arrows_move():
     tap_normal = tap_normal.split("});", 1)[0]
     assert "cam.gTheta +=" in tap_shift
     assert "panBy" not in tap_shift
-    assert "panBy(-0.6, 0)" in tap_normal
+    assert "panBy(-0.78, 0)" in tap_normal
     assert "cam.gTheta" not in tap_normal
     # Held-glide path: same reversal.
     held_rest = sim_html.split("\n    if (shiftHeld) {", 1)[1]
@@ -446,6 +446,18 @@ def test_shift_arrows_rotate_normal_arrows_move():
     guide = _read_src("simulation-guide.md")
     assert "Shift + arrows / WASD" in guide and "Rotate" in guide
     assert "Arrow keys or WASD | Move" in guide
+
+
+def test_pan_speed_matches_orbit_speed():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    # Held pan is derived from the orbit rate so move and rotate match at
+    # any radius (pan step = radius * 0.045 metres).
+    assert "KEY_PAN_RATE = KEY_ORBIT_RATE / 0.045" in sim_html
+    # Tap pan matches the 0.035 rad orbit tap: 0.035 / 0.045 = 0.78 steps.
+    assert "panBy(-0.78, 0)" in sim_html
+    assert "panBy(0.78, 0)" in sim_html
 
 
 def test_server_doc_pages_match_build_script_pages():

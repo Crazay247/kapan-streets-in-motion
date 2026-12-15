@@ -73,31 +73,29 @@
     box-shadow:0 6px 16px -8px rgba(23,22,19,.45)}
   .case.active .no{color:rgba(255,255,255,.55)}
   .case.active:hover{background:#22211d;border-color:var(--ink)}
-  .caseBrief{margin-top:6px;border:1px solid var(--line);background:var(--chip);border-radius:12px;padding:8px 11px 9px}
-  .caseBrief p{margin:0;font-size:11.5px;line-height:1.46;color:var(--ink-soft)}
-  .caseBrief .watch{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line-2);color:var(--muted);
-    font-size:11px;line-height:1.45}
-  .caseBrief .watch b{display:inline-block;font-size:8.5px;letter-spacing:.13em;text-transform:uppercase;
-    color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;
-    padding:1px 7px;margin-right:5px;vertical-align:1px;font-weight:750}
-  .caseBrief.swap #caseBrief,.caseBrief.swap #caseWatch{animation:swap .28s ease}
-  @keyframes swap{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+  .caseLine{margin:7px 2px 0;font-size:11px;line-height:1.45;color:var(--muted)}
 
   /* ---------- agents legend ---------- */
-  .legend{display:flex;flex-direction:column;gap:3px}
-  .agent{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);
-    border-left:3px solid var(--tone,#999);border-radius:11px;padding:5px 10px 5px 9px;
-    background:var(--agent-bg,#fff);transition:box-shadow .18s ease,border-color .18s ease,opacity .2s ease}
-  .agent:hover{box-shadow:var(--shadow-sm);border-color:var(--line-2);border-left-color:var(--tone,#999)}
-  .agent .dot{width:11px;height:11px;border-radius:50%;margin-top:2px;flex:none;
-    border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(23,22,19,.14)}
-  .agent .txt{min-width:0;flex:1}
-  .agent .nm{font-size:12px;font-weight:750;line-height:1.28;display:block}
-  .agent .nm span{font-weight:550;color:var(--muted);font-size:10.5px;margin-left:4px}
-  .agent .ln{font-size:10.3px;color:#6c685f;line-height:1.34;margin-top:1px;display:block}
-  .agent .n{margin-left:auto;font-size:11px;font-weight:750;color:var(--ink-soft);
-    font-variant-numeric:tabular-nums;background:rgba(255,255,255,.78);border:1px solid var(--line);
-    border-radius:999px;padding:1px 7px;min-width:30px;text-align:center;line-height:1.45;flex:none}
+  .legendHead,.agent{display:grid;grid-template-columns:minmax(0,1fr) 34px 46px 48px;column-gap:6px;
+    align-items:center}
+  .legendHead{margin:14px 2px 2px;padding-bottom:5px;border-bottom:1px solid var(--line);
+    font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:700}
+  .legendHead span:not(:first-child){text-align:right}
+  .legend{display:flex;flex-direction:column}
+  .agent{padding:5px 2px;border-bottom:1px solid var(--line);font-size:11.5px;transition:background .14s ease}
+  .agent:last-child{border-bottom:0}
+  .agent:hover{background:var(--chip)}
+  .agent .who{display:flex;align-items:center;gap:8px;min-width:0}
+  .agent .dot{width:9px;height:9px;border-radius:50%;flex:none;
+    box-shadow:0 0 0 1px rgba(23,22,19,.14)}
+  .agent .nm{font-weight:650;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .agent .n,.agent .ar,.agent .av{text-align:right;font-variant-numeric:tabular-nums;font-size:11px;
+    line-height:1.3}
+  .agent .n{font-weight:750;color:var(--ink)}
+  .agent .ar,.agent .av{font-weight:550;color:var(--muted)}
+  .legendFoot{margin-top:10px;padding-top:7px;border-top:1px solid var(--line);font-size:10px;
+    color:var(--muted);line-height:1.5;font-variant-numeric:tabular-nums}
+  .legendFoot b{color:var(--ink-soft);font-weight:700}
   .foot{margin-top:10px;border-top:1px solid var(--line);padding-top:7px;font-size:10.5px;
     color:var(--muted);line-height:1.6}
   .foot summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;font-size:9.5px;
@@ -188,6 +186,7 @@
   .transport button.primary:hover{background:#26241f;border-color:#26241f}
   .transport button:disabled{opacity:.4;cursor:wait;transform:none}
   .transport svg{width:11px;height:11px;fill:currentColor;flex:none}
+  .transport svg.stroke{fill:none}
   .toggles{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .tog{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;
     padding:5px 11px 5px 9px;font-size:10.5px;font-weight:600;color:var(--muted);cursor:pointer;
@@ -254,8 +253,11 @@
 <main>
   <aside>
     <div class="cases" id="caseList"></div>
+    <p class="caseLine" id="caseBrief"></p>
 
+    <div class="legendHead" aria-hidden="true"><span></span><span>now</span><span>arrived</span><span>avg min</span></div>
     <div class="legend" id="legend"></div>
+    <div class="legendFoot" id="legendFoot"></div>
   </aside>
 
   <section class="stageCol" aria-label="Simulation view">
@@ -277,6 +279,7 @@
         <button class="primary" id="playBtn" type="button" title="Play or pause (Space or P)" aria-label="Play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg></button>
         <button id="stepBtn" type="button" title="Advance one tick">Step</button>
         <button id="resetBtn" type="button" title="Restart the selected case">Reset</button>
+        <button id="exportBtn" type="button" title="Download this run's data (ZIP)" aria-label="Download run data"><svg class="stroke" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.2v6.8M3.7 5.9L6 8.2l2.3-2.3M2 10.5h8"/></svg></button>
       </div>
       <div class="toggles">
         <label class="tog" title="Routes"><input type="checkbox" id="showRoutes" aria-label="Routes"> R</label>
@@ -330,12 +333,28 @@ function silhouette(label){
   for (const [re, sx, sy] of SILHOUETTES) if (re.test(label || "")) return {sx, sy};
   return {sx: 1, sy: 1};
 }
+// Distance-aware pawn scale: life-size-ish up close, the familiar 3.6x
+// board-game figure at the opening view, and larger in plan so walkers stay
+// readable from above. Interpolated on log(camera radius) between stops.
+const AGENT_SCALE_STOPS = [
+  [90, 1.15], [150, 2.0], [235, 3.6], [600, 5.6], [1150, 6.6], [1800, 7.5],
+];
+function agentBaseScale(radius){
+  const stops = AGENT_SCALE_STOPS;
+  if (radius <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    const [r1, s1] = stops[i];
+    if (radius <= r1) {
+      const [r0, s0] = stops[i - 1];
+      const t = Math.log(radius / r0) / Math.log(r1 / r0);
+      return s0 + (s1 - s0) * t;
+    }
+  }
+  return stops[stops.length - 1][1];
+}
 function agentScale(id, label){
   const jitter = 0.95 + ((Math.abs(id * 37) % 10) * 0.011);
-  // Board-game pawn exaggeration: at the opening block view a true-scale
-  // figure is a few pixels, so characters are drawn ~3.6x life-size, fat,
-  // flat-coloured and on a coloured base disc — like pawns on a model city.
-  return 3.6 * jitter;
+  return agentBaseScale(cam.radius) * jitter;
 }
 const SKIN_TONES = [0xf6cf9f, 0xe8b07d, 0xc68642, 0x8d5524, 0xffdbac];
 function skinHex(id){ return SKIN_TONES[Math.abs(id * 29) % SKIN_TONES.length]; }
@@ -1247,10 +1266,10 @@ document.addEventListener("keydown", ev => {
     else if (code === "ArrowUp" || code === "KeyS") cam.gPhi = clamp(cam.gPhi - 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
     else if (code === "ArrowDown" || code === "KeyW") cam.gPhi = clamp(cam.gPhi + 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
   } else {
-    if (code === "ArrowLeft" || code === "KeyA") panBy(-0.6, 0);
-    else if (code === "ArrowRight" || code === "KeyD") panBy(0.6, 0);
-    else if (code === "ArrowUp" || code === "KeyW") panBy(0, 0.6);
-    else if (code === "ArrowDown" || code === "KeyS") panBy(0, -0.6);
+    if (code === "ArrowLeft" || code === "KeyA") panBy(-0.78, 0);
+    else if (code === "ArrowRight" || code === "KeyD") panBy(0.78, 0);
+    else if (code === "ArrowUp" || code === "KeyW") panBy(0, 0.78);
+    else if (code === "ArrowDown" || code === "KeyS") panBy(0, -0.78);
   }
 });
 document.addEventListener("keyup", ev => {
@@ -1291,7 +1310,7 @@ $("skipToView").addEventListener("keydown", ev => {
 const KEY_ORBIT_RATE = 1.35;   // rad/s while held: azimuth
 const KEY_TILT_RATE = 0.85;    // rad/s while held: tilt
 const KEY_ZOOM_RATE = 0.65;    // log-radius per second while held
-const KEY_PAN_RATE = 2.1;      // pan steps per second while held
+const KEY_PAN_RATE = KEY_ORBIT_RATE / 0.045; // pan steps/s matched to orbit rad/s (step = radius*0.045 m)
 function applyHeldKeys(dt){
   if (!heldCodes.size) return;
   let orbit = 0, tilt = 0, zoom = 0, panR = 0, panF = 0;
@@ -1349,7 +1368,19 @@ function edgeIndex(u, v){
 function fmtMinute(m){
   return `t + ${Math.round(m)} min`;
 }
+function decodeSnapshot(snap){
+  // Wire format v2: agents are [id, x, y, profileIndex, status] rows and
+  // `profiles` lists the labels once. Rebuild the objects the renderer uses.
+  if (!snap || !Array.isArray(snap.agents) || !snap.agents.length) return snap;
+  if (!Array.isArray(snap.agents[0])) return snap;
+  const labels = snap.profiles || [];
+  snap.agents = snap.agents.map(r => ({
+    id: r[0], x: r[1], y: r[2], profile: labels[r[3]], status: r[4],
+  }));
+  return snap;
+}
 function applySnapshot(snap, {freshRun = false} = {}){
+  snap = decodeSnapshot(snap);
   const prevMinute = snapshot ? snapshot.minute : -1;
   snapshot = snap;
   agentList = snap.agents;
@@ -1367,13 +1398,23 @@ function applySnapshot(snap, {freshRun = false} = {}){
   $("stStranded").textContent = s.stranded;
   $("stMean").innerHTML = s.mean_travel_min == null ? "–" : `${Number(s.mean_travel_min).toFixed(1)}<small> min</small>`;
 
-  const counts = {};
-  for (const a of snap.agents) if (a.status === 0) counts[a.profile] = (counts[a.profile] || 0) + 1;
+  const ps = snap.stats.profiles || {};
   document.querySelectorAll("#legend .agent").forEach(li => {
-    const n = counts[li.dataset.profile] || 0;
-    li.querySelector(".n").textContent = n;
-    li.style.opacity = n ? "1" : ".42";
+    const p = ps[li.dataset.profile] || {};
+    const now = p.active || 0, arrived = p.arrived || 0;
+    const mean = p.mean_travel_min;
+    li.querySelector(".n").textContent = now;
+    li.querySelector(".ar").textContent = arrived;
+    li.querySelector(".av").textContent = mean == null ? "–" : Number(mean).toFixed(1);
+    li.setAttribute("aria-label",
+      `${li.dataset.name}: ${now} walking now, ${arrived} arrived` +
+      (mean == null ? "" : `, average ${Number(mean).toFixed(1)} minutes`));
   });
+  const foot = $("legendFoot");
+  if (foot) {
+    foot.innerHTML = `on unlit <b>${(Number(s.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
+      `reroutes <b>${s.reroutes || 0}</b>`;
+  }
 
   const banner = $("banner");
   if (s.active === 0 && s.total > 0) {
@@ -1392,6 +1433,8 @@ function applySnapshot(snap, {freshRun = false} = {}){
 }
 function setCaseUI(c){
   activeCase = c;
+  const brief = $("caseBrief");
+  if (brief) brief.textContent = c.brief || "";
   document.querySelectorAll("#caseList .case").forEach(b => {
     const on = b.dataset.key === c.key;
     b.classList.toggle("active", on);
@@ -1447,6 +1490,31 @@ async function stepOnce(fromButton){
 $("playBtn").addEventListener("click", () => setPlaying(!playing));
 $("stepBtn").addEventListener("click", () => stepOnce(true));
 $("resetBtn").addEventListener("click", () => activeCase && runCase(activeCase));
+let exporting = false;
+async function exportRun(){
+  if (!snapshot || exporting) return;
+  exporting = true;
+  const btn = $("exportBtn");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/export", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(stateParams({})),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const blob = await res.blob();
+    // Same name the server gives the download (Content-Disposition).
+    const name = `kapan-${snapshot.scenario}-seed${snapshot.seed}-t${Math.round(snapshot.minute)}.zip`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (e) { console.error(e); }
+  exporting = false;
+  btn.disabled = false;
+}
+$("exportBtn").addEventListener("click", exportRun);
 $("showRoutes").addEventListener("change", () => { rebuildRoutes(); if (snapshot && $("showRoutes").checked) stepOnce(false); });
 $("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked; });
 $("showFacilities").addEventListener("change", ev => { if (facilitiesGroup) facilitiesGroup.visible = ev.target.checked; });
@@ -1495,7 +1563,7 @@ function tick(now){
     b.className = "case"; b.dataset.key = c.key; b.type = "button";
     b.setAttribute("aria-pressed", "false");
     b.innerHTML = `<span class="no">${c.no}</span><span class="ct"><b>${c.name}</b></span>`;
-    b.title = c.brief;
+    b.title = c.watch ? `${c.brief} — ${c.watch}` : c.brief;
     b.addEventListener("click", () => runCase(c));
     caseList.appendChild(b);
   }
@@ -1504,12 +1572,12 @@ function tick(now){
   for (const p of personas) {
     const div = document.createElement("div");
     div.className = "agent"; div.dataset.profile = p.label;
-    div.style.setProperty("--tone", p.tone);
-    div.style.setProperty("--agent-bg", `${p.tone}12`);
+    div.dataset.name = p.name;
     div.title = `${p.archetype} — ${p.line}`;
     div.innerHTML =
-      `<span class="dot" style="background:${p.tone}"></span>` +
-      `<span class="txt"><span class="nm">${p.name}</span></span><span class="n">0</span>`;
+      `<span class="who"><span class="dot" style="background:${p.tone}"></span>` +
+      `<span class="nm">${esc(p.name)}</span></span>` +
+      `<span class="n">0</span><span class="ar">0</span><span class="av">–</span>`;
     legend.appendChild(div);
   }
 
