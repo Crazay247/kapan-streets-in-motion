@@ -188,7 +188,8 @@ a:hover { text-decoration-color: var(--ink); }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .skip-link { position: absolute; left: -9999px; top: auto; }
 .skip-link:focus { left: 8px; top: 8px; background: var(--ink); color: #fff;
-                   padding: 8px 12px; z-index: 10; text-decoration: none; }
+                   padding: 8px 12px; z-index: 10; text-decoration: none;
+                   display: inline-flex; align-items: center; min-height: 40px; }
 header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
              gap: 8px 14px; min-height: 54px; padding: 8px 18px; background: var(--panel);
              border-bottom: 1px solid var(--line); }
@@ -214,7 +215,8 @@ nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none; color:
 nav.sidebar a:hover { color: var(--ink); background: var(--chip); }
 nav.sidebar a[aria-current="page"] { border-left-color: var(--ink); color: var(--ink);
                                     font-weight: 700; background: var(--chip); }
-main { flex: 1 1 auto; min-width: 0; max-width: 920px; padding: 30px 36px 56px 30px; }
+main { flex: 1 1 auto; min-width: 0; max-width: 920px; padding: 30px 36px 56px 30px;
+       overflow-wrap: anywhere; }
 main h1 { font-family: var(--serif); font-size: 2rem; font-weight: 600; line-height: 1.15;
           letter-spacing: -.01em; margin: 2px 0 20px; }
 main h2 { font-family: var(--serif); font-size: 1.4rem; font-weight: 600; line-height: 1.25;
@@ -239,6 +241,7 @@ main th { background: var(--chip); font-weight: 650; font-size: 12px; letter-spa
               border: 1px solid var(--line); border-radius: 10px;
               box-shadow: var(--shadow-sm); margin: 14px 0; }
 main img { max-width: 100%; height: auto; }
+main video, main iframe, main object { max-width: 100%; height: auto; }
 main figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line);
               border-radius: 10px; box-shadow: var(--shadow-sm); padding: 10px; }
 main figure img { display: block; border-radius: 6px; }
@@ -253,15 +256,27 @@ main hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
 footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
                font-size: 12.5px; color: var(--muted); background: var(--panel); }
 @media (max-width: 760px) {
+  header.top { padding: 8px 12px; }
+  header.top nav { flex-wrap: wrap; }
+  header.top nav a { min-height: 40px; display: inline-flex; align-items: center; }
   .layout { flex-direction: column; }
   nav.sidebar { flex: none; width: 100%; max-height: none; position: static;
                 border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
-  nav.sidebar ul { display: flex; overflow-x: auto; gap: 4px; }
+  nav.sidebar ul { display: flex; overflow-x: auto; gap: 4px;
+                   -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
   nav.sidebar a { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent;
-                  border-radius: 8px; }
+                  border-radius: 8px; padding: 9px 12px; }
   nav.sidebar a[aria-current="page"] { border-bottom-color: var(--ink); }
-  main { padding: 20px 20px 44px; width: 100%; max-width: none; }
-  main h1 { font-size: 1.7rem; }
+  main { padding: 18px 16px 40px; width: 100%; max-width: none; }
+  main h1 { font-size: 1.55rem; }
+  main h2 { font-size: 1.25rem; }
+  main pre { padding: 12px 14px; font-size: 12.5px; }
+  main table { font-size: 12.5px; }
+  main th, main td { padding: 7px 9px; }
+  main figure { padding: 8px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .prevnext { flex-wrap: wrap; }
+  .prevnext a { min-height: 40px; display: inline-flex; align-items: center; }
 }
 """
 
