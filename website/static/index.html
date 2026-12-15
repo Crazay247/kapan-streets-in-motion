@@ -554,6 +554,8 @@ const wrap = $("stage"), glHost = $("gl"), tooltip = $("tooltip");
 let renderer = null, scene = null, camera = null;
 let centerX = 0, centerY = 0;
 let buildingsGroup = null, greenGroup = null, treesGroup = null, facilitiesGroup = null, contoursGroup = null;
+// Named places drawn as billboard name tags; [{name, x, y}] in world metres.
+const placeLabels = [];
 let hemiLight = null, sunLight = null, lampsSpine = null, lampsAll = null;
 let facilityHeads = null, facilityItems = [];
 let routesLines = null, closedGroup = null;
@@ -801,6 +803,48 @@ function buildStreets(){
 // ---------------------------------------------------------------------------
 // Green space, trees, facilities
 // ---------------------------------------------------------------------------
+// A map-style name tag for a place: text drawn once into a canvas texture and
+// billboarded, so it stays readable from any camera angle without a font file.
+// World-scaled like the buildings, so it shrinks as you zoom out.
+function addPlaceLabel(text, x, z, props = {}){
+  const font = '600 44px "Segoe UI", system-ui, sans-serif';
+  const probe = document.createElement("canvas").getContext("2d");
+  probe.font = font;
+  const padX = 30, h = 76;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(probe.measureText(text).width) + padX * 2;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.font = font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const r = h / 2;
+  ctx.beginPath();
+  ctx.moveTo(r, 0); ctx.lineTo(canvas.width - r, 0);
+  ctx.arc(canvas.width - r, r, r, -Math.PI / 2, Math.PI / 2);
+  ctx.lineTo(r, h);
+  ctx.arc(r, r, r, Math.PI / 2, Math.PI * 1.5);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(245,244,239,.92)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(23,22,19,.28)";
+  ctx.stroke();
+  ctx.fillStyle = "#171613";
+  ctx.fillText(text, canvas.width / 2, h / 2 + 1);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.minFilter = THREE.LinearFilter;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texture, transparent: true, depthWrite: false,
+  }));
+  const heightM = 5;
+  sprite.scale.set(heightM * canvas.width / h, heightM, 1);
+  sprite.position.set(x, 1.8, z);
+  sprite.renderOrder = 5;
+  scene.add(sprite);
+  placeLabels.push({name: text, x, y: z, kind: props.kind || ""});
+  return sprite;
+}
 function buildGreen(geojson){
   const pos = [], col = [], outline = [];
   const areaCol = new THREE.Color(0xb7d89d);
@@ -821,6 +865,14 @@ function buildGreen(geojson){
     for (let k = 0; k < contour.length; k++) {
       const a = contour[k], b = contour[(k + 1) % contour.length];
       outline.push(a.x, 0.02, a.y, b.x, 0.02, b.y);
+    }
+    // A named place (e.g. the handball ground) gets its name on the map.
+    const name = ((feature.properties || {}).name || "").trim();
+    if (name) {
+      const cx = ring.reduce((t, p) => t + p[0], 0) / ring.length;
+      const cy = ring.reduce((t, p) => t + p[1], 0) / ring.length;
+      const at = localVec3(cx, cy, 0);
+      addPlaceLabel(name, at.x, at.z, feature.properties || {});
     }
   }
   if (!pos.length) return;

@@ -5,6 +5,7 @@ never the author's real thesis vault.
 """
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -535,6 +536,23 @@ def test_agents_travel_along_paths_and_night_looks_dark():
     assert "pointAtArclength" in sim_html
     assert "lampsSpine" in sim_html
     assert "refreshNightVisual" in sim_html
+
+
+def test_named_green_places_are_labelled():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    for token in ("placeLabels", "addPlaceLabel", "CanvasTexture"):
+        assert token in sim_html, token
+    green = json.loads(
+        (REPO_ROOT / "website" / "static" / "data" / "green.geojson").read_text(
+            encoding="utf-8"
+        )
+    )
+    names = [
+        (f.get("properties") or {}).get("name") for f in green["features"]
+    ]
+    assert "Kapan Handball Ground" in names
 
 
 def test_server_doc_pages_match_build_script_pages():
