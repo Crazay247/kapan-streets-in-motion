@@ -256,7 +256,7 @@
     <p class="caseLine" id="caseBrief"></p>
 
     <div class="legendHead" aria-hidden="true"><span></span><span>now</span><span>arrived</span><span>avg min</span></div>
-    <div class="legend" id="legend"></div>
+    <div class="legend" id="legend" role="list" aria-label="Characters: walking now, arrived, average walk in minutes"></div>
     <div class="legendFoot" id="legendFoot"></div>
   </aside>
 
@@ -429,8 +429,8 @@ function initGL(){
   cnv.tabIndex = 0;
   cnv.setAttribute("role", "application");
   cnv.setAttribute("aria-label",
-    "3D view of Kapan. Arrow keys and W A S D move the camera from anywhere on the page, "
-    + "Shift plus arrows or WASD rotates, plus and minus zoom, R resets the view, "
+    "3D view of Kapan. Arrow keys and W A S D fly the camera from anywhere on the page, "
+    + "Shift plus arrows or WASD looks around in place, Q and E look up and down, plus and minus zoom, R resets the view, "
     + "keys 1 2 3 choose camera presets, Space plays or pauses.");
 
   scene = new THREE.Scene();
@@ -1134,8 +1134,7 @@ function bindPointerControls(){
         cam.gTarget.x = clamp(cam.gTarget.x, -800, 800);
         cam.gTarget.z = clamp(cam.gTarget.z, -800, 800);
       } else if (ev.buttons & 1) {
-        cam.gTheta -= dx * 0.0062;
-        cam.gPhi = clamp(cam.gPhi - dy * 0.0062, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+        lookBy(-dx * 0.0062, -dy * 0.0062);
         cam.vTheta = -dx * 0.0011;
         cam.vPhi = -dy * 0.0007;
       }
@@ -1205,6 +1204,39 @@ function panBy(rightSteps, fwdSteps){
   cam.gTarget.x = clamp(cam.gTarget.x, -800, 800);
   cam.gTarget.z = clamp(cam.gTarget.z, -800, 800);
 }
+// Enscape-style freelook inside the orbit model: rotate the view in place
+// by re-solving the target so the goal camera position does not move.
+function goalCamPos(){
+  const sp = Math.sin(cam.gPhi);
+  return new THREE.Vector3(
+    cam.gTarget.x + cam.gRadius * sp * Math.sin(cam.gTheta),
+    cam.gTarget.y + cam.gRadius * Math.cos(cam.gPhi),
+    cam.gTarget.z + cam.gRadius * sp * Math.cos(cam.gTheta));
+}
+function lookBy(dTheta, dPhi){
+  const p = goalCamPos();
+  cam.gTheta += dTheta;
+  cam.gPhi = clamp(cam.gPhi + dPhi, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+  const sp = Math.sin(cam.gPhi);
+  // Note: gTarget.y may go below 0 when looking down steeply — it is only
+  // a look-at point; the camera position (the pivot) is what stays fixed.
+  cam.gTarget.set(
+    clamp(p.x - cam.gRadius * sp * Math.sin(cam.gTheta), -800, 800),
+    p.y - cam.gRadius * Math.cos(cam.gPhi),
+    clamp(p.z - cam.gRadius * sp * Math.cos(cam.gTheta), -800, 800));
+}
+// Fly along the current view direction (including pitch), Enscape-style.
+function flyBy(fwdSteps){
+  const dir = cam.gTarget.clone().sub(goalCamPos());
+  if (!dir.lengthSq()) return;
+  dir.normalize();
+  cam.gTarget.addScaledVector(dir, fwdSteps * cam.gRadius * 0.045);
+  cam.gTarget.x = clamp(cam.gTarget.x, -800, 800);
+  cam.gTarget.z = clamp(cam.gTarget.z, -800, 800);
+  // Keep the camera itself above ground when flying steeply downward.
+  const minLift = 2 - (cam.gTarget.y + cam.gRadius * Math.cos(cam.gPhi));
+  if (minLift > 0) cam.gTarget.y += minLift;
+}
 const heldCodes = new Set();
 let shiftHeld = false;
 const CAMERA_CODES = new Set([
@@ -1258,18 +1290,18 @@ document.addEventListener("keydown", ev => {
     // Q looks up (toward horizon), E looks down (toward plan) — same tilt
     // sense as W/S. Checked before Shift so Shift+Q/E still tilts.
     const d = code === "KeyQ" ? 0.03 : -0.03;
-    cam.gPhi = clamp(cam.gPhi + d, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+    lookBy(0, d);
   } else if (shiftHeld) {
-    // Shift rotates (D5/Enscape-style); plain arrows/WASD move, below.
-    if (code === "ArrowLeft" || code === "KeyA") cam.gTheta += 0.035;
-    else if (code === "ArrowRight" || code === "KeyD") cam.gTheta -= 0.035;
-    else if (code === "ArrowUp" || code === "KeyS") cam.gPhi = clamp(cam.gPhi - 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
-    else if (code === "ArrowDown" || code === "KeyW") cam.gPhi = clamp(cam.gPhi + 0.03, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+    // Shift looks around in place (Enscape-style); plain arrows/WASD fly, below.
+    if (code === "ArrowLeft" || code === "KeyA") lookBy(0.035, 0);
+    else if (code === "ArrowRight" || code === "KeyD") lookBy(-0.035, 0);
+    else if (code === "ArrowUp" || code === "KeyS") lookBy(0, -0.03);
+    else if (code === "ArrowDown" || code === "KeyW") lookBy(0, 0.03);
   } else {
     if (code === "ArrowLeft" || code === "KeyA") panBy(-0.78, 0);
     else if (code === "ArrowRight" || code === "KeyD") panBy(0.78, 0);
-    else if (code === "ArrowUp" || code === "KeyW") panBy(0, 0.78);
-    else if (code === "ArrowDown" || code === "KeyS") panBy(0, -0.78);
+    else if (code === "ArrowUp" || code === "KeyW") flyBy(0.78);
+    else if (code === "ArrowDown" || code === "KeyS") flyBy(-0.78);
   }
 });
 document.addEventListener("keyup", ev => {
@@ -1285,7 +1317,7 @@ for (const [id, code] of [["tiltUpBtn", "KeyQ"], ["tiltDownBtn", "KeyE"]]) {
     ev.preventDefault();
     manualCamera(); cam.vTheta = 0; cam.vPhi = 0;
     if (hold) heldCodes.add(code);
-    cam.gPhi = clamp(cam.gPhi + (code === "KeyQ" ? 0.03 : -0.03), CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+    lookBy(0, code === "KeyQ" ? 0.03 : -0.03);
   };
   const release = () => heldCodes.delete(code);
   btn.addEventListener("pointerdown", ev => press(ev, true));
@@ -1331,18 +1363,17 @@ function applyHeldKeys(dt){
       else if (code === "ArrowDown" || code === "KeyS") panF -= 1;
     }
   }
-  if (orbit) cam.gTheta += orbit * KEY_ORBIT_RATE * dt;
-  if (tilt) cam.gPhi = clamp(cam.gPhi + tilt * KEY_TILT_RATE * dt, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+  if (orbit || tilt) lookBy(orbit * KEY_ORBIT_RATE * dt, tilt * KEY_TILT_RATE * dt);
   if (zoom) cam.gRadius = clamp(cam.gRadius * Math.exp(zoom * KEY_ZOOM_RATE * dt), CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
-  if (panR || panF) panBy(panR * KEY_PAN_RATE * dt, panF * KEY_PAN_RATE * dt);
+  if (panR) panBy(panR * KEY_PAN_RATE * dt, 0);
+  if (panF) flyBy(panF * KEY_PAN_RATE * dt);
 }
 function updateCamera(dt){
   const f60 = dt * 60;  // velocities below are authored per 60 fps frame
   applyHeldKeys(dt);
   if (pointers.size === 0) {
     // inertial release: last drag velocity decays into the goal angles
-    cam.gTheta += cam.vTheta * f60;
-    cam.gPhi = clamp(cam.gPhi + cam.vPhi * f60, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+    if (cam.vTheta || cam.vPhi) lookBy(cam.vTheta * f60, cam.vPhi * f60);
     const decay = Math.exp(-0.105 * f60);
     cam.vTheta *= decay;
     cam.vPhi *= decay;
@@ -1572,6 +1603,7 @@ function tick(now){
   for (const p of personas) {
     const div = document.createElement("div");
     div.className = "agent"; div.dataset.profile = p.label;
+    div.setAttribute("role", "listitem");
     div.dataset.name = p.name;
     div.title = `${p.archetype} — ${p.line}`;
     div.innerHTML =

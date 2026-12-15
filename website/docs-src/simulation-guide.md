@@ -50,9 +50,9 @@ and a seed — not invented physics. The page opens on case 06, playing.
   seconds, so the streets are never left empty. Live stats show clock,
   walking / arrived / stranded counts, mean walk of arrivals, and
   per-character counts.
-- **Camera.** Drag to orbit (with inertia), wheel or pinch to zoom,
-  right-drag to pan; presets **Orbit / Plan / Block**. The opening
-  view settles on the core block. The camera is a damped,
+- **Camera.** Drag to look around in place (with inertia), wheel or
+  pinch to zoom, right-drag to pan; presets **Orbit / Plan / Block**.
+  The opening view settles on the core block. The camera is a damped,
   frame-rate-independent orbit — keyboard input writes to the same
   goal state as the pointer.
 - **Click any lane to close it** (click again to reopen; closed lanes
@@ -63,9 +63,7 @@ and a seed — not invented physics. The page opens on case 06, playing.
 - **Hover picking.** Any street segment shows its name, class, width,
   length, lighting priors and walker count; facility markers show
   name and category; characters introduce themselves (above).
-- **Layer toggles and map key.** The stage-corner key explains the
-  place categories and ground colours; toggles hide trees or
-  facilities.
+- **Layer toggles.** Toggles hide trees or facilities.
 
 ## Reading the map
 
@@ -91,8 +89,8 @@ inside text fields):
 
 | Keys | Action |
 |---|---|
-| Arrow keys or WASD | Move (strafe left/right, forward/back) |
-| Shift + arrows / WASD | Rotate (turn, tilt) |
+| Arrow keys or WASD | Fly along view (strafe left/right, forward/back) |
+| Shift + arrows / WASD | Rotate in place (look around, tilt) |
 | `Q` / `E` | Look up / down (or hold the Q/E buttons) |
 | `+` / `-` | Zoom in / out |
 | `1` / `2` / `3` | Camera presets (Orbit / Plan / Street) |

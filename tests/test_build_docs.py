@@ -427,14 +427,19 @@ def test_shift_arrows_rotate_normal_arrows_move():
     sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
         encoding="utf-8"
     )
-    # Tap handler: Shift branch rotates, plain branch pans.
+    # Tap handler: Shift branch looks around in place (lookBy), plain
+    # branch flies along the view (flyBy) and strafes (panBy sideways).
     tap_rest = sim_html.split("} else if (shiftHeld) {", 1)[1]
     tap_shift, tap_normal = tap_rest.split("} else {", 1)
     tap_normal = tap_normal.split("});", 1)[0]
-    assert "cam.gTheta +=" in tap_shift
+    assert "lookBy(0.035, 0)" in tap_shift
+    assert "cam.gTheta +=" not in tap_shift
     assert "panBy" not in tap_shift
     assert "panBy(-0.78, 0)" in tap_normal
+    assert "flyBy(0.78)" in tap_normal
     assert "cam.gTheta" not in tap_normal
+    # Left-drag also looks in place rather than orbiting the target.
+    assert "lookBy(-dx * 0.0062, -dy * 0.0062)" in sim_html
     # Held-glide path: same reversal.
     held_rest = sim_html.split("\n    if (shiftHeld) {", 1)[1]
     held_shift, held_normal = held_rest.split("\n    } else {", 1)
@@ -445,7 +450,7 @@ def test_shift_arrows_rotate_normal_arrows_move():
     # Docs guide describes the same scheme.
     guide = _read_src("simulation-guide.md")
     assert "Shift + arrows / WASD" in guide and "Rotate" in guide
-    assert "Arrow keys or WASD | Move" in guide
+    assert "Arrow keys or WASD | Fly" in guide
 
 
 def test_pan_speed_matches_orbit_speed():
