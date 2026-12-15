@@ -1,0 +1,2 @@
+edge_u,edge_v,segment_name,count_start,count_end,count,method,date,counter,weather,data_kind
+<junction-u-id>,<junction-v-id>,<street name if known>,2026-01-01T08:00,2026-01-01T08:15,0,manual_clicker,2026-01-01,XX,clear,template
