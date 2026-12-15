@@ -463,9 +463,17 @@ def test_perf_mode_render_on_demand_and_delta_paths_client():
     src = _sim_sources()
     for token in (
         "pathUpdates", "pathsById", "perfToggle", "setPerfMode",
-        "__kapanPerf", "requestIdleCallback", "perfRenderCap",
+        "__kapanPerf", "requestIdleCallback", "perfRenderCap", "markDirty", 'phone && snap === "peek"',
     ):
         assert token in src, token
+
+
+def test_desktop_sidebar_is_never_peek_hidden():
+    """Regression: setSheetSnap("peek") at boot must not hide the desktop
+    rail - peek visibility/inert applies only under the phone media query."""
+    src = _sim_sources()
+    assert 'const phone = window.matchMedia("(max-width: 600px)").matches;' in src
+    assert 'phone && snap === "peek"' in src
 
 
 def test_touch_controls_pan_select_follow_and_hints():

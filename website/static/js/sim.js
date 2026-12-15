@@ -2351,8 +2351,13 @@ function setSheetSnap(snap, focusHandle = false){
     if (st) st.textContent = snap === "peek" ? "Open" : snap === "half" ? "Larger" : "Close";
   }
   if (sidebarBody) {
-    sidebarBody.inert = snap === "peek"; // sheet content unreachable until opened
-    sidebarBody.style.visibility = snap === "peek" ? "hidden" : "";
+    // Peek-hiding is a phone-sheet behaviour only: at desktop/tablet widths
+    // the sidebar is a permanent rail, and this function runs at boot there
+    // too - hiding it unconditionally left an empty column with no way back
+    // (the handle is display:none above 600px).
+    const phone = window.matchMedia("(max-width: 600px)").matches;
+    sidebarBody.inert = phone && snap === "peek"; // sheet content unreachable until opened
+    sidebarBody.style.visibility = phone && snap === "peek" ? "hidden" : "";
   }
   if (focusHandle && sheetHandle) sheetHandle.focus({preventScroll: true});
 }
