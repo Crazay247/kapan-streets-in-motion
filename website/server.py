@@ -1,0 +1,513 @@
+"""Live Mesa web server for the Kapan pedestrian simulation.
+
+The browser does not reimplement the model. This process owns one real
+``KapanModel`` (``src/kapan_abm``) at a time; the page asks it to reset,
+step, and toggle segment closures, and renders the agent positions it
+returns. What moves on screen is therefore the Mesa simulation itself -
+same routing cache, same distance-budgeted walking, same reroute-on-closure
+behaviour as the headless demonstration - not a recording of it.
+
+Run from the project root::
+
+    uv sync --extra web
+    uv run python website/server.py          # http://127.0.0.1:8017
+
+Deploying "online" means hosting this one Python process anywhere that
+runs uvicorn, e.g. ``uvicorn website.server:app --host 0.0.0.0 --port $PORT``.
+It is a single-session demo server (one model in memory, no accounts):
+fine for a thesis defence or a classroom, not a multi-user service.
+
+Endpoints
+---------
+GET  /api/meta     static network geometry, scenarios, profile legend
+POST /api/reset    {scenario, seed, trips, w_unlit} -> snapshot
+POST /api/step     {ticks} -> snapshot after advancing the model
+POST /api/toggle   {u, v} -> close/reopen one segment (agents reroute)
+GET  /api/state    current snapshot (auto-creates a day run on first call)
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import threading
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from pyproj import Transformer
+
+from kapan_abm.demand import gravity_trips, load_node_table
+from kapan_abm.model import KapanModel
+from kapan_abm.network import attach_node_table, load_from_csv
+from kapan_abm.profiles import PROFILES
+from kapan_abm.scenarios import SCENARIOS, apply_scenario
+
+PROJECT = Path(__file__).resolve().parents[1]
+DATA = PROJECT / "data" / "processed"
+EDGE_CSV = DATA / "kapan_block.csv"
+NODE_CSV = DATA / "kapan_nodes.csv"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+OD_SEED = 20261208  # same fixed demand as the headless demonstration
+
+# The proposal's core block in WGS84 (west, south, east, north); converted
+# to UTM metres so the page can draw the exact rectangle the model flags.
+CORE_BOX_WGS84 = (85.3538, 27.7322, 85.3579, 27.7356)
+
+app = FastAPI(title="Kapan Pedestrian ABM — live Mesa simulation")
+
+
+# ---------------------------------------------------------------------------
+# Static network (built once; geometry never changes between scenarios)
+# ---------------------------------------------------------------------------
+def _fresh_network():
+    network = load_from_csv(EDGE_CSV)
+    attach_node_table(network, NODE_CSV)
+    return network
+
+
+def _build_static_edges(network) -> list[dict]:
+    edges = []
+    for u, v, data in network.graph.edges(data=True):
+        points = data.get("geometry") or [
+            network.positions[u], network.positions[v]
+        ]
+        edges.append({
+            "u": u, "v": v,
+            "name": data.get("name", "") or "",
+            "kind": data.get("kind", "lane"),
+            "highway": data.get("highway", ""),
+            "width_m": float(data.get("width_m", 3.5)),
+            "core": bool(data.get("core", False)),
+            "length_m": float(data.get("length_m", 0.0)),
+            "lit_class": bool(data.get("lit_class", True)),
+            "lit_spine": bool(data.get("lit_spine", True)),
+            "points": [[round(float(x), 1), round(float(y), 1)] for x, y in points],
+        })
+    return edges
+
+
+def _core_bounds() -> list[float]:
+    transformer = Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True)
+    west, south, east, north = CORE_BOX_WGS84
+    x0, y0 = transformer.transform(west, south)
+    x1, y1 = transformer.transform(east, north)
+    return [round(min(x0, x1), 1), round(max(x0, x1), 1),
+            round(min(y0, y1), 1), round(max(y0, y1), 1)]
+
+
+def _closure_segments() -> list[list[str]]:
+    """The three diagnostic closures from the completed full run, if present."""
+    run_json = PROJECT / "outputs" / "demo" / "full" / "run.json"
+    try:
+        segments = json.loads(run_json.read_text(encoding="utf-8"))["closures"]["segments"]
+        return [[str(u), str(v)] for u, v in segments]
+    except Exception:
+        return []
+
+
+_BASE_NETWORK = _fresh_network()
+EDGES = _build_static_edges(_BASE_NETWORK)
+BOUNDS = [
+    round(min(_BASE_NETWORK.positions[n][0] for n in _BASE_NETWORK.positions), 1),
+    round(max(_BASE_NETWORK.positions[n][0] for n in _BASE_NETWORK.positions), 1),
+    round(min(_BASE_NETWORK.positions[n][1] for n in _BASE_NETWORK.positions), 1),
+    round(max(_BASE_NETWORK.positions[n][1] for n in _BASE_NETWORK.positions), 1),
+]
+CORE_BOUNDS = _core_bounds()
+CLOSURE_SEGMENTS = _closure_segments()
+NODES_TABLE = load_node_table(NODE_CSV)
+
+# ---------------------------------------------------------------------------
+# Six AI agent characters (the model's behavioural profiles, introduced)
+# ---------------------------------------------------------------------------
+# Colours: Okabe-Ito, the colour-blind-safe qualitative palette, so each
+# character is distinguishable from the white/grey city fabric and from the
+# other five. Names/roles are a presentation device for the demonstration -
+# they personify the profiles, they do not add behaviour to them.
+PERSONAS: dict[str, dict] = {
+    "P0_shortest_path": {
+        "name": "Dawa", "archetype": "The Courier", "tone": "#0072B2",
+        "line": "Pure distance — ignores light, crowd and stairs. The control case.",
+        "watch": "Takes the geometrically shortest line, day or night.",
+    },
+    "P1_day_ambient": {
+        "name": "Sita", "archetype": "The Shopkeeper", "tone": "#009E73",
+        "line": "Daytime errands; mildly avoids crowds, pays a small stair penalty.",
+        "watch": "Steps around the busy spine, but not a block out of the way.",
+    },
+    "P2_evening_cautious": {
+        "name": "Ramesh", "archetype": "The Commuter", "tone": "#E69F00",
+        "line": "After dark, walks half again as far to stay lit and prefers company.",
+        "watch": "Leaves unlit lanes for the lit spine; the crowd is reassurance.",
+    },
+    "P3_evening_avoidant": {
+        "name": "Anita", "archetype": "The Late Student", "tone": "#D55E00",
+        "line": "After dark, will walk twice the distance to stay lit; seeks busy, overlooked streets.",
+        "watch": "The strongest detours around darkness — the geography-of-fear profile.",
+    },
+    "P4_mobility_limited": {
+        "name": "Budi", "archetype": "Walking with a Child", "tone": "#CC79A7",
+        "line": "Slower (52 m/min); a stepped passage is effectively impassable.",
+        "watch": "Refuses the stepped shortcuts the others use.",
+    },
+    "P5_evacuation": {
+        "name": "Kiran", "archetype": "Emergency Egress", "tone": "#56B4E9",
+        "line": "Under stress: shortest known route, lighting and comfort stop mattering.",
+        "watch": "Distance dominates; stair fear drops but does not vanish.",
+    },
+}
+
+
+def _persona_payload() -> list[dict]:
+    payload = []
+    for key, profile in PROFILES.items():
+        persona = dict(PERSONAS.get(key, {}))
+        prefs = profile.prefs
+        persona.update({
+            "key": key,
+            "label": prefs.label,
+            "source": prefs.source,
+            "weights": {
+                "w_unlit": prefs.w_unlit,
+                "w_crowding": prefs.w_crowding,
+                "step_penalty_m": prefs.step_penalty_m,
+                "speed_m_per_min": prefs.speed_m_per_min,
+            },
+        })
+        payload.append(persona)
+    return payload
+
+
+# ---------------------------------------------------------------------------
+# Named simulation cases (what the page offers the viewer to run)
+# ---------------------------------------------------------------------------
+CASES: list[dict] = [
+    {
+        "key": "midday", "no": "01", "name": "Midday errands",
+        "scenario": "day", "trips": 1200, "seed": 0,
+        "brief": "A normal weekday, midday. Four behavioural profiles share the block.",
+        "watch": "Sita steps around the crowded bazaar spine; nobody is chasing light yet.",
+    },
+    {
+        "key": "evening", "no": "02", "name": "Evening, spine lit",
+        "scenario": "night_spine", "trips": 1200, "seed": 0,
+        "brief": "After dark under the pessimistic lighting prior: only the bazaar spine is lit.",
+        "watch": "Ramesh and Anita trade distance for light; Budi avoids the stepped passages.",
+    },
+    {
+        "key": "lighting", "no": "03", "name": "Light every lane",
+        "scenario": "night_spine_lighted", "trips": 1200, "seed": 0,
+        "brief": "The intervention: same night, same people, same prior — every lane lit.",
+        "watch": "The night detours collapse back towards the short routes.",
+    },
+    {
+        "key": "closure", "no": "04", "name": "Close the bazaar lane",
+        "scenario": "closure", "trips": 1200, "seed": 0,
+        "brief": "Midday with the three diagnostic lane closures — the block's most dependent dead ends.",
+        "watch": "Real reroutes, and walkers stranded where the lane was their only way out.",
+    },
+    {
+        "key": "crowd", "no": "05", "name": "Night crowd",
+        "scenario": "night_spine", "trips": 2000, "seed": 0,
+        "brief": "Twice the walkers on the same night. After dark, a crowd becomes company, not a nuisance.",
+        "watch": "Ramesh and Anita are drawn to the busy spine: the crowding weight has flipped sign.",
+    },
+    {
+        "key": "showcase", "no": "06", "name": "All six, one street",
+        "scenario": "all_profiles", "trips": 1200, "seed": 0,
+        "brief": "Website-only showcase: all six characters at equal shares, midday streets.",
+        "watch": "Six personalities in one population — colour tells you which behaviour is acting.",
+    },
+]
+
+
+# ---------------------------------------------------------------------------
+# Simulation state (one model; a lock because endpoints run in threads)
+# ---------------------------------------------------------------------------
+class _State:
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.model: KapanModel | None = None
+        self.scenario: str = "day"
+        self.seed: int = 0
+        self.n_trips: int = 1200
+        self._trips_cache: dict[int, list[tuple[str, str]]] = {}
+
+    def trips(self, n_trips: int) -> list[tuple[str, str]]:
+        if n_trips not in self._trips_cache:
+            core_mask = NODES_TABLE["core"].astype(bool).to_numpy()
+            journeys = gravity_trips(
+                NODES_TABLE, np.random.default_rng(OD_SEED),
+                max(1, n_trips // 2), origin_mask=core_mask,
+            )
+            # Out and back, exactly as the demonstration demand is built.
+            self._trips_cache[n_trips] = journeys + [(d, o) for o, d in journeys]
+        return self._trips_cache[n_trips]
+
+
+STATE = _State()
+
+
+def _reset_model(scenario: str, seed: int, n_trips: int, w_unlit: float | None) -> KapanModel:
+    if scenario != "all_profiles" and scenario not in SCENARIOS:
+        raise ValueError(f"Unknown scenario {scenario!r}.")
+    network = _fresh_network()
+    if scenario == "all_profiles":
+        # Website showcase only (not a demonstration scenario): midday street
+        # conditions with all six profiles P0-P5 in equal shares, so every
+        # walker category is visible in the 3D view at once.
+        apply_scenario(network, SCENARIOS["day"])
+        mix = [(profile.prefs, 1.0) for profile in PROFILES.values()]
+    else:
+        close = [tuple(pair) for pair in CLOSURE_SEGMENTS] if scenario == "closure" else []
+        apply_scenario(network, SCENARIOS[scenario], close_edges=close)
+        mix = SCENARIOS[scenario].mix()
+    if w_unlit is not None:
+        mix = [(replace(prefs, w_unlit=float(w_unlit)), weight) for prefs, weight in mix]
+
+    model = KapanModel(
+        network=network,
+        trips=STATE.trips(int(n_trips)),
+        profile_mix=mix,
+        rng=int(seed),
+    )
+    STATE.model = model
+    STATE.scenario = scenario
+    STATE.seed = int(seed)
+    STATE.n_trips = int(n_trips)
+    return model
+
+
+def _agent_xy(model: KapanModel, agent) -> tuple[float, float]:
+    """Continuous position of an agent between ticks.
+
+    The distance-budgeted walker carries unspent budget at the end of a tick;
+    that budget is exactly the metres already walked into the segment it is
+    currently on, so budget / segment length is its progress along it.
+    """
+    positions = model.positions
+    if agent.arrived:
+        return positions[agent.destination]
+    if agent.stranded or not agent.path:
+        return positions[agent.path[-1] if agent.path else agent.origin]
+    index = agent._path_index
+    if index >= len(agent.path) - 1:
+        return positions[agent.destination]
+    u, v = agent.path[index], agent.path[index + 1]
+    data = model.edge_data.get((u, v), {})
+    seg_len = float(data.get("length_m", 0.0)) or 1.0
+    frac = min(max(agent._budget_m / seg_len, 0.0), 1.0)
+    points = data.get("geometry") or [positions[u], positions[v]]
+    return _point_along(points, frac)
+
+
+def _point_along(points, frac: float) -> tuple[float, float]:
+    if len(points) == 1:
+        return float(points[0][0]), float(points[0][1])
+    lengths = [
+        float(np.hypot(points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1]))
+        for i in range(len(points) - 1)
+    ]
+    total = sum(lengths)
+    if total <= 0:
+        return float(points[0][0]), float(points[0][1])
+    target = frac * total
+    acc = 0.0
+    for i, seg in enumerate(lengths):
+        if acc + seg >= target and seg > 0:
+            t = (target - acc) / seg
+            return (
+                float(points[i][0] + t * (points[i + 1][0] - points[i][0])),
+                float(points[i][1] + t * (points[i + 1][1] - points[i][1])),
+            )
+        acc += seg
+    return float(points[-1][0]), float(points[-1][1])
+
+
+def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
+    agents = []
+    routes = []
+    walked_m = 0.0
+    unlit_m = 0.0
+    active = [a for a in model.agents if not a.arrived and not a.stranded]
+    stride = 1
+    if routes_sample and active:
+        stride = max(1, len(active) // routes_sample)
+    for agent in model.agents:
+        x, y = _agent_xy(model, agent)
+        status = 1 if agent.arrived else 2 if agent.stranded else 0
+        agents.append({
+            "id": int(agent.unique_id),
+            "x": round(float(x), 1), "y": round(float(y), 1),
+            "profile": agent.prefs.label,
+            "status": status,
+        })
+        walked_m += float(agent.travelled_m)
+        unlit_m += float(agent.unlit_m)
+    if routes_sample:
+        for agent in active[::stride][:routes_sample]:
+            pts = [_agent_xy(model, agent)]
+            for node in agent.path[agent._path_index + 1:]:
+                pts.append(model.positions[node])
+            routes.append({
+                "profile": agent.prefs.label,
+                "points": [[round(float(x), 1), round(float(y), 1)] for x, y in pts],
+            })
+
+    load_by_key: dict[tuple[str, str], int] = {}
+    for (u, v), count in model.traversals.items():
+        key = (u, v) if u <= v else (v, u)
+        load_by_key[key] = load_by_key.get(key, 0) + int(count)
+
+    loads, lit, closed = [], [], []
+    for edge in EDGES:
+        key = (edge["u"], edge["v"]) if edge["u"] <= edge["v"] else (edge["v"], edge["u"])
+        loads.append(load_by_key.get(key, 0))
+        data = model.edge_data.get((edge["u"], edge["v"]), {})
+        lit.append(bool(data.get("lit", True)))
+        if not data.get("passable", True):
+            closed.append([edge["u"], edge["v"]])
+
+    return {
+        "scenario": STATE.scenario,
+        "seed": STATE.seed,
+        "trips": STATE.n_trips,
+        "minute": round(model.clock_min, 2),
+        "steps": int(model.steps),
+        "agents": agents,
+        "routes": routes,
+        "loads": loads,
+        "lit": lit,
+        "closed": closed,
+        "stats": {
+            "active": int(model.n_active),
+            "arrived": len(model.arrivals),
+            "stranded": len(model.stranded_agents),
+            "total": len(model._all_pedestrians),
+            "mean_travel_min": model.mean_travel_min(),
+            "share_unlit": round(unlit_m / walked_m, 4) if walked_m else 0.0,
+            "reroutes": int(model.n_reroutes),
+        },
+    }
+
+
+def _ensure_model() -> KapanModel:
+    if STATE.model is None:
+        _reset_model("day", 0, 1200, None)
+    return STATE.model
+
+
+# ---------------------------------------------------------------------------
+# API
+# ---------------------------------------------------------------------------
+class ResetRequest(BaseModel):
+    scenario: str = "day"
+    seed: int = 0
+    trips: int = 1200
+    w_unlit: float | None = None
+
+
+class StepRequest(BaseModel):
+    ticks: int = 1
+    routes: int = 0
+
+
+class ToggleRequest(BaseModel):
+    u: str
+    v: str
+
+
+@app.get("/api/meta")
+def meta() -> dict:
+    return {
+        "bounds": BOUNDS,
+        "core_bounds": CORE_BOUNDS,
+        "edges": EDGES,
+        "scenarios": [
+            {"key": key, "question": scenario.question}
+            for key, scenario in SCENARIOS.items()
+        ] + [{
+            "key": "all_profiles",
+            "question": "Showcase: all six walker profiles (P0-P5) in one population, midday streets.",
+        }],
+        "pois": [
+            {
+                "x": round(float(row.x), 1), "y": round(float(row.y), 1),
+                "weight": float(row.poi_weight),
+                "buildings": int(row.buildings),
+                "core": bool(row.core),
+            }
+            for row in NODES_TABLE[NODES_TABLE["poi_weight"] > 0].itertuples()
+        ],
+        "profiles": _persona_payload(),
+        "cases": CASES,
+        "network": {
+            "junctions": int(_BASE_NETWORK.graph.number_of_nodes()),
+            "segments": len(EDGES),
+            "total_length_m": round(_BASE_NETWORK.total_length_m(), 1),
+        },
+    }
+
+
+@app.post("/api/reset")
+def reset(request: ResetRequest, routes: int = 0) -> dict:
+    with STATE.lock:
+        try:
+            model = _reset_model(request.scenario, request.seed, request.trips, request.w_unlit)
+        except Exception as exc:  # keep the API error readable, not a stack trace
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return _snapshot(model, routes_sample=routes)
+
+
+@app.post("/api/step")
+def step(request: StepRequest) -> dict:
+    with STATE.lock:
+        model = _ensure_model()
+        for _ in range(max(1, min(int(request.ticks), 120))):
+            if not model.n_active:
+                break
+            model.step()
+        return _snapshot(model, routes_sample=max(0, int(request.routes)))
+
+
+@app.post("/api/toggle")
+def toggle(request: ToggleRequest) -> dict:
+    with STATE.lock:
+        model = _ensure_model()
+        data = model.edge_data.get((request.u, request.v))
+        if data is None:
+            raise HTTPException(status_code=400, detail="No such segment.")
+        if data.get("passable", True):
+            model.close_edges([(request.u, request.v)])
+        else:
+            model.reopen_edges([(request.u, request.v)])
+        return _snapshot(model)
+
+
+@app.get("/api/state")
+def state(routes: int = 0) -> dict:
+    with STATE.lock:
+        return _snapshot(_ensure_model(), routes_sample=max(0, routes))
+
+
+@app.get("/")
+def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    port = int(os.environ.get("PORT", "8017"))
+    host = os.environ.get("HOST", "127.0.0.1")
+    print(f"Kapan live Mesa simulation -> http://{host}:{port}")
+    uvicorn.run(app, host=host, port=port)

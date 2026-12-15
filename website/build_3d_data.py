@@ -1,0 +1,488 @@
+"""Export real building footprints for the 3D web viewer, via QGIS/GDAL.
+
+Pipeline
+--------
+1. **QGIS 3.38.1's bundled `ogr2ogr`** (GDAL 3.9.1) reads the cached OSM
+   extract (`data/raw/osm/kapan_area.osm` - the same file the simulation
+   network was built from), takes the `multipolygons` layer where
+   `building` is set, and reprojects to UTM 45N (EPSG:32645) GeoJSON.
+2. This script then derives a height per building from the OSM tags and
+   writes a compact Polygon-only GeoJSON the page extrudes in Three.js:
+   `height` tag if mapped, else `building:levels` x 3.1 m, else a stated
+   fallback (institutional amenity 9 m, otherwise a 2-storey 6 m). The
+   source of every height is recorded per feature (`src` codes below) and
+   in aggregate in `buildings.meta.json` next to the output, so the 3D
+   fabric is never mistaken for a measured building-height survey.
+
+Run from the project root::
+
+    uv run python website/build_3d_data.py
+
+Output: `website/static/data/buildings.geojson` (+ `buildings.meta.json`).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+PROJECT = Path(__file__).resolve().parents[1]
+OSM_PATH = PROJECT / "data" / "raw" / "osm" / "kapan_area.osm"
+OUT_DIR = Path(__file__).resolve().parent / "static" / "data"
+OUT_PATH = OUT_DIR / "buildings.geojson"
+GREEN_PATH = OUT_DIR / "green.geojson"
+TREES_PATH = OUT_DIR / "trees.geojson"
+FACILITIES_PATH = OUT_DIR / "facilities.geojson"
+META_PATH = OUT_DIR / "buildings.meta.json"
+LAYERS_META_PATH = OUT_DIR / "layers.meta.json"
+SEGMENTS_CSV = PROJECT / "data" / "processed" / "kapan_block.csv"
+
+#: OSM green-space tags kept for the viewer (public space + vegetation).
+GREEN_KINDS = {
+    "park", "garden", "pitch", "playground", "common", "grass", "meadow",
+    "recreation_ground", "forest", "wood", "scrub", "cemetery", "orchard",
+}
+
+#: Facility categories drawn in the viewer, from OSM amenity/shop tags.
+FACILITY_CATEGORIES: dict[str, set[str]] = {
+    "education": {"school", "college", "university", "kindergarten", "driving_school"},
+    "health": {"hospital", "clinic", "pharmacy", "doctors", "dentist", "health_post"},
+    "safety": {"police", "fire_station", "ranger_station"},
+    "worship": {"place_of_worship"},
+    "civic": {"community_centre", "social_centre", "townhall", "marketplace",
+              "bus_station", "bank", "atm", "bureau_de_change", "post_office", "library"},
+    "food": {"restaurant", "cafe", "fast_food", "bar", "pub"},
+}
+FACILITY_LOOKUP = {
+    kind: category for category, kinds in FACILITY_CATEGORIES.items() for kind in kinds
+}
+
+LEVEL_HEIGHT_M = 3.1
+INSTITUTIONAL_AMENITIES = {"school", "hospital", "place_of_worship", "college", "university"}
+SRC_LABELS = {
+    "h": "OSM height tag",
+    "l": "OSM building:levels x 3.1 m",
+    "a": "amenity fallback (institutional, 9 m)",
+    "d": "default 2-storey fallback (6 m)",
+}
+
+
+def find_ogr2ogr() -> tuple[Path, Path]:
+    """Locate QGIS's ogr2ogr and its GDAL_DATA dir (osmconf.ini)."""
+    candidates = [
+        os.environ.get("QGIS_OGR2OGR", ""),
+        r"D:\SOFTWARES\QGIS\bin\ogr2ogr.exe",
+        shutil.which("ogr2ogr") or "",
+        shutil.which("qgis_process") or "",
+    ]
+    for candidate in candidates:
+        exe = Path(candidate) if candidate else None
+        if exe and exe.exists():
+            # QGIS layout: <root>\bin\ogr2ogr.exe, data under <root>\apps\gdal\share\gdal
+            root = exe.parent.parent
+            gdal_data = root / "apps" / "gdal" / "share" / "gdal"
+            if (gdal_data / "osmconf.ini").exists():
+                return exe, gdal_data
+            share = root / "share" / "gdal"
+            if (share / "osmconf.ini").exists():
+                return exe, share
+            return exe, exe.parent
+    raise SystemExit(
+        "ogr2ogr (QGIS/GDAL) not found. Install QGIS or set QGIS_OGR2OGR "
+        "to its ogr2ogr.exe (expected e.g. D:\\SOFTWARES\\QGIS\\bin\\ogr2ogr.exe)."
+    )
+
+
+def parse_other_tags(raw: str | None) -> dict[str, str]:
+    if not raw:
+        return {}
+    return dict(re.findall(r'"([^"]+)"\s*=>\s*"([^"]*)"', raw))
+
+
+def derive_height(props: dict, tags: dict[str, str]) -> tuple[float, str]:
+    raw_height = tags.get("height", "").strip().lower().removesuffix("m").strip()
+    try:
+        height = float(raw_height)
+        if 0 < height <= 200:
+            return round(height, 1), "h"
+    except ValueError:
+        pass
+    raw_levels = tags.get("building:levels", "").strip()
+    try:
+        levels = float(raw_levels)
+        if levels > 0:
+            return round(min(max(levels * LEVEL_HEIGHT_M, 2.8), 45.0), 1), "l"
+    except ValueError:
+        pass
+    if (props.get("amenity") or "") in INSTITUTIONAL_AMENITIES:
+        return 9.0, "a"
+    return 6.0, "d"
+
+
+def _perp_distance(point, start, end) -> float:
+    (x0, y0), (x1, y1), (xp, yp) = start, end, point
+    dx, dy = x1 - x0, y1 - y0
+    denom = (dx * dx + dy * dy) ** 0.5
+    if denom == 0:
+        return ((xp - x0) ** 2 + (yp - y0) ** 2) ** 0.5
+    return abs((xp - x0) * dy - (yp - y0) * dx) / denom
+
+
+def simplify_ring(ring: list[list[float]], tolerance: float = 0.4) -> list[list[float]]:
+    """Douglas-Peucker on an open ring (closing point removed), meters."""
+    if len(ring) <= 4:
+        return ring
+    keep = {0, len(ring) - 1}
+    stack = [(0, len(ring) - 1)]
+    while stack:
+        first, last = stack.pop()
+        if last - first < 2:
+            continue
+        max_dist, max_idx = 0.0, -1
+        for i in range(first + 1, last):
+            dist = _perp_distance(ring[i], ring[first], ring[last])
+            if dist > max_dist:
+                max_dist, max_idx = dist, i
+        if max_dist > tolerance and max_idx > 0:
+            keep.add(max_idx)
+            stack.append((first, max_idx))
+            stack.append((max_idx, last))
+    return [ring[i] for i in sorted(keep)]
+
+
+def clean_ring(ring: list) -> list[list[float]] | None:
+    points = []
+    for coord in ring:
+        point = [round(float(coord[0]), 1), round(float(coord[1]), 1)]
+        if not points or point != points[-1]:
+            points.append(point)
+    if len(points) > 1 and points[0] == points[-1]:
+        points.pop()
+    if len(points) < 3:
+        return None
+    points = simplify_ring(points)
+    if len(points) < 3:
+        return None
+    points.append(points[0])  # close for GeoJSON Polygon convention
+    return points
+
+
+def _ring_area(ring: list[list[float]]) -> float:
+    total = 0.0
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
+        total += x0 * y1 - x1 * y0
+    return abs(total) / 2.0
+
+
+def _point_in_ring(x: float, y: float, ring: list[list[float]]) -> bool:
+    inside = False
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
+        if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
+            inside = not inside
+    return inside
+
+
+def _segment_points(row: dict) -> list[tuple[float, float]]:
+    raw = (row.get("geometry") or "").strip()
+    points = []
+    if raw:
+        for chunk in raw.split(";"):
+            parts = chunk.split()
+            if len(parts) == 2:
+                points.append((float(parts[0]), float(parts[1])))
+    if len(points) < 2:
+        points = [(float(row["u_x"]), float(row["u_y"])),
+                  (float(row["v_x"]), float(row["v_y"]))]
+    return points
+
+
+def procedural_street_trees() -> list[list[float]]:
+    """Illustrative street trees along the mapped roads (labelled, not OSM).
+
+    OSM maps almost no individual trees in Kapan, so the viewer supplements
+    the mapped ones with planting along drivable roads at ~34 m intervals,
+    alternating verges. These carry ``src="proc"`` and are counted separately
+    in the metadata - they place the greenery; they are not observations.
+    """
+    import csv as _csv
+
+    trees: list[list[float]] = []
+    with SEGMENTS_CSV.open(encoding="utf-8") as handle:
+        for row in _csv.DictReader(handle):
+            if row.get("highway") in {"footway", "path", "cycleway", "steps"}:
+                continue
+            width = float(row.get("width_m") or 0.0)
+            if width < 3.0:
+                continue
+            points = _segment_points(row)
+            side = 1
+            travelled = 16.0  # start clear of the junction
+            for (x0, y0), (x1, y1) in zip(points, points[1:]):
+                seg_len = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+                if seg_len <= 0:
+                    continue
+                while travelled < seg_len - 9:
+                    t = travelled / seg_len
+                    px, py = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                    dx, dy = (x1 - x0) / seg_len, (y1 - y0) / seg_len
+                    off = side * (width / 2 + 1.9)
+                    trees.append([round(px - dy * off, 1), round(py + dx * off, 1)])
+                    side = -side
+                    travelled += 30.0
+                travelled -= seg_len
+    return trees
+
+
+def park_trees(green: list[tuple[list[list[float]], str]]) -> list[list[float]]:
+    """Illustrative in-park planting, seeded and counted in the metadata."""
+    import random as _random
+
+    rng = _random.Random(42)
+    trees: list[list[float]] = []
+    for ring, kind in green:
+        if kind not in {"park", "garden", "wood", "forest", "grass", "meadow", "pitch"}:
+            continue
+        area = _ring_area(ring)
+        wanted = min(50, int(area // 700))
+        if wanted <= 0:
+            continue
+        xs = [p[0] for p in ring], [p[1] for p in ring]
+        minx, maxx, miny, maxy = min(xs[0]), max(xs[0]), min(xs[1]), max(xs[1])
+        placed, attempts = 0, 0
+        while placed < wanted and attempts < wanted * 30:
+            attempts += 1
+            x, y = rng.uniform(minx, maxx), rng.uniform(miny, maxy)
+            if _point_in_ring(x, y, ring):
+                trees.append([round(x, 1), round(y, 1)])
+                placed += 1
+    return trees[:400]
+
+
+def run_ogr(ogr2ogr: Path, gdal_data: Path, tmp: Path, layer: str,
+            where: str | None, name: str) -> dict:
+    """One QGIS/GDAL export of an OSM layer, reprojected to UTM 45N."""
+    out = tmp / name
+    env = dict(os.environ)
+    env["GDAL_DATA"] = str(gdal_data)
+    cmd = [str(ogr2ogr), "-f", "GeoJSON", str(out), str(OSM_PATH), layer]
+    if where:
+        cmd += ["-where", where]
+    cmd += ["-t_srs", "EPSG:32645", "-lco", "COORDINATE_PRECISION=1"]
+    print("Running (QGIS/GDAL):", " ".join(cmd))
+    subprocess.run(cmd, check=True, env=env, cwd=PROJECT,
+                   capture_output=True, text=True)
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def _polygon_rings(geometry: dict) -> list[list]:
+    if geometry.get("type") == "Polygon":
+        return [geometry.get("coordinates", [])]
+    if geometry.get("type") == "MultiPolygon":
+        return geometry.get("coordinates", [])
+    return []
+
+
+def build_buildings(source: dict) -> tuple[list[dict], Counter[str]]:
+    features = []
+    height_sources: Counter[str] = Counter()
+    for feature in source.get("features", []):
+        props = feature.get("properties", {}) or {}
+        tags = parse_other_tags(props.get("other_tags"))
+        height, src = derive_height(props, tags)
+        for polygon in _polygon_rings(feature.get("geometry") or {}):
+            if not polygon:
+                continue
+            ring = clean_ring(polygon[0])  # outer ring only; courtyards skipped
+            if ring is None:
+                continue
+            features.append({
+                "type": "Feature",
+                "properties": {"h": height, "src": src},
+                "geometry": {"type": "Polygon", "coordinates": [ring]},
+            })
+            height_sources[src] += 1
+    return features, height_sources
+
+
+def build_green(source: dict) -> list[dict]:
+    features = []
+    for feature in source.get("features", []):
+        props = feature.get("properties", {}) or {}
+        kind = (props.get("leisure") or props.get("landuse")
+                or props.get("natural") or "").strip()
+        if kind not in GREEN_KINDS:
+            continue
+        name = (props.get("name") or "").strip()
+        for polygon in _polygon_rings(feature.get("geometry") or {}):
+            if not polygon:
+                continue
+            ring = clean_ring(polygon[0])
+            if ring is None:
+                continue
+            area = _ring_area(ring)
+            if area < 60:  # below the viewer's visible scale
+                continue
+            features.append({
+                "type": "Feature",
+                "properties": {"kind": kind, "name": name, "area": round(area)},
+                "geometry": {"type": "Polygon", "coordinates": [ring]},
+            })
+    return features
+
+
+def build_facilities(source: dict) -> list[dict]:
+    features = []
+    for feature in source.get("features", []):
+        geometry = feature.get("geometry") or {}
+        if geometry.get("type") != "Point":
+            continue
+        props = feature.get("properties", {}) or {}
+        tags = parse_other_tags(props.get("other_tags"))
+        kind = (tags.get("amenity") or tags.get("shop") or tags.get("leisure")
+                or tags.get("healthcare") or "").strip()
+        category = FACILITY_LOOKUP.get(kind)
+        if not category:
+            continue
+        x, y = geometry.get("coordinates", [0, 0])[:2]
+        features.append({
+            "type": "Feature",
+            "properties": {
+                "name": (props.get("name") or "").strip(),
+                "kind": kind,
+                "cat": category,
+            },
+            "geometry": {"type": "Point", "coordinates": [round(x, 1), round(y, 1)]},
+        })
+    return features
+
+
+def dedupe_points(points: list[list[float]], grid: float = 3.5) -> list[list[float]]:
+    seen: set[tuple[int, int]] = set()
+    kept = []
+    for x, y in points:
+        key = (round(x / grid), round(y / grid))
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append([x, y])
+    return kept
+
+
+def main() -> int:
+    if not OSM_PATH.exists():
+        print(f"Missing OSM extract: {OSM_PATH}", file=sys.stderr)
+        return 1
+    ogr2ogr, gdal_data = find_ogr2ogr()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="kapan_qgis_") as tmp:
+        tmp_path = Path(tmp)
+        building_source = run_ogr(
+            ogr2ogr, gdal_data, tmp_path, "multipolygons",
+            "building IS NOT NULL AND building <> ''", "buildings_raw.geojson",
+        )
+        green_source = run_ogr(
+            ogr2ogr, gdal_data, tmp_path, "multipolygons",
+            "leisure IS NOT NULL OR landuse IS NOT NULL OR natural IS NOT NULL",
+            "green_raw.geojson",
+        )
+        point_source = run_ogr(
+            ogr2ogr, gdal_data, tmp_path, "points", None, "points_raw.geojson",
+        )
+
+    features, height_sources = build_buildings(building_source)
+    OUT_PATH.write_text(
+        json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+    green = build_green(green_source)
+    GREEN_PATH.write_text(
+        json.dumps({"type": "FeatureCollection", "features": green}, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+    facilities = build_facilities(point_source)
+    FACILITIES_PATH.write_text(
+        json.dumps({"type": "FeatureCollection", "features": facilities}, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+    # Trees: every mapped OSM tree node, then clearly-labelled illustrative
+    # planting for the verges and public green space (OSM has almost none).
+    osm_trees = []
+    for feature in point_source.get("features", []):
+        props = feature.get("properties", {}) or {}
+        tags = parse_other_tags(props.get("other_tags"))
+        if tags.get("natural") != "tree":
+            continue
+        geometry = feature.get("geometry") or {}
+        if geometry.get("type") == "Point":
+            osm_trees.append([round(c, 1) for c in geometry["coordinates"][:2]])
+    street_trees = procedural_street_trees()
+    green_rings = [(f["geometry"]["coordinates"][0], f["properties"]["kind"]) for f in green]
+    in_parks = park_trees(green_rings)
+    street_trees = dedupe_points(street_trees)
+    in_parks = dedupe_points(in_parks)
+    osm_trees = dedupe_points(osm_trees)
+    trees = ([{"x": x, "y": y, "src": "osm", "r": 2.4} for x, y in osm_trees]
+             + [{"x": x, "y": y, "src": "proc", "r": 2.2} for x, y in street_trees]
+             + [{"x": x, "y": y, "src": "proc", "r": 2.6} for x, y in in_parks])
+    TREES_PATH.write_text(
+        json.dumps({
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "properties": {"src": t["src"], "r": t["r"]},
+                "geometry": {"type": "Point", "coordinates": [t["x"], t["y"]]},
+            } for t in trees],
+        }, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+    version_line = subprocess.run(
+        [str(ogr2ogr), "--version"], capture_output=True, text=True
+    ).stdout.strip()
+    facility_counts: Counter[str] = Counter(f["properties"]["cat"] for f in facilities)
+    meta = {
+        "source_osm": str(OSM_PATH.relative_to(PROJECT)).replace("\\", "/"),
+        "tool": f"QGIS-bundled ogr2ogr ({version_line})",
+        "layer": "multipolygons where building IS NOT NULL",
+        "crs": "EPSG:32645 (UTM 45N, metres)",
+        "buildings": len(features),
+        "height_sources": {SRC_LABELS[k]: v for k, v in height_sources.items()},
+        "output": OUT_PATH.name,
+        "output_bytes": OUT_PATH.stat().st_size,
+        "green_spaces": {
+            "count": len(green),
+            "by_kind": dict(Counter(f["properties"]["kind"] for f in green)),
+            "output": GREEN_PATH.name,
+        },
+        "facilities": {
+            "count": len(facilities),
+            "by_category": dict(facility_counts),
+            "output": FACILITIES_PATH.name,
+        },
+        "trees": {
+            "total": len(trees),
+            "mapped_osm": len(osm_trees),
+            "illustrative_street": len(street_trees),
+            "illustrative_park": len(in_parks),
+            "output": TREES_PATH.name,
+        },
+    }
+    META_PATH.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    LAYERS_META_PATH.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    print(json.dumps(meta, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

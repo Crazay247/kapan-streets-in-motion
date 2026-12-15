@@ -1,0 +1,17 @@
+{
+  "bbox_osm_api": {
+    "west": 85.3553,
+    "south": 27.7325,
+    "east": 85.3591,
+    "north": 27.7359
+  },
+  "centre_wgs84": {
+    "lat": 27.7342,
+    "lon": 85.3572
+  },
+  "source": "https://api.openstreetmap.org/api/0.6/map",
+  "downloaded_utc": "2026-12-08T05:28:37Z",
+  "bytes": 425831,
+  "attribution": "\u00a9 OpenStreetMap contributors, ODbL 1.0",
+  "note": "Kapan, Budhanilkantha-10, Kathmandu. Confirmed by Nominatim."
+}

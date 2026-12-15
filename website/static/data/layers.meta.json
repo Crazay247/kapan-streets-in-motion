@@ -1,0 +1,44 @@
+{
+  "source_osm": "data/raw/osm/kapan_area.osm",
+  "tool": "QGIS-bundled ogr2ogr (GDAL 3.9.1, released 2024/06/22)",
+  "layer": "multipolygons where building IS NOT NULL",
+  "crs": "EPSG:32645 (UTM 45N, metres)",
+  "buildings": 1581,
+  "height_sources": {
+    "default 2-storey fallback (6 m)": 1320,
+    "OSM building:levels x 3.1 m": 259,
+    "amenity fallback (institutional, 9 m)": 2
+  },
+  "output": "buildings.geojson",
+  "output_bytes": 338406,
+  "green_spaces": {
+    "count": 6,
+    "by_kind": {
+      "pitch": 1,
+      "park": 1,
+      "playground": 1,
+      "wood": 1,
+      "meadow": 2
+    },
+    "output": "green.geojson"
+  },
+  "facilities": {
+    "count": 28,
+    "by_category": {
+      "education": 6,
+      "safety": 1,
+      "civic": 9,
+      "worship": 7,
+      "health": 3,
+      "food": 2
+    },
+    "output": "facilities.geojson"
+  },
+  "trees": {
+    "total": 535,
+    "mapped_osm": 0,
+    "illustrative_street": 527,
+    "illustrative_park": 8,
+    "output": "trees.geojson"
+  }
+}

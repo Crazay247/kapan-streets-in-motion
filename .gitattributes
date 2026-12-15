@@ -1,0 +1,3 @@
+*.osm -text
+*.geojson -text
+*.min.js -text

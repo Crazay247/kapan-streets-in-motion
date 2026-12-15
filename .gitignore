@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Generated run outputs (regenerable from seed + config)
+outputs/
+
+# Future field data must never be committed (surveyor names, phone
+# numbers, household locations). The committed data/ files are public
+# OpenStreetMap derivatives only - see data/README.md.
+data/raw/field/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+~$*
