@@ -1,0 +1,2089 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------------------------------------------------------------------------
+// Six agent characters. Colours are the Okabe-Ito colour-blind-safe palette so
+// every character reads against the white/grey block and against each other.
+// ---------------------------------------------------------------------------
+let personaByLabel = new Map();
+let personas = [];
+function profileInfo(label){
+  for (const p of personas) if ((label || "").startsWith(p.key.split("_")[0])) return p;
+  return personas[0] || {name:"Walker", archetype:"", tone:"#777777", line:""};
+}
+function mixHex(hex, target, t){
+  const a = parseInt(hex.slice(1), 16), b = parseInt(target.slice(1), 16);
+  const r = Math.round((a >> 16) * (1 - t) + (b >> 16) * t);
+  const g = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+  const bl = Math.round((a & 255) * (1 - t) + (b & 255) * t);
+  return (r << 16) | (g << 8) | bl;
+}
+function agentHex(label, status){
+  const info = profileInfo(label);
+  if (status === 2) return 0x161616;                 // stranded: near-black
+  if (status === 1) return mixHex(info.tone, "#ffffff", 0.34); // arrived: faded
+  return parseInt(info.tone.slice(1), 16);
+}
+// Silhouette differences: height / width multipliers per character.
+const SILHOUETTES = [
+  [/^P0/, 0.92, 1.06], [/^P1/, 1.00, 1.00], [/^P2/, 0.98, 1.00],
+  [/^P3/, 0.86, 0.98], [/^P4/, 1.18, 0.78], [/^P5/, 0.95, 1.04],
+];
+function silhouette(label){
+  for (const [re, sx, sy] of SILHOUETTES) if (re.test(label || "")) return {sx, sy};
+  return {sx: 1, sy: 1};
+}
+// Distance-aware pawn scale: life-size-ish up close, ~2x board-game
+// figures at the opening view, and larger in plan so walkers stay
+// readable from above. Interpolated on log(camera radius) between stops.
+const AGENT_SCALE_STOPS = [
+  [90, 0.65], [150, 1.1], [235, 2.0], [600, 3.1], [1150, 3.7], [1800, 4.2],
+];
+function agentBaseScale(radius){
+  const stops = AGENT_SCALE_STOPS;
+  if (radius <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    const [r1, s1] = stops[i];
+    if (radius <= r1) {
+      const [r0, s0] = stops[i - 1];
+      const t = Math.log(radius / r0) / Math.log(r1 / r0);
+      return s0 + (s1 - s0) * t;
+    }
+  }
+  return stops[stops.length - 1][1];
+}
+function agentScale(id, label){
+  const jitter = 0.95 + ((Math.abs(id * 37) % 10) * 0.011);
+  return agentBaseScale(cam.radius) * jitter;
+}
+const SKIN_TONES = [0xf6cf9f, 0xe8b07d, 0xc68642, 0x8d5524, 0xffdbac];
+function skinHex(id){ return SKIN_TONES[Math.abs(id * 29) % SKIN_TONES.length]; }
+async function api(path, body){
+  const res = await fetch(path, body ? {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  } : {});
+  if (!res.ok) {
+    // FastAPI puts the readable reason in {"detail": ...}; surface it alone.
+    let message = await res.text();
+    try { message = JSON.parse(message).detail || message; } catch (e) { /* raw text */ }
+    throw new Error(message);
+  }
+  return res.json();
+}
+// Requests can overlap (an automatic step while the viewer clicks a case).
+// The server serialises them; this keeps the display ordered: a snapshot is
+// only shown if no newer request has already been applied.
+async function applyApi(path, body, opts){
+  const seq = ++requestSeq;
+  const snap = await api(path, body);
+  if (seq < appliedSeq) return null;
+  appliedSeq = seq;
+  applySnapshot(snap, opts);
+  return snap;
+}
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+let meta = null, snapshot = null, agentList = [];
+let playing = false, playTimer = null;
+let stepping = false, resetting = false;
+let requestSeq = 0, appliedSeq = 0;
+let lastApiError = "";
+let displayed = new Map(), targets = new Map();
+let nodeUtm = [], pathState = new Map();
+let pathCache = new Map();
+let activeCase = null;
+// Closure toggles of the current run, sent with every step so the server can
+// reconstruct this exact run on any (serverless) instance: stateless sync.
+let runEvents = [];
+
+// ---------------------------------------------------------------------------
+// Three.js scene
+// ---------------------------------------------------------------------------
+const wrap = $("stage"), glHost = $("gl"), tooltip = $("tooltip");
+let renderer = null, scene = null, camera = null;
+let centerX = 0, centerY = 0;
+let buildingsGroup = null, greenGroup = null, treesGroup = null, facilitiesGroup = null, contoursGroup = null;
+// Named places drawn as billboard name tags; [{name, x, y}] in world metres.
+const placeLabels = [];
+let hemiLight = null, sunLight = null, lampsSpine = null, lampsAll = null;
+let facilityHeads = null, facilityItems = [];
+let routesLines = null, closedGroup = null;
+let femaleMode = false, laneOverlay = null, lastStats = null;
+let bodyMesh = null, headMesh = null, haloMesh = null;
+let propMeshes = {};   // per-character accessory instanced meshes, keyed P0..P5
+let childBodyMesh = null, childHeadMesh = null;  // P4 walks with a child
+let edgesLocal = [];
+const MAX_PEOPLE = 2600;
+const cam = {
+  theta: 0.72, phi: 1.02, radius: 380,
+  target: new THREE.Vector3(),
+  gTheta: 0.72, gPhi: 1.02, gRadius: 380,
+  gTarget: new THREE.Vector3(),
+  vTheta: 0, vPhi: 0,
+};
+const CAM_LIMITS = {minRadius: 90, maxRadius: 1800, minPhi: 0.12, maxPhi: 1.55};
+
+function localVec3(x, y, h = 0){
+  return new THREE.Vector3(x - centerX, h, -(y - centerY));
+}
+function initGL(){
+  if (typeof THREE === "undefined") throw new Error("3D library failed to load");
+  renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  glHost.appendChild(renderer.domElement);
+  // Keyboard access to the 3D view (see the keydown handler below).
+  const cnv = renderer.domElement;
+  cnv.tabIndex = 0;
+  cnv.setAttribute("role", "application");
+  cnv.setAttribute("aria-label",
+    "3D view of Kapan. Arrow keys and W A S D fly the camera from anywhere on the page, "
+    + "Shift plus arrows or WASD looks around in place, Q and E look up and down, plus and minus zoom, R resets the view, "
+    + "keys 1 2 3 choose camera presets, Space plays or pauses.");
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xf4f3ee);
+  scene.fog = new THREE.Fog(0xf4f3ee, 1600, 3600);
+  camera = new THREE.PerspectiveCamera(40, 1, 1, 8000);
+  cam.target.set(0, 0, 0); cam.gTarget.set(0, 0, 0);
+
+  hemiLight = new THREE.HemisphereLight(0xffffff, 0xcdc9c0, 0.72);
+  scene.add(hemiLight);
+  const sun = new THREE.DirectionalLight(0xfffdf7, 1.18);
+  sunLight = sun;
+  sun.position.set(480, 760, 320);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -700; sun.shadow.camera.right = 700;
+  sun.shadow.camera.top = 700; sun.shadow.camera.bottom = -700;
+  sun.shadow.camera.near = 100; sun.shadow.camera.far = 2600;
+  sun.shadow.bias = -0.0004;
+  scene.add(sun);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(4200, 4200),
+    new THREE.MeshLambertMaterial({color: 0xf4f3ee})
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.08;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  closedGroup = new THREE.Group();
+  scene.add(closedGroup);
+  resizeGL();
+}
+function resizeGL(){
+  if (!renderer) return;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (!w || !h) return;
+  // Update the canvas CSS size too: with updateStyle=false the canvas keeps
+  // its drawing-buffer size as layout width, so at DPR 2 (phones) it laid out
+  // at twice the stage width and the 3D view was clipped.
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resizeGL).observe(wrap);
+window.addEventListener("resize", resizeGL);
+
+function placeCamera(){
+  const sp = Math.sin(cam.phi);
+  camera.position.set(
+    cam.target.x + cam.radius * sp * Math.sin(cam.theta),
+    cam.target.y + cam.radius * Math.cos(cam.phi),
+    cam.target.z + cam.radius * sp * Math.cos(cam.theta)
+  );
+  camera.lookAt(cam.target);
+}
+function coreLocalTarget(){
+  if (!meta) return new THREE.Vector3();
+  const [cx0, cx1, cy0, cy1] = meta.core_bounds;
+  return localVec3((cx0 + cx1) / 2, (cy0 + cy1) / 2, 0);
+}
+let activePreset = "orbit";
+function setPreset(name){
+  activePreset = name;
+  for (const [id, key] of [["viewOrbit", "orbit"], ["viewTop", "plan"], ["viewStreet", "block"]]) {
+    const on = key === name;
+    const b = $(id);
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+}
+// Any manual camera move (drag, wheel, keys) leaves the preset state.
+function manualCamera(){ if (activePreset !== null) setPreset(null); }
+function resetView(){
+  cam.gTheta = 0.72; cam.gPhi = 0.94; cam.gRadius = 235;
+  cam.vTheta = 0; cam.vPhi = 0;
+  cam.gTarget.copy(coreLocalTarget());
+  setPreset("orbit");
+}
+$("viewOrbit").addEventListener("click", resetView);
+$("viewTop").addEventListener("click", () => {
+  cam.gTheta = 0.72; cam.gPhi = 0.12; cam.gRadius = 1150;
+  cam.vTheta = 0; cam.vPhi = 0; cam.gTarget.set(0, 0, 0);
+  setPreset("plan");
+});
+$("viewStreet").addEventListener("click", () => {
+  cam.gTheta = 0.72; cam.gPhi = 1.22; cam.gRadius = 150;
+  cam.vTheta = 0; cam.vPhi = 0;
+  cam.gTarget.copy(coreLocalTarget());
+  setPreset("block");
+});
+
+// ---------------------------------------------------------------------------
+// Streets: asphalt + footpath bands, footways, kerbs and dashed centrelines
+// ---------------------------------------------------------------------------
+function edgePointsLocal(e){
+  return e.points.map(([x, y]) => localVec3(x, y, 0));
+}
+function normalsFor(pts){
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const len = Math.hypot(dx, dz) || 1;
+    return [-dz / len, dx / len];
+  });
+}
+function strip(geometryArrays, pts, norms, offset, width, y, color){
+  const hw = width / 2;
+  const pos = geometryArrays.pos, col = geometryArrays.col;
+  for (let i = 1; i < pts.length; i++) {
+    const p0 = pts[i - 1], p1 = pts[i], n0 = norms[i - 1], n1 = norms[i];
+    const aL = [p0.x + n0[0] * (offset + hw), y, p0.z + n0[1] * (offset + hw)];
+    const aR = [p0.x + n0[0] * (offset - hw), y, p0.z + n0[1] * (offset - hw)];
+    const bL = [p1.x + n1[0] * (offset + hw), y, p1.z + n1[1] * (offset + hw)];
+    const bR = [p1.x + n1[0] * (offset - hw), y, p1.z + n1[1] * (offset - hw)];
+    // two triangles, same flat tone
+    for (const v of [aL, bL, aR, aR, bL, bR]) {
+      pos.push(v[0], v[1], v[2]);
+      col.push(color.r, color.g, color.b);
+    }
+  }
+}
+function meshFrom(pos, col, material){
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geom.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(geom, material);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+function buildStreets(){
+  const asphalt = {pos: [], col: []}, sidewalk = {pos: [], col: []};
+  const paths = {pos: [], col: []}, kerbs = {pos: [], col: []};
+  const dashes = [], dashCol = [];
+  const inCore = new THREE.Color(0x4f4f4f), outCore = new THREE.Color(0xb3b0a8);
+  const walkIn = new THREE.Color(0xe2ddd2), walkOut = new THREE.Color(0xeeece6);
+  const pathIn = new THREE.Color(0xbdb5a3), pathOut = new THREE.Color(0xd5cfc2);
+  const kerbCol = new THREE.Color(0xfbfaf6);
+
+  edgesLocal = meta.edges.map(edgePointsLocal);
+  meta.edges.forEach((e, i) => {
+    const pts = edgesLocal[i];
+    if (!pts.length) return;
+    const norms = normalsFor(pts);
+    const pedestrian = ["footway", "path", "cycleway", "steps"].includes(e.highway);
+    if (pedestrian) {
+      const w = Math.max(2.2, Math.min(e.width_m || 1.8, 3.4));
+      strip(paths, pts, norms, 0, w, 0.045, e.core ? pathIn : pathOut);
+      return;
+    }
+    const w = Math.max(3.0, Math.min(e.width_m || 3.5, 9.0));
+    strip(sidewalk, pts, norms, 0, w + 3.2, 0.025, e.core ? walkIn : walkOut);
+    strip(asphalt, pts, norms, 0, w, 0.05, e.core ? inCore : outCore);
+    strip(kerbs, pts, norms, (w / 2) + 0.08, 0.22, 0.062, kerbCol);
+    strip(kerbs, pts, norms, -((w / 2) + 0.08), 0.22, 0.062, kerbCol);
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k];
+      const len = a.distanceTo(b);
+      if (len < 2) continue;
+      const dx = (b.x - a.x) / len, dz = (b.z - a.z) / len;
+      const total = Math.floor(len / 11);
+      for (let d = 0; d < total; d++) {
+        const t0 = (d * 11 + 2) / len, t1 = Math.min((d * 11 + 8) / len, 1);
+        dashes.push(a.x + (b.x - a.x) * t0, 0.075, a.z + (b.z - a.z) * t0);
+        dashes.push(a.x + (b.x - a.x) * t1, 0.075, a.z + (b.z - a.z) * t1);
+      }
+    }
+  });
+
+  const flat = new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide});
+  scene.add(meshFrom(sidewalk.pos, sidewalk.col, flat));
+  scene.add(meshFrom(asphalt.pos, asphalt.col, flat));
+  scene.add(meshFrom(kerbs.pos, kerbs.col, flat));
+  scene.add(meshFrom(paths.pos, paths.col, flat));
+
+  const dashGeom = new THREE.BufferGeometry();
+  dashGeom.setAttribute("position", new THREE.Float32BufferAttribute(dashes, 3));
+  const dashLines = new THREE.LineSegments(dashGeom,
+    new THREE.LineBasicMaterial({color: 0xe9e5db, transparent: true, opacity: 0.75}));
+  scene.add(dashLines);
+
+  // Focus block boundary: the demand starts here and the opening camera sits
+  // on it. A dashed rectangle, not a wall - the wider network is still walked.
+  const [cx0, cx1, cy0, cy1] = meta.core_bounds;
+  const corners = [
+    localVec3(cx0, cy0, 0.17), localVec3(cx1, cy0, 0.17),
+    localVec3(cx1, cy1, 0.17), localVec3(cx0, cy1, 0.17),
+  ];
+  const coreGeom = new THREE.BufferGeometry().setFromPoints(corners);
+  const coreLine = new THREE.LineLoop(coreGeom,
+    new THREE.LineDashedMaterial({color: 0x1c1c1c, dashSize: 10, gapSize: 7,
+                                 transparent: true, opacity: 0.55}));
+  coreLine.computeLineDistances();
+  scene.add(coreLine);
+
+  // Outer world bound: dashed rectangle at the navigation limit.
+  const [bx0, bx1, by0, by1] = meta.bounds;
+  const worldCorners = [
+    localVec3(bx0 - 90, by0 - 90, 0.17), localVec3(bx1 + 90, by0 - 90, 0.17),
+    localVec3(bx1 + 90, by1 + 90, 0.17), localVec3(bx0 - 90, by1 + 90, 0.17),
+  ];
+  const worldGeom = new THREE.BufferGeometry().setFromPoints(worldCorners);
+  const worldLine = new THREE.LineLoop(worldGeom,
+    new THREE.LineDashedMaterial({color: 0x1c1c1c, dashSize: 16, gapSize: 10,
+                                  transparent: true, opacity: 0.35}));
+  worldLine.computeLineDistances();
+  scene.add(worldLine);
+  buildLamps();
+}
+
+// ---------------------------------------------------------------------------
+// Green space, trees, facilities
+// ---------------------------------------------------------------------------
+// A map-style name tag for a place: text drawn once into a canvas texture and
+// billboarded, so it stays readable from any camera angle without a font file.
+// World-scaled like the buildings, so it shrinks as you zoom out.
+function addPlaceLabel(text, x, z, props = {}){
+  const font = '600 44px "Segoe UI", system-ui, sans-serif';
+  const probe = document.createElement("canvas").getContext("2d");
+  probe.font = font;
+  const padX = 30, h = 76;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(probe.measureText(text).width) + padX * 2;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.font = font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const r = h / 2;
+  ctx.beginPath();
+  ctx.moveTo(r, 0); ctx.lineTo(canvas.width - r, 0);
+  ctx.arc(canvas.width - r, r, r, -Math.PI / 2, Math.PI / 2);
+  ctx.lineTo(r, h);
+  ctx.arc(r, r, r, Math.PI / 2, Math.PI * 1.5);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(245,244,239,.92)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(23,22,19,.28)";
+  ctx.stroke();
+  ctx.fillStyle = "#171613";
+  ctx.fillText(text, canvas.width / 2, h / 2 + 1);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.minFilter = THREE.LinearFilter;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texture, transparent: true, depthWrite: false,
+  }));
+  const heightM = 5;
+  sprite.scale.set(heightM * canvas.width / h, heightM, 1);
+  sprite.position.set(x, 1.8, z);
+  sprite.renderOrder = 5;
+  scene.add(sprite);
+  placeLabels.push({name: text, x, y: z, kind: props.kind || ""});
+  return sprite;
+}
+function buildGreen(geojson){
+  const pos = [], col = [], outline = [];
+  const areaCol = new THREE.Color(0xb7d89d);
+  for (const feature of geojson.features) {
+    const ring = feature.geometry.coordinates[0];
+    const contour = ring.slice(0, -1).map(([x, y]) => {
+      const v = localVec3(x, y, 0);
+      return new THREE.Vector2(v.x, v.z);
+    });
+    if (contour.length < 3) continue;
+    let faces = [];
+    try { faces = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) { continue; }
+    for (const f of faces) for (const idx of f) {
+      const p = contour[idx];
+      pos.push(p.x, 0.012, p.y);
+      col.push(areaCol.r, areaCol.g, areaCol.b);
+    }
+    for (let k = 0; k < contour.length; k++) {
+      const a = contour[k], b = contour[(k + 1) % contour.length];
+      outline.push(a.x, 0.02, a.y, b.x, 0.02, b.y);
+    }
+    // A named place (e.g. the handball ground) gets its name on the map.
+    const name = ((feature.properties || {}).name || "").trim();
+    if (name) {
+      const cx = ring.reduce((t, p) => t + p[0], 0) / ring.length;
+      const cy = ring.reduce((t, p) => t + p[1], 0) / ring.length;
+      const at = localVec3(cx, cy, 0);
+      addPlaceLabel(name, at.x, at.z, feature.properties || {});
+    }
+  }
+  if (!pos.length) return;
+  greenGroup = meshFrom(pos, col,
+    new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}));
+  greenGroup.receiveShadow = true;
+  scene.add(greenGroup);
+  const lineGeom = new THREE.BufferGeometry();
+  lineGeom.setAttribute("position", new THREE.Float32BufferAttribute(outline, 3));
+  const lines = new THREE.LineSegments(lineGeom,
+    new THREE.LineBasicMaterial({color: 0x9cba8b, transparent: true, opacity: 0.8}));
+  scene.add(lines);
+}
+function buildTrees(geojson){
+  const pts = geojson.features;
+  if (!pts.length) return;
+  const trunkGeo = new THREE.CylinderGeometry(0.16, 0.24, 2.6, 5);
+  trunkGeo.translate(0, 1.3, 0);
+  const canopyGeo = new THREE.IcosahedronGeometry(1, 0);
+  canopyGeo.translate(0, 3.4, 0);
+  const trunks = new THREE.InstancedMesh(trunkGeo,
+    new THREE.MeshLambertMaterial({color: 0x8a6a4a}), pts.length);
+  const canopies = new THREE.InstancedMesh(canopyGeo,
+    new THREE.MeshLambertMaterial({color: 0x5f8f5c}), pts.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(),
+        pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
+  pts.forEach((f, i) => {
+    const [x, y] = f.geometry.coordinates;
+    const r = Number(f.properties.r || 2.2);
+    const v = localVec3(x, y, 0);
+    const jitter = 0.85 + ((i * 37) % 10) * 0.03;
+    pos.set(v.x, 0, v.z); scl.set(jitter, jitter, jitter);
+    m.compose(pos, q, scl); trunks.setMatrixAt(i, m);
+    pos.set(v.x, 0, v.z); scl.set(r * 0.9, r * 0.8, r * 0.9);
+    m.compose(pos, q, scl); canopies.setMatrixAt(i, m);
+    col.setHSL(0.29 + ((i * 17) % 9) * 0.004, 0.28, 0.34 + ((i * 7) % 6) * 0.012);
+    canopies.setColorAt(i, col);
+  });
+  trunks.instanceMatrix.needsUpdate = true;
+  canopies.instanceMatrix.needsUpdate = true;
+  if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
+  treesGroup = new THREE.Group();
+  treesGroup.add(trunks, canopies);
+  treesGroup.visible = $("showTrees").checked;
+  scene.add(treesGroup);
+}
+const FACILITY_TONE = {
+  education: 0x6d4ac0, health: 0xc0392b, safety: 0x1b2a41,
+  worship: 0xb26a1e, civic: 0x17706b, food: 0x8a4b1e,
+};
+const FACILITY_LABEL = {
+  education: "Education", health: "Health", safety: "Safety",
+  worship: "Worship", civic: "Civic", food: "Food",
+};
+function buildFacilities(geojson){
+  const feats = geojson.features;
+  if (!feats.length) return;
+  const stemGeo = new THREE.CylinderGeometry(0.22, 0.22, 7.4, 6);
+  stemGeo.translate(0, 3.7, 0);
+  const headGeo = new THREE.OctahedronGeometry(1.9);
+  headGeo.translate(0, 8.2, 0);
+  const stems = new THREE.InstancedMesh(stemGeo,
+    new THREE.MeshLambertMaterial({color: 0x2b2b2b}), feats.length);
+  const heads = new THREE.InstancedMesh(headGeo,
+    new THREE.MeshLambertMaterial({color: 0xffffff}), feats.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(),
+        pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
+  feats.forEach((f, i) => {
+    const [x, y] = f.geometry.coordinates;
+    const v = localVec3(x, y, 0);
+    pos.set(v.x, 0, v.z); m.compose(pos, q, one);
+    stems.setMatrixAt(i, m); heads.setMatrixAt(i, m);
+    col.setHex(FACILITY_TONE[f.properties.cat] || 0x333333);
+    heads.setColorAt(i, col);
+  });
+  stems.instanceMatrix.needsUpdate = true;
+  heads.instanceMatrix.needsUpdate = true;
+  if (heads.instanceColor) heads.instanceColor.needsUpdate = true;
+  facilitiesGroup = new THREE.Group();
+  facilitiesGroup.add(stems, heads);
+  facilitiesGroup.visible = $("showFacilities").checked;
+  scene.add(facilitiesGroup);
+  facilityHeads = heads;
+  facilityItems = feats.map(f => ({
+    name: f.properties.name || "", kind: f.properties.kind || "",
+    cat: f.properties.cat || "",
+    x: f.geometry.coordinates[0], y: f.geometry.coordinates[1],
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// River, bridges, contours (OSM waterway lines + SRTM grid contours)
+// ---------------------------------------------------------------------------
+function buildRiver(geojson){
+  const banks = {pos: [], col: []}, water = {pos: [], col: []};
+  const bankCol = new THREE.Color(0xd9d6c9);
+  const riverCol = new THREE.Color(0x7e97a8), streamCol = new THREE.Color(0x93a9b8);
+  for (const f of geojson.features) {
+    const pts = f.geometry.coordinates.map(([x, y]) => localVec3(x, y, 0));
+    if (pts.length < 2) continue;
+    const norms = normalsFor(pts);
+    const w = f.properties.kind === "river" ? 7 : 3.5;
+    strip(banks, pts, norms, 0, w + 5, 0.04, bankCol);
+    strip(water, pts, norms, 0, w, 0.1, f.properties.kind === "river" ? riverCol : streamCol);
+  }
+  const flat = new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide});
+  if (banks.pos.length) scene.add(meshFrom(banks.pos, banks.col, flat));
+  if (water.pos.length) scene.add(meshFrom(water.pos, water.col, flat));
+}
+function buildBridges(geojson){
+  const decks = {pos: [], col: []};
+  const deckCol = new THREE.Color(0x8a8378);
+  for (const f of geojson.features) {
+    const pts = f.geometry.coordinates.map(([x, y]) => localVec3(x, y, 0));
+    if (pts.length < 2) continue;
+    strip(decks, pts, normalsFor(pts), 0, 3.5, 0.5, deckCol);
+  }
+  if (!decks.pos.length) return;
+  scene.add(meshFrom(decks.pos, decks.col,
+    new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide})));
+}
+function buildContours(geojson){
+  const minor = [], index = [];
+  for (const f of geojson.features) {
+    const pts = f.geometry.coordinates.map(([x, y]) => localVec3(x, y, 0.14));
+    const arr = (Math.round(f.properties.ele) % 50 === 0) ? index : minor;
+    for (let i = 1; i < pts.length; i++) {
+      arr.push(pts[i - 1].x, pts[i - 1].y, pts[i - 1].z, pts[i].x, pts[i].y, pts[i].z);
+    }
+  }
+  contoursGroup = new THREE.Group();
+  const mk = (pos, color, opacity) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    const lines = new THREE.LineSegments(g,
+      new THREE.LineBasicMaterial({color, transparent: true, opacity}));
+    lines.frustumCulled = false;
+    return lines;
+  };
+  if (minor.length) contoursGroup.add(mk(minor, 0xb3ab9c, 0.55));
+  if (index.length) contoursGroup.add(mk(index, 0x978d76, 0.85));
+  contoursGroup.visible = $("showContours").checked;
+  scene.add(contoursGroup);
+}
+
+function buildLamps(){
+  const mk = litFn => {
+    const pos = [];
+    meta.edges.forEach((e, i) => {
+      if (!litFn(e)) return;
+      const pts = edgesLocal[i];
+      let acc = 9;
+      for (let k = 1; k < pts.length; k++) {
+        const a = pts[k - 1], b = pts[k];
+        const segLen = a.distanceTo(b);
+        while (acc < segLen) {
+          const t = acc / segLen;
+          pos.push(a.x + (b.x - a.x) * t, 4.2, a.z + (b.z - a.z) * t);
+          acc += 18;
+        }
+        acc -= segLen;
+      }
+    });
+    if (!pos.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({
+      color: 0xffc37a, size: 2.6, sizeAttenuation: true,
+      transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending}));
+    p.frustumCulled = false;
+    p.visible = false;
+    return p;
+  };
+  lampsSpine = mk(e => e.lit_spine);
+  lampsAll = mk(() => true);
+  if (lampsSpine) scene.add(lampsSpine);
+  if (lampsAll) scene.add(lampsAll);
+}
+
+// ---------------------------------------------------------------------------
+// Buildings (QGIS/OSM footprints, extruded)
+// ---------------------------------------------------------------------------
+function buildBuildings(geojson){
+  const roofs = [], walls = [], outline = [];
+  for (const feature of geojson.features) {
+    const ring = feature.geometry.coordinates[0];
+    const h = Math.max(2, feature.properties.h || 6);
+    const contour = ring.slice(0, -1).map(([x, y]) => {
+      const v = localVec3(x, y, 0);
+      return new THREE.Vector2(v.x, v.z);
+    });
+    if (contour.length < 3) continue;
+    let faces = [];
+    try { faces = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) { continue; }
+    for (const f of faces) for (const idx of f) {
+      const p = contour[idx];
+      roofs.push(p.x, h, p.y);
+    }
+    for (let k = 0; k < contour.length; k++) {
+      const a = contour[k], b = contour[(k + 1) % contour.length];
+      walls.push(a.x, 0, a.y, b.x, 0, b.y, b.x, h, b.y);
+      walls.push(a.x, 0, a.y, b.x, h, b.y, a.x, h, a.y);
+      outline.push(a.x, h, a.y, b.x, h, b.y);
+      outline.push(a.x, 0, a.y, a.x, h, a.y);
+    }
+  }
+  const roofGeom = new THREE.BufferGeometry();
+  roofGeom.setAttribute("position", new THREE.Float32BufferAttribute(roofs, 3));
+  roofGeom.computeVertexNormals();
+  const wallGeom = new THREE.BufferGeometry();
+  wallGeom.setAttribute("position", new THREE.Float32BufferAttribute(walls, 3));
+  wallGeom.computeVertexNormals();
+  const roofMesh = new THREE.Mesh(roofGeom,
+    new THREE.MeshLambertMaterial({color: 0xefece5, side: THREE.DoubleSide}));
+  const wallMesh = new THREE.Mesh(wallGeom,
+    new THREE.MeshLambertMaterial({color: 0xd6d2c9, side: THREE.DoubleSide}));
+  for (const mesh of [roofMesh, wallMesh]) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+  }
+
+  const lineGeom = new THREE.BufferGeometry();
+  lineGeom.setAttribute("position", new THREE.Float32BufferAttribute(outline, 3));
+  const lines = new THREE.LineSegments(lineGeom,
+    new THREE.LineBasicMaterial({color: 0x2a2a2a, transparent: true, opacity: 0.28}));
+
+  buildingsGroup = new THREE.Group();
+  buildingsGroup.add(roofMesh, wallMesh, lines);
+  scene.add(buildingsGroup);
+}
+
+// ---------------------------------------------------------------------------
+// People: coloured characters with halos, distinct silhouettes, walk bob
+// ---------------------------------------------------------------------------
+function buildPeople(){
+  // Flat MeshBasicMaterial on purpose: Lambert lighting + fog washed the
+  // persona colours to pastel streaks on the white city (the reported bug).
+  // Flat pawn colour is always the exact palette colour, day or night case.
+  const flat = () => new THREE.MeshBasicMaterial({color: 0xffffff});
+  const dyn = mesh => {
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    return mesh;
+  };
+
+  const bodyGeo = new THREE.CapsuleGeometry(0.36, 0.75, 4, 10);
+  bodyGeo.translate(0, 0.78, 0);
+  bodyMesh = dyn(new THREE.InstancedMesh(bodyGeo, flat(), MAX_PEOPLE));
+
+  const headGeo = new THREE.SphereGeometry(0.30, 12, 10);
+  headMesh = dyn(new THREE.InstancedMesh(headGeo, flat(), MAX_PEOPLE));
+
+  // Coloured pawn base: this disc is what makes each walker read at block zoom.
+  const haloGeo = new THREE.CircleGeometry(0.62, 18);
+  haloGeo.rotateX(-Math.PI / 2);
+  haloMesh = dyn(new THREE.InstancedMesh(haloGeo,
+    new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false}),
+    MAX_PEOPLE));
+
+  // Per-character props (the silhouettes that tell the six apart up close):
+  //   P0 courier backpack · P1 wide shopkeeper hat · P2 briefcase ·
+  //   P3 student backpack · P5 white emergency helmet · P4 a child beside her.
+  const packGeo = new THREE.BoxGeometry(0.60, 0.66, 0.34);
+  const hatGeo = new THREE.ConeGeometry(0.54, 0.30, 12);
+  const caseGeo = new THREE.BoxGeometry(0.62, 0.42, 0.18);
+  const helmetGeo = new THREE.SphereGeometry(0.37, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  propMeshes = {
+    P0: dyn(new THREE.InstancedMesh(packGeo, flat(), 900)),
+    P1: dyn(new THREE.InstancedMesh(hatGeo, flat(), 900)),
+    P2: dyn(new THREE.InstancedMesh(caseGeo, flat(), 900)),
+    P3: dyn(new THREE.InstancedMesh(packGeo.clone(), flat(), 900)),
+    P5: dyn(new THREE.InstancedMesh(helmetGeo, flat(), 900)),
+  };
+
+  const childBodyGeo = new THREE.CapsuleGeometry(0.24, 0.50, 3, 8);
+  childBodyGeo.translate(0, 0.45, 0);
+  childBodyMesh = dyn(new THREE.InstancedMesh(childBodyGeo, flat(), 900));
+  const childHeadGeo = new THREE.SphereGeometry(0.21, 10, 8);
+  childHeadMesh = dyn(new THREE.InstancedMesh(childHeadGeo, flat(), 900));
+
+  scene.add(bodyMesh, headMesh, haloMesh, childBodyMesh, childHeadMesh);
+  for (const mesh of Object.values(propMeshes)) scene.add(mesh);
+}
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(),
+      _pos = new THREE.Vector3(), _scl = new THREE.Vector3(),
+      _color = new THREE.Color(),
+      _colorHalo = new THREE.Color(), _white = new THREE.Color(0xffffff),
+      _dimGrey = new THREE.Color(0x9a978f),
+      _up = new THREE.Vector3(0, 1, 0);
+function updatePeople(now){
+  if (!bodyMesh) return;
+  const n = Math.min(agentList.length, MAX_PEOPLE);
+  const counters = {P0: 0, P1: 0, P2: 0, P3: 0, P4: 0, P5: 0};
+  const HEAD_Y = 1.74; // head centre, in pawn units (before scale)
+  for (let i = 0; i < n; i++) {
+    const a = agentList[i];
+    const d = displayed.get(a.id) || a;
+    const sil = silhouette(a.profile);
+    const sc = agentScale(a.id, a.profile);
+    const lp = localVec3(d.x, d.y, 0);
+    const bob = a.status === 0 ? Math.abs(Math.sin(now * 0.006 + a.id * 1.7)) * 0.05 * sc : 0;
+    const dx = (a.x - d.x), dy = (a.y - d.y);
+    const heading = Math.abs(dx) + Math.abs(dy) > 0.01 ? Math.atan2(dx, -dy) : 0;
+    const fx = Math.sin(heading), fz = -Math.cos(heading);   // forward
+    const rx = Math.cos(heading), rz = Math.sin(heading);    // right
+    _q.setFromAxisAngle(_up, heading);
+
+    _pos.set(lp.x, bob, lp.z);
+    _scl.set(sc * sil.sx, sc * sil.sy, sc * sil.sx);
+    _m4.compose(_pos, _q, _scl);
+    bodyMesh.setMatrixAt(i, _m4);
+
+    _pos.y = HEAD_Y * sc * sil.sy + bob;
+    _m4.compose(_pos, _q, _scl);
+    headMesh.setMatrixAt(i, _m4);
+
+    _pos.set(lp.x, 0.09, lp.z);
+    _scl.set(sc * sil.sx, 1, sc * sil.sx);
+    _m4.compose(_pos, _q, _scl);
+    haloMesh.setMatrixAt(i, _m4);
+
+    // Body = saturated persona colour; head = skin tone; base = persona colour.
+    // In female view every non-P3 walker dims toward grey.
+    const dimmed = femaleMode && !(a.profile || "").startsWith("P3");
+    _color.setHex(agentHex(a.profile, a.status));
+    if (dimmed) _color.lerp(_dimGrey, 0.65);
+    bodyMesh.setColorAt(i, _color);
+    _colorHalo.copy(_color);
+    if (a.status === 1) _colorHalo.lerp(_white, 0.45);
+    haloMesh.setColorAt(i, _colorHalo);
+    if (a.status === 2) _color.setHex(0x555555);
+    else _color.setHex(skinHex(a.id));
+    if (dimmed) _color.lerp(_dimGrey, 0.5);
+    headMesh.setColorAt(i, _color);
+
+    const key = (a.profile || "").slice(0, 2);
+    if (!(key in counters)) continue;
+    const idx = counters[key]++;
+    const tone = parseInt(profileInfo(a.profile).tone.slice(1), 16);
+    const sy = sc * sil.sy;
+    const setProp = (mesh, px, py, pz, sx2, sy2, colorHex) => {
+      if (!mesh) return;
+      _pos.set(px, py, pz);
+      _scl.set(sx2, sy2, sx2);
+      _m4.compose(_pos, _q, _scl);
+      mesh.setMatrixAt(idx, _m4);
+      mesh.setColorAt(idx, _color.setHex(colorHex));
+    };
+    const darkTone = new THREE.Color(tone).multiplyScalar(a.status === 1 ? 1.15 : 0.55).getHex();
+    if (key === "P0" && propMeshes.P0) {
+      setProp(propMeshes.P0, lp.x - fx * 0.44 * sc, 0.88 * sy + bob, lp.z - fz * 0.44 * sc,
+        sc * sil.sx, sy, a.status === 2 ? 0x161616 : darkTone);
+    } else if (key === "P1" && propMeshes.P1) {
+      setProp(propMeshes.P1, lp.x, (HEAD_Y + 0.30) * sy + bob, lp.z,
+        sc * sil.sx, sy, a.status === 2 ? 0x161616 : tone);
+    } else if (key === "P2" && propMeshes.P2) {
+      setProp(propMeshes.P2, lp.x + rx * 0.55 * sc, 0.40 * sy + bob, lp.z + rz * 0.55 * sc,
+        sc * sil.sx, sy, a.status === 2 ? 0x161616 : 0x3a2415);
+    } else if (key === "P3" && propMeshes.P3) {
+      setProp(propMeshes.P3, lp.x - fx * 0.40 * sc, 0.92 * sy + bob, lp.z - fz * 0.40 * sc,
+        sc * sil.sx * 0.82, sy * 0.9, a.status === 2 ? 0x161616 : tone);
+    } else if (key === "P5" && propMeshes.P5) {
+      setProp(propMeshes.P5, lp.x, (HEAD_Y + 0.02) * sy + bob, lp.z,
+        sc * sil.sx, sy, a.status === 2 ? 0x161616 : 0xffffff);
+    } else if (key === "P4" && childBodyMesh) {
+      const cs = sc * 0.62;
+      const cx = lp.x + rx * 0.66 * sc, cz = lp.z + rz * 0.66 * sc;
+      const childBob = a.status === 0 ? Math.abs(Math.sin(now * 0.009 + a.id * 2.3)) * 0.07 * cs : 0;
+      _pos.set(cx, childBob, cz); _scl.set(cs, cs, cs);
+      _m4.compose(_pos, _q, _scl);
+      childBodyMesh.setMatrixAt(idx, _m4);
+      childBodyMesh.setColorAt(idx, _color.setHex(a.status === 2 ? 0x161616 : tone));
+      _pos.y = 1.08 * cs + childBob;
+      _m4.compose(_pos, _q, _scl);
+      childHeadMesh.setMatrixAt(idx, _m4);
+      childHeadMesh.setColorAt(idx, _color.setHex(a.status === 2 ? 0x555555 : skinHex(a.id + 7)));
+    }
+  }
+  bodyMesh.count = headMesh.count = haloMesh.count = n;
+  for (const mesh of [bodyMesh, headMesh, haloMesh]) {
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+  for (const [key, mesh] of Object.entries(propMeshes)) {
+    mesh.count = Math.min(counters[key] || 0, mesh.instanceMatrix.count);
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+  if (childBodyMesh) {
+    childBodyMesh.count = childHeadMesh.count = Math.min(counters.P4 || 0, 900);
+    for (const mesh of [childBodyMesh, childHeadMesh]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Routes + closures
+// ---------------------------------------------------------------------------
+function rebuildRoutes(){
+  if (routesLines) { scene.remove(routesLines); routesLines.geometry.dispose(); routesLines = null; }
+  if (!$("showRoutes").checked || !snapshot?.routes?.length) return;
+  const positions = [], colors = [];
+  const c = new THREE.Color();
+  for (const r of snapshot.routes) {
+    if (femaleMode && r.profile !== "P3_evening_avoidant") continue;
+    c.setHex(parseInt(profileInfo(r.profile).tone.slice(1), 16));
+    for (let k = 1; k < r.points.length; k++) {
+      const a = localVec3(r.points[k - 1][0], r.points[k - 1][1], 0.5);
+      const b = localVec3(r.points[k][0], r.points[k][1], 0.5);
+      positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      colors.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    }
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  routesLines = new THREE.LineSegments(geom,
+    new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: femaleMode ? 0.9 : 0.4}));
+  routesLines.frustumCulled = false;
+  scene.add(routesLines);
+}
+// Female view overlay: vermillion where Anita (P3) walks (width by her
+// load), muted tan where a busy lane carries others but none of her.
+function rebuildLaneOverlay(){
+  if (laneOverlay) {
+    scene.remove(laneOverlay);
+    laneOverlay.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    laneOverlay = null;
+  }
+  if (!femaleMode || !snapshot) return;
+  const used = {pos: [], col: []}, avoided = {pos: [], col: []};
+  const usedCol = new THREE.Color(0xD55E00), avoidedCol = new THREE.Color(0xb7ae9c);
+  const loads = snapshot.loads || [], loadsP3 = snapshot.loadsP3 || [];
+  meta.edges.forEach((e, i) => {
+    const her = loadsP3[i] || 0;
+    const pts = edgesLocal[i];
+    if (!pts?.length) return;
+    if (her > 0) strip(used, pts, normalsFor(pts), 0, Math.min(7, 2 + her * 0.5), 0.09, usedCol);
+    else if ((loads[i] || 0) >= 8) strip(avoided, pts, normalsFor(pts), 0, Math.min(4, e.width_m || 3), 0.085, avoidedCol);
+  });
+  laneOverlay = new THREE.Group();
+  const mk = (arr, opacity) => {
+    const m = meshFrom(arr.pos, arr.col, new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide}));
+    m.renderOrder = 2;
+    return m;
+  };
+  if (used.pos.length) laneOverlay.add(mk(used, 0.6));
+  if (avoided.pos.length) laneOverlay.add(mk(avoided, 0.45));
+  scene.add(laneOverlay);
+}
+function rebuildClosed(){
+  while (closedGroup.children.length) closedGroup.remove(closedGroup.children[0]);
+  const boxGeo = new THREE.BoxGeometry(2.4, 0.5, 2.4);
+  const boxMat = new THREE.MeshLambertMaterial({color: 0x141414});
+  const closedSet = new Set((snapshot?.closed || []).map(([u, v]) => u + "|" + v));
+  meta.edges.forEach((e, i) => {
+    if (!closedSet.has(e.u + "|" + e.v) && !closedSet.has(e.v + "|" + e.u)) return;
+    const pts = edgesLocal[i];
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k];
+      const len = a.distanceTo(b), steps = Math.max(1, Math.round(len / 16));
+      for (let s = 0; s <= steps; s++) {
+        const m = new THREE.Mesh(boxGeo, boxMat);
+        m.position.lerpVectors(a, b, s / steps);
+        m.position.y = 0.3;
+        closedGroup.add(m);
+      }
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Camera interaction: damped orbit, inertial release, smoothed zoom & pan
+// ---------------------------------------------------------------------------
+const pointers = new Map();
+let downInfo = null, pinchDist = 0, lastPick = 0;
+function screenPt(v3){
+  const p = v3.clone().project(camera);
+  return [(p.x * 0.5 + 0.5) * wrap.clientWidth, (-p.y * 0.5 + 0.5) * wrap.clientHeight];
+}
+function distToSegment(px, py, ax, ay, bx, by){
+  const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+  let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+function nearestEdge(mx, my){
+  let best = -1, bestD = 1e9;
+  edgesLocal.forEach((pts, i) => {
+    let prev = screenPt(pts[0]);
+    for (let k = 1; k < pts.length; k++) {
+      const cur = screenPt(pts[k]);
+      const d = distToSegment(mx, my, prev[0], prev[1], cur[0], cur[1]);
+      if (d < bestD) { bestD = d; best = i; }
+      prev = cur;
+    }
+  });
+  return {index: best, dist: bestD};
+}
+function placeTooltip(mx, my){
+  const r = wrap.getBoundingClientRect();
+  tooltip.style.left = "0px"; tooltip.style.top = "0px";
+  const tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+  tooltip.style.left = clamp(mx + 14, 8, Math.max(8, r.width - tw - 8)) + "px";
+  tooltip.style.top = clamp(my + 14, 8, Math.max(8, r.height - th - 8)) + "px";
+}
+function showTooltip(i, mx, my){
+  const e = meta.edges[i];
+  const closedSet = new Set((snapshot?.closed || []).map(([u, v]) => u + "|" + v));
+  const closed = closedSet.has(e.u + "|" + e.v) || closedSet.has(e.v + "|" + e.u);
+  const load = snapshot?.loads?.[i] || 0;
+  const roadType = ["footway", "path", "cycleway", "steps"].includes(e.highway)
+    ? "footpath" : "road";
+  tooltip.innerHTML =
+    `<b>${e.name || "Unnamed lane"}</b><br>` +
+    `<span class="dim">${roadType} · ${e.highway || e.kind} · ${Math.round(e.length_m)} m · ${e.width_m} m wide${e.core ? " · focus block" : ""}</span><br>` +
+    `Walkers so far: <b>${load}</b><br>` +
+    (femaleMode ? `Anita so far: <b>${snapshot?.loadsP3?.[i] || 0}</b><br>` : "") +
+    `Lighting priors: class ${e.lit_class ? "lit" : "unlit"} · spine ${e.lit_spine ? "lit" : "unlit"}<br>` +
+    `<b>${closed ? "CLOSED — click to reopen" : "Open — click to close"}</b>`;
+  tooltip.style.display = "block";
+  placeTooltip(mx, my);
+}
+const raycaster = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+const esc = s => String(s).replace(/[&<>"]/g,
+  c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+function pickFacility(mx, my){
+  if (!facilityHeads || !facilityItems.length) return null;
+  if (!facilitiesGroup || !facilitiesGroup.visible) return null;
+  const r = wrap.getBoundingClientRect();
+  _ndc.set((mx / r.width) * 2 - 1, -(my / r.height) * 2 + 1);
+  raycaster.setFromCamera(_ndc, camera);
+  const hits = raycaster.intersectObject(facilityHeads, false);
+  if (!hits.length) return null;
+  const idx = hits[0].instanceId;
+  if (idx == null || idx >= facilityItems.length) return null;
+  return facilityItems[idx];
+}
+function showFacilityTooltip(item, mx, my){
+  const tone = (FACILITY_TONE[item.cat] || 0x333333).toString(16).padStart(6, "0");
+  tooltip.innerHTML =
+    `<b>${esc(item.name) || FACILITY_LABEL[item.cat] || "Mapped place"}</b><br>` +
+    `<span class="dim"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;` +
+    `background:#${tone};margin-right:5px"></i>` +
+    `${FACILITY_LABEL[item.cat] || esc(item.cat)}${item.kind ? " · " + esc(item.kind) : ""}</span><br>` +
+    `<span class="dim">Mapped in OpenStreetMap</span>`;
+  tooltip.style.display = "block";
+  placeTooltip(mx, my);
+}
+function pickAgent(mx, my){
+  if (!bodyMesh || !agentList.length) return null;
+  const r = wrap.getBoundingClientRect();
+  _ndc.set((mx / r.width) * 2 - 1, -(my / r.height) * 2 + 1);
+  raycaster.setFromCamera(_ndc, camera);
+  const hits = raycaster.intersectObject(bodyMesh, false);
+  if (!hits.length) return null;
+  const idx = hits[0].instanceId;
+  if (idx == null || idx >= agentList.length) return null;
+  return agentList[idx];
+}
+function showAgentTooltip(a, mx, my){
+  const info = profileInfo(a.profile);
+  const state = a.status === 2 ? "Stranded — no route out" : (a.status === 1 ? "Arrived" : "Walking now");
+  tooltip.innerHTML =
+    `<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${info.tone};` +
+    `border:1px solid rgba(0,0,0,.25);margin-right:6px;vertical-align:-1px"></span>` +
+    `<b>${esc(info.name)}</b> <span class="dim">${esc(info.archetype)}</span><br>` +
+    `<span class="dim">${esc(info.line || "")}</span><br>` +
+    `${state} · agent #${a.id}`;
+  tooltip.style.display = "block";
+  placeTooltip(mx, my);
+}
+function bindPointerControls(){
+  const el = renderer.domElement;
+  el.addEventListener("contextmenu", ev => ev.preventDefault());
+  el.addEventListener("pointerdown", ev => {
+    el.focus({preventScroll: true});  // keyboard camera keys follow the pointer
+    el.setPointerCapture(ev.pointerId);
+    pointers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+    cam.vTheta = 0; cam.vPhi = 0;
+    if (pointers.size === 1) downInfo = {x: ev.clientX, y: ev.clientY, t: performance.now(), moved: 0};
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  });
+  el.addEventListener("pointermove", ev => {
+    const r = el.getBoundingClientRect();
+    const mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    const prev = pointers.get(ev.pointerId);
+    if (prev) {
+      const dx = ev.clientX - prev.x, dy = ev.clientY - prev.y;
+      pointers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+      if (downInfo) downInfo.moved += Math.abs(dx) + Math.abs(dy);
+      if (dx || dy) manualCamera();
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const nd = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinchDist > 0) cam.gRadius = clamp(cam.gRadius * (pinchDist / nd), CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
+        pinchDist = nd;
+      } else if (ev.buttons & 2 || ev.shiftKey) {
+        const f = cam.radius * 0.0015;
+        const right = new THREE.Vector3(Math.cos(cam.theta), 0, -Math.sin(cam.theta));
+        const fwd = new THREE.Vector3(-Math.sin(cam.theta), 0, -Math.cos(cam.theta));
+        cam.gTarget.addScaledVector(right, -dx * f);
+        cam.gTarget.addScaledVector(fwd, dy * f);
+        clampTarget();
+      } else if (ev.buttons & 1) {
+        lookBy(-dx * 0.0062, -dy * 0.0062);
+        cam.vTheta = -dx * 0.0011;
+        cam.vPhi = -dy * 0.0007;
+      }
+      tooltip.style.display = "none";
+    } else {
+      const now = performance.now();
+      if (now - lastPick < 70) return;
+      lastPick = now;
+      const place = pickFacility(mx, my);
+      if (place) {
+        showFacilityTooltip(place, mx, my);
+        el.style.cursor = "default";
+      } else {
+        const walker = pickAgent(mx, my);
+        if (walker) {
+          showAgentTooltip(walker, mx, my);
+          el.style.cursor = "default";
+        } else {
+          const {index, dist} = nearestEdge(mx, my);
+          if (dist <= 12 && index >= 0) { showTooltip(index, mx, my); el.style.cursor = "pointer"; }
+          else { tooltip.style.display = "none"; el.style.cursor = "grab"; }
+        }
+      }
+    }
+  });
+  const endPointer = async ev => {
+    const wasDown = downInfo;
+    pointers.delete(ev.pointerId);
+    if (pointers.size === 0) downInfo = null;
+    if (wasDown && wasDown.moved < 6 && performance.now() - wasDown.t < 600) {
+      const r = el.getBoundingClientRect();
+      const {index, dist} = nearestEdge(ev.clientX - r.left, ev.clientY - r.top);
+      if (dist <= 14 && index >= 0 && snapshot) {
+        const e = meta.edges[index];
+        const closedSet = new Set((snapshot.closed || []).map(([u, v]) => u + "|" + v));
+        const isClosed = closedSet.has(e.u + "|" + e.v) || closedSet.has(e.v + "|" + e.u);
+        const event = {u: e.u, v: e.v, closed: !isClosed, minute: Math.round(snapshot.minute)};
+        runEvents.push(event);
+        try { await applyApi("/api/step", stateParams({ticks: 0, routes: 0})); }
+        catch (err) {
+          console.error(err);
+          runEvents = runEvents.filter(ev => ev !== event);
+        }
+      }
+    }
+  };
+  el.addEventListener("pointerup", endPointer);
+  el.addEventListener("pointercancel", endPointer);
+  el.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    manualCamera();
+    cam.gRadius = clamp(cam.gRadius * Math.exp(ev.deltaY * 0.0011), CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
+  }, {passive: false});
+}
+// ---------------------------------------------------------------------------
+// Keyboard navigation. Arrow keys and WASD move the camera from anywhere
+// on the page (Shift + those keys rotates instead); 1/2/3 choose presets,
+// R resets the view, Space/P toggles play, +/− zoom. Holding any camera key
+// glides continuously through the same damped camera goals the pointer uses.
+// ---------------------------------------------------------------------------
+// Navigation bound: the modelled network rectangle (+90 m margin),
+// derived from meta.bounds at boot. Everything that moves the target
+// clamps through clampTarget() so the view can never leave the world.
+let WORLD_RECT = {minX: -800, maxX: 800, minZ: -800, maxZ: 800};
+function clampTarget(){
+  cam.gTarget.x = clamp(cam.gTarget.x, WORLD_RECT.minX, WORLD_RECT.maxX);
+  cam.gTarget.z = clamp(cam.gTarget.z, WORLD_RECT.minZ, WORLD_RECT.maxZ);
+}
+function panBy(rightSteps, fwdSteps){
+  const f = cam.gRadius * 0.045;
+  const right = new THREE.Vector3(Math.cos(cam.gTheta), 0, -Math.sin(cam.gTheta));
+  const fwd = new THREE.Vector3(-Math.sin(cam.gTheta), 0, -Math.cos(cam.gTheta));
+  cam.gTarget.addScaledVector(right, rightSteps * f);
+  cam.gTarget.addScaledVector(fwd, fwdSteps * f);
+  clampTarget();
+}
+// Enscape-style freelook inside the orbit model: rotate the view in place
+// by re-solving the target so the goal camera position does not move.
+function goalCamPos(){
+  const sp = Math.sin(cam.gPhi);
+  return new THREE.Vector3(
+    cam.gTarget.x + cam.gRadius * sp * Math.sin(cam.gTheta),
+    cam.gTarget.y + cam.gRadius * Math.cos(cam.gPhi),
+    cam.gTarget.z + cam.gRadius * sp * Math.cos(cam.gTheta));
+}
+function lookBy(dTheta, dPhi){
+  const p = goalCamPos();
+  cam.gTheta += dTheta;
+  cam.gPhi = clamp(cam.gPhi + dPhi, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+  const sp = Math.sin(cam.gPhi);
+  // Note: gTarget.y may go below 0 when looking down steeply — it is only
+  // a look-at point; the camera position (the pivot) is what stays fixed.
+  cam.gTarget.set(
+    clamp(p.x - cam.gRadius * sp * Math.sin(cam.gTheta), WORLD_RECT.minX, WORLD_RECT.maxX),
+    p.y - cam.gRadius * Math.cos(cam.gPhi),
+    clamp(p.z - cam.gRadius * sp * Math.cos(cam.gTheta), WORLD_RECT.minZ, WORLD_RECT.maxZ));
+}
+// Fly along the current view direction (including pitch), Enscape-style.
+function flyBy(fwdSteps){
+  const dir = cam.gTarget.clone().sub(goalCamPos());
+  if (!dir.lengthSq()) return;
+  dir.normalize();
+  cam.gTarget.addScaledVector(dir, fwdSteps * cam.gRadius * 0.045);
+  clampTarget();
+  // Keep the camera itself above ground when flying steeply downward.
+  const minLift = 2 - (cam.gTarget.y + cam.gRadius * Math.cos(cam.gPhi));
+  if (minLift > 0) cam.gTarget.y += minLift;
+}
+// Movement speed multiplier (fly/strafe only; look rates unchanged).
+const SPEED_STEPS = [0.25, 0.5, 1, 2, 4];
+let speedIdx = 2;
+try {
+  const saved = parseInt(localStorage.getItem("kapanSpeedIdx"), 10);
+  if (SPEED_STEPS[saved]) speedIdx = saved;
+} catch (e) { /* private mode: default speed */ }
+let speedMul = SPEED_STEPS[speedIdx];
+function setSpeedIdx(i){
+  speedIdx = clamp(i, 0, SPEED_STEPS.length - 1);
+  speedMul = SPEED_STEPS[speedIdx];
+  const v = $("speedVal");
+  if (v) v.textContent = `${speedMul}×`;
+  try { localStorage.setItem("kapanSpeedIdx", String(speedIdx)); } catch (e) {}
+}
+const heldCodes = new Set();
+let shiftHeld = false;
+const CAMERA_CODES = new Set([
+  "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown",
+  "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE",
+  "Equal", "Minus", "NumpadAdd", "NumpadSubtract",
+]);
+function clearHeld(){ heldCodes.clear(); shiftHeld = false; }
+window.addEventListener("blur", clearHeld);
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearHeld(); });
+document.addEventListener("keydown", ev => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;  // leave browser shortcuts alone
+  const t = ev.target;
+  const tag = (t && t.tagName || "").toLowerCase();
+  const inputType = tag === "input" ? ((t.type || "text") + "").toLowerCase() : "";
+  const isTextField = tag === "textarea" || tag === "select" || (t && t.isContentEditable)
+    || (tag === "input" && inputType !== "checkbox");
+  if (isTextField) return;
+  const k = ev.key, code = ev.code;
+  if (k === "l" || k === "L") { labToggle(); return; }
+  if (k === "Shift") { shiftHeld = true; return; }
+  shiftHeld = ev.shiftKey;
+  // Space belongs to the focused button or checkbox; P always toggles play.
+  if (k === " " && (tag === "button" || tag === "input")) return;
+  if (k === " " || k === "p" || k === "P") {
+    ev.preventDefault();
+    setPlaying(!playing);
+    return;
+  }
+  if (k === "1") { resetView(); return; }
+  if (k === "2") { $("viewTop").click(); return; }
+  if (k === "3") { $("viewStreet").click(); return; }
+  if (k === "r" || k === "R") { resetView(); return; }
+  if (k === "Escape") {
+    if (lab.open) { labSetOpen(false); return; }
+    tooltip.style.display = "none";
+    clearHeld();
+    if (renderer) renderer.domElement.blur();
+    return;
+  }
+  if (code === "BracketLeft") { setSpeedIdx(speedIdx - 1); return; }
+  if (code === "BracketRight") { setSpeedIdx(speedIdx + 1); return; }
+  if (k === "0") { setSpeedIdx(2); return; }
+  if (!CAMERA_CODES.has(code)) return;
+  ev.preventDefault();
+  manualCamera();
+  cam.vTheta = 0; cam.vPhi = 0;
+  if (ev.repeat) return;   // holding a key is integrated smoothly in applyHeldKeys()
+  heldCodes.add(code);
+  // A quick tap still nudges the goal one visible step.
+  if (code === "Equal" || code === "NumpadAdd") {
+    cam.gRadius = clamp(cam.gRadius * 0.92, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
+  } else if (code === "Minus" || code === "NumpadSubtract") {
+    cam.gRadius = clamp(cam.gRadius * 1.09, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
+  } else if (code === "KeyQ" || code === "KeyE") {
+    // Q looks up (toward horizon), E looks down (toward plan) — same tilt
+    // sense as W/S. Checked before Shift so Shift+Q/E still tilts.
+    const d = code === "KeyQ" ? 0.03 : -0.03;
+    lookBy(0, d);
+  } else if (shiftHeld) {
+    // Shift looks around in place (Enscape-style); plain arrows/WASD fly, below.
+    if (code === "ArrowLeft" || code === "KeyA") lookBy(0.035, 0);
+    else if (code === "ArrowRight" || code === "KeyD") lookBy(-0.035, 0);
+    else if (code === "ArrowUp" || code === "KeyS") lookBy(0, -0.03);
+    else if (code === "ArrowDown" || code === "KeyW") lookBy(0, 0.03);
+  } else {
+    if (code === "ArrowLeft" || code === "KeyA") panBy(-0.78 * speedMul, 0);
+    else if (code === "ArrowRight" || code === "KeyD") panBy(0.78 * speedMul, 0);
+    else if (code === "ArrowUp" || code === "KeyW") flyBy(0.78 * speedMul);
+    else if (code === "ArrowDown" || code === "KeyS") flyBy(-0.78 * speedMul);
+  }
+});
+document.addEventListener("keyup", ev => {
+  if (ev.key === "Shift" || !ev.shiftKey) shiftHeld = false;
+  heldCodes.delete(ev.code);
+});
+// Q/E tilt buttons: pointer press-and-hold glides via the same held-key
+// integration; a keyboard-activated click (detail 0) steps once.
+for (const [id, code] of [["tiltUpBtn", "KeyQ"], ["tiltDownBtn", "KeyE"]]) {
+  const btn = $(id);
+  if (!btn) continue;
+  const press = (ev, hold = true) => {
+    ev.preventDefault();
+    manualCamera(); cam.vTheta = 0; cam.vPhi = 0;
+    if (hold) heldCodes.add(code);
+    lookBy(0, code === "KeyQ" ? 0.03 : -0.03);
+  };
+  const release = () => heldCodes.delete(code);
+  btn.addEventListener("pointerdown", ev => press(ev, true));
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointercancel", release);
+  btn.addEventListener("pointerleave", release);
+  // Keyboard activation (Enter/Space) arrives as a click with detail 0:
+  // step once without entering hold-glide (no matching keyup would clear it).
+  btn.addEventListener("click", ev => { if (ev.detail === 0) press(ev, false); });
+}
+setSpeedIdx(speedIdx);
+$("speedDownBtn").addEventListener("click", () => setSpeedIdx(speedIdx - 1));
+$("speedUpBtn").addEventListener("click", () => setSpeedIdx(speedIdx + 1));
+$("skipToView").addEventListener("click", () => {
+  if (renderer) renderer.domElement.focus();
+});
+$("skipToView").addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && renderer) {
+    ev.preventDefault();
+    renderer.domElement.focus();
+  }
+});
+// Held camera keys: continuous, frame-rate independent glide into the same
+// damped goal state, so holding a key eases instead of stuttering on OS repeat.
+const KEY_ORBIT_RATE = 1.35;   // rad/s while held: azimuth
+const KEY_TILT_RATE = 0.85;    // rad/s while held: tilt
+const KEY_ZOOM_RATE = 0.65;    // log-radius per second while held
+const KEY_PAN_RATE = KEY_ORBIT_RATE / 0.045; // pan steps/s matched to orbit rad/s (step = radius*0.045 m)
+function applyHeldKeys(dt){
+  if (!heldCodes.size) return;
+  let orbit = 0, tilt = 0, zoom = 0, panR = 0, panF = 0;
+  for (const code of heldCodes) {
+    if (code === "Equal" || code === "NumpadAdd") { zoom -= 1; continue; }
+    if (code === "Minus" || code === "NumpadSubtract") { zoom += 1; continue; }
+    if (code === "KeyQ") { tilt += 1; continue; }
+    if (code === "KeyE") { tilt -= 1; continue; }
+    if (shiftHeld) {
+      if (code === "ArrowLeft" || code === "KeyA") orbit += 1;
+      else if (code === "ArrowRight" || code === "KeyD") orbit -= 1;
+      else if (code === "ArrowUp" || code === "KeyS") tilt -= 1;
+      else if (code === "ArrowDown" || code === "KeyW") tilt += 1;
+    } else {
+      if (code === "ArrowLeft" || code === "KeyA") panR -= 1;
+      else if (code === "ArrowRight" || code === "KeyD") panR += 1;
+      else if (code === "ArrowUp" || code === "KeyW") panF += 1;
+      else if (code === "ArrowDown" || code === "KeyS") panF -= 1;
+    }
+  }
+  if (orbit || tilt) lookBy(orbit * KEY_ORBIT_RATE * dt, tilt * KEY_TILT_RATE * dt);
+  if (zoom) cam.gRadius = clamp(cam.gRadius * Math.exp(zoom * KEY_ZOOM_RATE * dt), CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
+  if (panR) panBy(panR * KEY_PAN_RATE * speedMul * dt, 0);
+  if (panF) flyBy(panF * KEY_PAN_RATE * speedMul * dt);
+}
+const _northVec = new THREE.Vector3();
+let northCache = 0;
+function updateNorthArrow(){
+  if (!camera) return;
+  _northVec.set(0, 0, -1).transformDirection(camera.matrixWorldInverse);
+  const ang = Math.atan2(_northVec.x, _northVec.y);
+  if (Math.abs(ang - northCache) < 0.01) return;
+  northCache = ang;
+  const el = $("northArrowSvg");
+  if (el) el.style.transform = `rotate(${ang}rad)`;
+}
+let scaleCache = "";
+function updateScaleBar(){
+  const labelEl = $("scaleBarLabel"), lineEl = $("scaleBarLine");
+  if (!labelEl || !lineEl || !camera) return;
+  const h = Math.max(1, wrap.clientHeight);
+  const wpp = 2 * cam.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / h;
+  let metres = 100;
+  for (const n of [10, 20, 50, 100, 200, 500, 1000]) if (n / wpp <= 110) metres = n;
+  const label = metres >= 1000 ? `${metres / 1000} km` : `${metres} m`;
+  if (label === scaleCache) return;
+  scaleCache = label;
+  lineEl.style.width = `${Math.round(metres / wpp)}px`;
+  labelEl.textContent = label;
+}
+function updateCamera(dt){
+  const f60 = dt * 60;  // velocities below are authored per 60 fps frame
+  applyHeldKeys(dt);
+  if (pointers.size === 0) {
+    // inertial release: last drag velocity decays into the goal angles
+    if (cam.vTheta || cam.vPhi) lookBy(cam.vTheta * f60, cam.vPhi * f60);
+    const decay = Math.exp(-0.105 * f60);
+    cam.vTheta *= decay;
+    cam.vPhi *= decay;
+    if (Math.abs(cam.vTheta) < 1e-5) cam.vTheta = 0;
+    if (Math.abs(cam.vPhi) < 1e-5) cam.vPhi = 0;
+  }
+  // Frame-rate independent damping so the feel is the same at 30 or 144 fps
+  const aAng = 1 - Math.exp(-dt * 8);
+  const aRad = 1 - Math.exp(-dt * 6.5);
+  cam.theta += (cam.gTheta - cam.theta) * aAng;
+  cam.phi += (cam.gPhi - cam.phi) * aAng;
+  cam.radius += (cam.gRadius - cam.radius) * aRad;
+  cam.target.lerp(cam.gTarget, aAng);
+  placeCamera();
+  updateNorthArrow();
+  updateScaleBar();
+}
+
+// ---------------------------------------------------------------------------
+// Snapshots, cases, stats
+// ---------------------------------------------------------------------------
+function edgeIndex(u, v){
+  return meta.edges.findIndex(e => (e.u === u && e.v === v) || (e.u === v && e.v === u));
+}
+function fmtMinute(m){
+  return `t + ${Math.round(m)} min`;
+}
+// ---------------------------------------------------------------------------
+// Live Mesa charts: redrawn from the server's DataCollector timeseries.
+// ---------------------------------------------------------------------------
+const CHART_GEOM = {
+  crowd: {w: 260, h: 64, padX: 4, padY: 5},
+  walk: {w: 260, h: 52, padX: 4, padY: 5},
+};
+function chartXY(values, yMax, g){
+  const n = values.length;
+  return values.map((v, i) => [
+    n <= 1 ? g.padX : g.padX + (i / (n - 1)) * (g.w - 2 * g.padX),
+    g.h - g.padY - (Math.max(0, Number(v)) / yMax) * (g.h - 2 * g.padY),
+  ]);
+}
+function lineD(points){
+  return points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+}
+function areaD(points, g){
+  if (points.length < 2) return "";
+  const base = (g.h - g.padY).toFixed(1);
+  return `M${points[0][0].toFixed(1)},${base}` +
+    points.map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join("") +
+    `L${points[points.length - 1][0].toFixed(1)},${base}Z`;
+}
+function setDot(el, point){
+  if (!point) { el.setAttribute("opacity", "0"); return; }
+  el.setAttribute("cx", point[0].toFixed(1));
+  el.setAttribute("cy", point[1].toFixed(1));
+  el.setAttribute("opacity", "1");
+}
+function renderCharts(series, stats){
+  if (!series || !Array.isArray(series.minutes) || !series.minutes.length) return;
+  const n = series.minutes.length;
+  const lastMinute = Math.round(Number(series.minutes[n - 1]));
+  const total = Math.max(1, Number(stats && stats.total) || 0);
+  const active = (series.active || []).map(Number);
+  const arrived = (series.arrived || []).map(Number);
+  const stranded = (series.stranded || []).map(Number);
+  const g = CHART_GEOM.crowd;
+  const walkPts = chartXY(active, total, g);
+  const arrPts = chartXY(arrived, total, g);
+  const strPts = chartXY(stranded, total, g);
+  $("crowdFill").setAttribute("d", areaD(walkPts, g));
+  $("crowdWalk").setAttribute("d", lineD(walkPts));
+  $("crowdArrived").setAttribute("d", lineD(arrPts));
+  $("crowdStranded").setAttribute("d", lineD(strPts));
+  setDot($("crowdWalkDot"), walkPts[n - 1]);
+  setDot($("crowdArrivedDot"), arrPts[n - 1]);
+  setDot($("crowdStrandedDot"), strPts[n - 1]);
+  $("chartCrowdNow").textContent = String(active[n - 1]);
+  $("chartCrowdSvg").setAttribute("aria-label",
+    `Live Mesa chart: ${active[n - 1]} walking, ${arrived[n - 1]} arrived, ` +
+    `${stranded[n - 1]} stranded at ${lastMinute} simulated minutes.`);
+
+  const gw = CHART_GEOM.walk;
+  const means = series.mean_travel_min || [];
+  const known = means
+    .map((v, i) => [i, v])
+    .filter(([, v]) => v !== null && v !== undefined && !Number.isNaN(Number(v)));
+  if (known.length) {
+    const yMax = Math.max(1, ...known.map(([, v]) => Number(v))) * 1.15;
+    const pts = known.map(([i, v]) => {
+      const x = n <= 1 ? gw.padX : gw.padX + (i / (n - 1)) * (gw.w - 2 * gw.padX);
+      const y = gw.h - gw.padY - (Number(v) / yMax) * (gw.h - 2 * gw.padY);
+      return [x, y];
+    });
+    const latest = Number(known[known.length - 1][1]);
+    $("walkLine").setAttribute("d", lineD(pts));
+    $("walkFill").setAttribute("d", areaD(pts, gw));
+    setDot($("walkDot"), pts[pts.length - 1]);
+    $("chartWalkNow").textContent = `${latest.toFixed(1)} min`;
+    $("chartWalkSvg").setAttribute("aria-label",
+      `Live Mesa chart: mean walk ${latest.toFixed(1)} minutes at ${lastMinute} simulated minutes.`);
+  } else {
+    $("walkLine").setAttribute("d", "");
+    $("walkFill").setAttribute("d", "");
+    setDot($("walkDot"), null);
+    $("chartWalkNow").textContent = "–";
+    $("chartWalkSvg").setAttribute("aria-label",
+      "Live Mesa chart: mean walk time, waiting for the first arrival.");
+  }
+  $("chartMinute").textContent = `t + ${lastMinute} min`;
+}
+function decodeSnapshot(snap){
+  // Wire format v2: agents are [id, x, y, profileIndex, status] rows and
+  // `profiles` lists the labels once. Rebuild the objects the renderer uses.
+  if (!snap || !Array.isArray(snap.agents) || !snap.agents.length) return snap;
+  if (!Array.isArray(snap.agents[0])) return snap;
+  const labels = snap.profiles || [];
+  snap.agents = snap.agents.map(r => ({
+    id: r[0], x: r[1], y: r[2], profile: labels[r[3]], status: r[4], nextIdx: r[5] ?? -1,
+  }));
+  return snap;
+}
+function updateLegendFoot(){
+  const foot = $("legendFoot");
+  if (!foot || !lastStats) return;
+  const s = lastStats;
+  if (femaleMode) {
+    const anita = (s.profiles || {})["P3_evening_avoidant"] || {};
+    foot.innerHTML = `Anita · on unlit <b>${(Number(anita.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
+      `arrived <b>${anita.arrived || 0}</b>`;
+  } else {
+    foot.innerHTML = `on unlit <b>${(Number(s.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
+      `reroutes <b>${s.reroutes || 0}</b>`;
+  }
+}
+function refreshModeButtons(){
+  const sc = snapshot?.scenario || "";
+  const isNight = sc.startsWith("night");
+  for (const [id, on] of [["dayBtn", !isNight], ["nightBtn", isNight]]) {
+    const b = $(id);
+    if (!b) continue;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+}
+function setFemaleMode(on){
+  femaleMode = on;
+  const b = $("femaleToggle");
+  b.classList.toggle("active", on);
+  b.setAttribute("aria-pressed", String(on));
+  rebuildRoutes();
+  rebuildLaneOverlay();
+  updateLegendFoot();
+}
+let lastScenario = "";
+function refreshNightVisual(){
+  const sc = snapshot?.scenario || "";
+  if (sc === lastScenario) return;
+  lastScenario = sc;
+  const night = sc.startsWith("night");
+  const litAll = sc === "night_lighted" || sc === "night_spine_lighted";
+  if (scene && scene.background) {
+    scene.background.setHex(night ? 0x1e2735 : 0xf4f3ee);
+    if (scene.fog) scene.fog.color.setHex(night ? 0x1e2735 : 0xf4f3ee);
+  }
+  if (hemiLight) {
+    hemiLight.intensity = night ? 0.38 : 0.72;
+    hemiLight.color.setHex(night ? 0x8fa3c7 : 0xffffff);
+    hemiLight.groundColor.setHex(night ? 0x2a3342 : 0xcdc9c0);
+  }
+  if (sunLight) {
+    sunLight.intensity = night ? 0.3 : 1.18;
+    sunLight.color.setHex(night ? 0xa8bedd : 0xfffdf7);
+  }
+  if (lampsSpine) lampsSpine.visible = night && !litAll;
+  if (lampsAll) lampsAll.visible = night && litAll;
+}
+function applySnapshot(snap, {freshRun = false} = {}){
+  snap = decodeSnapshot(snap);
+  const prevMinute = snapshot ? snapshot.minute : -1;
+  snapshot = snap;
+  agentList = snap.agents;
+  targets = new Map(snap.agents.map(a => [a.id, a]));
+  reanchorPaths();
+  if (freshRun || snap.minute < prevMinute) {
+    displayed = new Map(snap.agents.map(a => [a.id, {x: a.x, y: a.y}]));
+    pathState.clear();
+    pathCache.clear();
+  }
+  const activeCaseNow = meta.cases.find(c => c.scenario === snap.scenario && c.trips === snap.trips);
+  if (activeCaseNow && (!activeCase || activeCase.key !== activeCaseNow.key)) setCaseUI(activeCaseNow, false);
+
+  const s = snap.stats;
+  lastStats = s;
+  $("clock").textContent = fmtMinute(snap.minute);
+  $("stWalk").textContent = s.active;
+  $("stArrived").textContent = s.arrived;
+  $("stStranded").textContent = s.stranded;
+  $("stMean").innerHTML = s.mean_travel_min == null ? "–" : `${Number(s.mean_travel_min).toFixed(1)}<small> min</small>`;
+
+  const ps = snap.stats.profiles || {};
+  document.querySelectorAll("#legend .agent").forEach(li => {
+    const p = ps[li.dataset.profile] || {};
+    const now = p.active || 0, arrived = p.arrived || 0;
+    const mean = p.mean_travel_min;
+    li.querySelector(".n").textContent = now;
+    li.querySelector(".ar").textContent = arrived;
+    li.querySelector(".av").textContent = mean == null ? "–" : Number(mean).toFixed(1);
+    li.setAttribute("aria-label",
+      `${li.dataset.name}: ${now} walking now, ${arrived} arrived` +
+      (mean == null ? "" : `, average ${Number(mean).toFixed(1)} minutes`));
+  });
+  updateLegendFoot();
+  refreshModeButtons();
+  refreshNightVisual();
+  if (snap.series) renderCharts(snap.series, s);
+  const badge = $("labBadge");
+  if (badge) badge.hidden = !(snap.params && snap.params.overridden);
+  if (lab.open && snap.params) {
+    // Re-render the share fields only when the server's distribution really
+    // changed (a case switch), so values being typed are never clobbered by
+    // the next snapshot of the same run.
+    const key = JSON.stringify(snap.params.shares || {});
+    if (key !== lab.shareKeys) {
+      lab.shareKeys = key;
+      labRenderShares(snap.params.shares || {});
+    }
+  }
+
+  const banner = $("banner");
+  if (s.active === 0 && s.total > 0) {
+    const wasPlaying = playing;
+    banner.textContent = "Restarting…";
+    banner.style.display = "block";
+    if (wasPlaying) {
+      setPlaying(false);
+      // Loop the case so the streets are never left empty mid-demo.
+      setTimeout(() => { if (activeCase) runCase(activeCase); }, 3000);
+    }
+  } else banner.style.display = "none";
+
+  rebuildClosed();
+  rebuildRoutes();
+  rebuildLaneOverlay();
+}
+function setCaseUI(c){
+  activeCase = c;
+  const brief = $("caseBrief");
+  if (brief) brief.textContent = c.brief || "";
+  document.querySelectorAll("#caseList .case").forEach(b => {
+    const on = b.dataset.key === c.key;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+async function runCase(c){
+  if (resetting) return null;
+  resetting = true;
+  $("resetBtn").disabled = true; $("stepBtn").disabled = true;
+  setPlaying(false);
+  tooltip.style.display = "none";
+  runEvents = [];
+  // Shares belong to one case's population; a weight is per character and
+  // travels with you between cases.
+  if (lab.active && lab.caseKey && lab.caseKey !== c.key) {
+    lab.active = {profiles: lab.active.profiles, shares: null};
+  }
+  lab.caseKey = c.key;
+  setCaseUI(c);
+  let snap = null;
+  try {
+    snap = await applyApi("/api/reset", Object.assign({
+      scenario: c.scenario, seed: c.seed, trips: c.trips,
+      w_unlit: null,
+    }, labIdentity()), {freshRun: true});
+    lastApiError = "";
+  } catch (e) { console.error(e); lastApiError = String((e && e.message) || e); }
+  resetting = false;
+  $("resetBtn").disabled = false; $("stepBtn").disabled = false;
+  setPlaying(true);
+  return snap;
+}
+const ICON_PLAY = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg>`;
+const ICON_PAUSE = `<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".7"/><rect x="7" y="1.5" width="3" height="9" rx=".7"/></svg>`;
+function setPlaying(on){
+  playing = on;
+  const playBtn = $("playBtn");
+  playBtn.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
+  playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
+  clearInterval(playTimer);
+  if (on) playTimer = setInterval(() => stepOnce(false), 800);
+}
+function stateParams(extra = {}){
+  if (!snapshot) return extra;
+  return Object.assign({
+    scenario: snapshot.scenario, seed: snapshot.seed, trips: snapshot.trips,
+    w_unlit: null, minute: snapshot.minute, events: runEvents,
+  }, labIdentity(), extra);
+}
+async function stepOnce(fromButton){
+  if (stepping || resetting) return;
+  stepping = true; $("stepBtn").disabled = true;
+  try {
+    await applyApi("/api/step", stateParams({
+      ticks: 1,
+      routes: $("showRoutes").checked ? 120 : 0,
+    }));
+  } catch (e) { console.error(e); }
+  stepping = false; $("stepBtn").disabled = false;
+}
+$("playBtn").addEventListener("click", () => setPlaying(!playing));
+$("stepBtn").addEventListener("click", () => stepOnce(true));
+$("resetBtn").addEventListener("click", () => activeCase && runCase(activeCase));
+let exporting = false;
+async function exportRun(){
+  if (!snapshot || exporting) return;
+  exporting = true;
+  const btn = $("exportBtn");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/export", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(stateParams({})),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const blob = await res.blob();
+    // Same name the server gives the download (Content-Disposition).
+    const labSuffix = snapshot.params && snapshot.params.overridden ? "-lab" : "";
+    const name = `kapan-${snapshot.scenario}-seed${snapshot.seed}-t${Math.round(snapshot.minute)}${labSuffix}.zip`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (e) { console.error(e); }
+  exporting = false;
+  btn.disabled = false;
+}
+$("exportBtn").addEventListener("click", exportRun);
+
+// ---------------------------------------------------------------------------
+// Hidden parameter lab. Available only when the server enables it; revealed by
+// #lab in the URL or the L key. Overrides are session-only and are sent with
+// every reset/step/export so a stateless host rebuilds the same run. The
+// server echoes the effective values in snapshot.params, and labels the run.
+// ---------------------------------------------------------------------------
+const lab = {
+  enabled: false, open: false, active: null, caseKey: null,
+  personas: [], shareKeys: "", limits: {}, priors: {},
+};
+const LAB_FIELDS = [
+  ["w_unlit", "unlit", "0.05"],
+  ["w_crowding", "crowd", "0.05"],
+  ["step_penalty_m", "steps", "1"],
+  ["speed_m_per_min", "speed", "1"],
+];
+function labIdentity(){
+  return lab.active
+    ? {profiles: lab.active.profiles, shares: lab.active.shares}
+    : {profiles: null, shares: null};
+}
+function labToggle(){ if (lab.enabled) labSetOpen(!lab.open); }
+function labSetOpen(on){
+  lab.open = !!on && lab.enabled;
+  $("labPanel").hidden = !lab.open;
+  // Keep the URL honest: #lab shows the panel, so hiding it clears the hash
+  // without adding a history entry (Back should not reopen it).
+  if (!lab.open && location.hash === "#lab") {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  if (lab.open) labSyncFromServer();
+}
+function labSyncFromServer(){
+  if (!snapshot || !snapshot.params) return;
+  const rows = snapshot.params.profiles || {};
+  document.querySelectorAll("#labRows input").forEach(input => {
+    const row = rows[input.dataset.profile];
+    if (row && row[input.dataset.field] != null) {
+      input.value = String(Number(row[input.dataset.field]));
+    }
+  });
+  lab.shareKeys = JSON.stringify(snapshot.params.shares || {});
+  labRenderShares(snapshot.params.shares || {});
+}
+function labRenderRows(){
+  const host = $("labRows");
+  host.innerHTML = "";
+  for (const persona of lab.personas) {
+    const row = document.createElement("div");
+    row.className = "labRow";
+    const name = document.createElement("div");
+    name.className = "labName";
+    name.title = `${persona.name} — ${persona.archetype}`;
+    name.innerHTML = `<i style="background:${persona.tone}"></i><span>${esc(persona.name)}</span>`;
+    const fields = document.createElement("div");
+    fields.className = "labFields";
+    for (const [field, short, step] of LAB_FIELDS) {
+      const cell = document.createElement("label");
+      cell.className = "labField";
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = step;
+      const bounds = lab.limits[field] || [0, null];
+      input.min = String(bounds[0]);
+      if (bounds[1] != null) input.max = String(bounds[1]);
+      input.dataset.profile = persona.label;
+      input.dataset.field = field;
+      input.setAttribute("aria-label", `${persona.name}, ${field}`);
+      const caption = document.createElement("em");
+      caption.textContent = short;
+      cell.append(input, caption);
+      fields.append(cell);
+    }
+    row.append(name, fields);
+    host.append(row);
+  }
+}
+function labRenderShares(shares){
+  const host = $("labShares");
+  host.innerHTML = "";
+  for (const [label, weight] of Object.entries(shares)) {
+    const persona = lab.personas.find(p => p.label === label);
+    if (!persona) continue;
+    const cell = document.createElement("label");
+    cell.className = "labShare";
+    const name = document.createElement("span");
+    name.textContent = persona.name;
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = "1";
+    input.value = String(Math.round(Number(weight) * 1000) / 10);
+    input.dataset.share = label;
+    input.setAttribute("aria-label", `${persona.name}, share of walkers in percent`);
+    const pct = document.createElement("span");
+    pct.textContent = "%";
+    cell.append(name, input, pct);
+    host.append(cell);
+  }
+}
+function labRead(){
+  // Fields are diffed against the published priors (from /api/lab), not the
+  // run on screen: an override survives other edits, and typing a prior value
+  // back in removes it. Shares are all-or-nothing and sticky until Priors,
+  // because the scenario's own distribution is not shown anywhere.
+  const prior = lab.priors || {};
+  const effective = (snapshot && snapshot.params) || {profiles: {}, shares: {}};
+  const profiles = {};
+  document.querySelectorAll("#labRows input").forEach(input => {
+    if (input.value.trim() === "") return;
+    const value = Number(input.value);
+    if (!Number.isFinite(value)) return;
+    const key = input.dataset.profile, field = input.dataset.field;
+    const base = prior[key] && prior[key][field];
+    if (base == null || Math.abs(value - base) > 1e-9) (profiles[key] ||= {})[field] = value;
+  });
+  const shares = {};
+  let changed = false;
+  document.querySelectorAll("#labShares input").forEach(input => {
+    if (input.value.trim() === "") return;
+    const value = Number(input.value);
+    if (!Number.isFinite(value)) return;
+    shares[input.dataset.share] = value;
+    const base = (effective.shares || {})[input.dataset.share];
+    // Inputs show one decimal, so compare at that precision.
+    if (base == null || Math.abs(value - Math.round(base * 1000) / 10) > 1e-9) changed = true;
+  });
+  const sticky = !!(lab.active && lab.active.shares);
+  return {
+    profiles,
+    shares: Object.keys(shares).length && (changed || sticky) ? shares : null,
+  };
+}
+function labProblem(active){
+  for (const [key, fields] of Object.entries(active.profiles || {})) {
+    for (const [field, value] of Object.entries(fields)) {
+      const bounds = lab.limits[field];
+      if (bounds && (value < bounds[0] || value > bounds[1])) {
+        return `${key}.${field}=${value} is outside ${bounds[0]}..${bounds[1]}.`;
+      }
+    }
+  }
+  return "";
+}
+async function labApply(){
+  if (!lab.enabled || !activeCase) return;
+  const next = labRead();
+  const problem = labProblem(next);
+  if (problem) { $("labErr").textContent = problem; return; }
+  const previous = lab.active;
+  lab.active = next;
+  $("labErr").textContent = "";
+  const snap = await runCase(activeCase);
+  if (snap) labSyncFromServer();
+  else {
+    // Keep the last good identity so a rejected value cannot poison every
+    // later step with the same 400.
+    lab.active = previous;
+    $("labErr").textContent = lastApiError || "The server rejected those values.";
+  }
+}
+async function labRevert(){
+  lab.active = null;
+  $("labErr").textContent = "";
+  const snap = await runCase(activeCase);
+  if (snap) labSyncFromServer();
+}
+async function initLab(){
+  try {
+    const info = await api("/api/lab");
+    if (!info || !info.enabled) return;
+    lab.enabled = true;
+    lab.limits = info.limits || {};
+    lab.priors = info.priors || {};
+    lab.personas = (info.profiles || []).map(p => ({
+      key: p.key, label: p.label, name: p.name || p.label,
+      archetype: p.archetype || "", tone: p.tone || "#888888",
+    }));
+    labRenderRows();
+    $("labApply").addEventListener("click", labApply);
+    $("labRevert").addEventListener("click", labRevert);
+    const fromHash = () => {
+      if (location.hash === "#lab") labSetOpen(true);
+      else if (lab.open) labSetOpen(false);
+    };
+    window.addEventListener("hashchange", fromHash);
+    fromHash();
+  } catch (e) { console.error(e); }
+}
+$("showRoutes").addEventListener("change", () => { rebuildRoutes(); if (snapshot && $("showRoutes").checked) stepOnce(false); });
+$("dayBtn").addEventListener("click", () => { const c = meta.cases.find(x => x.key === "midday"); if (c) runCase(c); });
+$("nightBtn").addEventListener("click", () => { const c = meta.cases.find(x => x.key === "evening"); if (c) runCase(c); });
+$("femaleToggle").addEventListener("click", () => setFemaleMode(!femaleMode));
+$("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked; });
+$("showFacilities").addEventListener("change", ev => { if (facilitiesGroup) facilitiesGroup.visible = ev.target.checked; });
+$("showContours").addEventListener("change", ev => { if (contoursGroup) contoursGroup.visible = ev.target.checked; });
+
+// ---------------------------------------------------------------------------
+// Frame loop
+// ---------------------------------------------------------------------------
+let lastFrame = 0;
+// Path-following interpolation: each snapshot re-anchors an agent's
+// learned street polyline (from -> via junctions -> to) and tick()
+// walks its arclength, so walkers follow corners instead of chasing
+// snapshot points in straight lines.
+function buildPathEntry(idxs){
+  const pts = [];
+  for (const i of idxs) {
+    const n = nodeUtm[i];
+    if (!n) continue;
+    const prev = pts[pts.length - 1];
+    if (!prev || prev.x !== n.x || prev.y !== n.y) pts.push({x: n.x, y: n.y});
+  }
+  if (pts.length < 2) return null;
+  const cum = [0];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    total += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+    cum.push(total);
+  }
+  return total ? {pts, cum, total} : null;
+}
+function projectArclength(entry, x, y){
+  let best = 0, bestD = Infinity;
+  for (let i = 1; i < entry.pts.length; i++) {
+    const a = entry.pts[i-1], b = entry.pts[i];
+    const dx = b.x - a.x, dy = b.y - a.y, len2 = dx*dx + dy*dy;
+    let t = len2 ? ((x - a.x) * dx + (y - a.y) * dy) / len2 : 0;
+    t = clamp(t, 0, 1);
+    const px = a.x + dx * t, py = a.y + dy * t;
+    const d = (x - px) * (x - px) + (y - py) * (y - py);
+    if (d < bestD) { bestD = d; best = entry.cum[i-1] + t * Math.sqrt(len2); }
+  }
+  return best;
+}
+function pointAtArclength(entry, s){
+  const pts = entry.pts, cum = entry.cum;
+  s = clamp(s, 0, entry.total);
+  let i = 1;
+  while (i < cum.length - 1 && cum[i] < s) i++;
+  const segLen = cum[i] - cum[i-1];
+  const t = segLen ? (s - cum[i-1]) / segLen : 0;
+  return {x: pts[i-1].x + (pts[i].x - pts[i-1].x) * t, y: pts[i-1].y + (pts[i].y - pts[i-1].y) * t};
+}
+function reanchorPaths(){
+  const now = performance.now();
+  const paths = snapshot?.paths || [];
+  agentList.forEach((a, ai) => {
+    const to = {x: a.x, y: a.y};
+    const idxs = paths[ai];
+    let entry = null;
+    if (Array.isArray(idxs) && idxs.length >= 2) {
+      entry = buildPathEntry(idxs);
+      if (entry) pathCache.set(a.id, entry);
+    }
+    if (!entry) entry = pathCache.get(a.id) || null;
+    const st = pathState.get(a.id);
+    const cur = displayed.get(a.id) || to;
+    const dur = st ? clamp(now - st.t0, 300, 1200) : 800;
+    if (entry) {
+      pathState.set(a.id, {
+        entry,
+        fromS: projectArclength(entry, cur.x, cur.y),
+        toS: projectArclength(entry, to.x, to.y),
+        t0: now, dur, lastNext: a.nextIdx ?? -1,
+      });
+    } else {
+      const via = [];
+      if (st && a.status === 0 && st.lastNext >= 0 && a.nextIdx !== st.lastNext && nodeUtm[st.lastNext]) {
+        via.push(nodeUtm[st.lastNext]);
+      }
+      pathState.set(a.id, {from: {...cur}, via, to, t0: now, dur, lastNext: a.nextIdx ?? -1, entry: null});
+    }
+  });
+  for (const id of [...pathState.keys()]) if (!targets.has(id)) pathState.delete(id);
+  for (const id of [...pathCache.keys()]) if (!targets.has(id)) pathCache.delete(id);
+}
+function polylinePoint(st, f){
+  const pts = [st.from, ...st.via, st.to];
+  let total = 0;
+  const lens = [];
+  for (let i = 1; i < pts.length; i++) {
+    const l = Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+    lens.push(l); total += l;
+  }
+  if (!total) return st.to;
+  let d = total * clamp(f, 0, 1);
+  for (let i = 1; i < pts.length; i++) {
+    const l = lens[i - 1];
+    if (d <= l) {
+      const t = l ? d / l : 0;
+      return {x: pts[i-1].x + (pts[i].x - pts[i-1].x) * t, y: pts[i-1].y + (pts[i].y - pts[i-1].y) * t};
+    }
+    d -= l;
+  }
+  return st.to;
+}
+function tick(now){
+  const dt = clamp((now - (lastFrame || now)) / 1000, 0.001, 0.1);
+  lastFrame = now;
+  for (const [id, t] of targets) {
+    const st = pathState.get(id);
+    const d = displayed.get(id);
+    if (!st || !d) { displayed.set(id, {x: t.x, y: t.y}); continue; }
+    let p;
+    if (st.entry) {
+      const f = clamp((now - st.t0) / st.dur, 0, 1);
+      p = pointAtArclength(st.entry, st.fromS + (st.toS - st.fromS) * f);
+    } else {
+      p = polylinePoint(st, (now - st.t0) / st.dur);
+    }
+    d.x = p.x; d.y = p.y;
+  }
+  for (const id of [...displayed.keys()]) if (!targets.has(id)) displayed.delete(id);
+  if (renderer) {
+    updateCamera(dt);
+    updatePeople(now);
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(tick);
+}
+
+// ---------------------------------------------------------------------------
+// Boot
+// ---------------------------------------------------------------------------
+(async function init(){
+  try {
+    meta = await api("/api/meta");
+    personas = meta.profiles || [];
+    personaByLabel = new Map(personas.map(p => [p.label, p]));
+  } catch (e) {
+    $("loading").textContent = "Could not reach the simulation server.";
+    return;
+  }
+  const [minx, maxx, miny, maxy] = meta.bounds;
+  centerX = (minx + maxx) / 2; centerY = (miny + maxy) / 2;
+  WORLD_RECT = {
+    minX: (minx - centerX) - 90, maxX: (maxx - centerX) + 90,
+    minZ: -(maxy - centerY) - 90, maxZ: -(miny - centerY) + 90,
+  };
+  nodeUtm = (meta.nodes || []).map(([x, y]) => ({x, y}));
+
+  const caseList = $("caseList");
+  for (const c of meta.cases) {
+    const b = document.createElement("button");
+    b.className = "case"; b.dataset.key = c.key; b.type = "button";
+    b.setAttribute("aria-pressed", "false");
+    b.innerHTML = `<span class="no">${c.no}</span><span class="ct"><b>${c.name}</b></span>`;
+    b.title = c.watch ? `${c.brief} — ${c.watch}` : c.brief;
+    b.addEventListener("click", () => runCase(c));
+    caseList.appendChild(b);
+  }
+
+  const legend = $("legend");
+  for (const p of personas) {
+    const div = document.createElement("div");
+    div.className = "agent"; div.dataset.profile = p.label;
+    div.setAttribute("role", "listitem");
+    div.dataset.name = p.name;
+    div.title = `${p.archetype} — ${p.line}`;
+    div.innerHTML =
+      `<span class="who"><span class="dot" style="background:${p.tone}"></span>` +
+      `<span class="nm">${esc(p.name)}</span></span>` +
+      `<span class="n">0</span><span class="ar">0</span><span class="av">–</span>`;
+    legend.appendChild(div);
+  }
+
+  try { initGL(); } catch (e) {
+    $("loading").textContent = "WebGL / 3D library unavailable in this browser.";
+    console.error(e); return;
+  }
+  buildStreets();
+  buildPeople();
+  bindPointerControls();
+  resizeGL();
+  resetView();
+
+  // Load the real-world layers in parallel; the live simulation does not wait.
+  const layers = ["buildings", "green", "trees", "facilities", "river", "bridges", "contours"];
+  layers.forEach(async name => {
+    try {
+      const res = await fetch(`/static/data/${name}.geojson`);
+      if (!res.ok) throw new Error(`${name} HTTP ${res.status}`);
+      const gj = await res.json();
+      if (name === "buildings") buildBuildings(gj);
+      if (name === "green") buildGreen(gj);
+      if (name === "trees") buildTrees(gj);
+      if (name === "facilities") buildFacilities(gj);
+      if (name === "river") buildRiver(gj);
+      if (name === "bridges") buildBridges(gj);
+      if (name === "contours") buildContours(gj);
+      if (name === "buildings") $("loading").style.display = "none";
+    } catch (e) {
+      console.error(e);
+      if (name === "buildings") $("loading").textContent = "Buildings layer unavailable — streets & walkers still live.";
+    }
+  });
+
+  // Default case: all six characters, then start the clock.
+  const snap = await api("/api/state");
+  applySnapshot(snap, {freshRun: true});
+  const showcase = meta.cases.find(c => c.key === "showcase");
+  if (snap.scenario !== "all_profiles" || snap.trips !== showcase.trips) {
+    await runCase(showcase);
+  } else {
+    setCaseUI(showcase);
+    if (snap.minute > 0) await runCase(showcase);
+  }
+  await initLab();
+  requestAnimationFrame(tick);
+  setPlaying(true);
+})();

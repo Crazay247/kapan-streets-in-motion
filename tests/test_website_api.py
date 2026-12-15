@@ -13,6 +13,19 @@ import pandas as pd
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _sim_sources() -> str:
+    """Sim page markup + extracted CSS/JS."""
+    static = REPO_ROOT / "website" / "static"
+    parts = [(static / "index.html").read_text(encoding="utf-8")]
+    for rel in ("css/sim.css", "js/sim.js"):
+        f = static / rel
+        if f.is_file():
+            parts.append(f.read_text(encoding="utf-8"))
+    return "\n".join(parts)
+
+
 EXPORT_FILES = {
     "summary.json", "trips.csv", "edges.csv", "edges_by_profile.csv", "timeseries.csv",
 }
@@ -303,7 +316,7 @@ def test_closure_case_closes_three_diagnostic_segments_without_outputs(client, s
 
 
 def test_sim_page_has_minimal_dashboard_and_export():
-    html = (REPO_ROOT / "website" / "static" / "index.html").read_text(encoding="utf-8")
+    html = _sim_sources()
     for token in (
         'id="caseBrief"', 'id="legendFoot"', 'id="exportBtn"',
         "AGENT_SCALE_STOPS", "decodeSnapshot", "stats.profiles",
@@ -437,7 +450,7 @@ def test_lab_disabled_rejects_overrides(client, server, monkeypatch):
 
 
 def test_sim_page_ships_the_lab_hidden():
-    html = (REPO_ROOT / "website" / "static" / "index.html").read_text(encoding="utf-8")
+    html = _sim_sources()
     assert 'id="labPanel" aria-labelledby="labTitle" hidden' in html
     for token in (
         'id="labBadge"', 'id="labApply"', 'id="labRevert"',

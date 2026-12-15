@@ -13,6 +13,17 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+
+def _sim_sources() -> str:
+    """Sim page markup + extracted CSS/JS (single-file era: just index)."""
+    static = REPO_ROOT / "website" / "static"
+    parts = [(static / "index.html").read_text(encoding="utf-8")]
+    for rel in ("css/sim.css", "js/sim.js"):
+        f = static / rel
+        if f.is_file():
+            parts.append(f.read_text(encoding="utf-8"))
+    return "\n".join(parts)
+
 DOCS_SRC_FILES = [
     "overview.md",
     "thesis.md",
@@ -391,19 +402,29 @@ def test_docs_unknown_slug_404(tmp_path, monkeypatch):
     assert client.get("/docs/nope").status_code == 404
 
 
+def test_sim_assets_are_split_files():
+    static = REPO_ROOT / "website" / "static"
+    index = (static / "index.html").read_text(encoding="utf-8")
+    css = static / "css" / "sim.css"
+    js = static / "js" / "sim.js"
+    assert css.is_file() and css.stat().st_size > 1000
+    assert js.is_file() and js.stat().st_size > 10000
+    assert "/static/css/sim.css" in index
+    assert "/static/js/sim.js" in index
+    assert "<style>" not in index  # styles live in the stylesheet now
+    assert "pathCache" in js.read_text(encoding="utf-8")
+    assert ".stagebar" in css.read_text(encoding="utf-8")
+
+
 def test_sim_page_links_favicon_and_theme_color():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     assert "/static/favicon.svg" in sim_html
     assert "theme-color" in sim_html
     assert (REPO_ROOT / "website" / "static" / "favicon.svg").is_file()
 
 
 def test_sim_ui_minimal_and_qe_controls():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     for gone in (
         "Six coloured AI-agent characters walking",
         "Meet the six agents",
@@ -425,9 +446,7 @@ def test_sim_ui_minimal_and_qe_controls():
 
 
 def test_shift_arrows_rotate_normal_arrows_move():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     # Tap handler: Shift branch looks around in place (lookBy), plain
     # branch flies along the view (flyBy) and strafes (panBy sideways).
     tap_rest = sim_html.split("} else if (shiftHeld) {", 1)[1]
@@ -455,9 +474,7 @@ def test_shift_arrows_rotate_normal_arrows_move():
 
 
 def test_pan_speed_matches_orbit_speed():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     # Held pan is derived from the orbit rate so move and rotate match at
     # any radius (pan step = radius * 0.045 metres).
     assert "KEY_PAN_RATE = KEY_ORBIT_RATE / 0.045" in sim_html
@@ -467,9 +484,7 @@ def test_pan_speed_matches_orbit_speed():
 
 
 def test_camera_speed_control_scales_movement():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     assert 'id="speedDownBtn"' in sim_html
     assert 'id="speedUpBtn"' in sim_html
     assert 'id="speedVal"' in sim_html
@@ -480,9 +495,7 @@ def test_camera_speed_control_scales_movement():
 
 
 def test_sim_has_river_contour_north_and_scale():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     assert 'id="northArrow"' in sim_html
     assert 'id="scaleBar"' in sim_html
     assert 'id="showContours"' in sim_html
@@ -491,9 +504,7 @@ def test_sim_has_river_contour_north_and_scale():
 
 
 def test_world_rect_bounds_navigation_and_muted_contours():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     assert "WORLD_RECT" in sim_html
     assert "function clampTarget" in sim_html
     assert "clamp(cam.gTarget.x, -800, 800)" not in sim_html
@@ -502,18 +513,14 @@ def test_world_rect_bounds_navigation_and_muted_contours():
 
 
 def test_agent_scale_reduced():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     assert "[235, 2.0]" in sim_html
     assert "[1800, 4.2]" in sim_html
     assert "[235, 3.6]" not in sim_html
 
 
 def test_day_night_and_female_view_controls():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     for token in (
         'id="dayBtn"',
         'id="nightBtn"',
@@ -526,9 +533,7 @@ def test_day_night_and_female_view_controls():
 
 
 def test_agents_travel_along_paths_and_night_looks_dark():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     assert "pathState" in sim_html
     assert "polylinePoint" in sim_html
     assert "pathCache" in sim_html
@@ -539,9 +544,7 @@ def test_agents_travel_along_paths_and_night_looks_dark():
 
 
 def test_named_green_places_are_labelled():
-    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
-        encoding="utf-8"
-    )
+    sim_html = _sim_sources()
     for token in ("placeLabels", "addPlaceLabel", "CanvasTexture"):
         assert token in sim_html, token
     green = json.loads(
