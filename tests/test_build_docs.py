@@ -436,3 +436,32 @@ def test_results_source_has_no_typed_result_numbers():
     results = _read_src("results.md")
     for typed in ("8.18", "8.56", "964", "236", "0.70"):
         assert typed not in results, typed
+
+
+def test_docs_src_final_pages_markers():
+    implementation = _read_src("implementation.md")
+    assert "route_choice.py" in implementation
+    assert "only place behaviour" in implementation
+    assert "summary.json" in implementation
+    assert "impl_mesa_performance" in implementation
+
+    guide = _read_src("simulation-guide.md")
+    for case_title in (
+        "Midday errands",
+        "Light every lane",
+        "Close the bazaar lane",
+        "All six, one street",
+    ):
+        assert case_title in guide
+    assert "[Open the simulation](/)" in guide
+
+    references = _read_src("references.md")
+    assert "{{references}}" in references
+
+    roadmap = _read_src("roadmap.md")
+    assert "{{milestone_table}}" in roadmap
+    assert "heterogeneity" in roadmap
+    assert "model boundary" in roadmap
+
+    docs_src = REPO_ROOT / "website" / "docs-src"
+    assert sorted(p.name for p in docs_src.glob("*.md")) == sorted(DOCS_SRC_FILES)

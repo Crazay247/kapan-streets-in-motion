@@ -1,0 +1,119 @@
+# Simulation guide
+
+[Open the simulation](/) — the live Mesa model running on the real
+Kapan street network in 3D. This page explains what you are looking at
+and every control. The simulation itself is the model's own behaviour
+rendered in the browser, not a recording or a reimplementation.
+
+## Meet the six agents
+
+Six behavioural profiles, drawn as oversized colour-coded pawns
+(deliberately ~3.6× life-size, in flat saturated colour on a base disc,
+so they read at block scale against the monochrome city). Colours are
+the colour-blind-safe Okabe–Ito palette. **Hover any character** for
+name, archetype, behaviour line and live state; arrived walkers fade,
+stranded ones turn near-black.
+
+| Key | Character | Behaviour in the model |
+|---|---|---|
+| P0 | **Dawa**, the Courier | Pure shortest path; ignores light, crowd and steps. The control case. |
+| P1 | **Sita**, the Shopkeeper | Daytime errands; mildly avoids crowds, small stair penalty. |
+| P2 | **Ramesh**, the Commuter | After dark, walks half again as far to stay lit; crowd is reassurance. |
+| P3 | **Anita**, the Late Student | After dark, will walk twice the distance to stay lit; the geography-of-fear profile. |
+| P4 | **Budi**, walking with a child | Slower (52 m/min); stepped passages are effectively impassable. |
+| P5 | **Kiran**, emergency egress | Shortest known route; lighting and comfort stop mattering. |
+
+Props are presentation only: Dawa's courier backpack, Sita's wide hat,
+Ramesh's briefcase, Anita's backpack, Budi's child figure, Kiran's
+white helmet. The numbers behind every line are on the Behaviour &
+parameters page.
+
+## The six cases
+
+Each case is a real model lever combination — a scenario, a trip count
+and a seed — not invented physics. The page opens on case 06, playing.
+
+| No. | Case | Scenario | Trips |
+|---|---|---|---:|
+| 01 | Midday errands | `day` | 1,200 |
+| 02 | Evening, spine lit | `night_spine` | 1,200 |
+| 03 | Light every lane | `night_spine_lighted` | 1,200 |
+| 04 | Close the bazaar lane | `closure` | 1,200 |
+| 05 | Night crowd | `night_spine` | 2,000 |
+| 06 | All six, one street | `all_profiles` (website-only showcase) | 1,200 |
+
+## Controls
+
+- **Play / pause / step / reset.** One Mesa tick = 1 model minute.
+  Each case runs ~30 model-minutes; stepping advances one minute.
+  While playing, a finished run restarts automatically after a few
+  seconds, so the streets are never left empty. Live stats show clock,
+  walking / arrived / stranded counts, mean walk of arrivals, and
+  per-character counts.
+- **Camera.** Drag to orbit (with inertia), wheel or pinch to zoom,
+  right-drag to pan; presets **Orbit / Plan / Block**. The opening
+  view settles on the core block. The camera is a damped,
+  frame-rate-independent orbit — keyboard input writes to the same
+  goal state as the pointer.
+- **Click any lane to close it** (click again to reopen; closed lanes
+  get black blocks). Walkers reroute on their next tick through the
+  model's real closure logic; if the lane was their only way out they
+  are stranded. This is the connectivity diagnostic, not an earthquake
+  model.
+- **Hover picking.** Any street segment shows its name, class, width,
+  length, lighting priors and walker count; facility markers show
+  name and category; characters introduce themselves (above).
+- **Layer toggles and map key.** The stage-corner key explains the
+  place categories and ground colours; toggles hide trees or
+  facilities.
+
+## Reading the map
+
+- **Roads** render as asphalt ribbons with sidewalk bands and kerbs;
+  OSM footways/paths render as narrower, warmer-toned footpaths.
+  **Hover a lane** before closing it — class and width explain most
+  rerouting you will see.
+- **Buildings** are the 1,581 QGIS-exported OSM footprints, extruded
+  by derived heights (see Data register for the provenance split —
+  most heights are a 2-storey default, not a survey).
+- **Green space** (6 mapped polygons: park, playground, pitch, wood,
+  meadow) and **facilities** (28 points: civic, worship, education,
+  health, food, safety) are only what OSM maps here.
+- **Trees** (535 canopies) are illustrative planting — OSM maps no
+  trees in this extract. The simulation does not read them.
+- The **core block** is drawn darker with a dashed boundary; the wider
+  network around it stays walkable and carries the through-routes.
+
+## Keyboard operation
+
+Everything works without a pointer, from anywhere on the page (except
+inside text fields):
+
+| Keys | Action |
+|---|---|
+| Arrow keys or WASD | Orbit the camera (A/D turn, W/S tilt) |
+| Shift + arrows / WASD | Pan the view |
+| `+` / `-` | Zoom in / out |
+| `1` / `2` / `3` | Camera presets (Orbit / Plan / Street) |
+| `R` | Reset the view |
+| `Space` or `P` | Play / pause (a focused button keeps its own Space behaviour) |
+| `Escape` | Hide the hover tooltip |
+
+The canvas itself is focusable (Tab reaches it, with a skip link), and
+focus rings stay visible throughout.
+
+## Honest limits
+
+One shared simulation serves every visitor — no sessions, accounts or
+persistence — which is right for a defence or classroom, not a
+multi-user service. Behavioural weights, lighting priors and demand
+remain the demonstration's stated assumptions; nothing on this page is
+calibrated against field counts. The numbers are the model's, and the
+model is a demonstration (see Overview).
+
+## Sources
+
+- `website/README.md` — cases, personas, layers and deployment notes.
+- `website/static/index.html` — controls and the keyboard handler
+  verified against the live page.
+- `website/server.py` — endpoints behind the page (see Implementation).
