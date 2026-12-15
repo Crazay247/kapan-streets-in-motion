@@ -1,0 +1,124 @@
+# Behaviour & parameters
+
+This page is the parameter register the thesis method chapter cites:
+every number that influences a pedestrian's route choice, its source,
+and its status.
+
+**Weights are estimated, never tuned.** If a run "looks wrong" and the
+fix is to nudge a weight until it looks right, the model has stopped
+being evidence. The correct response is to record the disagreement and
+go back to the data.
+
+## The cost formula
+
+From `src/kapan_abm/route_choice.py` — the only place behaviour enters
+the model:
+
+```
+perceived_cost(segment) = length_m * (1 + w_unlit * [unlit] + w_crowding * crowding)
+                        + step_penalty_m * [steps]
+```
+
+Lighting and crowding are multiplicative perceived-length terms; steps
+use a fixed additive penalty in perceived metres, so step cost depends
+on encountering a stair flight, not on the mapped length of that
+segment. The planned route minimises total perceived cost (Dijkstra).
+
+## Current register
+
+| Profile | `w_unlit` | `w_crowding` | `step_penalty_m` | Speed (m/min) | Status |
+|---|---:|---:|---:|---:|---|
+| `P0_shortest_path` | 0.00 | 0.00 | 0 | 72 | Geometry reference; no behaviour |
+| `P1_day_ambient` | 0.15 | +0.35 | 45 | 72 | Expert prior; replace with survey estimates |
+| `P2_evening_cautious` | 0.55 | -0.15 | 45 | 72 | Expert prior; replace with survey estimates |
+| `P3_evening_avoidant` | 1.10 | -0.35 | 30 | 72 | Expert prior; replace with survey estimates |
+| `P4_mobility_limited` | 0.25 | +0.15 | 220 | 52 | Expert prior; replace with survey estimates |
+| `P5_evacuation` | 0.00 | 0.00 | 10 | 72 | Registered for later; not used in the current seven scenarios |
+
+All non-reference values are **expert-elicited demonstration priors**,
+not estimates and not calibrated coefficients. Their mechanisms follow
+the literature — Filomena & Wozniak (2025) on night-time avoidance of
+unlit, uncrowded streets and preference for busy, overlooked routes;
+Cui et al. (2023) on lighting, enclosure and activity predicting
+perceived safety, most strongly for women; Helbing (1995) on speed
+falling with density — but no published point estimate for `w_unlit`
+exists to borrow, so the magnitudes are explicit assumptions chosen so
+the trade-offs are visible in a 400 m block. They are not transferable.
+Every run using them is labelled `prior:*` in its output. `P0` keeps
+zero weights in all future versions, so prior-driven results can always
+be compared against pure distance.
+
+A negative crowding weight is not a typo: by day a crowd is a nuisance
+to route around (+0.35); after dark the same crowd is company and
+deterrence (−0.15 to −0.35), so the sign flips — the single most
+interesting behaviour this demonstration can show, and it comes from
+the literature, not from tuning.
+
+Speeds: the model default is 72 m/min (1.2 m/s); `P4` uses 52 m/min as
+a demonstration assumption for a mobility-limited walker. The survey
+and field timing should replace these values if they support a
+different local speed.
+
+## The six characters on the website
+
+The website introduces the same six profiles as people (presentation
+only — behaviour is still the profile weights above). Colours are the
+colour-blind-safe Okabe–Ito palette.
+
+| Key | Character | Behaviour in the model |
+|---|---|---|
+| P0 | **Dawa**, the Courier | Pure shortest path; ignores light, crowd and steps. The control case. |
+| P1 | **Sita**, the Shopkeeper | Daytime errands; mildly avoids crowds, small stair penalty. |
+| P2 | **Ramesh**, the Commuter | After dark, walks half again as far to stay lit; crowd is reassurance. |
+| P3 | **Anita**, the Late Student | After dark, will walk twice the distance to stay lit; the geography-of-fear profile. |
+| P4 | **Budi**, walking with a child | Slower (52 m/min); stepped passages are effectively impassable. |
+| P5 | **Kiran**, emergency egress | Shortest known route; lighting and comfort stop mattering. |
+
+Profiles are model constructs with estimated population shares, not
+claims about particular women, older people or any other real group —
+the full register records the day/night share assumptions separately,
+and they too are assumptions to be replaced.
+
+## Where the real values will come from
+
+The planned route-choice vignette survey, analysed as a discrete-choice
+model (conditional logit, or mixed logit if heterogeneity is a stated
+aim). The analysis runs outside this repository — Stata, R
+`mlogit`/`apollo`, or Python `statsmodels`/`biogeme` — and only the
+fitted estimates enter the register, in a table of the form:
+
+| Parameter | Estimate | Std. error | 95% CI | N | Model | Date |
+|---|---|---|---|---|---|---|
+| w_unlit | … | … | … | … | conditional logit | … |
+
+## Heterogeneity — decide before the survey, not after
+
+The proposal names several groups (women, elderly people, people with
+disabilities, daily commuters, visitors), but roughly 120 vignette
+responses cannot support a separate weight vector for each. Two
+defensible options are recorded in the register: **(1)** one pooled
+weight vector plus one interacted contrast (e.g. gender × `w_unlit`),
+reported with its confidence interval; or **(2)** two or three discrete
+profiles estimated as latent classes, with class shares reported as a
+distribution rather than labels attached to people. Option 2 fits the
+model's `RoutePreferences` structure best. Either way, the model must
+never assign a behaviour to an individual because of a demographic
+label.
+
+## Recorded during stage 1
+
+- 2026-12-08 — register created (all weights zero); the toy-block test
+  confirms the mechanism diverts traffic from the diagonal passage once
+  the unlit weight is non-zero.
+- 2026-12-08 — demonstration profiles added (`profiles.py`);
+  multiplicative lighting/crowding terms and the additive step penalty
+  recorded above. Priors are for mechanism and sensitivity tests only;
+  no survey estimates or calibration claimed. Exact weights per run are
+  stamped into each run folder's provenance.
+
+## Sources
+
+- `notes/impl_route_choice.md` — canonical parameter register.
+- `src/kapan_abm/profiles.py` — profile definitions and rationale text.
+- `src/kapan_abm/route_choice.py` — the cost formula itself.
+- `website/README.md` — persona presentation on the live page.

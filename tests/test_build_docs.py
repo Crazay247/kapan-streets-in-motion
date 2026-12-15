@@ -401,3 +401,18 @@ def test_docs_src_pages_carry_required_markers():
     assert "fig4_model_structure" in model
     for heading in ("Purpose", "Input data", "Submodels"):
         assert heading in model
+
+
+def test_docs_src_data_and_behaviour_markers():
+    data = _read_src("data.md")
+    assert "{{layer_stats}}" in data
+    assert "illustrative" in data
+    assert "397" in data
+
+    behaviour = _read_src("behaviour.md")
+    assert "never tuned" in behaviour
+    assert "P0_shortest_path" in behaviour
+    assert "P3_evening_avoidant" in behaviour
+    assert "Dawa" in behaviour
+    assert "Kiran" in behaviour
+    assert "length_m * (1 + w_unlit" in behaviour
