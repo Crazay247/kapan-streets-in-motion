@@ -87,6 +87,29 @@ uv sync --extra web
 uv run python website/server.py   # http://127.0.0.1:8017
 ```
 
+### Research documentation website (`/docs`)
+
+The same server serves a documentation section at `/docs` — proposal,
+study area, ODD model description, data register, parameter register,
+experiments and generated demonstration results, implementation,
+simulation guide, references and roadmap. Narrative sources are curated
+Markdown in `website/docs-src/`; `scripts/build_docs.py` renders them
+and generates the results tables, figure galleries and references from
+the canonical thesis vault (sibling `Agentic Simulation Thesis\` demo
+outputs plus `figures\` / `Kapan Thesis References\` in `Masters
+Thesis\`; override with `--vault` / `--workspace` or the
+`KAPAN_THESIS_VAULT` / `KAPAN_WORKSPACE` env vars).
+
+```powershell
+uv run python scripts/build_docs.py   # then open http://127.0.0.1:8017/docs
+```
+
+Generated pages under `website/static/docs/` are git-ignored:
+documentation is local-first and private, and vault copies are never
+committed. Where the pages were not built (e.g. the public Vercel
+deployment), `/docs` shows a not-built notice and the simulation is
+unaffected. Design: `docs/superpowers/specs/2026-12-15-kapan-research-docs-design.md`.
+
 Ensembles behind the demonstration can also fan out across processes
 (results identical to serial; see `notes/impl_mesa_performance.md`):
 

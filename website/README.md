@@ -128,6 +128,39 @@ Building heights: 259 from OSM `building:levels` × 3.1 m, 2 amenity fallback
 triangulated green areas and instanced people, trees and markers, so it stays
 a single drop-in static file served by the app.
 
+## Documentation pages (`/docs`)
+
+The same app serves a research documentation section at `/docs`
+(overview, thesis & proposal, study area, ODD model, data register,
+behaviour & parameters, experiments & results, implementation,
+simulation guide, references, roadmap) alongside the simulation at `/`.
+Swagger UI is disabled (`docs_url=None`) so `/docs` belongs to the
+documentation, not FastAPI's explorer.
+
+```powershell
+uv run python scripts/build_docs.py   # renders website/docs-src/ + vault data
+uv run python website/server.py       # then open /docs
+```
+
+`scripts/build_docs.py` reads the curated Markdown in `website/docs-src/`
+plus the canonical thesis vault next to this repo (`../Agentic Simulation
+Thesis/outputs/demo/full/` for results CSVs, figures, report and
+animation; `../figures/` and `../Kapan Thesis References/` for proposal
+figures and the bibliography) — defaults assume that layout; use
+`--vault`/`--workspace` or `KAPAN_THESIS_VAULT`/`KAPAN_WORKSPACE` env
+vars otherwise. Missing inputs fail the build loudly, naming every
+missing path, and nothing is written. Results tables, galleries,
+references and the milestone table are generated from those data files
+at build time, so re-running the demonstration and rebuilding refreshes
+this site automatically.
+
+Generated output lands in `website/static/docs/` and is **git-ignored**:
+the documentation mirrors the vault locally and stays private. Where it
+was not built (the public Vercel deployment), `GET /docs` and
+`GET /docs/<page>` return a short not-built notice instead of an error,
+and the simulation routes are untouched. Design and rationale:
+`docs/superpowers/specs/2026-12-15-kapan-research-docs-design.md`.
+
 ## Putting it online
 
 **Vercel** (serverless): the repo is configured for it — `[tool.vercel]
