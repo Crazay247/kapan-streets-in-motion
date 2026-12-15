@@ -649,6 +649,19 @@ function buildStreets(){
                                  transparent: true, opacity: 0.55}));
   coreLine.computeLineDistances();
   scene.add(coreLine);
+
+  // Outer world bound: dashed rectangle at the navigation limit.
+  const [bx0, bx1, by0, by1] = meta.bounds;
+  const worldCorners = [
+    localVec3(bx0 - 90, by0 - 90, 0.17), localVec3(bx1 + 90, by0 - 90, 0.17),
+    localVec3(bx1 + 90, by1 + 90, 0.17), localVec3(bx0 - 90, by1 + 90, 0.17),
+  ];
+  const worldGeom = new THREE.BufferGeometry().setFromPoints(worldCorners);
+  const worldLine = new THREE.LineLoop(worldGeom,
+    new THREE.LineDashedMaterial({color: 0x1c1c1c, dashSize: 16, gapSize: 10,
+                                  transparent: true, opacity: 0.35}));
+  worldLine.computeLineDistances();
+  scene.add(worldLine);
 }
 
 // ---------------------------------------------------------------------------
@@ -813,8 +826,8 @@ function buildContours(geojson){
     lines.frustumCulled = false;
     return lines;
   };
-  if (minor.length) contoursGroup.add(mk(minor, 0x978d76, 0.95));
-  if (index.length) contoursGroup.add(mk(index, 0x776f5e, 1));
+  if (minor.length) contoursGroup.add(mk(minor, 0xb3ab9c, 0.55));
+  if (index.length) contoursGroup.add(mk(index, 0x978d76, 0.85));
   contoursGroup.visible = $("showContours").checked;
   scene.add(contoursGroup);
 }
@@ -1213,8 +1226,7 @@ function bindPointerControls(){
         const fwd = new THREE.Vector3(-Math.sin(cam.theta), 0, -Math.cos(cam.theta));
         cam.gTarget.addScaledVector(right, -dx * f);
         cam.gTarget.addScaledVector(fwd, dy * f);
-        cam.gTarget.x = clamp(cam.gTarget.x, -800, 800);
-        cam.gTarget.z = clamp(cam.gTarget.z, -800, 800);
+        clampTarget();
       } else if (ev.buttons & 1) {
         lookBy(-dx * 0.0062, -dy * 0.0062);
         cam.vTheta = -dx * 0.0011;
@@ -1277,14 +1289,21 @@ function bindPointerControls(){
 // R resets the view, Space/P toggles play, +/− zoom. Holding any camera key
 // glides continuously through the same damped camera goals the pointer uses.
 // ---------------------------------------------------------------------------
+// Navigation bound: the modelled network rectangle (+90 m margin),
+// derived from meta.bounds at boot. Everything that moves the target
+// clamps through clampTarget() so the view can never leave the world.
+let WORLD_RECT = {minX: -800, maxX: 800, minZ: -800, maxZ: 800};
+function clampTarget(){
+  cam.gTarget.x = clamp(cam.gTarget.x, WORLD_RECT.minX, WORLD_RECT.maxX);
+  cam.gTarget.z = clamp(cam.gTarget.z, WORLD_RECT.minZ, WORLD_RECT.maxZ);
+}
 function panBy(rightSteps, fwdSteps){
   const f = cam.gRadius * 0.045;
   const right = new THREE.Vector3(Math.cos(cam.gTheta), 0, -Math.sin(cam.gTheta));
   const fwd = new THREE.Vector3(-Math.sin(cam.gTheta), 0, -Math.cos(cam.gTheta));
   cam.gTarget.addScaledVector(right, rightSteps * f);
   cam.gTarget.addScaledVector(fwd, fwdSteps * f);
-  cam.gTarget.x = clamp(cam.gTarget.x, -800, 800);
-  cam.gTarget.z = clamp(cam.gTarget.z, -800, 800);
+  clampTarget();
 }
 // Enscape-style freelook inside the orbit model: rotate the view in place
 // by re-solving the target so the goal camera position does not move.
@@ -1303,9 +1322,9 @@ function lookBy(dTheta, dPhi){
   // Note: gTarget.y may go below 0 when looking down steeply — it is only
   // a look-at point; the camera position (the pivot) is what stays fixed.
   cam.gTarget.set(
-    clamp(p.x - cam.gRadius * sp * Math.sin(cam.gTheta), -800, 800),
+    clamp(p.x - cam.gRadius * sp * Math.sin(cam.gTheta), WORLD_RECT.minX, WORLD_RECT.maxX),
     p.y - cam.gRadius * Math.cos(cam.gPhi),
-    clamp(p.z - cam.gRadius * sp * Math.cos(cam.gTheta), -800, 800));
+    clamp(p.z - cam.gRadius * sp * Math.cos(cam.gTheta), WORLD_RECT.minZ, WORLD_RECT.maxZ));
 }
 // Fly along the current view direction (including pitch), Enscape-style.
 function flyBy(fwdSteps){
@@ -1313,8 +1332,7 @@ function flyBy(fwdSteps){
   if (!dir.lengthSq()) return;
   dir.normalize();
   cam.gTarget.addScaledVector(dir, fwdSteps * cam.gRadius * 0.045);
-  cam.gTarget.x = clamp(cam.gTarget.x, -800, 800);
-  cam.gTarget.z = clamp(cam.gTarget.z, -800, 800);
+  clampTarget();
   // Keep the camera itself above ground when flying steeply downward.
   const minLift = 2 - (cam.gTarget.y + cam.gRadius * Math.cos(cam.gPhi));
   if (minLift > 0) cam.gTarget.y += minLift;
@@ -1718,6 +1736,10 @@ function tick(now){
   }
   const [minx, maxx, miny, maxy] = meta.bounds;
   centerX = (minx + maxx) / 2; centerY = (miny + maxy) / 2;
+  WORLD_RECT = {
+    minX: (minx - centerX) - 90, maxX: (maxx - centerX) + 90,
+    minZ: -(maxy - centerY) - 90, maxZ: -(miny - centerY) + 90,
+  };
 
   const caseList = $("caseList");
   for (const c of meta.cases) {

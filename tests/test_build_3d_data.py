@@ -82,6 +82,19 @@ def test_build_bridges_filters_tagged_ways():
     assert features[0]["geometry"]["coordinates"] == [[0.0, 0.0], [20.0, 0.0]]
 
 
+def test_chaikin_smooths_open_and_closed_lines():
+    module = load_build_3d_data()
+    open_line = module.chaikin([[0.0, 0.0], [10.0, 0.0], [10.0, 10.0]])
+    assert open_line[0] == [0.0, 0.0]
+    assert open_line[-1] == [10.0, 10.0]
+    assert len(open_line) == 12  # 2 passes: 3 -> 6 -> 12 points
+    closed = module.chaikin(
+        [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0], [0.0, 0.0]]
+    )
+    assert closed[0] == closed[-1]
+    assert len(closed) == 17  # 4 corners -> 8 -> 16 cuts + closing point
+
+
 def test_build_contours_from_grid():
     module = load_build_3d_data()
     values = [1350.0] * 25

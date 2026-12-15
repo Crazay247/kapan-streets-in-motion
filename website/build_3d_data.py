@@ -455,6 +455,34 @@ def build_bridges(source: dict) -> list[dict]:
 CONTOUR_INTERVAL_M = 5
 
 
+def chaikin(points: list[list[float]], iterations: int = 2) -> list[list[float]]:
+    """Chaikin corner-cutting smoothing for polylines (endpoints kept).
+
+    Closed rings (first == last point) stay closed. Two passes turn the
+    angular segment chains from the 90 m elevation grid into smooth,
+    organic contour curves.
+    """
+    pts = [list(p) for p in points]
+    if len(pts) < 3:
+        return pts
+    closed = pts[0] == pts[-1]
+    for _ in range(iterations):
+        ring = pts[:-1] if closed else pts
+        out: list[list[float]] = [] if closed else [ring[0]]
+        segments = [(ring[i], ring[i + 1]) for i in range(len(ring) - 1)]
+        if closed:
+            segments.append((ring[-1], ring[0]))
+        for a, b in segments:
+            out.append([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25])
+            out.append([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75])
+        if closed:
+            out.append(list(out[0]))
+        else:
+            out.append(ring[-1])
+        pts = out
+    return pts
+
+
 def build_contours(grid: dict) -> list[dict]:
     """5 m contour lines from the committed SRTM elevation grid.
 
@@ -499,6 +527,7 @@ def build_contours(grid: dict) -> list[dict]:
                 simplified = simplify_ring(points, tolerance=4.0)
                 if len(simplified) < 2:
                     continue
+                simplified = chaikin(simplified)
                 if _line_length(simplified) < 40:  # drop specks
                     continue
                 features.append({

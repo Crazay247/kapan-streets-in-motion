@@ -489,6 +489,17 @@ def test_sim_has_river_contour_north_and_scale():
     assert "buildContours" in sim_html
 
 
+def test_world_rect_bounds_navigation_and_muted_contours():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "WORLD_RECT" in sim_html
+    assert "function clampTarget" in sim_html
+    assert "clamp(cam.gTarget.x, -800, 800)" not in sim_html
+    assert sim_html.count("LineLoop") >= 2  # core + outer world boundary
+    assert "0xb3ab9c" in sim_html  # muted minor contour tone
+
+
 def test_server_doc_pages_match_build_script_pages():
     server = load_server()
     build_docs = load_build_docs()

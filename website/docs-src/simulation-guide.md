@@ -80,7 +80,8 @@ and a seed — not invented physics. The page opens on case 06, playing.
 - **Trees** (535 canopies) are illustrative planting — OSM maps no
   trees in this extract. The simulation does not read them.
 - The **core block** is drawn darker with a dashed boundary; the wider
-  network around it stays walkable and carries the through-routes.
+  network around it stays walkable and carries the through-routes. The
+  outer dashed rectangle is the navigation bound — movement stops there.
 - **River and contours.** OSM waterways draw as muted ribbons with
   banks — the Dhobi Khola along the west edge, the Rudramati Khola
   stream — with raised decks where OSM tags bridges. Hairline contours
