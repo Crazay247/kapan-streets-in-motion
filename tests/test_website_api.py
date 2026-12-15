@@ -71,15 +71,28 @@ def test_snapshot_loads_p3_track_female_profile(client):
     assert day["loadsP3"] != night["loadsP3"]
 
 
+def test_snapshot_rows_carry_next_node(client):
+    _reset(client, scenario="day", trips=60)
+    snap = client.post("/api/step", json={"ticks": 4}).json()
+    meta = client.get("/api/meta").json()
+    assert meta["nodes"]
+    assert all(len(row) == 6 for row in snap["agents"])
+    for _id, _x, _y, _idx, status, nxt in snap["agents"]:
+        assert nxt == -1 or 0 <= nxt < len(meta["nodes"])
+        if status == 0:
+            assert nxt >= 0
+    assert any(row[5] >= 0 for row in snap["agents"])
+
+
 def test_snapshot_v2_is_compact_and_names_profiles_once(client):
     snap = _reset(client, scenario="all_profiles", trips=24)
     assert snap["v"] == 2
     assert "lit" not in snap
     assert len(snap["agents"]) == 24
-    assert all(isinstance(row, list) and len(row) == 5 for row in snap["agents"])
+    assert all(isinstance(row, list) and len(row) == 6 for row in snap["agents"])
     labels = snap["profiles"]
     assert len(labels) == 6 and len(set(labels)) == 6
-    for agent_id, x, y, idx, status in snap["agents"]:
+    for agent_id, x, y, idx, status, _next in snap["agents"]:
         assert isinstance(agent_id, int)
         assert isinstance(x, (int, float)) and isinstance(y, (int, float))
         assert 0 <= idx < len(labels)
@@ -301,6 +314,13 @@ def test_lab_endpoint_reports_limits_and_profiles(client):
         "P0_shortest_path", "P1_day_ambient", "P2_evening_cautious",
         "P3_evening_avoidant", "P4_mobility_limited", "P5_evacuation",
     }
+    # The published priors come from PROFILES, so the page can diff edits
+    # against them instead of against a run that already carries overrides.
+    assert info["priors"]["P2_evening_cautious"] == {
+        "w_unlit": 0.55, "w_crowding": -0.15,
+        "step_penalty_m": 45.0, "speed_m_per_min": 72.0,
+    }
+    assert info["priors"]["P4_mobility_limited"]["speed_m_per_min"] == 52.0
 
 
 def test_profile_overrides_reach_the_model_and_are_echoed(client, server):

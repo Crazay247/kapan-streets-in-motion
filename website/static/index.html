@@ -540,6 +540,7 @@ let stepping = false, resetting = false;
 let requestSeq = 0, appliedSeq = 0;
 let lastApiError = "";
 let displayed = new Map(), targets = new Map();
+let nodeUtm = [], pathState = new Map();
 let activeCase = null;
 // Closure toggles of the current run, sent with every step so the server can
 // reconstruct this exact run on any (serverless) instance: stateless sync.
@@ -552,6 +553,7 @@ const wrap = $("stage"), glHost = $("gl"), tooltip = $("tooltip");
 let renderer = null, scene = null, camera = null;
 let centerX = 0, centerY = 0;
 let buildingsGroup = null, greenGroup = null, treesGroup = null, facilitiesGroup = null, contoursGroup = null;
+let hemiLight = null, sunLight = null, lampsSpine = null, lampsAll = null;
 let facilityHeads = null, facilityItems = [];
 let routesLines = null, closedGroup = null;
 let femaleMode = false, laneOverlay = null, lastStats = null;
@@ -594,8 +596,10 @@ function initGL(){
   camera = new THREE.PerspectiveCamera(40, 1, 1, 8000);
   cam.target.set(0, 0, 0); cam.gTarget.set(0, 0, 0);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xcdc9c0, 0.72));
+  hemiLight = new THREE.HemisphereLight(0xffffff, 0xcdc9c0, 0.72);
+  scene.add(hemiLight);
   const sun = new THREE.DirectionalLight(0xfffdf7, 1.18);
+  sunLight = sun;
   sun.position.set(480, 760, 320);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -790,6 +794,7 @@ function buildStreets(){
                                   transparent: true, opacity: 0.35}));
   worldLine.computeLineDistances();
   scene.add(worldLine);
+  buildLamps();
 }
 
 // ---------------------------------------------------------------------------
@@ -958,6 +963,40 @@ function buildContours(geojson){
   if (index.length) contoursGroup.add(mk(index, 0x978d76, 0.85));
   contoursGroup.visible = $("showContours").checked;
   scene.add(contoursGroup);
+}
+
+function buildLamps(){
+  const mk = litFn => {
+    const pos = [];
+    meta.edges.forEach((e, i) => {
+      if (!litFn(e)) return;
+      const pts = edgesLocal[i];
+      let acc = 9;
+      for (let k = 1; k < pts.length; k++) {
+        const a = pts[k - 1], b = pts[k];
+        const segLen = a.distanceTo(b);
+        while (acc < segLen) {
+          const t = acc / segLen;
+          pos.push(a.x + (b.x - a.x) * t, 4.2, a.z + (b.z - a.z) * t);
+          acc += 18;
+        }
+        acc -= segLen;
+      }
+    });
+    if (!pos.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({
+      color: 0xffc37a, size: 2.6, sizeAttenuation: true,
+      transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending}));
+    p.frustumCulled = false;
+    p.visible = false;
+    return p;
+  };
+  lampsSpine = mk(e => e.lit_spine);
+  lampsAll = mk(() => true);
+  if (lampsSpine) scene.add(lampsSpine);
+  if (lampsAll) scene.add(lampsAll);
 }
 
 // ---------------------------------------------------------------------------
@@ -1805,7 +1844,7 @@ function decodeSnapshot(snap){
   if (!Array.isArray(snap.agents[0])) return snap;
   const labels = snap.profiles || [];
   snap.agents = snap.agents.map(r => ({
-    id: r[0], x: r[1], y: r[2], profile: labels[r[3]], status: r[4],
+    id: r[0], x: r[1], y: r[2], profile: labels[r[3]], status: r[4], nextIdx: r[5] ?? -1,
   }));
   return snap;
 }
@@ -1841,14 +1880,39 @@ function setFemaleMode(on){
   rebuildLaneOverlay();
   updateLegendFoot();
 }
+let lastScenario = "";
+function refreshNightVisual(){
+  const sc = snapshot?.scenario || "";
+  if (sc === lastScenario) return;
+  lastScenario = sc;
+  const night = sc.startsWith("night");
+  const litAll = sc === "night_lighted" || sc === "night_spine_lighted";
+  if (scene && scene.background) {
+    scene.background.setHex(night ? 0x1e2735 : 0xf4f3ee);
+    if (scene.fog) scene.fog.color.setHex(night ? 0x1e2735 : 0xf4f3ee);
+  }
+  if (hemiLight) {
+    hemiLight.intensity = night ? 0.38 : 0.72;
+    hemiLight.color.setHex(night ? 0x8fa3c7 : 0xffffff);
+    hemiLight.groundColor.setHex(night ? 0x2a3342 : 0xcdc9c0);
+  }
+  if (sunLight) {
+    sunLight.intensity = night ? 0.3 : 1.18;
+    sunLight.color.setHex(night ? 0xa8bedd : 0xfffdf7);
+  }
+  if (lampsSpine) lampsSpine.visible = night && !litAll;
+  if (lampsAll) lampsAll.visible = night && litAll;
+}
 function applySnapshot(snap, {freshRun = false} = {}){
   snap = decodeSnapshot(snap);
   const prevMinute = snapshot ? snapshot.minute : -1;
   snapshot = snap;
   agentList = snap.agents;
   targets = new Map(snap.agents.map(a => [a.id, a]));
+  reanchorPaths();
   if (freshRun || snap.minute < prevMinute) {
     displayed = new Map(snap.agents.map(a => [a.id, {x: a.x, y: a.y}]));
+    pathState.clear();
   }
   const activeCaseNow = meta.cases.find(c => c.scenario === snap.scenario && c.trips === snap.trips);
   if (activeCaseNow && (!activeCase || activeCase.key !== activeCaseNow.key)) setCaseUI(activeCaseNow, false);
@@ -1875,13 +1939,17 @@ function applySnapshot(snap, {freshRun = false} = {}){
   });
   updateLegendFoot();
   refreshModeButtons();
+  refreshNightVisual();
   if (snap.series) renderCharts(snap.series, s);
   const badge = $("labBadge");
   if (badge) badge.hidden = !(snap.params && snap.params.overridden);
   if (lab.open && snap.params) {
-    const keys = Object.keys(snap.params.shares || {}).join(",");
-    if (keys !== lab.shareKeys) {
-      lab.shareKeys = keys;
+    // Re-render the share fields only when the server's distribution really
+    // changed (a case switch), so values being typed are never clobbered by
+    // the next snapshot of the same run.
+    const key = JSON.stringify(snap.params.shares || {});
+    if (key !== lab.shareKeys) {
+      lab.shareKeys = key;
       labRenderShares(snap.params.shares || {});
     }
   }
@@ -2005,7 +2073,7 @@ $("exportBtn").addEventListener("click", exportRun);
 // ---------------------------------------------------------------------------
 const lab = {
   enabled: false, open: false, active: null, caseKey: null,
-  personas: [], shareKeys: "", limits: {},
+  personas: [], shareKeys: "", limits: {}, priors: {},
 };
 const LAB_FIELDS = [
   ["w_unlit", "unlit", "0.05"],
@@ -2038,7 +2106,7 @@ function labSyncFromServer(){
       input.value = String(Number(row[input.dataset.field]));
     }
   });
-  lab.shareKeys = Object.keys(snapshot.params.shares || {}).join(",");
+  lab.shareKeys = JSON.stringify(snapshot.params.shares || {});
   labRenderShares(snapshot.params.shares || {});
 }
 function labRenderRows(){
@@ -2098,9 +2166,11 @@ function labRenderShares(shares){
   }
 }
 function labRead(){
-  // Send only what actually differs from the run on screen. Applying an
-  // untouched panel is then a no-op, not a permanently "modified" run, and
-  // typing a prior value back in removes it from the override.
+  // Fields are diffed against the published priors (from /api/lab), not the
+  // run on screen: an override survives other edits, and typing a prior value
+  // back in removes it. Shares are all-or-nothing and sticky until Priors,
+  // because the scenario's own distribution is not shown anywhere.
+  const prior = lab.priors || {};
   const effective = (snapshot && snapshot.params) || {profiles: {}, shares: {}};
   const profiles = {};
   document.querySelectorAll("#labRows input").forEach(input => {
@@ -2108,26 +2178,44 @@ function labRead(){
     const value = Number(input.value);
     if (!Number.isFinite(value)) return;
     const key = input.dataset.profile, field = input.dataset.field;
-    const base = effective.profiles[key] && effective.profiles[key][field];
-    if (base != null && Math.abs(value - base) < 1e-9) return;
-    (profiles[key] ||= {})[field] = value;
+    const base = prior[key] && prior[key][field];
+    if (base == null || Math.abs(value - base) > 1e-9) (profiles[key] ||= {})[field] = value;
   });
-  const shares = {}, baseShares = effective.shares || {};
+  const shares = {};
   let changed = false;
   document.querySelectorAll("#labShares input").forEach(input => {
     if (input.value.trim() === "") return;
     const value = Number(input.value);
     if (!Number.isFinite(value)) return;
     shares[input.dataset.share] = value;
-    const base = baseShares[input.dataset.share];
-    if (base == null || Math.abs(value / 100 - base) > 1e-6) changed = true;
+    const base = (effective.shares || {})[input.dataset.share];
+    // Inputs show one decimal, so compare at that precision.
+    if (base == null || Math.abs(value - Math.round(base * 1000) / 10) > 1e-9) changed = true;
   });
-  return {profiles, shares: changed && Object.keys(shares).length ? shares : null};
+  const sticky = !!(lab.active && lab.active.shares);
+  return {
+    profiles,
+    shares: Object.keys(shares).length && (changed || sticky) ? shares : null,
+  };
+}
+function labProblem(active){
+  for (const [key, fields] of Object.entries(active.profiles || {})) {
+    for (const [field, value] of Object.entries(fields)) {
+      const bounds = lab.limits[field];
+      if (bounds && (value < bounds[0] || value > bounds[1])) {
+        return `${key}.${field}=${value} is outside ${bounds[0]}..${bounds[1]}.`;
+      }
+    }
+  }
+  return "";
 }
 async function labApply(){
   if (!lab.enabled || !activeCase) return;
+  const next = labRead();
+  const problem = labProblem(next);
+  if (problem) { $("labErr").textContent = problem; return; }
   const previous = lab.active;
-  lab.active = labRead();
+  lab.active = next;
   $("labErr").textContent = "";
   const snap = await runCase(activeCase);
   if (snap) labSyncFromServer();
@@ -2150,6 +2238,7 @@ async function initLab(){
     if (!info || !info.enabled) return;
     lab.enabled = true;
     lab.limits = info.limits || {};
+    lab.priors = info.priors || {};
     lab.personas = (info.profiles || []).map(p => ({
       key: p.key, label: p.label, name: p.name || p.label,
       archetype: p.archetype || "", tone: p.tone || "#888888",
@@ -2177,15 +2266,59 @@ $("showContours").addEventListener("change", ev => { if (contoursGroup) contours
 // Frame loop
 // ---------------------------------------------------------------------------
 let lastFrame = 0;
+// Path-following interpolation: each snapshot re-anchors an agent's
+// learned street polyline (from -> via junctions -> to) and tick()
+// walks its arclength, so walkers follow corners instead of chasing
+// snapshot points in straight lines.
+function reanchorPaths(){
+  const now = performance.now();
+  for (const a of agentList) {
+    const to = {x: a.x, y: a.y};
+    const st = pathState.get(a.id);
+    if (!st) {
+      pathState.set(a.id, {from: {...to}, via: [], to, t0: now, dur: 800, lastNext: a.nextIdx ?? -1});
+      displayed.set(a.id, {...to});
+      continue;
+    }
+    const cur = displayed.get(a.id) || st.from;
+    const via = [];
+    if (a.status === 0 && st.lastNext >= 0 && a.nextIdx !== st.lastNext && nodeUtm[st.lastNext]) {
+      via.push(nodeUtm[st.lastNext]);
+    }
+    const dur = clamp(now - st.t0, 300, 1200);
+    pathState.set(a.id, {from: {...cur}, via, to, t0: now, dur, lastNext: a.nextIdx ?? -1});
+  }
+  for (const id of [...pathState.keys()]) if (!targets.has(id)) pathState.delete(id);
+}
+function polylinePoint(st, f){
+  const pts = [st.from, ...st.via, st.to];
+  let total = 0;
+  const lens = [];
+  for (let i = 1; i < pts.length; i++) {
+    const l = Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+    lens.push(l); total += l;
+  }
+  if (!total) return st.to;
+  let d = total * clamp(f, 0, 1);
+  for (let i = 1; i < pts.length; i++) {
+    const l = lens[i - 1];
+    if (d <= l) {
+      const t = l ? d / l : 0;
+      return {x: pts[i-1].x + (pts[i].x - pts[i-1].x) * t, y: pts[i-1].y + (pts[i].y - pts[i-1].y) * t};
+    }
+    d -= l;
+  }
+  return st.to;
+}
 function tick(now){
   const dt = clamp((now - (lastFrame || now)) / 1000, 0.001, 0.1);
   lastFrame = now;
-  const moveAlpha = 1 - Math.exp(-dt * 8);
   for (const [id, t] of targets) {
+    const st = pathState.get(id);
     const d = displayed.get(id);
-    if (!d) { displayed.set(id, {x: t.x, y: t.y}); continue; }
-    d.x += (t.x - d.x) * moveAlpha;
-    d.y += (t.y - d.y) * moveAlpha;
+    if (!st || !d) { displayed.set(id, {x: t.x, y: t.y}); continue; }
+    const p = polylinePoint(st, (now - st.t0) / st.dur);
+    d.x = p.x; d.y = p.y;
   }
   for (const id of [...displayed.keys()]) if (!targets.has(id)) displayed.delete(id);
   if (renderer) {
@@ -2214,6 +2347,7 @@ function tick(now){
     minX: (minx - centerX) - 90, maxX: (maxx - centerX) + 90,
     minZ: -(maxy - centerY) - 90, maxZ: -(miny - centerY) + 90,
   };
+  nodeUtm = (meta.nodes || []).map(([x, y]) => ({x, y}));
 
   const caseList = $("caseList");
   for (const c of meta.cases) {

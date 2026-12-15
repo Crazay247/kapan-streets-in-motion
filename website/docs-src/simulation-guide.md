@@ -55,6 +55,13 @@ and a seed — not invented physics. The page opens on case 06, playing.
   people, and the mean walk of arrivals. They redraw on every tick, Step,
   case switch or Reset; before the first arrival the mean chart waits
   with a dash.
+- **Parameter lab (hidden).** `#lab` in the URL or the **L** key opens a
+  sandbox with the six characters' weights, stair penalties and speeds,
+  plus the case's population shares. Apply restarts the case at t + 0
+  with those values; Priors discards them. A modified run is labelled
+  (`modified priors` badge, `-lab` in the export name) and the endpoint
+  is local-only by default, so the published priors cannot be rewritten
+  from the public site. Esc hides the panel.
 - **Camera.** Drag to look around in place (with inertia), wheel or
   pinch to zoom, right-drag to pan; presets **Orbit / Plan / Block**.
   The opening view settles on the core block. The camera is a damped,
@@ -66,6 +73,10 @@ and a seed — not invented physics. The page opens on case 06, playing.
   mechanism, an expert prior rather than measured women: her routes
   stay saturated while others dim, lanes she uses glow vermillion by
   her load, and busy lanes carrying none of her are muted tan.
+  Walkers travel along their street routes between ticks. At night
+  the scene darkens to a blue-grey grade with warm lamps along the
+  lit lanes (spine only under the pessimistic prior, everywhere
+  when every lane is lit).
 - **Click any lane to close it** (click again to reopen; closed lanes
   get black blocks). Walkers reroute on their next tick through the
   model's real closure logic; if the lane was their only way out they

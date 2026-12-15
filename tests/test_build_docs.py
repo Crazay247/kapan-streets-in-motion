@@ -524,6 +524,16 @@ def test_day_night_and_female_view_controls():
         assert token in sim_html, token
 
 
+def test_agents_travel_along_paths_and_night_looks_dark():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "pathState" in sim_html
+    assert "polylinePoint" in sim_html
+    assert "lampsSpine" in sim_html
+    assert "refreshNightVisual" in sim_html
+
+
 def test_server_doc_pages_match_build_script_pages():
     server = load_server()
     build_docs = load_build_docs()

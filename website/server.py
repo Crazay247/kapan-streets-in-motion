@@ -187,6 +187,16 @@ def _closure_segments() -> list[list[str]]:
 
 _BASE_NETWORK = _fresh_network()
 EDGES = _build_static_edges(_BASE_NETWORK)
+
+# Node index for snapshot next-node refs (agents carry the index of the
+# junction they are heading to; the page maps it through meta["nodes"]).
+NODE_INDEX: dict[str, int] = {}
+NODE_COORDS: list[list[float]] = []
+for _edge in EDGES:
+    for _node, _pt in ((_edge["u"], _edge["points"][0]), (_edge["v"], _edge["points"][-1])):
+        if _node not in NODE_INDEX:
+            NODE_INDEX[_node] = len(NODE_COORDS)
+            NODE_COORDS.append([round(float(_pt[0]), 1), round(float(_pt[1]), 1)])
 BOUNDS = [
     round(min(_BASE_NETWORK.positions[n][0] for n in _BASE_NETWORK.positions), 1),
     round(max(_BASE_NETWORK.positions[n][0] for n in _BASE_NETWORK.positions), 1),
@@ -625,8 +635,13 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
             status = 0
             bucket["active"] += 1
             active.append(agent)
+        next_idx = -1
+        if status == 0 and agent.path:
+            _ni = agent._path_index + 1
+            if _ni < len(agent.path):
+                next_idx = NODE_INDEX.get(agent.path[_ni], -1)
         agents.append([
-            int(agent.unique_id), round(float(x), 1), round(float(y), 1), idx, status,
+            int(agent.unique_id), round(float(x), 1), round(float(y), 1), idx, status, next_idx,
         ])
         travelled = float(agent.travelled_m)
         unlit = float(agent.unlit_m)
@@ -884,6 +899,7 @@ def meta() -> dict:
     return {
         "bounds": BOUNDS,
         "core_bounds": CORE_BOUNDS,
+        "nodes": NODE_COORDS,
         "edges": EDGES,
         "scenarios": [
             {"key": key, "question": scenario.question}
