@@ -402,9 +402,13 @@ def test_docs_unknown_slug_404(tmp_path, monkeypatch):
     assert client.get("/docs/nope").status_code == 404
 
 
-def test_docs_mobile_nav_and_foundations(tmp_path, monkeypatch):
-    client = _docs_client(tmp_path, monkeypatch, built=True)
-    html = client.get("/docs/").text
+def test_docs_mobile_nav_and_foundations(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(tmp_path)
+    module.build_docs(
+        repo_root=repo, vault=str(vault), workspace=str(workspace), out_dir=out
+    )
+    html = (out / "index.html").read_text(encoding="utf-8")
     for token in (
         "viewport-fit=cover",
         "docsNavToggle",

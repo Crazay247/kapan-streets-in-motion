@@ -169,16 +169,16 @@ def render_markdown(text: str) -> str:
 
 STYLES = """
 :root { color-scheme: light;
-  /* Mirrors the simulation page tokens (website/static/index.html);
+  /* Mirrors the simulation page tokens (website/static/css/sim.css);
      --muted darkened so small text passes AA on paper. */
   --paper:#f5f4ef; --panel:#ffffff; --ink:#171613; --ink-soft:#3c3a35;
-  --muted:#6e695f; --line:#e9e6df; --line-2:#dbd7cd; --chip:#f6f5f1;
+  --muted:#655f55; --line:#e9e6df; --line-2:#dbd7cd; --chip:#f6f5f1;
   --shadow-sm:0 1px 2px rgba(23,22,19,.06);
   --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: var(--sans); font-size: 15px; line-height: 1.65;
+body { margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.65;
        color: var(--ink); background: var(--paper);
        overflow-x: hidden; overflow-x: clip;
        -webkit-font-smoothing: antialiased; }
@@ -189,10 +189,11 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-o
 .skip-link { position: absolute; left: -9999px; top: auto; }
 .skip-link:focus { left: 8px; top: 8px; background: var(--ink); color: #fff;
                    padding: 8px 12px; z-index: 10; text-decoration: none;
-                   display: inline-flex; align-items: center; min-height: 40px; }
+                   display: inline-flex; align-items: center; min-height: 44px; }
 header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-             gap: 8px 14px; min-height: 54px; padding: 8px 18px; background: var(--panel);
+             gap: 8px 14px; min-height: 54px; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; background: var(--panel);
              border-bottom: 1px solid var(--line); }
+.docsNavToggle { display: none; }
 header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 750;
                     letter-spacing: .04em; white-space: nowrap; }
 header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: var(--ink);
@@ -204,7 +205,7 @@ header.top nav a { font-size: 11px; font-weight: 650; color: var(--ink-soft);
 header.top nav a:hover { color: var(--ink); border-color: #cfcabf; background: var(--chip); }
 .layout { display: flex; align-items: stretch; }
 nav.sidebar { flex: 0 0 248px; position: sticky; top: 0; align-self: flex-start;
-              max-height: 100vh; overflow-y: auto; scrollbar-width: thin;
+              max-height: 100vh; max-height: 100dvh; overflow-y: auto; scrollbar-width: thin;
               scrollbar-color: var(--line-2) transparent;
               background: var(--panel); border-right: 1px solid var(--line);
               padding: 18px 10px 18px 18px; }
@@ -215,14 +216,14 @@ nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none; color:
 nav.sidebar a:hover { color: var(--ink); background: var(--chip); }
 nav.sidebar a[aria-current="page"] { border-left-color: var(--ink); color: var(--ink);
                                     font-weight: 700; background: var(--chip); }
-main { flex: 1 1 auto; min-width: 0; max-width: 920px; padding: 30px 36px 56px 30px;
+main { flex: 1 1 auto; min-width: 0; max-width: 46rem; padding: 30px 36px 56px 30px;
        overflow-wrap: anywhere; }
-main h1 { font-family: var(--serif); font-size: 2rem; font-weight: 600; line-height: 1.15;
-          letter-spacing: -.01em; margin: 2px 0 20px; }
-main h2 { font-family: var(--serif); font-size: 1.4rem; font-weight: 600; line-height: 1.25;
-          margin: 36px 0 10px; padding-top: 20px; border-top: 1px solid var(--line); }
+main h1 { font-family: var(--serif); font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 600; line-height: 1.15;
+          letter-spacing: -.01em; margin: 2px 0 20px; scroll-margin-top: 84px; }
+main h2 { font-family: var(--serif); font-size: clamp(1.2rem, 3vw, 1.4rem); font-weight: 600; line-height: 1.25;
+          margin: 36px 0 10px; padding-top: 20px; border-top: 1px solid var(--line); scroll-margin-top: 84px; }
 main h3 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
-          color: var(--ink-soft); margin: 26px 0 8px; }
+          color: var(--ink-soft); margin: 26px 0 8px; scroll-margin-top: 84px; }
 main p { margin: 0 0 12px; }
 main blockquote { margin: 18px 0; padding: 10px 14px 10px 18px; border-left: 3px solid var(--line-2);
           color: var(--ink-soft); background: var(--chip); border-radius: 0 10px 10px 0; }
@@ -256,18 +257,23 @@ main hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
 footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
                font-size: 12.5px; color: var(--muted); background: var(--panel); }
 @media (max-width: 760px) {
-  header.top { padding: 8px 12px; }
+  header.top { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
   header.top nav { flex-wrap: wrap; }
-  header.top nav a { min-height: 40px; display: inline-flex; align-items: center; }
+  header.top nav a { min-height: 44px; display: inline-flex; align-items: center; }
   .layout { flex-direction: column; }
+  .docsNavToggle { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+                   border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
+                   font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
   nav.sidebar { flex: none; width: 100%; max-height: none; position: static;
                 border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
-  nav.sidebar ul { display: flex; overflow-x: auto; gap: 4px;
-                   -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-  nav.sidebar a { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent;
-                  border-radius: 8px; padding: 9px 12px; }
-  nav.sidebar a[aria-current="page"] { border-bottom-color: var(--ink); }
-  main { padding: 18px 16px 40px; width: 100%; max-width: none; }
+  html.js nav.sidebar { display: none; }
+  html.js nav.sidebar.open { display: block; }
+  nav.sidebar ul { display: block; }
+  nav.sidebar li { margin: 2px 0; }
+  nav.sidebar a { display: flex; align-items: center; min-height: 44px; border-left: 3px solid transparent;
+                  border-radius: 0 8px 8px 0; padding: 9px 12px; font-size: 14px; }
+  nav.sidebar a[aria-current="page"] { border-left-color: var(--ink); }
+  main { padding: 18px 16px calc(40px + env(safe-area-inset-bottom)); width: 100%; max-width: none; }
   main h1 { font-size: 1.55rem; }
   main h2 { font-size: 1.25rem; }
   main pre { padding: 12px 14px; font-size: 12.5px; }
@@ -276,7 +282,10 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   main figure { padding: 8px; }
   .table-wrap { -webkit-overflow-scrolling: touch; }
   .prevnext { flex-wrap: wrap; }
-  .prevnext a { min-height: 40px; display: inline-flex; align-items: center; }
+  .prevnext a { min-height: 44px; display: inline-flex; align-items: center; }
+  .table-wrap th:first-child, .table-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+  .table-wrap th:first-child { background: var(--chip); }
+  main pre { max-width: 100%; }
 }
 """
 
@@ -284,23 +293,25 @@ TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f5f4ef">
 <title>__TITLE__ — Kapan Streets in Motion documentation</title>
 <style>__STYLES__</style>
+<script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
   <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan — Streets in Motion</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
   <nav aria-label="Site">
     <a href="/">Simulation</a>
     <a href="/docs/">Documentation</a>
   </nav>
 </header>
 <div class="layout">
-  <nav class="sidebar" aria-label="Documentation">
+  <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
     <ul>
 __SIDEBAR__
     </ul>
@@ -311,6 +322,22 @@ __PREVNEXT__
   </main>
 </div>
 <footer class="stamp">__STAMP__</footer>
+<script>
+(function () {
+  var btn = document.getElementById("docsNavToggle");
+  var bar = document.getElementById("docsSidebar");
+  if (!btn || !bar) return;
+  function setOpen(open) {
+    bar.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  }
+  btn.addEventListener("click", function () { setOpen(!bar.classList.contains("open")); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
+  });
+  bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+})();
+</script>
 </body>
 </html>
 """
