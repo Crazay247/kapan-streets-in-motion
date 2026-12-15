@@ -500,6 +500,15 @@ def test_world_rect_bounds_navigation_and_muted_contours():
     assert "0xb3ab9c" in sim_html  # muted minor contour tone
 
 
+def test_agent_scale_reduced():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "[235, 2.0]" in sim_html
+    assert "[1800, 4.2]" in sim_html
+    assert "[235, 3.6]" not in sim_html
+
+
 def test_server_doc_pages_match_build_script_pages():
     server = load_server()
     build_docs = load_build_docs()
