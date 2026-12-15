@@ -92,6 +92,7 @@ inside text fields):
 | Arrow keys or WASD | Fly along view (strafe left/right, forward/back) |
 | Shift + arrows / WASD | Rotate in place (look around, tilt) |
 | `Q` / `E` | Look up / down (or hold the Q/E buttons) |
+| `[` / `]` | Slower / faster movement (`0` resets to 1×; dock −/+ buttons too) |
 | `+` / `-` | Zoom in / out |
 | `1` / `2` / `3` | Camera presets (Orbit / Plan / Street) |
 | `R` | Reset the view |

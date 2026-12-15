@@ -435,8 +435,8 @@ def test_shift_arrows_rotate_normal_arrows_move():
     assert "lookBy(0.035, 0)" in tap_shift
     assert "cam.gTheta +=" not in tap_shift
     assert "panBy" not in tap_shift
-    assert "panBy(-0.78, 0)" in tap_normal
-    assert "flyBy(0.78)" in tap_normal
+    assert "panBy(-0.78 * speedMul, 0)" in tap_normal
+    assert "flyBy(0.78 * speedMul)" in tap_normal
     assert "cam.gTheta" not in tap_normal
     # Left-drag also looks in place rather than orbiting the target.
     assert "lookBy(-dx * 0.0062, -dy * 0.0062)" in sim_html
@@ -461,8 +461,21 @@ def test_pan_speed_matches_orbit_speed():
     # any radius (pan step = radius * 0.045 metres).
     assert "KEY_PAN_RATE = KEY_ORBIT_RATE / 0.045" in sim_html
     # Tap pan matches the 0.035 rad orbit tap: 0.035 / 0.045 = 0.78 steps.
-    assert "panBy(-0.78, 0)" in sim_html
-    assert "panBy(0.78, 0)" in sim_html
+    assert "panBy(-0.78 * speedMul, 0)" in sim_html
+    assert "panBy(0.78 * speedMul, 0)" in sim_html
+
+
+def test_camera_speed_control_scales_movement():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'id="speedDownBtn"' in sim_html
+    assert 'id="speedUpBtn"' in sim_html
+    assert 'id="speedVal"' in sim_html
+    assert "SPEED_STEPS" in sim_html
+    assert "KEY_PAN_RATE * speedMul" in sim_html
+    assert "panBy(-0.78 * speedMul, 0)" in sim_html
+    assert "localStorage" in sim_html
 
 
 def test_server_doc_pages_match_build_script_pages():

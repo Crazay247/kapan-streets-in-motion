@@ -194,6 +194,12 @@
   .tog:hover{border-color:var(--line-2);color:var(--ink)}
   .tog input{accent-color:var(--ink);width:13px;height:13px;margin:0}
   .tog:has(input:checked){color:var(--ink);border-color:var(--line-2);box-shadow:var(--shadow-sm)}
+  .speed{display:inline-flex;align-items:center;gap:4px}
+  .speed button{width:28px;height:28px;border-radius:999px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink-soft);font-size:13px;font-weight:700;cursor:pointer;line-height:1}
+  .speed button:hover{color:var(--ink);border-color:var(--line-2);background:var(--chip)}
+  .speed button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .speed span{font-size:11px;font-weight:700;color:var(--ink-soft);min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
   .stats{display:flex;align-items:stretch;margin-left:auto}
   .stat{padding:0 14px;border-left:1px solid var(--line-2);min-width:76px}
   .stat:first-child{border-left:0}
@@ -226,6 +232,7 @@
     .dock{padding:0}
     .transport button{height:40px;padding:0 14px}
     .tog{min-height:40px;padding:0 13px 0 11px}
+    .speed button{min-width:40px;height:40px}
     .case{min-height:44px;padding:7px 10px}
     .stats{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
     .stat{padding:0 8px;min-width:0}
@@ -285,6 +292,11 @@
         <label class="tog" title="Routes"><input type="checkbox" id="showRoutes" aria-label="Routes"> R</label>
         <label class="tog" title="Trees"><input type="checkbox" id="showTrees" checked aria-label="Trees"> T</label>
         <label class="tog" title="Facilities"><input type="checkbox" id="showFacilities" checked aria-label="Facilities"> F</label>
+      </div>
+      <div class="speed" role="group" aria-label="Camera speed">
+        <button id="speedDownBtn" type="button" title="Slower ([)" aria-label="Slower ([)">−</button>
+        <span id="speedVal" title="Camera speed (0 resets)">1×</span>
+        <button id="speedUpBtn" type="button" title="Faster (])" aria-label="Faster (])">+</button>
       </div>
       <div class="stats" aria-label="Run statistics">
         <div class="stat"><div class="k">Walking</div><div class="v" id="stWalk">–</div></div>
@@ -1237,6 +1249,21 @@ function flyBy(fwdSteps){
   const minLift = 2 - (cam.gTarget.y + cam.gRadius * Math.cos(cam.gPhi));
   if (minLift > 0) cam.gTarget.y += minLift;
 }
+// Movement speed multiplier (fly/strafe only; look rates unchanged).
+const SPEED_STEPS = [0.25, 0.5, 1, 2, 4];
+let speedIdx = 2;
+try {
+  const saved = parseInt(localStorage.getItem("kapanSpeedIdx"), 10);
+  if (SPEED_STEPS[saved]) speedIdx = saved;
+} catch (e) { /* private mode: default speed */ }
+let speedMul = SPEED_STEPS[speedIdx];
+function setSpeedIdx(i){
+  speedIdx = clamp(i, 0, SPEED_STEPS.length - 1);
+  speedMul = SPEED_STEPS[speedIdx];
+  const v = $("speedVal");
+  if (v) v.textContent = `${speedMul}×`;
+  try { localStorage.setItem("kapanSpeedIdx", String(speedIdx)); } catch (e) {}
+}
 const heldCodes = new Set();
 let shiftHeld = false;
 const CAMERA_CODES = new Set([
@@ -1275,6 +1302,9 @@ document.addEventListener("keydown", ev => {
     if (renderer) renderer.domElement.blur();
     return;
   }
+  if (code === "BracketLeft") { setSpeedIdx(speedIdx - 1); return; }
+  if (code === "BracketRight") { setSpeedIdx(speedIdx + 1); return; }
+  if (k === "0") { setSpeedIdx(2); return; }
   if (!CAMERA_CODES.has(code)) return;
   ev.preventDefault();
   manualCamera();
@@ -1298,10 +1328,10 @@ document.addEventListener("keydown", ev => {
     else if (code === "ArrowUp" || code === "KeyS") lookBy(0, -0.03);
     else if (code === "ArrowDown" || code === "KeyW") lookBy(0, 0.03);
   } else {
-    if (code === "ArrowLeft" || code === "KeyA") panBy(-0.78, 0);
-    else if (code === "ArrowRight" || code === "KeyD") panBy(0.78, 0);
-    else if (code === "ArrowUp" || code === "KeyW") flyBy(0.78);
-    else if (code === "ArrowDown" || code === "KeyS") flyBy(-0.78);
+    if (code === "ArrowLeft" || code === "KeyA") panBy(-0.78 * speedMul, 0);
+    else if (code === "ArrowRight" || code === "KeyD") panBy(0.78 * speedMul, 0);
+    else if (code === "ArrowUp" || code === "KeyW") flyBy(0.78 * speedMul);
+    else if (code === "ArrowDown" || code === "KeyS") flyBy(-0.78 * speedMul);
   }
 });
 document.addEventListener("keyup", ev => {
@@ -1328,6 +1358,9 @@ for (const [id, code] of [["tiltUpBtn", "KeyQ"], ["tiltDownBtn", "KeyE"]]) {
   // step once without entering hold-glide (no matching keyup would clear it).
   btn.addEventListener("click", ev => { if (ev.detail === 0) press(ev, false); });
 }
+setSpeedIdx(speedIdx);
+$("speedDownBtn").addEventListener("click", () => setSpeedIdx(speedIdx - 1));
+$("speedUpBtn").addEventListener("click", () => setSpeedIdx(speedIdx + 1));
 $("skipToView").addEventListener("click", () => {
   if (renderer) renderer.domElement.focus();
 });
@@ -1365,8 +1398,8 @@ function applyHeldKeys(dt){
   }
   if (orbit || tilt) lookBy(orbit * KEY_ORBIT_RATE * dt, tilt * KEY_TILT_RATE * dt);
   if (zoom) cam.gRadius = clamp(cam.gRadius * Math.exp(zoom * KEY_ZOOM_RATE * dt), CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
-  if (panR) panBy(panR * KEY_PAN_RATE * dt, 0);
-  if (panF) flyBy(panF * KEY_PAN_RATE * dt);
+  if (panR) panBy(panR * KEY_PAN_RATE * speedMul * dt, 0);
+  if (panF) flyBy(panF * KEY_PAN_RATE * speedMul * dt);
 }
 function updateCamera(dt){
   const f60 = dt * 60;  // velocities below are authored per 60 fps frame
