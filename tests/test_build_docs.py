@@ -399,6 +399,30 @@ def test_sim_page_links_favicon_and_theme_color():
     assert (REPO_ROOT / "website" / "static" / "favicon.svg").is_file()
 
 
+def test_sim_ui_minimal_and_qe_controls():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    for gone in (
+        "Six coloured AI-agent characters walking",
+        "Meet the six agents",
+        "Model &amp; data notes",
+        "Watch for",
+        "BUILDING THE BLOCK",
+        'id="caseBriefCard"',
+        'id="facLegend"',
+        'class="orbitHint"',
+        'class="focusTag"',
+    ):
+        assert gone not in sim_html, gone
+    assert 'id="tiltUpBtn"' in sim_html
+    assert 'id="tiltDownBtn"' in sim_html
+    assert '"KeyQ"' in sim_html
+    assert '"KeyE"' in sim_html
+    assert 'aria-label="Look up (Q)"' in sim_html
+    assert 'aria-label="Look down (E)"' in sim_html
+
+
 def test_server_doc_pages_match_build_script_pages():
     server = load_server()
     build_docs = load_build_docs()

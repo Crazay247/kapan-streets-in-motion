@@ -247,65 +247,41 @@
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
 <header>
   <div class="brand"><span class="mark" aria-hidden="true"></span><h1>Kapan <span>·</span> Streets in Motion</h1></div>
-  <span class="tagline">Six coloured AI-agent characters walking the real Mesa model on the OSM street network — hover a character to meet them</span>
   <a class="docsLink" href="/docs"><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.2C5.7 2.3 3.9 2 1.8 2.2v8.1c2.1-.2 3.9.1 5.2 1 1.3-.9 3.1-1.2 5.2-1V2.2C10.1 2 8.3 2.3 7 3.2z"/><path d="M7 3.2v8.1"/></svg>Documentation</a>
-  <div class="clock"><span class="led" aria-hidden="true"></span> LIVE MESA <b id="clock">t + 0 min</b></div>
+  <div class="clock"><span class="led" aria-hidden="true"></span><b id="clock">t + 0 min</b></div>
 </header>
 
 <main>
   <aside>
-    <h2>Simulation cases</h2>
     <div class="cases" id="caseList"></div>
-    <div class="caseBrief" id="caseBriefCard">
-      <p id="caseBrief"></p>
-      <p class="watch"><b>Watch for</b><span id="caseWatch"></span></p>
-    </div>
 
-    <h2>Meet the six agents</h2>
     <div class="legend" id="legend"></div>
-
-    <details class="foot">
-      <summary>Model &amp; data notes</summary>
-      <p>
-        Real Mesa model, server-side: distance-budgeted walkers, cached shortest-path
-        routing, reroute-on-closure. Behaviour weights are stated demonstration priors,
-        not field estimates. Streets, buildings, green space and facilities:
-        OpenStreetMap contributors (ODbL), exported with QGIS/GDAL; trees are mostly
-        illustrative planting (OSM maps almost none). Click a street to close it.
-      </p>
-    </details>
   </aside>
 
   <section class="stageCol" aria-label="Simulation view">
     <section id="stage">
       <div id="gl"></div>
-      <div id="loading">BUILDING THE BLOCK…</div>
+      <div id="loading">…</div>
       <div id="tooltip"></div>
       <div id="banner" role="status"></div>
-      <div class="focusTag"><b>Focus block</b> · Kapan core</div>
-      <div class="facLegend" id="facLegend"></div>
       <div class="stagebar" role="group" aria-label="Camera view">
         <button id="viewOrbit" type="button" title="Orbit view (key 1)">Orbit</button>
         <button id="viewTop" type="button" title="Plan view (key 2)">Plan</button>
         <button id="viewStreet" type="button" title="Block view (key 3)">Block</button>
-      </div>
-      <div class="orbitHint" aria-hidden="true">
-        <kbd>Arrows</kbd><kbd>WASD</kbd> orbit <span class="sep">·</span>
-        <kbd>Shift</kbd> pan <span class="sep">·</span>
-        <kbd>+</kbd><kbd>−</kbd> zoom <span class="sep">·</span>
-        <kbd>Space</kbd> play
+        <button id="tiltUpBtn" type="button" title="Look up (Q)" aria-label="Look up (Q)">Q</button>
+        <button id="tiltDownBtn" type="button" title="Look down (E)" aria-label="Look down (E)">E</button>
       </div>
     </section>
     <div class="dock" role="group" aria-label="Simulation controls">
       <div class="transport">
-        <button class="primary" id="playBtn" type="button" title="Play or pause (Space or P)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg><span>Play</span></button>
+        <button class="primary" id="playBtn" type="button" title="Play or pause (Space or P)" aria-label="Play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg></button>
         <button id="stepBtn" type="button" title="Advance one tick">Step</button>
         <button id="resetBtn" type="button" title="Restart the selected case">Reset</button>
       </div>
       <div class="toggles">
-        <label class="tog"><input type="checkbox" id="showRoutes"> Routes</label>
-        <label class="tog"><input type="checkbox" id="showTrees" checked> Trees</label>
-        <label class="tog"><input type="checkbox" id="showFacilities" checked> Facilities</label>
+        <label class="tog" title="Routes"><input type="checkbox" id="showRoutes" aria-label="Routes"> R</label>
+        <label class="tog" title="Trees"><input type="checkbox" id="showTrees" checked aria-label="Trees"> T</label>
+        <label class="tog" title="Facilities"><input type="checkbox" id="showFacilities" checked aria-label="Facilities"> F</label>
       </div>
       <div class="stats" aria-label="Run statistics">
         <div class="stat"><div class="k">Walking</div><div class="v" id="stWalk">–</div></div>
@@ -719,7 +695,6 @@ function buildFacilities(geojson){
     new THREE.MeshLambertMaterial({color: 0xffffff}), feats.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(),
         pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
-  const counts = {};
   feats.forEach((f, i) => {
     const [x, y] = f.geometry.coordinates;
     const v = localVec3(x, y, 0);
@@ -727,7 +702,6 @@ function buildFacilities(geojson){
     stems.setMatrixAt(i, m); heads.setMatrixAt(i, m);
     col.setHex(FACILITY_TONE[f.properties.cat] || 0x333333);
     heads.setColorAt(i, col);
-    counts[f.properties.cat] = (counts[f.properties.cat] || 0) + 1;
   });
   stems.instanceMatrix.needsUpdate = true;
   heads.instanceMatrix.needsUpdate = true;
@@ -742,16 +716,6 @@ function buildFacilities(geojson){
     cat: f.properties.cat || "",
     x: f.geometry.coordinates[0], y: f.geometry.coordinates[1],
   }));
-
-  const rows = Object.keys(counts).sort().map(cat =>
-    `<div class="fi"><i style="background:#${(FACILITY_TONE[cat] || 0x333333).toString(16).padStart(6, "0")}"></i>${FACILITY_LABEL[cat] || cat}<span class="n">${counts[cat]}</span></div>`
-  ).join("");
-  $("facLegend").innerHTML =
-    `<b>Places in the model</b>${rows}` +
-    `<b class="grp">Ground</b>` +
-    `<div class="fi"><i class="sq" style="background:#4f4f4f"></i>Asphalt road</div>` +
-    `<div class="fi"><i class="sq" style="background:#bdb5a3"></i>Footpath</div>` +
-    `<div class="fi"><i class="sq" style="background:#d3e5c6"></i>Green space</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1226,7 +1190,8 @@ const heldCodes = new Set();
 let shiftHeld = false;
 const CAMERA_CODES = new Set([
   "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown",
-  "KeyW", "KeyA", "KeyS", "KeyD", "Equal", "Minus", "NumpadAdd", "NumpadSubtract",
+  "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE",
+  "Equal", "Minus", "NumpadAdd", "NumpadSubtract",
 ]);
 function clearHeld(){ heldCodes.clear(); shiftHeld = false; }
 window.addEventListener("blur", clearHeld);
@@ -1270,6 +1235,11 @@ document.addEventListener("keydown", ev => {
     cam.gRadius = clamp(cam.gRadius * 0.92, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
   } else if (code === "Minus" || code === "NumpadSubtract") {
     cam.gRadius = clamp(cam.gRadius * 1.09, CAM_LIMITS.minRadius, CAM_LIMITS.maxRadius);
+  } else if (code === "KeyQ" || code === "KeyE") {
+    // Q looks up (toward horizon), E looks down (toward plan) — same tilt
+    // sense as W/S. Checked before Shift so Shift+Q/E still tilts.
+    const d = code === "KeyQ" ? 0.03 : -0.03;
+    cam.gPhi = clamp(cam.gPhi + d, CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
   } else if (shiftHeld) {
     if (code === "ArrowLeft" || code === "KeyA") panBy(-0.6, 0);
     else if (code === "ArrowRight" || code === "KeyD") panBy(0.6, 0);
@@ -1286,6 +1256,26 @@ document.addEventListener("keyup", ev => {
   if (ev.key === "Shift" || !ev.shiftKey) shiftHeld = false;
   heldCodes.delete(ev.code);
 });
+// Q/E tilt buttons: pointer press-and-hold glides via the same held-key
+// integration; a keyboard-activated click (detail 0) steps once.
+for (const [id, code] of [["tiltUpBtn", "KeyQ"], ["tiltDownBtn", "KeyE"]]) {
+  const btn = $(id);
+  if (!btn) continue;
+  const press = (ev, hold = true) => {
+    ev.preventDefault();
+    manualCamera(); cam.vTheta = 0; cam.vPhi = 0;
+    if (hold) heldCodes.add(code);
+    cam.gPhi = clamp(cam.gPhi + (code === "KeyQ" ? 0.03 : -0.03), CAM_LIMITS.minPhi, CAM_LIMITS.maxPhi);
+  };
+  const release = () => heldCodes.delete(code);
+  btn.addEventListener("pointerdown", ev => press(ev, true));
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointercancel", release);
+  btn.addEventListener("pointerleave", release);
+  // Keyboard activation (Enter/Space) arrives as a click with detail 0:
+  // step once without entering hold-glide (no matching keyup would clear it).
+  btn.addEventListener("click", ev => { if (ev.detail === 0) press(ev, false); });
+}
 $("skipToView").addEventListener("click", () => {
   if (renderer) renderer.domElement.focus();
 });
@@ -1307,6 +1297,8 @@ function applyHeldKeys(dt){
   for (const code of heldCodes) {
     if (code === "Equal" || code === "NumpadAdd") { zoom -= 1; continue; }
     if (code === "Minus" || code === "NumpadSubtract") { zoom += 1; continue; }
+    if (code === "KeyQ") { tilt += 1; continue; }
+    if (code === "KeyE") { tilt -= 1; continue; }
     if (shiftHeld) {
       if (code === "ArrowLeft" || code === "KeyA") panR -= 1;
       else if (code === "ArrowRight" || code === "KeyD") panR += 1;
@@ -1385,7 +1377,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   const banner = $("banner");
   if (s.active === 0 && s.total > 0) {
     const wasPlaying = playing;
-    banner.textContent = `Run finished at t + ${Math.round(snap.minute)} min — ${s.arrived} arrived, ${s.stranded} stranded. Restarting…`;
+    banner.textContent = "Restarting…";
     banner.style.display = "block";
     if (wasPlaying) {
       setPlaying(false);
@@ -1397,22 +1389,13 @@ function applySnapshot(snap, {freshRun = false} = {}){
   rebuildClosed();
   rebuildRoutes();
 }
-const briefCard = $("caseBriefCard");
-function setCaseUI(c, animate = true){
-  const changed = !activeCase || activeCase.key !== c.key;
+function setCaseUI(c){
   activeCase = c;
   document.querySelectorAll("#caseList .case").forEach(b => {
     const on = b.dataset.key === c.key;
     b.classList.toggle("active", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  $("caseBrief").textContent = c.brief;
-  $("caseWatch").textContent = c.watch;
-  if (animate && changed && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    briefCard.classList.remove("swap");
-    void briefCard.offsetWidth;
-    briefCard.classList.add("swap");
-  }
 }
 async function runCase(c){
   if (resetting) return;
@@ -1436,7 +1419,9 @@ const ICON_PLAY = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5
 const ICON_PAUSE = `<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".7"/><rect x="7" y="1.5" width="3" height="9" rx=".7"/></svg>`;
 function setPlaying(on){
   playing = on;
-  $("playBtn").innerHTML = `${on ? ICON_PAUSE : ICON_PLAY}<span>${on ? "Pause" : "Play"}</span>`;
+  const playBtn = $("playBtn");
+  playBtn.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
+  playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
   clearInterval(playTimer);
   if (on) playTimer = setInterval(() => stepOnce(false), 800);
 }
@@ -1520,10 +1505,10 @@ function tick(now){
     div.className = "agent"; div.dataset.profile = p.label;
     div.style.setProperty("--tone", p.tone);
     div.style.setProperty("--agent-bg", `${p.tone}12`);
+    div.title = `${p.archetype} — ${p.line}`;
     div.innerHTML =
       `<span class="dot" style="background:${p.tone}"></span>` +
-      `<span class="txt"><span class="nm">${p.name} <span>${p.archetype}</span></span>` +
-      `<span class="ln">${p.line}</span></span><span class="n">0</span>`;
+      `<span class="txt"><span class="nm">${p.name}</span></span><span class="n">0</span>`;
     legend.appendChild(div);
   }
 
