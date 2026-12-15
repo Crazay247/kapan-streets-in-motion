@@ -22,7 +22,7 @@ what is done, what is next and which extensions are deliberately deferred.
 
 ```powershell
 uv sync --extra dev --extra report
-uv run python -m pytest            # 33 tests
+uv run python -m pytest            # full test suite
 uv run python -m kapan_abm         # one run on the toy block
 ```
 
@@ -56,6 +56,23 @@ figures stay tied to the run that produced them.
 uv run python scripts/run_demo.py --seeds 40 --trips 1200 --sweep-seeds 20 --out outputs/demo/full
 uv run python scripts/build_report.py --run outputs/demo/full --out "outputs/demo/full/Kapan ABM Demonstration Report.docx"
 ```
+
+Terrain, calibration and sensitivity tooling (Phase 1/3 of the master plan):
+
+```powershell
+uv sync --extra terrain
+uv run python scripts/build_terrain.py --dem data/raw/dem/kapan_5m.tif   # needs a supplied fine DEM
+uv run python scripts/run_ensemble.py --scenario day --seeds 40 --out-dir outputs/ensemble/day
+uv run python scripts/sensitivity.py --scenario night_spine --profile P3_evening_avoidant --out-dir outputs/sensitivity/night
+uv run python scripts/calibrate.py --observed <counts.csv> --simulated <edges.csv> --out-dir outputs/calibration/run1
+```
+
+With no DEM supplied, gradient weights are inert and results are
+bit-identical to the flat baseline (`outputs/baseline_no_terrain/`); the
+calibration harness refuses a "calibrated" label on anything but real
+field counts (contract in `data/README.md`). See
+[`docs/proposal_alignment.md`](docs/proposal_alignment.md) for the numbers
+the proposal should quote.
 
 The DOCX inherits the page size, double border, heading styles and pagination
 conventions from the thesis proposal. Refresh its table of contents and export a

@@ -56,12 +56,19 @@ and a seed — not invented physics. The page opens on case 06, playing.
   case switch or Reset; before the first arrival the mean chart waits
   with a dash.
 - **Parameter lab (hidden).** `#lab` in the URL or the **L** key opens a
-  sandbox with the six characters' weights, stair penalties and speeds,
-  plus the case's population shares. Apply restarts the case at t + 0
-  with those values; Priors discards them. A modified run is labelled
-  (`modified priors` badge, `-lab` in the export name) and the endpoint
-  is local-only by default, so the published priors cannot be rewritten
-  from the public site. Esc hides the panel.
+  sandbox with the six characters' weights — including uphill/downhill
+  gradient weights — stair penalties and speeds, plus the case's
+  population shares. Apply restarts the case at t + 0 with those values;
+  Priors discards them. A modified run is labelled (`modified priors`
+  badge, `-lab` in the export name) and the endpoint is local-only by
+  default, so the published priors cannot be rewritten from the public
+  site. Esc hides the panel.
+- **Slope view and figures.** The **S** toggle tints lanes by signed
+  gradient when fine-DEM terrain is loaded (otherwise it stays disabled —
+  the SRTM contours are illustrative only, and the rail's data note states
+  the current relief source). **Fig** saves the current view as an A4
+  300 dpi PNG with scale bar, north arrow, scenario/seed and the
+  demonstration disclaimer baked in; **?** lists the keyboard shortcuts.
 - **Camera.** Drag to look around in place (with inertia), wheel or
   pinch to zoom, right-drag to pan; presets **Orbit / Plan / Block**.
   The opening view settles on the core block. The camera is a damped,

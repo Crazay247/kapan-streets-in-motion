@@ -17,6 +17,9 @@ thesis number traceable to a run.
 | `src/kapan_abm/ensemble.py` | Monte-Carlo replication over explicit seeds; opt-in parallel ensembles. | seed list + model kwargs → per-seed summaries, median + interval |
 | `src/kapan_abm/__main__.py` | CLI and run-folder writer. | flags (trips, seed, replications, `--close`, `--csv`) → `summary.json`, `trips.csv`, `edges.csv`, `timeseries.csv` |
 | `scripts/run_demo.py` | Real-network demonstration: seven scenarios, ensembles, sensitivity sweep, figures, animation. | processed network + seeds → `outputs/demo/full/` with `run.json` provenance |
+| `scripts/build_terrain.py` | Samples a ≤5 m DEM along every segment into elevation/gradient columns + viewer heightmap; SRTM fallback is tagged and refused by the model. | DEM GeoTIFF → `kapan_block_terrain.csv` + `heightmap.json` |
+| `scripts/calibrate.py` | Compares simulated segment shares with observed counts (train/hold-out split); refuses a "calibrated" label on non-real data. | counts CSV + edges CSV → report JSON/Markdown |
+| `scripts/sensitivity.py` / `scripts/run_ensemble.py` | One-at-a-time weight sweeps with tornado output; ensemble runs with median/p10/p90 intervals. | network + seeds → CSV/SVG/JSON reports |
 | `scripts/build_report.py` | Proposal-formatted DOCX report built from a run folder, so document numbers stay tied to their run. | run folder → DOCX (export to PDF via Word) |
 | `website/server.py` | FastAPI app holding one live `KapanModel`; stateless step-sync for serverless hosting; serves `/` and `/docs`. | HTTP requests → agent-position snapshots |
 | `website/build_3d_data.py` | QGIS/GDAL export of the 3D map layers from the cached OSM extract. | `kapan_area.osm` → `website/static/data/*.geojson` + meta JSONs |
