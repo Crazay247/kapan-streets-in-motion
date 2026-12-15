@@ -60,6 +60,12 @@ and a seed — not invented physics. The page opens on case 06, playing.
   The opening view settles on the core block. The camera is a damped,
   frame-rate-independent orbit — keyboard input writes to the same
   goal state as the pointer.
+- **Day/Night and female view.** The Day/Night pills rerun the midday
+  or spine-lit night case (same seed). The ♀ toggle isolates Anita —
+  the evening-avoidant profile modelled on the woman-walking-alone
+  mechanism, an expert prior rather than measured women: her routes
+  stay saturated while others dim, lanes she uses glow vermillion by
+  her load, and busy lanes carrying none of her are muted tan.
 - **Click any lane to close it** (click again to reopen; closed lanes
   get black blocks). Walkers reroute on their next tick through the
   model's real closure logic; if the lane was their only way out they

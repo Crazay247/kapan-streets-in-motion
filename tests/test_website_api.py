@@ -59,6 +59,18 @@ def _identity(snap, **extra):
     return payload
 
 
+def test_snapshot_loads_p3_track_female_profile(client):
+    day = _reset(client, scenario="day", trips=60)
+    day = client.post("/api/step", json={"ticks": 6}).json()
+    meta = client.get("/api/meta").json()
+    assert len(day["loadsP3"]) == len(meta["edges"])
+    assert sum(day["loadsP3"]) > 0
+    night = _reset(client, scenario="night_spine", trips=60)
+    night = client.post("/api/step", json={"ticks": 6}).json()
+    assert sum(night["loadsP3"]) > 0
+    assert day["loadsP3"] != night["loadsP3"]
+
+
 def test_snapshot_v2_is_compact_and_names_profiles_once(client):
     snap = _reset(client, scenario="all_profiles", trips=24)
     assert snap["v"] == 2
@@ -270,5 +282,131 @@ def test_sim_page_has_minimal_dashboard_and_export():
         "AGENT_SCALE_STOPS", "decodeSnapshot", "stats.profiles",
         'id="mesaLive"', 'id="chartCrowd"', 'id="chartWalk"', "renderCharts",
         "snap.series",
+    ):
+        assert token in html, token
+
+
+# ---------------------------------------------------------------------------
+# Hidden parameter lab
+# ---------------------------------------------------------------------------
+def test_lab_endpoint_reports_limits_and_profiles(client):
+    info = client.get("/api/lab").json()
+    assert info["enabled"] is True
+    assert set(info["limits"]) == {
+        "w_unlit", "w_crowding", "step_penalty_m", "speed_m_per_min",
+    }
+    assert info["limits"]["w_unlit"] == [0.0, 3.0]
+    assert info["limits"]["w_crowding"] == [-1.0, 1.0]
+    assert {p["label"] for p in info["profiles"]} == {
+        "P0_shortest_path", "P1_day_ambient", "P2_evening_cautious",
+        "P3_evening_avoidant", "P4_mobility_limited", "P5_evacuation",
+    }
+
+
+def test_profile_overrides_reach_the_model_and_are_echoed(client, server):
+    snap = client.post("/api/reset", json={
+        "scenario": "night_spine", "seed": 0, "trips": 24,
+        "profiles": {
+            "P2_evening_cautious": {"w_unlit": 0.0},
+            "P3_evening_avoidant": {"speed_m_per_min": 60.0},
+        },
+    }).json()
+    assert snap["params"]["overridden"] is True
+    p2 = snap["params"]["profiles"]["P2_evening_cautious"]
+    assert p2["w_unlit"] == 0.0
+    assert p2["w_crowding"] == -0.15  # untouched fields keep the published prior
+    assert snap["params"]["profiles"]["P3_evening_avoidant"]["speed_m_per_min"] == 60.0
+    prefs = {p.label: p for p in server.STATE.model._profile_choices}
+    assert prefs["P2_evening_cautious"].w_unlit == 0.0
+    assert prefs["P3_evening_avoidant"].speed_m_per_min == 60.0
+    # Profile overrides are per character: P1 keeps its published weights.
+    assert prefs["P1_day_ambient"].w_unlit == 0.15
+
+    plain = _reset(client, scenario="day", trips=24)
+    assert plain["params"]["overridden"] is False
+    assert plain["params"]["profiles"]["P2_evening_cautious"]["w_unlit"] == 0.55
+
+
+def test_shares_are_normalised_over_the_scenario_and_junk_is_rejected(client, server):
+    res = client.post("/api/reset", json={
+        "scenario": "night_spine", "trips": 24,
+        "shares": {"P1_day_ambient": 1, "P2_evening_cautious": 1, "P3_evening_avoidant": 2},
+    })
+    assert res.status_code == 200
+    snap = res.json()
+    assert snap["params"]["shares"] == pytest.approx({
+        "P1_day_ambient": 0.25,
+        "P2_evening_cautious": 0.25,
+        "P3_evening_avoidant": 0.50,
+    })
+    # P4 is dropped by the override, so the model cannot sample it at all.
+    assert set(server.STATE.model.profile_mix) == set(snap["params"]["shares"])
+
+    unknown = client.post("/api/reset", json={
+        "scenario": "day", "trips": 12, "profiles": {"nope": {"w_unlit": 1}},
+    })
+    assert unknown.status_code == 400 and "Unknown profile" in unknown.json()["detail"]
+    outside = client.post("/api/reset", json={
+        "scenario": "day", "trips": 12,
+        "profiles": {"P2_evening_cautious": {"w_unlit": 4}},
+    })
+    assert outside.status_code == 400 and "outside" in outside.json()["detail"]
+    not_in_scenario = client.post("/api/reset", json={
+        "scenario": "night_spine", "trips": 12, "shares": {"P5_evacuation": 1},
+    })
+    assert not_in_scenario.status_code == 400
+
+
+def test_lab_export_records_overrides_and_replays_identically(client, server):
+    overrides = {
+        "profiles": {"P2_evening_cautious": {"w_unlit": 0.0}},
+        "shares": {
+            "P1_day_ambient": 1, "P2_evening_cautious": 1,
+            "P3_evening_avoidant": 1, "P4_mobility_limited": 1,
+        },
+    }
+    client.post("/api/reset", json={
+        "scenario": "night_spine", "seed": 5, "trips": 16, **overrides,
+    })
+    snap = client.post("/api/step", json={
+        "ticks": 2, **_identity(client.get("/api/state").json()), **overrides,
+    }).json()
+    identity = {**_identity(snap), **overrides}
+    first = client.post("/api/export", json=identity)
+    assert first.status_code == 200
+    assert "-lab" in first.headers["content-disposition"]
+    archive = zipfile.ZipFile(io.BytesIO(first.content))
+    summary = json.loads(archive.read("summary.json"))
+    assert summary["lab"] == {
+        "profiles": {"P2_evening_cautious": {"w_unlit": 0.0}},
+        "shares": overrides["shares"],
+    }
+    # A cold server must rebuild and replay the same overridden run.
+    server.STATE = server._State()
+    second = client.post("/api/export", json=identity)
+    assert second.status_code == 200
+    assert zipfile.ZipFile(io.BytesIO(first.content)).read("trips.csv") == \
+        zipfile.ZipFile(io.BytesIO(second.content)).read("trips.csv")
+
+
+def test_lab_disabled_rejects_overrides(client, server, monkeypatch):
+    monkeypatch.setattr(server, "LAB_ENABLED", False)
+    info = client.get("/api/lab").json()
+    assert info["enabled"] is False and info["profiles"] == []
+    res = client.post("/api/reset", json={
+        "scenario": "day", "trips": 12,
+        "profiles": {"P2_evening_cautious": {"w_unlit": 0.0}},
+    })
+    assert res.status_code == 403
+    # The published model still runs normally.
+    assert _reset(client, scenario="day", trips=12)["params"]["overridden"] is False
+
+
+def test_sim_page_ships_the_lab_hidden():
+    html = (REPO_ROOT / "website" / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'id="labPanel" aria-labelledby="labTitle" hidden' in html
+    for token in (
+        'id="labBadge"', 'id="labApply"', 'id="labRevert"',
+        "labIdentity", "snapshot.params", "/api/lab", "labRenderShares",
     ):
         assert token in html, token

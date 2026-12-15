@@ -20,12 +20,20 @@ fine for a thesis defence or a classroom, not a multi-user service.
 Endpoints
 ---------
 GET  /api/meta     static network geometry, scenarios, profile legend
-POST /api/reset    {scenario, seed, trips, w_unlit} -> snapshot
+GET  /api/lab      parameter-lab availability, limits, profile legend
+POST /api/reset    {scenario, seed, trips, w_unlit, profiles, shares} -> snapshot
 POST /api/step     {ticks} -> snapshot after advancing the model
 POST /api/toggle   {u, v} -> close/reopen one segment (agents reroute)
 GET  /api/state    current snapshot (auto-creates a day run on first call)
 POST /api/export   {run identity} -> ZIP of run artefacts (summary, trips,
                    edges, edges by profile, timeseries)
+
+The optional ``profiles``/``shares`` fields are the hidden parameter lab
+(see ``LAB_ENABLED``): per-profile behavioural weights and population
+shares that override the published priors for one run. They are rejected on
+a host where the lab is disabled, echoed back in every snapshot as
+``params``, and recorded in the export so a modified run can never be
+mistaken for the published model.
 """
 
 from __future__ import annotations
@@ -54,6 +62,7 @@ from pydantic import BaseModel
 from pyproj import Transformer
 
 from kapan_abm.demand import gravity_trips, load_node_table
+from kapan_abm.agents import DEFAULT_WALK_SPEED_M_PER_MIN
 from kapan_abm.model import KapanModel
 from kapan_abm.network import attach_node_table, load_from_csv
 from kapan_abm.profiles import PROFILES
@@ -81,6 +90,29 @@ DOCS_PAGES: tuple[str, ...] = (
     "roadmap",
 )
 OD_SEED = 20261208  # same fixed demand as the headless demonstration
+
+# ---------------------------------------------------------------------------
+# Hidden parameter lab
+# ---------------------------------------------------------------------------
+# The page can reveal an override panel (URL hash ``#lab``, or the L key)
+# that changes the six behavioural profiles' weights and the run's population
+# shares. It is a research tool, not part of the published model: overridden
+# runs are labelled everywhere, and the endpoint is off by default on a
+# public deployment so a visitor cannot rewrite the priors of the one shared
+# model. Local runs default it on; KAPAN_LAB=0/1 forces either way.
+LAB_ENABLED = os.environ.get(
+    "KAPAN_LAB", "0" if os.environ.get("VERCEL") else "1"
+) == "1"
+
+#: Hard limits for lab overrides. Out-of-range values are rejected rather
+#: than clamped, so a typo cannot quietly produce a plausible-looking run.
+LAB_LIMITS: dict[str, tuple[float, float]] = {
+    "w_unlit": (0.0, 3.0),
+    "w_crowding": (-1.0, 1.0),
+    "step_penalty_m": (0.0, 400.0),
+    "speed_m_per_min": (30.0, 100.0),
+}
+LAB_FIELDS = tuple(LAB_LIMITS)
 
 # The proposal's core block in WGS84 (west, south, east, north); converted
 # to UTM metres so the page can draw the exact rectangle the model flags.
@@ -226,6 +258,104 @@ def _persona_payload() -> list[dict]:
     return payload
 
 
+def _validate_lab(
+    profiles: dict[str, dict[str, float]] | None,
+    shares: dict[str, float] | None,
+) -> tuple[dict[str, dict[str, float]], dict[str, float] | None]:
+    """Check a lab request before it reaches the model.
+
+    Raises ``ValueError`` for anything the model cannot honour (unknown
+    profile or field, non-finite or out-of-range value); the HTTP layer turns
+    that into a 400. A disabled lab raises 403 here rather than later, so the
+    caller never half-applies an override.
+    """
+    if not LAB_ENABLED and (profiles or shares):
+        raise HTTPException(
+            status_code=403, detail="The parameter lab is disabled on this host."
+        )
+    clean: dict[str, dict[str, float]] = {}
+    for key, fields in (profiles or {}).items():
+        if key not in PROFILES:
+            raise ValueError(f"Unknown profile {key!r}.")
+        unknown = set(fields) - set(LAB_FIELDS)
+        if unknown:
+            raise ValueError(f"{key}: unknown fields {sorted(unknown)}.")
+        values: dict[str, float] = {}
+        for field, value in fields.items():
+            low, high = LAB_LIMITS[field]
+            number = float(value)
+            if not np.isfinite(number) or not (low <= number <= high):
+                raise ValueError(
+                    f"{key}.{field}={number:g} is outside {low:g}..{high:g}."
+                )
+            values[field] = number
+        if values:
+            clean[key] = values
+    clean_shares = None
+    if shares:
+        unknown = set(shares) - set(PROFILES)
+        if unknown:
+            raise ValueError(f"Unknown profiles in shares: {sorted(unknown)}.")
+        clean_shares = {key: float(value) for key, value in shares.items()}
+        if any(value < 0 for value in clean_shares.values()):
+            raise ValueError("Shares cannot be negative.")
+        if sum(clean_shares.values()) <= 0:
+            raise ValueError("Shares must sum to a positive number.")
+    return clean, clean_shares
+
+
+def _profile_priors() -> dict[str, dict[str, float]]:
+    """The published per-character parameters, for diffing lab edits.
+
+    The page only sends fields that differ from these, so an untouched panel
+    applies nothing and typing a published value back removes that override.
+    """
+    return {
+        label: {
+            "w_unlit": float(profile.prefs.w_unlit),
+            "w_crowding": float(profile.prefs.w_crowding),
+            "step_penalty_m": float(profile.prefs.step_penalty_m),
+            "speed_m_per_min": float(
+                profile.prefs.speed_m_per_min or DEFAULT_WALK_SPEED_M_PER_MIN
+            ),
+        }
+        for label, profile in PROFILES.items()
+    }
+
+
+def _lab_mix(mix, profiles, shares):
+    """Apply lab overrides to a scenario's ``(prefs, weight)`` mix.
+
+    Shares are renormalised over the profiles the scenario actually uses, so
+    an override can never smuggle a profile into a run that does not have it.
+    Weights are replaced per profile on a copy of the frozen dataclass.
+    """
+    if shares:
+        labels = {prefs.label for prefs, _weight in mix}
+        kept = {key: float(value) for key, value in shares.items() if key in labels}
+        if not kept:
+            raise ValueError("No overridden share belongs to this scenario.")
+        total = sum(kept.values())
+        if total <= 0:
+            raise ValueError("Overridden shares for this scenario sum to zero.")
+        mix = [
+            (prefs, kept[prefs.label] / total)
+            for prefs, _weight in mix
+            if prefs.label in kept
+        ]
+    if profiles:
+        mix = [
+            (
+                replace(prefs, **profiles[prefs.label])
+                if prefs.label in profiles
+                else prefs,
+                weight,
+            )
+            for prefs, weight in mix
+        ]
+    return mix
+
+
 # ---------------------------------------------------------------------------
 # Named simulation cases (what the page offers the viewer to run)
 # ---------------------------------------------------------------------------
@@ -280,6 +410,9 @@ class _State:
         self.seed: int = 0
         self.n_trips: int = 1200
         self.w_unlit: float | None = None
+        # Lab overrides of the published priors; empty / None = the published model.
+        self.profiles_override: dict[str, dict[str, float]] = {}
+        self.shares_override: dict[str, float] | None = None
         # Closure-event log the cached model has applied, as
         # (minute, u, v, closed) tuples. None = unknown (legacy /api/toggle
         # mutated the model directly), which forces a rebuild on next sync.
@@ -301,7 +434,14 @@ class _State:
 STATE = _State()
 
 
-def _reset_model(scenario: str, seed: int, n_trips: int, w_unlit: float | None) -> KapanModel:
+def _reset_model(
+    scenario: str,
+    seed: int,
+    n_trips: int,
+    w_unlit: float | None,
+    profiles: dict[str, dict[str, float]] | None = None,
+    shares: dict[str, float] | None = None,
+) -> KapanModel:
     if scenario != "all_profiles" and scenario not in SCENARIOS:
         raise ValueError(f"Unknown scenario {scenario!r}.")
     network = _fresh_network()
@@ -317,6 +457,7 @@ def _reset_model(scenario: str, seed: int, n_trips: int, w_unlit: float | None) 
         mix = SCENARIOS[scenario].mix()
     if w_unlit is not None:
         mix = [(replace(prefs, w_unlit=float(w_unlit)), weight) for prefs, weight in mix]
+    mix = _lab_mix(mix, profiles, shares)
 
     model = KapanModel(
         network=network,
@@ -329,6 +470,8 @@ def _reset_model(scenario: str, seed: int, n_trips: int, w_unlit: float | None) 
     STATE.seed = int(seed)
     STATE.n_trips = int(n_trips)
     STATE.w_unlit = w_unlit
+    STATE.profiles_override = dict(profiles or {})
+    STATE.shares_override = dict(shares) if shares else None
     STATE.events_key = ()
     return model
 
@@ -402,6 +545,42 @@ def _series_payload(model: KapanModel) -> dict:
     }
 
 
+def _params_payload(model: KapanModel) -> dict:
+    """Effective behavioural parameters of the live run (lab echo).
+
+    Read from the profile objects the model is actually using, not from the
+    request, so the page always shows server truth: shares are the normalised
+    mix and weights include any global ``w_unlit`` override.
+    """
+    return {
+        "profiles": {
+            prefs.label: {
+                "w_unlit": round(float(prefs.w_unlit), 4),
+                "w_crowding": round(float(prefs.w_crowding), 4),
+                "step_penalty_m": round(float(prefs.step_penalty_m), 2),
+                "speed_m_per_min": round(
+                    float(
+                        prefs.speed_m_per_min
+                        if prefs.speed_m_per_min is not None
+                        else model.walk_speed
+                    ),
+                    2,
+                ),
+            }
+            for prefs in model._profile_choices
+        },
+        "shares": {
+            label: round(float(weight), 4)
+            for label, weight in model.profile_mix.items()
+        },
+        "overridden": bool(
+            STATE.profiles_override
+            or STATE.shares_override
+            or STATE.w_unlit is not None
+        ),
+    }
+
+
 def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
     """Compact live snapshot (wire format v2).
 
@@ -471,10 +650,20 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
         key = (u, v) if u <= v else (v, u)
         load_by_key[key] = load_by_key.get(key, 0) + int(count)
 
-    loads, closed = [], []
+    # Female-avoidant profile (P3) loads, aligned with EDGES like `loads`,
+    # so the page can show where that cohort walks / does not walk.
+    p3_by_key: dict[tuple[str, str], int] = {}
+    for (u, v), count in model.traversals_by_profile.get(
+        "P3_evening_avoidant", {}
+    ).items():
+        key = (u, v) if u <= v else (v, u)
+        p3_by_key[key] = p3_by_key.get(key, 0) + int(count)
+
+    loads, loads_p3, closed = [], [], []
     for edge in EDGES:
         key = (edge["u"], edge["v"]) if edge["u"] <= edge["v"] else (edge["v"], edge["u"])
         loads.append(load_by_key.get(key, 0))
+        loads_p3.append(p3_by_key.get(key, 0))
         data = model.edge_data.get((edge["u"], edge["v"]), {})
         if not data.get("passable", True):
             closed.append([edge["u"], edge["v"]])
@@ -487,10 +676,12 @@ def _snapshot(model: KapanModel, routes_sample: int = 0) -> dict:
         "minute": round(model.clock_min, 2),
         "steps": int(model.steps),
         "series": _series_payload(model),
+        "params": _params_payload(model),
         "profiles": profile_labels,
         "agents": agents,
         "routes": routes,
         "loads": loads,
+        "loadsP3": loads_p3,
         "closed": closed,
         "stats": {
             "active": int(model.n_active),
@@ -530,6 +721,7 @@ def _export_zip(model: KapanModel, meta: dict) -> bytes:
         "steps": int(model.steps),
         "w_unlit": meta.get("w_unlit"),
         "closure_events": meta.get("events", []),
+        "lab": meta.get("lab"),
     })
     by_profile = model.edge_counts_by_profile()
     if by_profile.empty and not len(by_profile.columns):
@@ -596,7 +788,9 @@ def _advance_to(model: KapanModel, target_minute: int, events) -> None:
 
 
 def _sync_model(scenario: str, seed: int, trips: int, w_unlit: float | None,
-                minute: float, events) -> KapanModel:
+                minute: float, events,
+                profiles: dict[str, dict[str, float]] | None = None,
+                shares: dict[str, float] | None = None) -> KapanModel:
     target = max(0, int(round(float(minute))))
     key = tuple((int(e.minute), e.u, e.v, bool(e.closed)) for e in events)
     model = STATE.model
@@ -606,6 +800,8 @@ def _sync_model(scenario: str, seed: int, trips: int, w_unlit: float | None,
         and STATE.seed == int(seed)
         and STATE.n_trips == int(trips)
         and STATE.w_unlit == w_unlit
+        and STATE.profiles_override == (profiles or {})
+        and STATE.shares_override == (shares or None)
         and STATE.events_key is not None
         and int(round(model.clock_min)) <= target
     )
@@ -617,10 +813,14 @@ def _sync_model(scenario: str, seed: int, trips: int, w_unlit: float | None,
         elif len(old) <= len(key) and key[:len(old)] == old:
             _advance_to(model, target, events[len(old):])
         else:
-            model = _reset_model(scenario, int(seed), int(trips), w_unlit)
+            model = _reset_model(
+                scenario, int(seed), int(trips), w_unlit, profiles, shares
+            )
             _advance_to(model, target, events)
     else:
-        model = _reset_model(scenario, int(seed), int(trips), w_unlit)
+        model = _reset_model(
+            scenario, int(seed), int(trips), w_unlit, profiles, shares
+        )
         _advance_to(model, target, events)
     STATE.events_key = key
     return model
@@ -634,6 +834,9 @@ class ResetRequest(BaseModel):
     seed: int = 0
     trips: int = 1200
     w_unlit: float | None = None
+    # Hidden parameter lab (see LAB_ENABLED). Omit for the published priors.
+    profiles: dict[str, dict[str, float]] | None = None
+    shares: dict[str, float] | None = None
 
 
 class ClosureEvent(BaseModel):
@@ -654,6 +857,8 @@ class StepRequest(BaseModel):
     w_unlit: float | None = None
     minute: float | None = None
     events: list[ClosureEvent] = []
+    profiles: dict[str, dict[str, float]] | None = None
+    shares: dict[str, float] | None = None
 
 
 class ToggleRequest(BaseModel):
@@ -670,6 +875,8 @@ class ExportRequest(BaseModel):
     w_unlit: float | None = None
     minute: float | None = None
     events: list[ClosureEvent] = []
+    profiles: dict[str, dict[str, float]] | None = None
+    shares: dict[str, float] | None = None
 
 
 @app.get("/api/meta")
@@ -704,11 +911,31 @@ def meta() -> dict:
     }
 
 
+@app.get("/api/lab")
+def lab() -> dict:
+    """Availability of the hidden parameter lab, its limits, and the legend."""
+    return {
+        "enabled": LAB_ENABLED,
+        "limits": {field: list(bounds) for field, bounds in LAB_LIMITS.items()},
+        "profiles": _persona_payload() if LAB_ENABLED else [],
+        "priors": _profile_priors() if LAB_ENABLED else {},
+    }
+
+
 @app.post("/api/reset")
 def reset(request: ResetRequest, routes: int = 0) -> dict:
     with STATE.lock:
         try:
-            model = _reset_model(request.scenario, request.seed, request.trips, request.w_unlit)
+            profiles, shares = _validate_lab(request.profiles, request.shares)
+        except HTTPException:
+            raise
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        try:
+            model = _reset_model(
+                request.scenario, request.seed, request.trips, request.w_unlit,
+                profiles, shares,
+            )
         except Exception as exc:  # keep the API error readable, not a stack trace
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return _snapshot(model, routes_sample=routes)
@@ -718,6 +945,7 @@ def reset(request: ResetRequest, routes: int = 0) -> dict:
 def step(request: StepRequest) -> dict:
     with STATE.lock:
         try:
+            profiles, shares = _validate_lab(request.profiles, request.shares)
             if request.scenario is not None and request.minute is not None:
                 model = _sync_model(
                     request.scenario,
@@ -726,9 +954,13 @@ def step(request: StepRequest) -> dict:
                     request.w_unlit,
                     request.minute,
                     request.events,
+                    profiles,
+                    shares,
                 )
             else:
                 model = _ensure_model()
+        except HTTPException:
+            raise
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         for _ in range(max(0, min(int(request.ticks), 120))):
@@ -742,6 +974,7 @@ def step(request: StepRequest) -> dict:
 def export_run(request: ExportRequest) -> Response:
     with STATE.lock:
         try:
+            profiles, shares = _validate_lab(request.profiles, request.shares)
             if request.scenario is not None and request.minute is not None:
                 model = _sync_model(
                     request.scenario,
@@ -750,19 +983,37 @@ def export_run(request: ExportRequest) -> Response:
                     request.w_unlit,
                     request.minute,
                     request.events,
+                    profiles,
+                    shares,
                 )
             else:
                 model = _ensure_model()
+        except HTTPException:
+            raise
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        overridden = bool(
+            STATE.profiles_override
+            or STATE.shares_override
+            or STATE.w_unlit is not None
+        )
         payload = _export_zip(model, {
             "scenario": STATE.scenario,
             "trips": STATE.n_trips,
             "w_unlit": STATE.w_unlit,
             "events": [event.model_dump() for event in request.events],
+            "lab": (
+                {
+                    "profiles": STATE.profiles_override,
+                    "shares": STATE.shares_override,
+                }
+                if STATE.profiles_override or STATE.shares_override
+                else None
+            ),
         })
         filename = (
-            f"kapan-{STATE.scenario}-seed{STATE.seed}-t{int(round(model.clock_min))}.zip"
+            f"kapan-{STATE.scenario}-seed{STATE.seed}-t{int(round(model.clock_min))}"
+            f"{'-lab' if overridden else ''}.zip"
         )
     return Response(
         content=payload,

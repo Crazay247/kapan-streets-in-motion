@@ -127,6 +127,43 @@
   .chartKey .kStranded{color:#b45309}
   .chartAxis{display:flex;justify-content:space-between;margin-top:3px;font-size:8.5px;
     color:var(--faint);font-variant-numeric:tabular-nums}
+  /* ---------- hidden parameter lab (#lab or L) ---------- */
+  .lab{margin-top:14px;padding-top:11px;border-top:1px solid var(--line)}
+  .lab[hidden]{display:none}
+  .lab h2{margin:0 0 7px;font-size:8px;letter-spacing:.16em}
+  .lab h2 .led{width:6px;height:6px;border-radius:50%;background:#b45309;flex:none;
+    box-shadow:0 0 0 2px rgba(180,83,9,.14)}
+  .labTag{margin-left:auto;font-size:7.5px;letter-spacing:.12em;color:#8a5a00;background:#fff2d1;
+    border:1px solid #efd39a;border-radius:99px;padding:1px 6px;font-weight:750}
+  .labNote{margin:0 0 8px;font-size:10px;line-height:1.4;color:var(--muted)}
+  .labRow{display:grid;grid-template-columns:50px minmax(0,1fr);gap:6px;align-items:center;
+    padding:4px 0;border-bottom:1px dashed var(--line)}
+  .labRow:last-of-type{border-bottom:none}
+  .labName{display:flex;align-items:center;gap:5px;min-width:0;font-size:10px;font-weight:700}
+  .labName i{width:7px;height:7px;border-radius:50%;flex:none}
+  .labName span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .labFields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .labField{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .labField em{font-style:normal;font-size:6.5px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--faint)}
+  .labField input,.labShare input{width:100%;min-width:0;font:inherit;font-size:10px;
+    font-variant-numeric:tabular-nums;padding:2px 3px;border:1px solid var(--line-2);border-radius:4px;
+    background:var(--panel);color:var(--ink)}
+  .labField input:focus,.labShare input:focus{outline:2px solid var(--ring);outline-offset:1px}
+  .labShares{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:8px}
+  .labShare{display:flex;align-items:center;gap:3px;min-width:0;font-size:9.5px;color:var(--muted)}
+  .labShare span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .labShare input{width:38px;text-align:right;flex:none}
+  .labActions{display:flex;gap:6px;margin-top:9px}
+  .labActions button{flex:1;font-size:10px;font-weight:700;letter-spacing:.05em;padding:5px 8px;
+    border:1px solid var(--line-2);border-radius:6px;background:var(--chip);cursor:pointer}
+  .labActions button#labApply{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .labActions button:hover{border-color:#cfcabf}
+  .labErr{margin:6px 0 0;font-size:9.5px;line-height:1.4;color:#b3261e}
+  header .labBadge{display:inline-flex;align-items:center;font-size:9px;letter-spacing:.1em;
+    text-transform:uppercase;font-weight:750;color:#8a5a00;background:#fff2d1;border:1px solid #efd39a;
+    border-radius:999px;padding:4px 9px;white-space:nowrap}
+  header .labBadge[hidden]{display:none}
   .foot{margin-top:10px;border-top:1px solid var(--line);padding-top:7px;font-size:10.5px;
     color:var(--muted);line-height:1.6}
   .foot summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;font-size:9.5px;
@@ -243,6 +280,12 @@
   .speed button:hover{color:var(--ink);border-color:var(--line-2);background:var(--chip)}
   .speed button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .speed span{font-size:11px;font-weight:700;color:var(--ink-soft);min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
+  .modeGroup{display:flex;align-items:center;gap:4px}
+  .modeGroup button{min-width:34px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink-soft);font-size:10.5px;font-weight:700;cursor:pointer}
+  .modeGroup button:hover{color:var(--ink);border-color:var(--line-2);background:var(--chip)}
+  .modeGroup button.active{background:var(--ink);border-color:var(--ink);color:#fff}
+  .modeGroup button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .stats{display:flex;align-items:stretch;margin-left:auto}
   .stat{padding:0 14px;border-left:1px solid var(--line-2);min-width:76px}
   .stat:first-child{border-left:0}
@@ -276,6 +319,7 @@
     .transport button{height:40px;padding:0 14px}
     .tog{min-height:40px;padding:0 13px 0 11px}
     .speed button{min-width:40px;height:40px}
+    .modeGroup button{min-height:40px;padding:0 14px}
     .case{min-height:44px;padding:7px 10px}
     .stats{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
     .stat{padding:0 8px;min-width:0}
@@ -298,6 +342,7 @@
   <div class="brand"><span class="mark" aria-hidden="true"></span><h1>Kapan <span>·</span> Streets in Motion</h1></div>
   <a class="docsLink" href="/docs"><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.2C5.7 2.3 3.9 2 1.8 2.2v8.1c2.1-.2 3.9.1 5.2 1 1.3-.9 3.1-1.2 5.2-1V2.2C10.1 2 8.3 2.3 7 3.2z"/><path d="M7 3.2v8.1"/></svg>Documentation</a>
   <div class="clock"><span class="led" aria-hidden="true"></span><b id="clock">t + 0 min</b></div>
+  <span class="labBadge" id="labBadge" hidden>modified priors</span>
 </header>
 
 <main>
@@ -336,6 +381,18 @@
         <div class="chartAxis" aria-hidden="true"><span>0</span><span id="chartMinute">t + 0 min</span></div>
       </div>
     </section>
+
+    <section class="lab" id="labPanel" aria-labelledby="labTitle" hidden>
+      <h2 id="labTitle"><span class="led" aria-hidden="true"></span>Parameter lab<span class="labTag">sandbox</span></h2>
+      <p class="labNote">Session only. Applies at departure, so a change restarts this run at t + 0. Press <b>L</b> to hide.</p>
+      <div id="labRows"></div>
+      <div class="labShares" id="labShares" aria-label="Population shares, percent"></div>
+      <div class="labActions">
+        <button type="button" id="labApply" title="Rebuild this case with these values at t + 0">Apply</button>
+        <button type="button" id="labRevert" title="Restore the published priors and restart this case at t + 0">Priors</button>
+      </div>
+      <p class="labErr" id="labErr" role="status"></p>
+    </section>
   </aside>
 
   <section class="stageCol" aria-label="Simulation view">
@@ -371,6 +428,11 @@
         <button id="speedDownBtn" type="button" title="Slower ([)" aria-label="Slower ([)">−</button>
         <span id="speedVal" title="Camera speed (0 resets)">1×</span>
         <button id="speedUpBtn" type="button" title="Faster (])" aria-label="Faster (])">+</button>
+      </div>
+      <div class="modeGroup" role="group" aria-label="Time of day and female profile view">
+        <button id="dayBtn" type="button" title="Day — midday case" aria-label="Day mode" aria-pressed="true">Day</button>
+        <button id="nightBtn" type="button" title="Night — spine lit case" aria-label="Night mode" aria-pressed="false">Night</button>
+        <button id="femaleToggle" type="button" title="Female profile view — Anita (evening-avoidant prior)" aria-label="Toggle female profile view" aria-pressed="false">♀</button>
       </div>
       <div class="stats" aria-label="Run statistics">
         <div class="stat"><div class="k">Walking</div><div class="v" id="stWalk">–</div></div>
@@ -449,7 +511,12 @@ async function api(path, body){
     method: "POST", headers: {"Content-Type": "application/json"},
     body: JSON.stringify(body),
   } : {});
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    // FastAPI puts the readable reason in {"detail": ...}; surface it alone.
+    let message = await res.text();
+    try { message = JSON.parse(message).detail || message; } catch (e) { /* raw text */ }
+    throw new Error(message);
+  }
   return res.json();
 }
 // Requests can overlap (an automatic step while the viewer clicks a case).
@@ -471,6 +538,7 @@ let meta = null, snapshot = null, agentList = [];
 let playing = false, playTimer = null;
 let stepping = false, resetting = false;
 let requestSeq = 0, appliedSeq = 0;
+let lastApiError = "";
 let displayed = new Map(), targets = new Map();
 let activeCase = null;
 // Closure toggles of the current run, sent with every step so the server can
@@ -486,6 +554,7 @@ let centerX = 0, centerY = 0;
 let buildingsGroup = null, greenGroup = null, treesGroup = null, facilitiesGroup = null, contoursGroup = null;
 let facilityHeads = null, facilityItems = [];
 let routesLines = null, closedGroup = null;
+let femaleMode = false, laneOverlay = null, lastStats = null;
 let bodyMesh = null, headMesh = null, haloMesh = null;
 let propMeshes = {};   // per-character accessory instanced meshes, keyed P0..P5
 let childBodyMesh = null, childHeadMesh = null;  // P4 walks with a child
@@ -1000,6 +1069,7 @@ const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(),
       _pos = new THREE.Vector3(), _scl = new THREE.Vector3(),
       _color = new THREE.Color(),
       _colorHalo = new THREE.Color(), _white = new THREE.Color(0xffffff),
+      _dimGrey = new THREE.Color(0x9a978f),
       _up = new THREE.Vector3(0, 1, 0);
 function updatePeople(now){
   if (!bodyMesh) return;
@@ -1034,13 +1104,18 @@ function updatePeople(now){
     haloMesh.setMatrixAt(i, _m4);
 
     // Body = saturated persona colour; head = skin tone; base = persona colour.
+    // In female view every non-P3 walker dims toward grey.
+    const dimmed = femaleMode && !(a.profile || "").startsWith("P3");
     _color.setHex(agentHex(a.profile, a.status));
+    if (dimmed) _color.lerp(_dimGrey, 0.65);
     bodyMesh.setColorAt(i, _color);
     _colorHalo.copy(_color);
     if (a.status === 1) _colorHalo.lerp(_white, 0.45);
     haloMesh.setColorAt(i, _colorHalo);
-    if (a.status === 2) headMesh.setColorAt(i, _color.setHex(0x555555));
-    else headMesh.setColorAt(i, _color.setHex(skinHex(a.id)));
+    if (a.status === 2) _color.setHex(0x555555);
+    else _color.setHex(skinHex(a.id));
+    if (dimmed) _color.lerp(_dimGrey, 0.5);
+    headMesh.setColorAt(i, _color);
 
     const key = (a.profile || "").slice(0, 2);
     if (!(key in counters)) continue;
@@ -1113,6 +1188,7 @@ function rebuildRoutes(){
   const positions = [], colors = [];
   const c = new THREE.Color();
   for (const r of snapshot.routes) {
+    if (femaleMode && r.profile !== "P3_evening_avoidant") continue;
     c.setHex(parseInt(profileInfo(r.profile).tone.slice(1), 16));
     for (let k = 1; k < r.points.length; k++) {
       const a = localVec3(r.points[k - 1][0], r.points[k - 1][1], 0.5);
@@ -1125,9 +1201,39 @@ function rebuildRoutes(){
   geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   routesLines = new THREE.LineSegments(geom,
-    new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: 0.4}));
+    new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: femaleMode ? 0.9 : 0.4}));
   routesLines.frustumCulled = false;
   scene.add(routesLines);
+}
+// Female view overlay: vermillion where Anita (P3) walks (width by her
+// load), muted tan where a busy lane carries others but none of her.
+function rebuildLaneOverlay(){
+  if (laneOverlay) {
+    scene.remove(laneOverlay);
+    laneOverlay.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    laneOverlay = null;
+  }
+  if (!femaleMode || !snapshot) return;
+  const used = {pos: [], col: []}, avoided = {pos: [], col: []};
+  const usedCol = new THREE.Color(0xD55E00), avoidedCol = new THREE.Color(0xb7ae9c);
+  const loads = snapshot.loads || [], loadsP3 = snapshot.loadsP3 || [];
+  meta.edges.forEach((e, i) => {
+    const her = loadsP3[i] || 0;
+    const pts = edgesLocal[i];
+    if (!pts?.length) return;
+    if (her > 0) strip(used, pts, normalsFor(pts), 0, Math.min(7, 2 + her * 0.5), 0.09, usedCol);
+    else if ((loads[i] || 0) >= 8) strip(avoided, pts, normalsFor(pts), 0, Math.min(4, e.width_m || 3), 0.085, avoidedCol);
+  });
+  laneOverlay = new THREE.Group();
+  const mk = (arr, opacity) => {
+    const m = meshFrom(arr.pos, arr.col, new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide}));
+    m.renderOrder = 2;
+    return m;
+  };
+  if (used.pos.length) laneOverlay.add(mk(used, 0.6));
+  if (avoided.pos.length) laneOverlay.add(mk(avoided, 0.45));
+  scene.add(laneOverlay);
 }
 function rebuildClosed(){
   while (closedGroup.children.length) closedGroup.remove(closedGroup.children[0]);
@@ -1196,6 +1302,7 @@ function showTooltip(i, mx, my){
     `<b>${e.name || "Unnamed lane"}</b><br>` +
     `<span class="dim">${roadType} · ${e.highway || e.kind} · ${Math.round(e.length_m)} m · ${e.width_m} m wide${e.core ? " · focus block" : ""}</span><br>` +
     `Walkers so far: <b>${load}</b><br>` +
+    (femaleMode ? `Anita so far: <b>${snapshot?.loadsP3?.[i] || 0}</b><br>` : "") +
     `Lighting priors: class ${e.lit_class ? "lit" : "unlit"} · spine ${e.lit_spine ? "lit" : "unlit"}<br>` +
     `<b>${closed ? "CLOSED — click to reopen" : "Open — click to close"}</b>`;
   tooltip.style.display = "block";
@@ -1430,6 +1537,7 @@ document.addEventListener("keydown", ev => {
     || (tag === "input" && inputType !== "checkbox");
   if (isTextField) return;
   const k = ev.key, code = ev.code;
+  if (k === "l" || k === "L") { labToggle(); return; }
   if (k === "Shift") { shiftHeld = true; return; }
   shiftHeld = ev.shiftKey;
   // Space belongs to the focused button or checkbox; P always toggles play.
@@ -1444,6 +1552,7 @@ document.addEventListener("keydown", ev => {
   if (k === "3") { $("viewStreet").click(); return; }
   if (k === "r" || k === "R") { resetView(); return; }
   if (k === "Escape") {
+    if (lab.open) { labSetOpen(false); return; }
     tooltip.style.display = "none";
     clearHeld();
     if (renderer) renderer.domElement.blur();
@@ -1700,6 +1809,38 @@ function decodeSnapshot(snap){
   }));
   return snap;
 }
+function updateLegendFoot(){
+  const foot = $("legendFoot");
+  if (!foot || !lastStats) return;
+  const s = lastStats;
+  if (femaleMode) {
+    const anita = (s.profiles || {})["P3_evening_avoidant"] || {};
+    foot.innerHTML = `Anita · on unlit <b>${(Number(anita.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
+      `arrived <b>${anita.arrived || 0}</b>`;
+  } else {
+    foot.innerHTML = `on unlit <b>${(Number(s.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
+      `reroutes <b>${s.reroutes || 0}</b>`;
+  }
+}
+function refreshModeButtons(){
+  const sc = snapshot?.scenario || "";
+  const isNight = sc.startsWith("night");
+  for (const [id, on] of [["dayBtn", !isNight], ["nightBtn", isNight]]) {
+    const b = $(id);
+    if (!b) continue;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+}
+function setFemaleMode(on){
+  femaleMode = on;
+  const b = $("femaleToggle");
+  b.classList.toggle("active", on);
+  b.setAttribute("aria-pressed", String(on));
+  rebuildRoutes();
+  rebuildLaneOverlay();
+  updateLegendFoot();
+}
 function applySnapshot(snap, {freshRun = false} = {}){
   snap = decodeSnapshot(snap);
   const prevMinute = snapshot ? snapshot.minute : -1;
@@ -1713,6 +1854,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   if (activeCaseNow && (!activeCase || activeCase.key !== activeCaseNow.key)) setCaseUI(activeCaseNow, false);
 
   const s = snap.stats;
+  lastStats = s;
   $("clock").textContent = fmtMinute(snap.minute);
   $("stWalk").textContent = s.active;
   $("stArrived").textContent = s.arrived;
@@ -1731,12 +1873,18 @@ function applySnapshot(snap, {freshRun = false} = {}){
       `${li.dataset.name}: ${now} walking now, ${arrived} arrived` +
       (mean == null ? "" : `, average ${Number(mean).toFixed(1)} minutes`));
   });
-  const foot = $("legendFoot");
-  if (foot) {
-    foot.innerHTML = `on unlit <b>${(Number(s.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
-      `reroutes <b>${s.reroutes || 0}</b>`;
-  }
+  updateLegendFoot();
+  refreshModeButtons();
   if (snap.series) renderCharts(snap.series, s);
+  const badge = $("labBadge");
+  if (badge) badge.hidden = !(snap.params && snap.params.overridden);
+  if (lab.open && snap.params) {
+    const keys = Object.keys(snap.params.shares || {}).join(",");
+    if (keys !== lab.shareKeys) {
+      lab.shareKeys = keys;
+      labRenderShares(snap.params.shares || {});
+    }
+  }
 
   const banner = $("banner");
   if (s.active === 0 && s.total > 0) {
@@ -1752,6 +1900,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
 
   rebuildClosed();
   rebuildRoutes();
+  rebuildLaneOverlay();
 }
 function setCaseUI(c){
   activeCase = c;
@@ -1764,22 +1913,31 @@ function setCaseUI(c){
   });
 }
 async function runCase(c){
-  if (resetting) return;
+  if (resetting) return null;
   resetting = true;
   $("resetBtn").disabled = true; $("stepBtn").disabled = true;
   setPlaying(false);
   tooltip.style.display = "none";
   runEvents = [];
+  // Shares belong to one case's population; a weight is per character and
+  // travels with you between cases.
+  if (lab.active && lab.caseKey && lab.caseKey !== c.key) {
+    lab.active = {profiles: lab.active.profiles, shares: null};
+  }
+  lab.caseKey = c.key;
   setCaseUI(c);
+  let snap = null;
   try {
-    await applyApi("/api/reset", {
+    snap = await applyApi("/api/reset", Object.assign({
       scenario: c.scenario, seed: c.seed, trips: c.trips,
       w_unlit: null,
-    }, {freshRun: true});
-  } catch (e) { console.error(e); }
+    }, labIdentity()), {freshRun: true});
+    lastApiError = "";
+  } catch (e) { console.error(e); lastApiError = String((e && e.message) || e); }
   resetting = false;
   $("resetBtn").disabled = false; $("stepBtn").disabled = false;
   setPlaying(true);
+  return snap;
 }
 const ICON_PLAY = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg>`;
 const ICON_PAUSE = `<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".7"/><rect x="7" y="1.5" width="3" height="9" rx=".7"/></svg>`;
@@ -1796,7 +1954,7 @@ function stateParams(extra = {}){
   return Object.assign({
     scenario: snapshot.scenario, seed: snapshot.seed, trips: snapshot.trips,
     w_unlit: null, minute: snapshot.minute, events: runEvents,
-  }, extra);
+  }, labIdentity(), extra);
 }
 async function stepOnce(fromButton){
   if (stepping || resetting) return;
@@ -1826,7 +1984,8 @@ async function exportRun(){
     if (!res.ok) throw new Error(await res.text());
     const blob = await res.blob();
     // Same name the server gives the download (Content-Disposition).
-    const name = `kapan-${snapshot.scenario}-seed${snapshot.seed}-t${Math.round(snapshot.minute)}.zip`;
+    const labSuffix = snapshot.params && snapshot.params.overridden ? "-lab" : "";
+    const name = `kapan-${snapshot.scenario}-seed${snapshot.seed}-t${Math.round(snapshot.minute)}${labSuffix}.zip`;
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = name;
@@ -1837,7 +1996,179 @@ async function exportRun(){
   btn.disabled = false;
 }
 $("exportBtn").addEventListener("click", exportRun);
+
+// ---------------------------------------------------------------------------
+// Hidden parameter lab. Available only when the server enables it; revealed by
+// #lab in the URL or the L key. Overrides are session-only and are sent with
+// every reset/step/export so a stateless host rebuilds the same run. The
+// server echoes the effective values in snapshot.params, and labels the run.
+// ---------------------------------------------------------------------------
+const lab = {
+  enabled: false, open: false, active: null, caseKey: null,
+  personas: [], shareKeys: "", limits: {},
+};
+const LAB_FIELDS = [
+  ["w_unlit", "unlit", "0.05"],
+  ["w_crowding", "crowd", "0.05"],
+  ["step_penalty_m", "steps", "1"],
+  ["speed_m_per_min", "speed", "1"],
+];
+function labIdentity(){
+  return lab.active
+    ? {profiles: lab.active.profiles, shares: lab.active.shares}
+    : {profiles: null, shares: null};
+}
+function labToggle(){ if (lab.enabled) labSetOpen(!lab.open); }
+function labSetOpen(on){
+  lab.open = !!on && lab.enabled;
+  $("labPanel").hidden = !lab.open;
+  // Keep the URL honest: #lab shows the panel, so hiding it clears the hash
+  // without adding a history entry (Back should not reopen it).
+  if (!lab.open && location.hash === "#lab") {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  if (lab.open) labSyncFromServer();
+}
+function labSyncFromServer(){
+  if (!snapshot || !snapshot.params) return;
+  const rows = snapshot.params.profiles || {};
+  document.querySelectorAll("#labRows input").forEach(input => {
+    const row = rows[input.dataset.profile];
+    if (row && row[input.dataset.field] != null) {
+      input.value = String(Number(row[input.dataset.field]));
+    }
+  });
+  lab.shareKeys = Object.keys(snapshot.params.shares || {}).join(",");
+  labRenderShares(snapshot.params.shares || {});
+}
+function labRenderRows(){
+  const host = $("labRows");
+  host.innerHTML = "";
+  for (const persona of lab.personas) {
+    const row = document.createElement("div");
+    row.className = "labRow";
+    const name = document.createElement("div");
+    name.className = "labName";
+    name.title = `${persona.name} — ${persona.archetype}`;
+    name.innerHTML = `<i style="background:${persona.tone}"></i><span>${esc(persona.name)}</span>`;
+    const fields = document.createElement("div");
+    fields.className = "labFields";
+    for (const [field, short, step] of LAB_FIELDS) {
+      const cell = document.createElement("label");
+      cell.className = "labField";
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = step;
+      const bounds = lab.limits[field] || [0, null];
+      input.min = String(bounds[0]);
+      if (bounds[1] != null) input.max = String(bounds[1]);
+      input.dataset.profile = persona.label;
+      input.dataset.field = field;
+      input.setAttribute("aria-label", `${persona.name}, ${field}`);
+      const caption = document.createElement("em");
+      caption.textContent = short;
+      cell.append(input, caption);
+      fields.append(cell);
+    }
+    row.append(name, fields);
+    host.append(row);
+  }
+}
+function labRenderShares(shares){
+  const host = $("labShares");
+  host.innerHTML = "";
+  for (const [label, weight] of Object.entries(shares)) {
+    const persona = lab.personas.find(p => p.label === label);
+    if (!persona) continue;
+    const cell = document.createElement("label");
+    cell.className = "labShare";
+    const name = document.createElement("span");
+    name.textContent = persona.name;
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = "1";
+    input.value = String(Math.round(Number(weight) * 1000) / 10);
+    input.dataset.share = label;
+    input.setAttribute("aria-label", `${persona.name}, share of walkers in percent`);
+    const pct = document.createElement("span");
+    pct.textContent = "%";
+    cell.append(name, input, pct);
+    host.append(cell);
+  }
+}
+function labRead(){
+  // Send only what actually differs from the run on screen. Applying an
+  // untouched panel is then a no-op, not a permanently "modified" run, and
+  // typing a prior value back in removes it from the override.
+  const effective = (snapshot && snapshot.params) || {profiles: {}, shares: {}};
+  const profiles = {};
+  document.querySelectorAll("#labRows input").forEach(input => {
+    if (input.value.trim() === "") return;
+    const value = Number(input.value);
+    if (!Number.isFinite(value)) return;
+    const key = input.dataset.profile, field = input.dataset.field;
+    const base = effective.profiles[key] && effective.profiles[key][field];
+    if (base != null && Math.abs(value - base) < 1e-9) return;
+    (profiles[key] ||= {})[field] = value;
+  });
+  const shares = {}, baseShares = effective.shares || {};
+  let changed = false;
+  document.querySelectorAll("#labShares input").forEach(input => {
+    if (input.value.trim() === "") return;
+    const value = Number(input.value);
+    if (!Number.isFinite(value)) return;
+    shares[input.dataset.share] = value;
+    const base = baseShares[input.dataset.share];
+    if (base == null || Math.abs(value / 100 - base) > 1e-6) changed = true;
+  });
+  return {profiles, shares: changed && Object.keys(shares).length ? shares : null};
+}
+async function labApply(){
+  if (!lab.enabled || !activeCase) return;
+  const previous = lab.active;
+  lab.active = labRead();
+  $("labErr").textContent = "";
+  const snap = await runCase(activeCase);
+  if (snap) labSyncFromServer();
+  else {
+    // Keep the last good identity so a rejected value cannot poison every
+    // later step with the same 400.
+    lab.active = previous;
+    $("labErr").textContent = lastApiError || "The server rejected those values.";
+  }
+}
+async function labRevert(){
+  lab.active = null;
+  $("labErr").textContent = "";
+  const snap = await runCase(activeCase);
+  if (snap) labSyncFromServer();
+}
+async function initLab(){
+  try {
+    const info = await api("/api/lab");
+    if (!info || !info.enabled) return;
+    lab.enabled = true;
+    lab.limits = info.limits || {};
+    lab.personas = (info.profiles || []).map(p => ({
+      key: p.key, label: p.label, name: p.name || p.label,
+      archetype: p.archetype || "", tone: p.tone || "#888888",
+    }));
+    labRenderRows();
+    $("labApply").addEventListener("click", labApply);
+    $("labRevert").addEventListener("click", labRevert);
+    const fromHash = () => {
+      if (location.hash === "#lab") labSetOpen(true);
+      else if (lab.open) labSetOpen(false);
+    };
+    window.addEventListener("hashchange", fromHash);
+    fromHash();
+  } catch (e) { console.error(e); }
+}
 $("showRoutes").addEventListener("change", () => { rebuildRoutes(); if (snapshot && $("showRoutes").checked) stepOnce(false); });
+$("dayBtn").addEventListener("click", () => { const c = meta.cases.find(x => x.key === "midday"); if (c) runCase(c); });
+$("nightBtn").addEventListener("click", () => { const c = meta.cases.find(x => x.key === "evening"); if (c) runCase(c); });
+$("femaleToggle").addEventListener("click", () => setFemaleMode(!femaleMode));
 $("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked; });
 $("showFacilities").addEventListener("change", ev => { if (facilitiesGroup) facilitiesGroup.visible = ev.target.checked; });
 $("showContours").addEventListener("change", ev => { if (contoursGroup) contoursGroup.visible = ev.target.checked; });
@@ -1950,6 +2281,7 @@ function tick(now){
     setCaseUI(showcase);
     if (snap.minute > 0) await runCase(showcase);
   }
+  await initLab();
   requestAnimationFrame(tick);
   setPlaying(true);
 })();

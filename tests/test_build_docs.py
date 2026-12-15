@@ -509,6 +509,21 @@ def test_agent_scale_reduced():
     assert "[235, 3.6]" not in sim_html
 
 
+def test_day_night_and_female_view_controls():
+    sim_html = (REPO_ROOT / "website" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    for token in (
+        'id="dayBtn"',
+        'id="nightBtn"',
+        'id="femaleToggle"',
+        "loadsP3",
+        "rebuildLaneOverlay",
+        "P3_evening_avoidant",
+    ):
+        assert token in sim_html, token
+
+
 def test_server_doc_pages_match_build_script_pages():
     server = load_server()
     build_docs = load_build_docs()
