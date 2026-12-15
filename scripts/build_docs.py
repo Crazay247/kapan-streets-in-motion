@@ -12,11 +12,14 @@ Usage (from repo root):
 from __future__ import annotations
 
 import argparse
+import csv
 import html
+import json
 import os
 import re
 import shutil
 import sys
+from urllib.parse import quote
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -314,10 +317,165 @@ def _gallery_html(
     return "\n".join(blocks)
 
 
-def _generated_html(token: str, paths: DocsPaths, out_dir: Path, copied: list[str]) -> str:
-    """Generated blocks. Task 1: recognised tokens render empty (Task 2 wires data)."""
-    if token in GENERATED_TOKENS:
+def _csv_table_html(csv_path: Path) -> str:
+    with csv_path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.reader(handle))
+    if not rows:
         return ""
+    head, body = rows[0], rows[1:]
+    parts = ['<div class="table-wrap"><table><thead><tr>']
+    parts += [f"<th>{html.escape(col)}</th>" for col in head]
+    parts.append("</tr></thead><tbody>")
+    for row in body:
+        parts.append("<tr>")
+        parts += [f"<td>{html.escape(cell)}</td>" for cell in row]
+        parts.append("</tr>")
+    parts.append("</tbody></table></div>")
+    return "".join(parts)
+
+
+def scenario_table_html(csv_path: Path) -> str:
+    return _csv_table_html(csv_path)
+
+
+def sweep_table_html(csv_path: Path) -> str:
+    return _csv_table_html(csv_path)
+
+
+def milestone_table_html(plan_path: Path) -> str:
+    rows: list[tuple[str, str, str]] = []
+    for line in plan_path.read_text(encoding="utf-8").splitlines():
+        if not re.match(r"\|\s*\d+\s*\|", line):
+            continue
+        cells = [c.strip().replace("**", "") for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 4:
+            rows.append((cells[1], cells[2], cells[3]))
+    parts = [
+        '<div class="table-wrap"><table><thead><tr>'
+        "<th>Milestone</th><th>Status</th><th>Blocked on</th>"
+        "</tr></thead><tbody>"
+    ]
+    for milestone, status, blocked in rows:
+        parts.append(
+            f"<tr><td>{html.escape(milestone)}</td>"
+            f"<td>{html.escape(status)}</td>"
+            f"<td>{html.escape(blocked)}</td></tr>"
+        )
+    parts.append("</tbody></table></div>")
+    return "".join(parts)
+
+
+def layer_stats_html(layers_meta_path: Path, buildings_meta_path: Path) -> str:
+    entries: list[tuple[str, str, str]] = []
+    for meta_path in (layers_meta_path, buildings_meta_path):
+        data = json.loads(meta_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            continue
+        for key, value in data.items():
+            if isinstance(value, (str, int, float, bool)) or value is None:
+                entries.append((str(key), str(value), meta_path.name))
+    entries.sort(key=lambda e: (e[0], e[2]))
+    parts = [
+        '<div class="table-wrap"><table><thead><tr>'
+        "<th>Key</th><th>Value</th><th>Source file</th>"
+        "</tr></thead><tbody>"
+    ]
+    for key, value, source in entries:
+        parts.append(
+            f"<tr><td>{html.escape(key)}</td>"
+            f"<td>{html.escape(value)}</td>"
+            f"<td>{html.escape(source)}</td></tr>"
+        )
+    parts.append("</tbody></table></div>")
+    return "".join(parts)
+
+
+def _bib_field(body: str, name: str) -> str:
+    match = re.search(rf"{name}\s*=\s*\{{([^}}]*)\}}", body, re.IGNORECASE)
+    return match.group(1).strip() if match else ""
+
+
+def references_html(bib_path: Path, links_path: Path) -> str:
+    items: list[str] = []
+    bib_text = bib_path.read_text(encoding="utf-8")
+    for match in re.finditer(r"@\w+\{[^,]+,(.*?)\n\}", bib_text, re.DOTALL):
+        body = match.group(1)
+        author = _bib_field(body, "author")
+        title = _bib_field(body, "title")
+        year = _bib_field(body, "year")
+        text = " — ".join(p for p in [title] if p)
+        if author or year:
+            prefix = " ".join(p for p in [author, f"({year})" if year else ""] if p)
+            text = f"{prefix} — {text}" if text else prefix
+        if text:
+            items.append(html.escape(text))
+    links_text = links_path.read_text(encoding="utf-8")
+    for block in re.split(r"(?m)^\s*\d+\.\s+", links_text)[1:]:
+        entry = " ".join(block.strip().split())
+        if entry.startswith("#") or entry.startswith("Save/bookmark"):
+            continue
+        urls = re.findall(r"https?://\S+", entry)
+        text = html.escape(entry)
+        for url in urls:
+            text += f' (<a href="{html.escape(url, quote=True)}">{html.escape(url)}</a>)'
+        items.append(text)
+    return "<ol>" + "".join(f"<li>{item}</li>" for item in items) + "</ol>"
+
+
+def report_links_html(
+    report_pdf: Path, report_docx: Path, animation_mp4: Path, assets_dir: Path
+) -> str:
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    labelled = [
+        ("Demonstration report (PDF)", report_pdf),
+        ("Demonstration report (DOCX)", report_docx),
+        ("Day-scenario animation (MP4)", animation_mp4),
+    ]
+    items = []
+    for label, src in labelled:
+        shutil.copyfile(src, assets_dir / src.name)
+        href = f"assets/{quote(src.name)}"
+        items.append(
+            f'<li><a href="{html.escape(href, quote=True)}">{html.escape(label)}</a>'
+            f" ({html.escape(src.name)})</li>"
+        )
+    return "<ul>" + "".join(items) + "</ul>"
+
+
+def _generated_html(token: str, paths: DocsPaths, out_dir: Path, copied: list[str]) -> str:
+    demo = _demo_dir(paths)
+    if token == "scenario_table":
+        return scenario_table_html(demo / "scenario_summary.csv")
+    if token == "sweep_table":
+        return sweep_table_html(demo / "sweep_unlit.csv")
+    if token == "milestone_table":
+        return milestone_table_html(paths.repo_root / "PLAN.md")
+    if token == "layer_stats":
+        data_dir = paths.repo_root / "website" / "static" / "data"
+        return layer_stats_html(
+            data_dir / "layers.meta.json", data_dir / "buildings.meta.json"
+        )
+    if token == "references":
+        return references_html(
+            paths.vault_root / "Kapan Thesis References" / "references.bib",
+            paths.vault_root / "reference-links.md",
+        )
+    if token == "report_links":
+        result = report_links_html(
+            demo / "Kapan ABM Demonstration Report.pdf",
+            demo / "Kapan ABM Demonstration Report.docx",
+            demo / "animation" / "day.mp4",
+            out_dir / "assets",
+        )
+        for name in (
+            "Kapan ABM Demonstration Report.pdf",
+            "Kapan ABM Demonstration Report.docx",
+            "day.mp4",
+        ):
+            rel = f"assets/{name}"
+            if rel not in copied:
+                copied.append(rel)
+        return result
     raise ValueError(f"Unknown placeholder: {{{{{token}}}}}")
 
 

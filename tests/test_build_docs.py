@@ -96,7 +96,9 @@ def load_build_docs():
     return module
 
 
-def write_fixture_tree(tmp_path: Path, *, bogus_token: bool = False):
+def write_fixture_tree(
+    tmp_path: Path, *, bogus_token: bool = False, extra_overview: str = ""
+):
     """Create repo/vault/workspace fixture dirs; return (repo, vault, workspace, out)."""
     repo = tmp_path / "repo"
     vault = tmp_path / "vault"
@@ -111,6 +113,8 @@ def write_fixture_tree(tmp_path: Path, *, bogus_token: bool = False):
         body = "# Fixture Title\n\nBody text.\n\n{{figure:fig3_research_design|Fixture fig}}\n"
         if bogus_token and name == "overview.md":
             body += "\n{{bogus_token}}\n"
+        if extra_overview and name == "overview.md":
+            body += "\n" + extra_overview + "\n"
         (docs_src / name).write_text(body, encoding="utf-8")
 
     static_data = repo / "website" / "static" / "data"
@@ -211,3 +215,98 @@ def test_unknown_placeholder_is_an_error(tmp_path):
             workspace=str(workspace),
             out_dir=out,
         )
+
+
+def test_scenario_table_contains_fixture_values(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(tmp_path)
+    demo = workspace / "outputs" / "demo" / "full"
+    table_html = module.scenario_table_html(demo / "scenario_summary.csv")
+    assert "<table" in table_html
+    assert "night_spine" in table_html
+    assert "8.56" in table_html
+    assert "closure" in table_html
+    assert "236.00" in table_html
+
+
+def test_sweep_table_contains_fixture_values(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(tmp_path)
+    demo = workspace / "outputs" / "demo" / "full"
+    table_html = module.sweep_table_html(demo / "sweep_unlit.csv")
+    assert "<table" in table_html
+    assert "0.000" in table_html
+    assert "8.185" in table_html
+
+
+def test_milestone_table_parses_plan():
+    module = load_build_docs()
+    table_html = module.milestone_table_html(REPO_ROOT / "PLAN.md")
+    assert "Toy network" in table_html
+    assert "**" not in table_html
+
+
+def test_references_page_has_title_year_and_url(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(tmp_path)
+    refs_html = module.references_html(
+        vault / "Kapan Thesis References" / "references.bib",
+        vault / "reference-links.md",
+    )
+    assert "Fixture Title Here" in refs_html
+    assert "2020" in refs_html
+    assert "https://example.org/fixture" in refs_html
+
+
+def test_layer_stats_renders_values(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(tmp_path)
+    data_dir = repo / "website" / "static" / "data"
+    stats_html = module.layer_stats_html(
+        data_dir / "layers.meta.json", data_dir / "buildings.meta.json"
+    )
+    assert "535" in stats_html
+    assert "1581" in stats_html
+
+
+def test_report_links_copied_and_quoted(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(tmp_path)
+    demo = workspace / "outputs" / "demo" / "full"
+    assets_dir = tmp_path / "assets-out"
+    links_html = module.report_links_html(
+        demo / "Kapan ABM Demonstration Report.pdf",
+        demo / "Kapan ABM Demonstration Report.docx",
+        demo / "animation" / "day.mp4",
+        assets_dir,
+    )
+    assert (assets_dir / "Kapan ABM Demonstration Report.pdf").is_file()
+    assert "Kapan%20ABM%20Demonstration%20Report.pdf" in links_html
+
+
+def test_missing_csv_is_validation_error(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(tmp_path)
+    (workspace / "outputs" / "demo" / "full" / "sweep_unlit.csv").unlink()
+    with pytest.raises(module.MissingInputsError) as excinfo:
+        module.build_docs(
+            repo_root=repo,
+            vault=str(vault),
+            workspace=str(workspace),
+            out_dir=out,
+        )
+    assert "sweep_unlit.csv" in " ".join(excinfo.value.missing)
+    assert not (out / "index.html").exists()
+
+
+def test_generated_placeholders_wired_into_build(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(
+        tmp_path, extra_overview="{{scenario_table}}\n\n{{milestone_table}}"
+    )
+    module.build_docs(
+        repo_root=repo, vault=str(vault), workspace=str(workspace), out_dir=out
+    )
+    index_html = (out / "index.html").read_text(encoding="utf-8")
+    assert "night_spine" in index_html
+    assert "Fixture milestone one" in index_html
