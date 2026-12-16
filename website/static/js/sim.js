@@ -1662,9 +1662,22 @@ function drawSatellite(ctx, canvas, cssW, cssH, rotRad, tiles = true){
   const dpr = canvas.width / cssW || 1;
   const utmX = centerX + cam.target.x, utmY = centerY - cam.target.z;
   const {lon, lat} = utmToLonLat(utmX, utmY);
-  const aspect = Math.max(0.3, (wrap.clientWidth || cssW) / Math.max(1, wrap.clientHeight || cssH));
-  const widthAtTarget = 2 * cam.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect;
-  const targetMeters = Math.max(60, widthAtTarget * 1.35);
+  // Frustum footprint first: satellite zoom derives from its real ground
+  // size (width and depth), so the map always contains the view outline.
+  camera.updateMatrixWorld();
+  const cornerPts = [];
+  for (const [nx, ny] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const v = new THREE.Vector3(nx, ny, 0.5).unproject(camera);
+    const dir = v.sub(camera.position).normalize();
+    let t = dir.y < -1e-6 ? -camera.position.y / dir.y : 4000;
+    t = Math.min(t, 4000);
+    cornerPts.push(camera.position.clone().addScaledVector(dir, t));
+  }
+  const widthM = cornerPts[0].distanceTo(cornerPts[1]);
+  const midNear = cornerPts[0].clone().add(cornerPts[1]).multiplyScalar(0.5);
+  const midFar = cornerPts[3].clone().add(cornerPts[2]).multiplyScalar(0.5);
+  const depthM = midNear.distanceTo(midFar);
+  const targetMeters = Math.max(60, Math.max(widthM, depthM * (cssW / Math.max(cssH, 1))) * 1.25);
   const zFrac = Math.log2(156543.03392 * Math.cos(lat * Math.PI / 180) * cssW / targetMeters);
   const z = Math.min(19, Math.max(11, Math.round(zFrac)));
   const scaleF = Math.pow(2, zFrac - z);
@@ -1700,25 +1713,12 @@ function drawSatellite(ctx, canvas, cssW, cssH, rotRad, tiles = true){
       if (img.complete && img.naturalWidth) { ctx.drawImage(img, dx, dy); loaded++; }
       else { ctx.fillStyle = "#22303d"; ctx.fillRect(dx, dy, 256, 256); }
     }
-  } else {
-    ctx.save();
-    ctx.translate(cssW / 2, cssH / 2);
-    ctx.rotate(rotRad);
-    ctx.scale(scaleF, scaleF);
   }
-  // Ground frustum of the 3D view, outlined on the satellite.
-  camera.updateMatrixWorld();
-  const corners = [];
-  for (const [nx, ny] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    const v = new THREE.Vector3(nx, ny, 0.5).unproject(camera);
-    const dir = v.sub(camera.position).normalize();
-    let t = dir.y < -1e-6 ? -camera.position.y / dir.y : 3000;
-    t = Math.min(t, 3000);
-    const p = camera.position.clone().addScaledVector(dir, t);
+  const corners = cornerPts.map(p => {
     const ll = utmToLonLat(centerX + p.x, centerY - p.z);
     const w = lonLatToWorldPx(ll.lon, ll.lat, z);
-    corners.push([w.x - cPx.x, w.y - cPx.y]);
-  }
+    return [w.x - cPx.x, w.y - cPx.y];
+  });
   ctx.beginPath();
   corners.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
   ctx.closePath();
@@ -1759,8 +1759,18 @@ const satCtx = satCanvas ? satCanvas.getContext("2d") : null;
 // Split-pane imagery source: Google satellite embed (latest imagery,
 // north-up, centre/zoom synced) overlaid with our exact frustum, or Esri
 // tiles rotated with the view. Persisted per browser.
-let satSource = "google";
-try { if (localStorage.getItem("kapanSatSource") === "esri") satSource = "esri"; } catch (e) {}
+// Split-pane imagery source: "3d" Cesium Earth (Esri imagery now, Google
+// Photorealistic 3D Tiles when a Maps Platform key is added in-pane),
+// "google" keyless Google satellite embed, or "esri" synced canvas tiles.
+// Our frustum/crosshair canvas overlays all three.
+let satSource = "3d";
+try {
+  const saved = localStorage.getItem("kapanSatSource");
+  if (saved === "google" || saved === "esri" || saved === "3d") satSource = saved;
+} catch (e) {}
+function getGoogleKey(){
+  try { return localStorage.getItem("kapanGoogleKey") || ""; } catch (e) { return ""; }
+}
 let satGoogleTimer = null, satGoogleKey = "";
 function syncSatGoogle(r){
   const frame = $("satGoogle");
@@ -1778,22 +1788,134 @@ function syncSatGoogle(r){
     frame.src = url;
   }, 450);
 }
+let cesiumViewer = null, cesiumLoading = null, cesiumTileset = null, cesiumSizeKey = "";
+const cesiumDebug = {heading: 0, pitch: 0, lon: 0, lat: 0, h: 0};
+window.__cesiumDebug = cesiumDebug;
+function setSatAttrForSource(){
+  const attr = $("satPaneAttrText");
+  if (!attr) return;
+  if (satSource === "google") attr.textContent = "Google satellite · as captured, not live — © Google";
+  else if (satSource === "esri") attr.textContent = "Satellite · follows your view · © Esri, Maxar, Earthstar Geographics — as captured, not live";
+  else attr.textContent = getGoogleKey()
+    ? "Google 3D Earth · live sync · © Google"
+    : "3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics";
+}
 function setSatSource(src){
-  satSource = src === "esri" ? "esri" : "google";
+  satSource = ["3d", "google", "esri"].includes(src) ? src : "3d";
   try { localStorage.setItem("kapanSatSource", satSource); } catch (e) {}
   const frame = $("satGoogle");
   if (frame) frame.hidden = satSource !== "google";
+  const wrap = $("cesiumWrap");
+  if (wrap) wrap.hidden = satSource !== "3d";
   const btn = $("satSourceBtn");
-  if (btn) btn.textContent = satSource === "google" ? "Esri tiles" : "Google · latest";
-  const attr = $("satPaneAttrText");
-  if (attr) attr.textContent = satSource === "google"
-    ? "Google satellite · as captured, not live — © Google"
-    : "Satellite · follows your view · © Esri, Maxar, Earthstar Geographics — as captured, not live";
+  if (btn) btn.textContent = satSource === "3d" ? "Google 2D" : satSource === "google" ? "Esri tiles" : "3D Earth";
+  const keyBtn = $("satKeyBtn");
+  if (keyBtn) keyBtn.hidden = satSource !== "3d";
+  setSatAttrForSource();
   satGoogleKey = "";
   miniNeedsDraw = true;
   markDirty();
+  if (satSource === "3d") ensureCesium().catch(err => { console.error(err); setSatSource("esri"); });
 }
-$("satSourceBtn")?.addEventListener("click", () => setSatSource(satSource === "google" ? "esri" : "google"));
+$("satSourceBtn")?.addEventListener("click", () =>
+  setSatSource(satSource === "3d" ? "google" : satSource === "google" ? "esri" : "3d"));
+$("satKeyBtn")?.addEventListener("click", () => {
+  const entered = window.prompt(
+    "Google Maps Platform API key — restrict it to ai-ioe.vercel.app and localhost in Google Cloud Console, then paste it here. Empty removes it:",
+    getGoogleKey());
+  if (entered === null) return;
+  const key = entered.trim();
+  try {
+    if (key) localStorage.setItem("kapanGoogleKey", key);
+    else localStorage.removeItem("kapanGoogleKey");
+  } catch (e) {}
+  if (cesiumTileset && cesiumViewer) {
+    cesiumViewer.scene.primitives.remove(cesiumTileset);
+    cesiumTileset = null;
+  }
+  setSatAttrForSource();
+  if (key && cesiumViewer) loadGoogleTiles(key);
+  else if (key) ensureCesium().catch(err => console.error(err));
+  miniNeedsDraw = true;
+});
+async function loadGoogleTiles(key){
+  try {
+    cesiumTileset = await Cesium.createGooglePhotorealistic3DTileset({key});
+    cesiumViewer.scene.primitives.add(cesiumTileset);
+    setSatAttrForSource();
+    setSatPaneStatus("Google 3D tiles loaded");
+  } catch (e) {
+    console.error(e);
+    setSatPaneStatus("Google 3D tiles failed — check the API key");
+  }
+}
+function setSatPaneStatus(text){
+  const attr = $("satPaneAttrText");
+  if (attr) attr.textContent = text;
+}
+function initCesium(){
+  const wrap = $("cesiumWrap");
+  const viewer = new Cesium.Viewer(wrap, {
+    animation: false, timeline: false, baseLayerPicker: false, geocoder: false,
+    homeButton: false, sceneModePicker: false, navigationHelpButton: false,
+    fullscreenButton: false, infoBox: false, selectionIndicator: false,
+  });
+  // Cesium >=1.107 ignores the legacy imageryProvider Viewer option (the
+  // default layer needs an Ion token), so set the satellite layer explicitly.
+  viewer.imageryLayers.removeAll();
+  viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
+    url: TILE_URL, credit: "Esri, Maxar, Earthstar Geographics",
+  }));
+  viewer.scene.screenSpaceCameraController.enableInputs = false;
+  viewer.scene.globe.enableLighting = false;
+  cesiumViewer = viewer;
+  window.__cesiumViewer = viewer;
+  const key = getGoogleKey();
+  if (key) loadGoogleTiles(key);
+  return viewer;
+}
+function ensureCesium(){
+  if (cesiumViewer) return Promise.resolve(cesiumViewer);
+  if (cesiumLoading) return cesiumLoading;
+  cesiumLoading = new Promise((resolve, reject) => {
+    const done = () => { try { resolve(initCesium()); } catch (e) { reject(e); } };
+    if (window.Cesium) { done(); return; }
+    window.CESIUM_BASE_URL = "https://cdn.jsdelivr.net/npm/cesium@1.128.0/Build/Cesium/";
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/cesium@1.128.0/Build/Cesium/Cesium.js";
+    s.onload = done;
+    s.onerror = () => reject(new Error("Cesium load failed"));
+    document.head.appendChild(s);
+  });
+  return cesiumLoading;
+}
+function destroyCesium(){
+  if (!cesiumViewer) return;
+  try { cesiumViewer.destroy(); } catch (e) {}
+  cesiumViewer = null;
+  cesiumLoading = null;
+  cesiumTileset = null;
+  window.__cesiumViewer = null;
+}
+function syncCesium(){
+  if (!cesiumViewer || satSource !== "3d" || !window.Cesium) return;
+  const wrap = $("cesiumWrap");
+  const sizeKey = (wrap ? wrap.clientWidth : 0) + "x" + (wrap ? wrap.clientHeight : 0);
+  if (sizeKey !== cesiumSizeKey) {
+    cesiumSizeKey = sizeKey;
+    cesiumViewer.resize();
+  }
+  const cl = utmToLonLat(centerX + camera.position.x, centerY - camera.position.z);
+  const heading = -cam.theta;
+  const pitch = cam.phi - Math.PI / 2;
+  cesiumViewer.camera.setView({
+    destination: Cesium.Cartesian3.fromDegrees(cl.lon, cl.lat, Math.max(1, camera.position.y)),
+    orientation: {heading, pitch, roll: 0},
+  });
+  cesiumDebug.heading = heading; cesiumDebug.pitch = pitch;
+  cesiumDebug.lon = cl.lon; cesiumDebug.lat = cl.lat; cesiumDebug.h = camera.position.y;
+  cesiumViewer.scene.requestRender();
+}
 setSatSource(satSource);
 function drawSatPane(){
   if (!satCtx || !document.body.classList.contains("splitView")) return;
@@ -1803,6 +1925,9 @@ function drawSatPane(){
   if (satSource === "google") {
     const r = drawSatellite(satCtx, satCanvas, cssW, cssH, 0, false);
     if (r) syncSatGoogle(r);
+  } else if (satSource === "3d") {
+    drawSatellite(satCtx, satCanvas, cssW, cssH, cam.theta, false);
+    ensureCesium().then(() => syncCesium()).catch(err => { console.error(err); setSatSource("esri"); });
   } else {
     drawSatellite(satCtx, satCanvas, cssW, cssH, cam.theta, true);
   }
@@ -1819,6 +1944,7 @@ function setSplitView(on){
   miniNeedsDraw = true;
   markDirty();
   if (on) drawSatPane();
+  else destroyCesium();
 }
 miniCanvas?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
 $("miniExpand")?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));

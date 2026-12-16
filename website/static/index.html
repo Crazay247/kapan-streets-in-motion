@@ -109,11 +109,12 @@
     </section>
     <div class="satPane" id="satPane" hidden>
       <div class="satPaneBody">
+        <div id="cesiumWrap" hidden></div>
         <iframe id="satGoogle" title="Google satellite view centred on the simulation target" loading="lazy" allow="unload *" hidden></iframe>
         <canvas id="satPaneCanvas" role="img" aria-label="Satellite comparison view centred on the simulation view. Imagery: Google, or Esri/Maxar."></canvas>
         <button type="button" class="satPaneClose" id="satPaneClose" aria-label="Close satellite comparison view">✕</button>
       </div>
-      <div class="miniMapAttr satPaneAttr"><span id="satPaneAttrText">Google satellite · as captured, not live — © Google</span><button type="button" id="satSourceBtn" aria-label="Switch satellite source">Esri tiles</button></div>
+      <div class="miniMapAttr satPaneAttr"><span id="satPaneAttrText">3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics</span><span class="satPaneBtns"><button type="button" id="satKeyBtn" aria-label="Add your Google Maps API key for photorealistic 3D tiles">Google key</button><button type="button" id="satSourceBtn" aria-label="Switch satellite source">Google 2D</button></span></div>
     </div>
     </div>
     <div class="dock" role="group" aria-label="Simulation controls">
