@@ -314,6 +314,10 @@ class Pedestrian(CellAgent):
                 factor = tobler_speed_factor(
                     directional_gradient_pct(segment, u, v) / 100.0
                 )
+            if segment.get("steps", False):
+                # Stairs are walked slower than a level lane (prior; 1.0
+                # recovers the published baseline).
+                factor *= self.model.step_speed_factor
             consume_m = (segment_m - self.s_m) / factor
             if self._budget_m < consume_m:
                 # Partway along the segment: spend the rest of the budget

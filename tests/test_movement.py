@@ -237,6 +237,46 @@ def test_a_closure_never_teleports_a_walker():
     assert agent.reroutes >= 1 or agent.path[:2] == ["A", "B"]
 
 
+def test_steps_slow_the_walk_when_enabled():
+    """A stepped lane is walked slower, at a labelled prior factor."""
+    net = line_network()
+    net.graph["A"]["B"]["steps"] = True
+
+    def travel(factor):
+        m = KapanModel(
+            network=net, trips=[("A", "C")], rng=1, step_speed_factor=factor,
+        )
+        m.run_until_clear()
+        row = m.trip_table().iloc[0]
+        assert row["steps_m"] == pytest.approx(200.0)
+        return float(row["travel_min"])
+
+    # 200 m stepped at half speed + 200 m flat = 600 flat-equivalent metres.
+    assert travel(0.5) == pytest.approx(600.0 / 72.0, abs=1e-3)
+    assert travel(1.0) == pytest.approx(400.0 / 72.0, abs=1e-3)
+
+
+def test_step_speed_factor_is_validated():
+    with pytest.raises(ValueError, match="step_speed_factor"):
+        KapanModel(network=line_network(), trips=[("A", "C")], rng=1, step_speed_factor=0.0)
+    with pytest.raises(ValueError, match="step_speed_factor"):
+        KapanModel(network=line_network(), trips=[("A", "C")], rng=1, step_speed_factor=1.5)
+
+
+def test_start_minute_shifts_the_clock_not_the_trip():
+    """A run may start at a time of day; travel times are unchanged."""
+    def run(**kw):
+        m = KapanModel(network=line_network(), trips=[("A", "C")], rng=1, **kw)
+        m.run_until_clear()
+        return m.trip_table().iloc[0]
+
+    plain = run()
+    late = run(start_minute=1060.0)  # 17:40
+    assert late.departure_min == pytest.approx(plain.departure_min + 1060.0)
+    assert late.arrival_min == pytest.approx(plain.arrival_min + 1060.0)
+    assert late.travel_min == pytest.approx(plain.travel_min)
+
+
 def test_determinism_holds_with_every_mechanism_on():
     def run():
         m = KapanModel(

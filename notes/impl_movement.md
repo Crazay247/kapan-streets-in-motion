@@ -99,6 +99,8 @@ unchanged.
 | `speed_jitter` | 0.0 | 0.15 | prior (no measured Kapan speed spread) |
 | `pedestrian_interaction` | False | True | prior (linear density rule + leader cap) |
 | `substeps` | 1 | 4 | integration resolution, not behaviour |
+| `step_speed_factor` | 1.0 | 0.6 | prior (stairs are walked slower than a level lane) |
+| `start_minute` | 0 | dusk case 17:50 | time of day; travel times are differences, so they do not change |
 
 All remain labelled priors: none is estimated from data, and the baseline is
 recoverable exactly by turning them off.

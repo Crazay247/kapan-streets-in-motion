@@ -157,7 +157,12 @@ geometry, heading), keep left on the lane, and can carry seeded speed
 heterogeneity and an interaction term (density slowdown plus one-leader
 lookahead) - all labelled priors, all off by default so the baseline is
 exactly reproducible. Lanes are a diagrammatic keep-left convention, not
-a measured lane split.
+a measured lane split. Stepped segments are walked slower when the
+step-speed prior is enabled, and a run may start at a time of day: the
+dusk case starts at 17:50 and, when the clock reaches 18:00, switches
+the lighting prior from the optimistic class prior to the spine-only one
+and invalidates the routing cache, so walkers re-plan at their next
+junction while the page's day/night grade follows the same threshold.
 
 **7.3 Scenario switching.** Scenario setup selects a lighting prior and
 class-level crowding assumptions. Clearing a segment's `passable` flag

@@ -407,7 +407,12 @@ geometry, heading), keep left on the lane, and can carry seeded speed
 heterogeneity and an interaction term (density slowdown plus one-leader
 lookahead) - all labelled priors, all off by default so the baseline is
 exactly reproducible. Lanes are a diagrammatic keep-left convention, not
-a measured lane split.</p>
+a measured lane split. Stepped segments are walked slower when the
+step-speed prior is enabled, and a run may start at a time of day: the
+dusk case starts at 17:50 and, when the clock reaches 18:00, switches
+the lighting prior from the optimistic class prior to the spine-only one
+and invalidates the routing cache, so walkers re-plan at their next
+junction while the page's day/night grade follows the same threshold.</p>
 <p><strong>7.3 Scenario switching.</strong> Scenario setup selects a lighting prior and
 class-level crowding assumptions. Clearing a segment's <code>passable</code> flag
 closes it: agents at a junction replan from it, and agents with no
@@ -436,7 +441,7 @@ rather than to a thesis draft date.</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/study-area">Study area</a><a href="/docs/data">Data register &amp; layers</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-16T13:13:41.021204+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-16T13:55:58.125179+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");

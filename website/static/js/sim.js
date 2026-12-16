@@ -874,14 +874,15 @@ function updatePeople(now){
     // (never wall-clock), so stride stays glued to the ground at any
     // playback speed; amp fades the swing out at rest/arrival.
     let gp = gait.get(a.id);
-    if (!gp) { gp = {x: d.x, y: d.y, gaitPhase: a.id * 1.7, amp: 0}; gait.set(a.id, gp); }
+    if (!gp) { gp = {x: d.x, y: d.y, gaitPhase: a.id * 1.7, amp: 0, heading: 0}; gait.set(a.id, gp); }
     const gaitMoved = Math.hypot(d.x - gp.x, d.y - gp.y);
     gp.x = d.x; gp.y = d.y;
     if (a.status === 0 && gaitMoved > 0) gp.gaitPhase += (gaitMoved / (0.75 * sc)) * Math.PI;
     gp.amp += (((a.status === 0 && gaitMoved > 0.0005) ? 1 : 0) - gp.amp) * 0.12;
     const bob = a.status === 0 ? Math.abs(Math.sin(gp.gaitPhase)) * 0.06 * sc * gp.amp : 0;
-    const dx = (a.x - d.x), dy = (a.y - d.y);
-    const heading = Math.abs(dx) + Math.abs(dy) > 0.01 ? Math.atan2(dx, -dy) : 0;
+    const st = pathState.get(a.id);
+    if (st && st.heading != null) gp.heading = st.heading;
+    const heading = gp.heading || 0;
     const fx = Math.sin(heading), fz = -Math.cos(heading);   // forward
     const rx = Math.cos(heading), rz = Math.sin(heading);    // right
     _q.setFromAxisAngle(_up, heading);
@@ -2080,6 +2081,13 @@ function edgeIndex(u, v){
   return meta.edges.findIndex(e => (e.u === u && e.v === v) || (e.u === v && e.v === u));
 }
 function fmtMinute(m){
+  // A run that starts at a time of day reads as a wall clock; otherwise the
+  // bare elapsed clock is all the model knows.
+  const start = snapshot?.start || 0;
+  if (start > 0) {
+    const t = ((Math.round(m) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+  }
   return `t + ${Math.round(m)} min`;
 }
 // ---------------------------------------------------------------------------
@@ -2241,7 +2249,9 @@ function hideAgentPanel(){
 }
 function refreshModeButtons(){
   const sc = snapshot?.scenario || "";
-  const isNight = sc.startsWith("night");
+  // The server's night flag follows the clock (the dusk case switches at
+  // 18:00), so the Day/Night pills do too.
+  const isNight = snapshot?.night ?? sc.startsWith("night");
   for (const [id, on] of [["dayBtn", !isNight], ["nightBtn", isNight]]) {
     const b = $(id);
     if (!b) continue;
@@ -2273,9 +2283,10 @@ function activateAgentRow(label){
 let lastScenario = "";
 function refreshNightVisual(){
   const sc = snapshot?.scenario || "";
-  if (sc === lastScenario) return;
-  lastScenario = sc;
-  const night = sc.startsWith("night");
+  const night = snapshot?.night ?? sc.startsWith("night");
+  const signature = sc + (night ? "|night" : "|day");
+  if (signature === lastScenario) return;
+  lastScenario = signature;
   const litAll = sc === "night_lighted" || sc === "night_spine_lighted";
   if (scene && scene.background) {
     scene.background.setHex(night ? 0x1e2735 : 0xf4f3ee);
@@ -3131,10 +3142,12 @@ function reanchorPaths(){
       const toS = projectArclength(entry, to.x, to.y);
       const fromP = pointAtArclength(entry, fromS);
       const toP = pointAtArclength(entry, toS);
+      const hx = toP.x - fromP.x, hy = toP.y - fromP.y;
       pathState.set(a.id, {
         entry, fromS, toS,
         fromOff: {x: cur.x - fromP.x, y: cur.y - fromP.y},
         toOff: {x: to.x - toP.x, y: to.y - toP.y},
+        heading: Math.hypot(hx, hy) > 0.3 ? Math.atan2(hx, hy) : null,
         t0: now, dur, lastNext: a.nextIdx ?? -1,
       });
     } else {
@@ -3142,7 +3155,9 @@ function reanchorPaths(){
       if (st && a.status === 0 && st.lastNext >= 0 && a.nextIdx !== st.lastNext && nodeUtm[st.lastNext]) {
         via.push(nodeUtm[st.lastNext]);
       }
-      pathState.set(a.id, {from: {...cur}, via, to, t0: now, dur, lastNext: a.nextIdx ?? -1, entry: null});
+      const moved = Math.hypot(to.x - cur.x, to.y - cur.y);
+      pathState.set(a.id, {from: {...cur}, via, to, t0: now, dur, lastNext: a.nextIdx ?? -1, entry: null,
+        heading: moved > 0.01 ? Math.atan2(to.x - cur.x, to.y - cur.y) : null});
     }
   });
   for (const id of [...pathState.keys()]) if (!targets.has(id)) pathState.delete(id);

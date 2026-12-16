@@ -99,6 +99,28 @@ def test_snapshot_loads_by_profile_cover_every_cohort(client):
     assert loads_by_profile["P1_female"] == day["loadsFemale"] == day["loadsP3"]
 
 
+def test_dusk_case_crosses_into_night(client, server):
+    snap = client.post(
+        "/api/reset",
+        json={"scenario": "dusk", "seed": 0, "trips": 60, "w_unlit": None},
+    ).json()
+    assert snap["start"] == server.DUSK_START_MIN
+    assert snap["night"] is False  # 17:50, before dusk
+    model = server.STATE.model
+    # A segment lit by the optimistic class prior but not by the spine prior.
+    key = next(
+        k for k, d in model.edge_data.items()
+        if d.get("lit_class") and not d.get("lit_spine")
+    )
+    assert model.edge_data[key]["lit"] is True
+
+    for _ in range(10):  # 17:50 + 10 min = 18:00 exactly
+        snap = client.post("/api/step", json={"ticks": 1}).json()
+    assert snap["minute"] >= server.DUSK_MINUTE
+    assert snap["night"] is True
+    assert model.edge_data[key]["lit"] is False  # spine-only prior now
+
+
 def test_snapshot_rows_carry_next_node(client):
     _reset(client, scenario="day", trips=60)
     snap = client.post("/api/step", json={"ticks": 4}).json()

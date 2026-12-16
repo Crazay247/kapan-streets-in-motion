@@ -480,7 +480,21 @@ CASES: list[dict] = [
         "brief": "Website-only showcase: all six characters at equal shares, midday streets.",
         "watch": "Six groups in one population — colour tells you which behaviour is acting.",
     },
+    {
+        "key": "dusk", "no": "07", "name": "Dusk falls",
+        "scenario": "dusk", "trips": 1200, "seed": 0,
+        "short": "Evening · lights at 18:00",
+        "brief": "The clock starts at 17:50 under the optimistic lighting prior; at 18:00 the residential lanes go dark and only the bazaar spine stays lit.",
+        "watch": "At 18:00 the scene turns to night and walkers re-plan at their next junction: the night detours appear mid-run.",
+    },
 ]
+
+#: The dusk case starts at 17:50 and crosses 18:00. Before dusk the class
+#: lighting prior holds; at dusk the model switches to the spine-only prior
+#: and invalidates the routing cache, so walkers re-plan at their next
+#: junction. The same threshold drives the page's day/night grade.
+DUSK_START_MIN = 17 * 60 + 50
+DUSK_MINUTE = 18 * 60
 
 
 # ---------------------------------------------------------------------------
@@ -526,7 +540,13 @@ def _reset_model(
     profiles: dict[str, dict[str, float]] | None = None,
     shares: dict[str, float] | None = None,
 ) -> KapanModel:
-    if scenario != "all_profiles" and scenario not in SCENARIOS:
+    if scenario == "dusk":
+        # Evening case: the class lighting prior holds until 18:00, then the
+        # model flips to the spine-only prior (see DUSK_MINUTE).
+        base = "night"
+    elif scenario == "all_profiles" or scenario in SCENARIOS:
+        base = scenario
+    else:
         raise ValueError(f"Unknown scenario {scenario!r}.")
     network = _fresh_network()
     if scenario == "all_profiles":
@@ -537,11 +557,19 @@ def _reset_model(
         mix = [(profile.prefs, 1.0) for profile in PROFILES.values()]
     else:
         close = [tuple(pair) for pair in CLOSURE_SEGMENTS] if scenario == "closure" else []
-        apply_scenario(network, SCENARIOS[scenario], close_edges=close)
-        mix = SCENARIOS[scenario].mix()
+        apply_scenario(network, SCENARIOS[base], close_edges=close)
+        mix = SCENARIOS[base].mix()
     if w_unlit is not None:
         mix = [(replace(prefs, w_unlit=float(w_unlit)), weight) for prefs, weight in mix]
     mix = _lab_mix(mix, profiles, shares)
+
+    dusk: dict = {}
+    if scenario == "dusk":
+        dusk = dict(
+            start_minute=float(DUSK_START_MIN),
+            lighting_by_time=True,
+            dusk_minute=float(DUSK_MINUTE),
+        )
 
     model = KapanModel(
         network=network,
@@ -557,6 +585,8 @@ def _reset_model(
         speed_jitter=0.15,
         pedestrian_interaction=True,
         substeps=4,
+        step_speed_factor=0.6,
+        **dusk,
     )
     STATE.model = model
     STATE.scenario = scenario
@@ -645,6 +675,20 @@ def _params_payload(model: KapanModel) -> dict:
 # model) falls back to sending every route once. Numbers are unaffected.
 _SENT_PATHS: dict[int, tuple[int, ...]] = {}
 _SENT_KEY: tuple | None = None
+
+
+def _is_night(model: KapanModel) -> bool:
+    """Whether the scene should read as night right now.
+
+    Night cases are night from the start; the dusk case only once the clock
+    passes its dusk minute - the same threshold the model flips the lighting
+    prior at. The page grades the scene from this flag, so the switch happens
+    mid-run instead of being a case-level choice.
+    """
+    sc = STATE.scenario
+    if not (sc.startswith("night") or sc == "dusk"):
+        return False
+    return model.dusk_minute is None or model.clock_min >= model.dusk_minute
 
 
 def _snapshot(model: KapanModel, routes_sample: int = 0, full_paths: bool = True) -> dict:
@@ -756,6 +800,8 @@ def _snapshot(model: KapanModel, routes_sample: int = 0, full_paths: bool = True
         "seed": STATE.seed,
         "trips": STATE.n_trips,
         "minute": round(model.clock_min, 2),
+        "start": round(float(model.start_minute), 1),
+        "night": _is_night(model),
         "steps": int(model.steps),
         "series": _series_payload(model),
         "params": params,
@@ -997,6 +1043,9 @@ def meta() -> dict:
         ] + [{
             "key": "all_profiles",
             "question": "Showcase: all six walker profiles (P0-P5) in one population, midday streets.",
+        }, {
+            "key": "dusk",
+            "question": "Evening falls: from 18:00 only the bazaar spine stays lit, and walkers re-plan in the dark.",
         }],
         "pois": [
             {

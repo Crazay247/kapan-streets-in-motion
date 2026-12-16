@@ -74,6 +74,8 @@ class KapanModel(mesa.Model):
         speed_jitter: float = 0.0,
         pedestrian_interaction: bool = False,
         substeps: int = 1,
+        step_speed_factor: float = 1.0,
+        start_minute: float = 0.0,
     ) -> None:
         super().__init__(rng=rng)
 
@@ -108,6 +110,16 @@ class KapanModel(mesa.Model):
         self.speed_jitter = float(speed_jitter)
         self.pedestrian_interaction = bool(pedestrian_interaction)
         self.substeps = max(1, int(substeps))
+        #: Speed multiplier on stepped segments (stairs are slower than a
+        #: level lane). A labelled prior: 1.0 is the published baseline.
+        if not (0.0 < float(step_speed_factor) <= 1.0):
+            raise ValueError(
+                f"step_speed_factor must be in (0, 1], got {step_speed_factor!r}"
+            )
+        self.step_speed_factor = float(step_speed_factor)
+        #: Minutes after midnight the run starts at (0 = a bare elapsed clock).
+        #: Travel times are differences, so they do not change with it.
+        self.start_minute = float(start_minute)
 
         # Terrain gate: gradient terms are honoured only when the network
         # carries fine-DEM elevations. SRTM-tagged or >=50 m postings are
@@ -247,7 +259,7 @@ class KapanModel(mesa.Model):
         first tick this reads one tick's worth of minutes. A pedestrian that
         departs at 0 and arrives during tick 3 has therefore walked 3 minutes.
         """
-        return self.steps * self.step_seconds / 60.0
+        return self.start_minute + self.steps * self.step_seconds / 60.0
 
     @property
     def tick_minutes(self) -> float:
