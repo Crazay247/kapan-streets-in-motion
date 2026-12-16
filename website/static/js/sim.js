@@ -3188,6 +3188,10 @@ if (sheetHandle) {
   sheetHandle.addEventListener("pointercancel", endSheetDrag);
 }
 const panelToggleBtn = $("panelToggle");
+if (window.matchMedia("(max-height: 500px) and (min-width: 601px)").matches) {
+  document.body.classList.add("panel-collapsed"); // landscape phones: map first, Panel opens cases
+  if (panelToggleBtn) panelToggleBtn.setAttribute("aria-expanded", "false");
+}
 if (panelToggleBtn) {
   panelToggleBtn.addEventListener("click", () => {
     const collapsed = document.body.classList.toggle("panel-collapsed");

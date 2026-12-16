@@ -449,27 +449,31 @@
     main{display:flex;flex-direction:column;flex:1;min-height:0}
     body.panel-collapsed main{display:flex}
     body.panel-collapsed aside{display:flex}
-    .stageCol{order:-1;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;padding:8px 8px 0;gap:6px}
+    .stageCol{order:-1;position:relative;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;padding:8px 8px 0;gap:6px}
     #stage{flex:1 1 auto;height:auto;min-height:0;border-radius:14px;touch-action:none}
     .stagebar{left:8px;bottom:8px;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
     .stagebar::-webkit-scrollbar{display:none}
     :root{--miniH:132px}
     .scaleBar{top:64px;bottom:auto}
     body.splitView .miniMapWrap{display:none}
-    .dock{padding:4px 2px calc(env(safe-area-inset-bottom) + 4px);gap:6px 8px;min-width:0}
+    .dock{order:1;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);gap:6px;min-width:0}
     .dock>*{min-width:0}
     .transport{display:contents}
     .toggles{display:contents}
-    .transport button{min-height:var(--tap);padding:0 11px}
+    .modeGroup{display:contents}
+    .transport button{min-height:var(--tap);padding:0 7px}
     .transport button.primary{min-width:52px}
     .simSpeedWrap{font-size:0;gap:0}
-    .simSpeedWrap select{font-size:12px;min-height:var(--tap);min-width:58px;padding:0 4px}
+    .simSpeedWrap select{font-size:12px;min-height:var(--tap);min-width:48px;padding:0 4px}
     .speed{display:none}
-    .stats{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
-    .stat{padding:2px 6px;min-width:0}
-    .stat:first-child{padding-left:2px}
-    .stat .k{font-size:9px}
-    .stat .v{font-size:15px}
+    .tog{padding:0 6px;min-width:var(--tap)}
+    .simSpeedWrap{min-width:var(--tap)}
+    .stats{position:absolute;top:12px;left:12px;z-index:7;display:grid;grid-template-columns:repeat(2,auto);gap:4px 10px;margin:0;padding:6px 10px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:12px;width:auto;max-width:calc(100% - 16px)}
+    .stat{padding:0 0 0 8px;border-left:1px solid var(--line);min-width:0}
+    .stat:first-child{border-left:0;padding-left:0}
+    .stat:nth-child(3){border-left:0;padding-left:0}
+    .stat .k{font-size:8.5px}
+    .stat .v{font-size:13px}
     aside{flex:none;height:var(--sheet-h);border-right:none;border-top:1px solid var(--line);overflow:hidden;padding:0;display:flex;flex-direction:column}
     body.sheet-half aside{height:48vh;height:48dvh}
     body.sheet-full aside{flex:1 1 auto;height:auto}
@@ -490,7 +494,16 @@
     header{flex-wrap:nowrap;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
     header h1{font-size:11px;letter-spacing:.1em}
     header .demoBadge{font-size:9.5px;max-width:240px;overflow:hidden;text-overflow:ellipsis}
-    .dock{gap:6px 10px}
+    .dock{gap:6px 10px;order:1}
+    .transport,.toggles,.modeGroup{display:contents}
+    .stageCol{position:relative}
+    .stats{position:absolute;top:12px;left:12px;z-index:7;display:flex;gap:12px;margin:0;padding:5px 10px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:12px;width:auto}
+    .transport button{padding:0 8px}
+    .transport button.primary{min-width:52px}
+    .tog{padding:0 7px;min-width:var(--tap)}
+    .simSpeedWrap{min-width:var(--tap)}
+    .speed{display:none}
+    .simSpeedWrap select{min-width:48px}
     .stat{min-width:64px;padding:0 8px}
     .stat .v{font-size:14px}
   }
