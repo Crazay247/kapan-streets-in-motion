@@ -359,19 +359,43 @@ function buildStreets(){
     new THREE.LineBasicMaterial({color: 0xe9e5db, transparent: true, opacity: 0.75}));
   scene.add(dashLines);
 
-  // Focus block boundary: the demand starts here and the opening camera sits
-  // on it. A dashed rectangle, not a wall - the wider network is still walked.
+  // Study (focus block) boundary: the demand origins start inside it and
+  // the opening camera sits on it. A brick-red ground band (world-width,
+  // so it stays visible at overview zoom where a 1px line vanishes) with
+  // corner posts and a name tag - the wider network beyond is still walked.
   const [cx0, cx1, cy0, cy1] = meta.core_bounds;
-  const corners = [
-    localVec3(cx0, cy0, 0.17), localVec3(cx1, cy0, 0.17),
-    localVec3(cx1, cy1, 0.17), localVec3(cx0, cy1, 0.17),
-  ];
-  const coreGeom = new THREE.BufferGeometry().setFromPoints(corners);
-  const coreLine = new THREE.LineLoop(coreGeom,
-    new THREE.LineDashedMaterial({color: 0x1c1c1c, dashSize: 10, gapSize: 7,
-                                 transparent: true, opacity: 0.55}));
-  coreLine.computeLineDistances();
-  scene.add(coreLine);
+  const hw = 2.3; // half band width, metres
+  const bandShape = new THREE.Shape();
+  bandShape.moveTo(cx0 - centerX - hw, cy0 - centerY - hw);
+  bandShape.lineTo(cx1 - centerX + hw, cy0 - centerY - hw);
+  bandShape.lineTo(cx1 - centerX + hw, cy1 - centerY + hw);
+  bandShape.lineTo(cx0 - centerX - hw, cy1 - centerY + hw);
+  bandShape.closePath();
+  const bandHole = new THREE.Path();
+  bandHole.moveTo(cx0 - centerX + hw, cy0 - centerY + hw);
+  bandHole.lineTo(cx1 - centerX - hw, cy0 - centerY + hw);
+  bandHole.lineTo(cx1 - centerX - hw, cy1 - centerY + hw);
+  bandHole.lineTo(cx0 - centerX + hw, cy1 - centerY + hw);
+  bandHole.closePath();
+  bandShape.holes.push(bandHole);
+  const coreBand = new THREE.Mesh(new THREE.ShapeGeometry(bandShape),
+    new THREE.MeshBasicMaterial({color: 0xb3402a, transparent: true, opacity: 0.92,
+                                 side: THREE.DoubleSide, depthWrite: false}));
+  coreBand.rotation.x = -Math.PI / 2; // shape Y -> -Z, matching localVec3
+  coreBand.position.y = 0.22;
+  coreBand.renderOrder = 3;
+  coreBand.frustumCulled = false;
+  scene.add(coreBand);
+  const postGeom = new THREE.CylinderGeometry(2.0, 2.0, 9, 10);
+  const postMat = new THREE.MeshBasicMaterial({color: 0xb3402a});
+  for (const [px, py] of [[cx0, cy0], [cx1, cy0], [cx1, cy1], [cx0, cy1]]) {
+    const v = localVec3(px, py, 0);
+    const post = new THREE.Mesh(postGeom, postMat);
+    post.position.set(v.x, 4.5, v.z);
+    scene.add(post);
+  }
+  addPlaceLabel("Study boundary", (cx0 + cx1) / 2 - centerX, -(cy1 - centerY) + 7,
+                {kind: "study-boundary"});
 
   // Outer world bound: dashed rectangle at the navigation limit.
   const [bx0, bx1, by0, by1] = meta.bounds;

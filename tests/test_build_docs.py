@@ -606,7 +606,8 @@ def test_world_rect_bounds_navigation_and_muted_contours():
     assert "WORLD_RECT" in sim_html
     assert "function clampTarget" in sim_html
     assert "clamp(cam.gTarget.x, -800, 800)" not in sim_html
-    assert sim_html.count("LineLoop") >= 2  # core + outer world boundary
+    assert sim_html.count("LineLoop") >= 1  # outer world bound (core is a band mesh now)
+    assert "coreBand" in sim_html  # study-boundary band
     assert "0xb3ab9c" in sim_html  # muted minor contour tone
 
 
@@ -631,6 +632,12 @@ def test_day_night_and_isolate_view_controls():
     ):
         assert token in sim_html, token
     assert 'id="femaleToggle"' not in sim_html
+
+
+def test_study_boundary_band_markers():
+    sim_html = _sim_sources()
+    for token in ("coreBand", "Study boundary", "0xb3402a", "bandHole"):
+        assert token in sim_html, token
 
 
 def test_agents_travel_along_paths_and_night_looks_dark():

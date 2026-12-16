@@ -109,7 +109,8 @@ and a seed — not invented physics. The page opens on case 06, playing.
   health, food, safety) are only what OSM maps here.
 - **Trees** (535 canopies) are illustrative planting — OSM maps no
   trees in this extract. The simulation does not read them.
-- The **core block** is drawn darker with a dashed boundary; the wider
+- The **core block** (the study boundary) is drawn darker inside a
+  brick-red band with corner posts and a name tag; the wider
   network around it stays walkable and carries the through-routes. The
   outer dashed rectangle is the navigation bound — movement stops there.
 - **River and contours.** OSM waterways draw as muted ribbons with
