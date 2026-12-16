@@ -33,7 +33,7 @@ from docx.shared import Inches, Pt, RGBColor
 PROJECT = Path(__file__).resolve().parents[1]
 SEGMENTS_PATH = PROJECT / "data" / "processed" / "kapan_block.csv"
 NODES_PATH = PROJECT / "data" / "processed" / "kapan_nodes.csv"
-CORE_BOX = (85.3538, 27.7322, 85.3579, 27.7356)  # west, south, east, north
+CORE_BOX = (85.355027, 27.733939, 85.359128, 27.737339)  # west, south, east, north
 INK = "#07111f"
 ROAD = "#23364a"
 MUTED = "#7f93a8"

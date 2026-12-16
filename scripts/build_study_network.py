@@ -55,8 +55,10 @@ OUT_GEOJSON = OUT_DIR / "kapan_block.geojson"
 OUT_ATTRS = OUT_DIR / "kapan_block.attributes.json"
 OUT_NODES = OUT_DIR / "kapan_nodes.csv"
 
-#: Core study block: (west, south, east, north) in WGS84. About 15 ha.
-CORE_BOX = (85.3538, 27.7322, 85.3579, 27.7356)
+#: Core study block: (west, south, east, north) in WGS84. About 15 ha,
+#: centred on the Kapan Handball Ground (409 x 371 m, same extent as the
+#: original block) so the named green space sits fully inside the block.
+CORE_BOX = (85.355027, 27.733939, 85.359128, 27.737339)
 
 #: Simulation extent: the whole neighbourhood extract.
 NETWORK_BOX = (85.3520, 27.7300, 85.3620, 27.7380)

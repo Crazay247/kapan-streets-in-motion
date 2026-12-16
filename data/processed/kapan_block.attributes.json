@@ -7,10 +7,10 @@
     "north": 27.738
   },
   "core_box_wgs84": {
-    "west": 85.3538,
-    "south": 27.7322,
-    "east": 85.3579,
-    "north": 27.7356
+    "west": 85.355027,
+    "south": 27.733939,
+    "east": 85.359128,
+    "north": 27.737339
   },
   "network_area_ha": 89.75,
   "core_area_ha": 15.64,
@@ -18,8 +18,8 @@
   "junctions": 341,
   "segments": 397,
   "total_length_m": 20822.9,
-  "core_segments": 54,
-  "core_length_m": 3435.2,
+  "core_segments": 66,
+  "core_length_m": 3592.7,
   "gates": [
     "j3981494416",
     "j1896097597",

@@ -37,7 +37,7 @@ fragments and most trips would have nowhere to go. The demonstration
 therefore models the surrounding neighbourhood network — **89.7 ha**,
 341 junctions and 397 segments (20.8 km) derived from OpenStreetMap —
 and flags the core-block segments separately (the core extent is
-**15.6 ha**, 54 segments). Results are reported for the full network with
+**15.6 ha**, 66 segments). Results are reported for the full network with
 the core flag carried through, so core-block behaviour can be read on its
 own. Whether this extent is the right model boundary for the validated
 thesis model is one of the recorded open decisions (see Roadmap), to be

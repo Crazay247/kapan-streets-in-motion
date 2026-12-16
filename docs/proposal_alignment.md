@@ -13,10 +13,10 @@ final thesis cites them.
 | Quantity | Proposal §8 says | Repo truth (measured) | Source |
 |---|---|---|---|
 | Study area | "roughly ten hectares" | **15.64 ha core**; 89.75 ha modelled network extent | `kapan_block.attributes.json` (`core_area_ha`, `network_area_ha`) |
-| Street length in boundary | "about 450 metres" | **3.44 km in the core**; 20.82 km modelled network | sum of `length_m` in `kapan_block.csv` |
+| Street length in boundary | "about 450 metres" | **3.59 km in the core**; 20.82 km modelled network | sum of `length_m` in `kapan_block.csv` |
 | Buildings | "on the order of 250" | **1,574 demand origins**; 1,581 viewer polygons | attributes `buildings`; `buildings.geojson` features |
-| Junctions | (Figure 5 image, per author note: 297) | **341 modelled** (45 in core) | `kapan_nodes.csv` rows |
-| Segments | — | **397 modelled** (54 in core) | `kapan_block.csv` rows |
+| Junctions | (Figure 5 image, per author note: 297) | **341 modelled** (51 in core) | `kapan_nodes.csv` rows |
+| Segments | — | **397 modelled** (66 in core) | `kapan_block.csv` rows |
 | Elevation | not stated | SRTM 90 m grid spans **1,312–1,381 m** over the extent (diagrammatic only); fine-DEM lane elevations pending | `elevation_grid.json` |
 | Stepped segments | "stepped pedestrian-only passages" described | **0** in the processed network | `steps` column / attributes `stepped_segments` |
 

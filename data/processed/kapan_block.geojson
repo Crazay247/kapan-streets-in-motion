@@ -960,7 +960,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": false
+    "core": true
    }
   },
   {
@@ -990,7 +990,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": false
+    "core": true
    }
   },
   {
@@ -1028,7 +1028,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -1066,7 +1066,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -1104,7 +1104,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -2102,7 +2102,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -2194,7 +2194,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -2240,7 +2240,7 @@
     "kind": "passage",
     "highway": "footway",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -2274,7 +2274,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -2308,7 +2308,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -2366,7 +2366,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -2396,7 +2396,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -2464,7 +2464,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": true
+    "core": false
    }
   },
   {
@@ -2774,7 +2774,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -2884,7 +2884,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -3078,7 +3078,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": true
+    "core": false
    }
   },
   {
@@ -3108,7 +3108,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3138,7 +3138,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3224,7 +3224,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3436,7 +3436,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3466,7 +3466,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3504,7 +3504,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3534,7 +3534,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3618,7 +3618,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3702,7 +3702,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3764,7 +3764,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3798,7 +3798,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -3840,7 +3840,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -7110,7 +7110,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -8706,7 +8706,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -8740,7 +8740,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": false
+    "core": true
    }
   },
   {
@@ -8828,7 +8828,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -8870,7 +8870,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -8950,7 +8950,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -8984,7 +8984,7 @@
     "kind": "passage",
     "highway": "service",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -9050,7 +9050,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -9118,7 +9118,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -9194,7 +9194,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -9884,7 +9884,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -9926,7 +9926,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -9960,7 +9960,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -9994,7 +9994,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -10024,7 +10024,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -10054,7 +10054,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -10084,7 +10084,7 @@
     "kind": "passage",
     "highway": "footway",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -10514,7 +10514,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -10552,7 +10552,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -10804,7 +10804,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -10868,7 +10868,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -10906,7 +10906,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -10936,7 +10936,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -10970,7 +10970,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -11016,7 +11016,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -11054,7 +11054,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -11228,7 +11228,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -11270,7 +11270,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -11714,7 +11714,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -11760,7 +11760,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -12002,7 +12002,7 @@
     "kind": "passage",
     "highway": "footway",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -12036,7 +12036,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -12158,7 +12158,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -12228,7 +12228,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -12266,7 +12266,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -12312,7 +12312,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -12342,7 +12342,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -12376,7 +12376,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -12430,7 +12430,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -12464,7 +12464,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -12786,7 +12786,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -13010,7 +13010,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -13052,7 +13052,7 @@
     "kind": "passage",
     "highway": "path",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -13120,7 +13120,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": true
+    "core": false
    }
   },
   {
@@ -13944,7 +13944,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -13982,7 +13982,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -14132,7 +14132,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -14200,7 +14200,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": false
+    "core": true
    }
   },
   {
@@ -14238,7 +14238,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -14358,7 +14358,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": true
+    "core": false
    }
   },
   {
@@ -14392,7 +14392,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -14468,7 +14468,7 @@
     "kind": "passage",
     "highway": "footway",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -14502,7 +14502,7 @@
     "kind": "spine",
     "highway": "tertiary",
     "name": "सर राज बहादुर रोड",
-    "core": false
+    "core": true
    }
   },
   {
@@ -14540,7 +14540,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -14774,7 +14774,7 @@
     "kind": "passage",
     "highway": "footway",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -15138,7 +15138,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -15188,7 +15188,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -15304,7 +15304,7 @@
     "kind": "passage",
     "highway": "service",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -15518,7 +15518,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
@@ -15624,7 +15624,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -15714,7 +15714,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -15760,7 +15760,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -15790,7 +15790,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -15844,7 +15844,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -15874,7 +15874,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -15904,7 +15904,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -15938,7 +15938,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": true
+    "core": false
    }
   },
   {
@@ -16002,7 +16002,7 @@
     "kind": "lane",
     "highway": "residential",
     "name": "",
-    "core": false
+    "core": true
    }
   },
   {
