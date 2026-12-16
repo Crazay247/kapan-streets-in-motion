@@ -750,23 +750,28 @@ def _snapshot(model: KapanModel, routes_sample: int = 0, full_paths: bool = True
         key = (u, v) if u <= v else (v, u)
         load_by_key[key] = load_by_key.get(key, 0) + int(count)
 
-    # Female (P1) loads, aligned with EDGES like `loads`,
-    # so the page can show where that cohort walks / does not walk.
-    female_by_key: dict[tuple[str, str], int] = {}
-    for (u, v), count in model.traversals_by_profile.get(
-        "P1_female", {}
-    ).items():
-        key = (u, v) if u <= v else (v, u)
-        female_by_key[key] = female_by_key.get(key, 0) + int(count)
+    # Per-profile loads, aligned with EDGES like `loads`, so the page can
+    # isolate any cohort (left-panel click) and show where it walks and
+    # where busy lanes carry others but none of it.
+    by_profile_key: dict[str, dict[tuple[str, str], int]] = {}
+    for label, traversals in model.traversals_by_profile.items():
+        by_key: dict[tuple[str, str], int] = {}
+        for (u, v), count in traversals.items():
+            key = (u, v) if u <= v else (v, u)
+            by_key[key] = by_key.get(key, 0) + int(count)
+        by_profile_key[label] = by_key
 
-    loads, loads_female, closed = [], [], []
+    loads, closed = [], []
+    loads_by_profile: dict[str, list[int]] = {label: [] for label in profile_labels}
     for edge in EDGES:
         key = (edge["u"], edge["v"]) if edge["u"] <= edge["v"] else (edge["v"], edge["u"])
         loads.append(load_by_key.get(key, 0))
-        loads_female.append(female_by_key.get(key, 0))
+        for label in profile_labels:
+            loads_by_profile[label].append(by_profile_key.get(label, {}).get(key, 0))
         data = model.edge_data.get((edge["u"], edge["v"]), {})
         if not data.get("passable", True):
             closed.append([edge["u"], edge["v"]])
+    loads_female = loads_by_profile.get("P1_female", [0] * len(EDGES))
 
     params = _params_payload(model)
     snap = {
@@ -782,6 +787,7 @@ def _snapshot(model: KapanModel, routes_sample: int = 0, full_paths: bool = True
         "agents": agents,
         "routes": routes,
         "loads": loads,
+        "loadsByProfile": loads_by_profile,
         "loadsFemale": loads_female,
         "loadsP3": loads_female,
         "paths": paths,

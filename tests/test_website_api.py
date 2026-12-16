@@ -84,6 +84,21 @@ def test_snapshot_loads_p3_track_female_profile(client):
     assert day["loadsP3"] != night["loadsP3"]
 
 
+def test_snapshot_loads_by_profile_cover_every_cohort(client):
+    day = _reset(client, scenario="day", trips=60)
+    day = client.post("/api/step", json={"ticks": 6}).json()
+    meta = client.get("/api/meta").json()
+    loads_by_profile = day["loadsByProfile"]
+    assert set(loads_by_profile) == set(day["profiles"])
+    for label, loads in loads_by_profile.items():
+        assert len(loads) == len(meta["edges"]), label
+    # The cohorts partition the total: per-edge sums match `loads`.
+    for i in range(len(meta["edges"])):
+        assert sum(loads[i] for loads in loads_by_profile.values()) == day["loads"][i]
+    # Female's dedicated fields stay aligned with her cohort slice.
+    assert loads_by_profile["P1_female"] == day["loadsFemale"] == day["loadsP3"]
+
+
 def test_snapshot_rows_carry_next_node(client):
     _reset(client, scenario="day", trips=60)
     snap = client.post("/api/step", json={"ticks": 4}).json()

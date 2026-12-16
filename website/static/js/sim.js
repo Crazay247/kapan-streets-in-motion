@@ -118,7 +118,7 @@ const placeLabels = [];
 let hemiLight = null, sunLight = null, lampsSpine = null, lampsAll = null;
 let facilityHeads = null, facilityItems = [];
 let routesLines = null, closedGroup = null;
-let femaleMode = false, laneOverlay = null, lastStats = null;
+let isolateProfile = null, laneOverlay = null, lastStats = null;
 let slopeMode = false, slopeOverlay = null, slopeToggleEl = null;
 let bodyMesh = null, headMesh = null, haloMesh = null;
 let armLMesh = null, armRMesh = null, legLMesh = null, legRMesh = null;
@@ -873,8 +873,8 @@ function updatePeople(now){
     haloMesh.setMatrixAt(i, _m4);
 
     // Body = saturated persona colour; head = skin tone; base = persona colour.
-    // In female view every non-P3 walker dims toward grey.
-    const dimmed = femaleMode && !(a.profile || "").startsWith("P3");
+    // In isolate view every walker except the selected profile dims toward grey.
+    const dimmed = !!isolateProfile && (a.profile || "") !== isolateProfile;
     _color.setHex(agentHex(a.profile, a.status));
     if (dimmed) _color.lerp(_dimGrey, 0.65);
     bodyMesh.setColorAt(i, _color);
@@ -983,7 +983,7 @@ function rebuildRoutes(){
   const positions = [], colors = [];
   const c = new THREE.Color();
   for (const r of snapshot.routes) {
-    if (femaleMode && r.profile !== "P1_female") continue;
+    if (isolateProfile && r.profile !== isolateProfile) continue;
     c.setHex(parseInt(profileInfo(r.profile).tone.slice(1), 16));
     for (let k = 1; k < r.points.length; k++) {
       const a = localVec3(r.points[k - 1][0], r.points[k - 1][1], 0.5);
@@ -996,27 +996,37 @@ function rebuildRoutes(){
   geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   routesLines = new THREE.LineSegments(geom,
-    new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: femaleMode ? 0.9 : 0.4}));
+    new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: isolateProfile ? 0.9 : 0.4}));
   routesLines.frustumCulled = false;
   scene.add(routesLines);
 }
-// Female view overlay: vermillion where Anita (P3) walks (width by her
-// load), muted tan where a busy lane carries others but none of her.
+// Per-edge loads for the isolated profile (server `loadsByProfile`), with
+// the older loadsFemale fields kept as Female's fallback.
+function selectedLoads(){
+  if (!isolateProfile || !snapshot) return [];
+  const byProfile = snapshot.loadsByProfile?.[isolateProfile];
+  if (Array.isArray(byProfile)) return byProfile;
+  if (isolateProfile === "P1_female") return snapshot.loadsFemale || snapshot.loadsP3 || [];
+  return [];
+}
+// Isolate overlay: the selected profile's tone where it walks (width by
+// its load), muted tan where a busy lane carries others but none of it.
 function rebuildLaneOverlay(){
   if (laneOverlay) {
     scene.remove(laneOverlay);
     laneOverlay.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     laneOverlay = null;
   }
-  if (!femaleMode || !snapshot) return;
+  if (!isolateProfile || !snapshot) return;
   const used = {pos: [], col: []}, avoided = {pos: [], col: []};
-  const usedCol = new THREE.Color(0xD55E00), avoidedCol = new THREE.Color(0xb7ae9c);
-  const loads = snapshot.loads || [], loadsFemale = snapshot.loadsFemale || snapshot.loadsP3 || [];
+  const tone = (profileInfo(isolateProfile).tone || "#D55E00").slice(1);
+  const usedCol = new THREE.Color(parseInt(tone, 16)), avoidedCol = new THREE.Color(0xb7ae9c);
+  const loads = snapshot.loads || [], sel = selectedLoads();
   meta.edges.forEach((e, i) => {
-    const her = loadsFemale[i] || 0;
+    const n = sel[i] || 0;
     const pts = edgesLocal[i];
     if (!pts?.length) return;
-    if (her > 0) strip(used, pts, normalsFor(pts), 0, Math.min(7, 2 + her * 0.5), 0.09, usedCol);
+    if (n > 0) strip(used, pts, normalsFor(pts), 0, Math.min(7, 2 + n * 0.5), 0.09, usedCol);
     else if ((loads[i] || 0) >= 8) strip(avoided, pts, normalsFor(pts), 0, Math.min(4, e.width_m || 3), 0.085, avoidedCol);
   });
   laneOverlay = new THREE.Group();
@@ -1174,7 +1184,7 @@ function showTooltip(i, mx, my){
     `<b>${e.name || "Unnamed lane"}</b><br>` +
     `<span class="dim">${roadType} · ${e.highway || e.kind} · ${Math.round(e.length_m)} m · ${e.width_m} m wide${e.core ? " · focus block" : ""}</span><br>` +
     `Walkers so far: <b>${load}</b><br>` +
-    (femaleMode ? `Female walkers so far: <b>${snapshot?.loadsFemale?.[i] ?? snapshot?.loadsP3?.[i] ?? 0}</b><br>` : "") +
+    (isolateProfile ? `${esc(personaByLabel.get(isolateProfile)?.name || isolateProfile)} walkers so far: <b>${selectedLoads()[i] ?? 0}</b><br>` : "") +
     (e.elev_u != null
       ? `Elevation: ${e.elev_u} m → ${e.elev_v} m · grade ${e.gradient_pct}% (mean ${e.slope_pct}%)<br>`
       : "") +
@@ -2140,10 +2150,11 @@ function updateLegendFoot(){
   const foot = $("legendFoot");
   if (!foot || !lastStats) return;
   const s = lastStats;
-  if (femaleMode) {
-    const female = (s.profiles || {})["P1_female"] || {};
-    foot.innerHTML = `Female · on unlit <b>${(Number(female.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
-      `arrived <b>${female.arrived || 0}</b>`;
+  if (isolateProfile) {
+    const sel = (s.profiles || {})[isolateProfile] || {};
+    const nm = personaByLabel.get(isolateProfile)?.name || isolateProfile;
+    foot.innerHTML = `${esc(nm)} · on unlit <b>${(Number(sel.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
+      `arrived <b>${sel.arrived || 0}</b>`;
   } else {
     foot.innerHTML = `on unlit <b>${(Number(s.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
       `reroutes <b>${s.reroutes || 0}</b>`;
@@ -2195,6 +2206,8 @@ function hideAgentPanel(){
   if (panel) panel.hidden = true;
   document.querySelectorAll("#legend .agent")
     .forEach(row => row.setAttribute("aria-expanded", "false"));
+  // Closing the traits panel exits the showcase entirely.
+  if (isolateProfile) setIsolateProfile(null);
 }
 function refreshModeButtons(){
   const sc = snapshot?.scenario || "";
@@ -2206,15 +2219,26 @@ function refreshModeButtons(){
     b.setAttribute("aria-pressed", String(on));
   }
 }
-function setFemaleMode(on){
-  femaleMode = on;
-  const b = $("femaleToggle");
-  b.classList.toggle("active", on);
-  b.setAttribute("aria-pressed", String(on));
+// Isolate view (formerly the Female-only ♀ toggle, now per agent from the
+// left panel): only `label`'s walkers keep full colour, only its routes
+// draw, and the lane overlay paints where it walks. null = everyone.
+function setIsolateProfile(label){
+  isolateProfile = label;
+  document.querySelectorAll("#legend .agent").forEach(row => {
+    const on = !!label && row.dataset.profile === label;
+    row.classList.toggle("active", on);
+    row.setAttribute("aria-pressed", String(on));
+  });
   rebuildRoutes();
   rebuildLaneOverlay();
   updateLegendFoot();
   markDirty();
+}
+// Left-panel agent click: open traits and toggle that agent's isolate
+// view (clicking the same agent again clears isolation, panel stays).
+function activateAgentRow(label){
+  showAgentPanel(label);
+  setIsolateProfile(isolateProfile === label ? null : label);
 }
 let lastScenario = "";
 function refreshNightVisual(){
@@ -2915,7 +2939,6 @@ async function initLab(){
 $("showRoutes").addEventListener("change", () => { markDirty(); rebuildRoutes(); if (snapshot && $("showRoutes").checked) stepOnce(false); });
 $("dayBtn").addEventListener("click", () => { const c = meta.cases.find(x => x.key === "midday"); if (c) runCase(c); });
 $("nightBtn").addEventListener("click", () => { const c = meta.cases.find(x => x.key === "evening"); if (c) runCase(c); });
-$("femaleToggle").addEventListener("click", () => setFemaleMode(!femaleMode));
 $("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked && !perfMode; markDirty(); });
 $("showFacilities").addEventListener("change", ev => { if (facilitiesGroup) facilitiesGroup.visible = ev.target.checked; markDirty(); });
 $("showContours").addEventListener("change", ev => { if (contoursGroup) contoursGroup.visible = ev.target.checked && !perfMode; markDirty(); });
@@ -3209,14 +3232,15 @@ function perfAutoDetect(){
     div.className = "agent"; div.dataset.profile = p.label;
     div.setAttribute("role", "listitem");
     div.dataset.name = p.name;
-    div.title = `${p.archetype} - ${p.line} (click for traits)`;
+    div.title = `${p.archetype} - ${p.line} (click: show only this agent + traits)`;
     div.tabIndex = 0;
     div.setAttribute("role", "button");
     div.setAttribute("aria-expanded", "false");
-    div.setAttribute("aria-label", `${p.name}, ${p.archetype} - show traits`);
-    div.addEventListener("click", () => showAgentPanel(p.label));
+    div.setAttribute("aria-pressed", "false");
+    div.setAttribute("aria-label", `${p.name}, ${p.archetype} - click to show only this agent and its traits`);
+    div.addEventListener("click", () => activateAgentRow(p.label));
     div.addEventListener("keydown", ev => {
-      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showAgentPanel(p.label); }
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); activateAgentRow(p.label); }
     });
     div.innerHTML =
       `<span class="who"><span class="dot" style="background:${p.tone}"></span>` +

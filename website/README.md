@@ -89,8 +89,9 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
     centrelines (OSM `waterway`), bridge-tagged ways drawn as raised decks,
     and contour lines derived from the SRTM 90 m grid (diagrammatic: plan
     positions only, draped flat). Day/Night pills rerun the midday or
-    spine-lit night case, and the ♀ toggle isolates the Female profile
-    (routes saturated, others dimmed, her lanes glowing by her load).
+    spine-lit night case, and clicking an agent in the left panel isolates
+    that cohort (routes saturated, others dimmed, its lanes glowing by its
+    load; click again or close its traits panel to show everyone).
 
 - **Focus block** — the core demand block is drawn darker, with a dashed
   boundary and an opening camera on it; the wider network stays walkable.

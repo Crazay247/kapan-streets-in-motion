@@ -617,17 +617,20 @@ def test_agent_scale_reduced():
     assert "[235, 3.6]" not in sim_html
 
 
-def test_day_night_and_female_view_controls():
+def test_day_night_and_isolate_view_controls():
     sim_html = _sim_sources()
     for token in (
         'id="dayBtn"',
         'id="nightBtn"',
-        'id="femaleToggle"',
+        "isolateProfile",
+        "activateAgentRow",
+        "loadsByProfile",
         "loadsFemale",
         "rebuildLaneOverlay",
         "P1_female",
     ):
         assert token in sim_html, token
+    assert 'id="femaleToggle"' not in sim_html
 
 
 def test_agents_travel_along_paths_and_night_looks_dark():

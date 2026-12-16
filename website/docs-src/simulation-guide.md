@@ -74,13 +74,14 @@ and a seed — not invented physics. The page opens on case 06, playing.
   The opening view settles on the core block. The camera is a damped,
   frame-rate-independent orbit — keyboard input writes to the same
   goal state as the pointer.
-- **Day/Night and female view.** The Day/Night pills rerun the midday
-  or spine-lit night case (same seed). The ♀ toggle isolates the Female
-  profile — the night-avoidant archetype modelled on the
-  woman-walking-alone mechanism, an expert prior rather than measured
-  women: her routes stay saturated while others dim, lanes she uses glow
-  vermillion by her load, and busy lanes carrying none of her are muted tan.
-  Walkers travel along their street routes between ticks. At night
+- **Day/Night and isolate view.** The Day/Night pills rerun the midday
+  or spine-lit night case (same seed). Clicking any agent in the left
+  panel isolates that cohort (the Female profile included — the
+  night-avoidant archetype modelled on the woman-walking-alone mechanism,
+  an expert prior rather than measured women): its routes stay saturated
+  while others dim, lanes it uses glow in its colour by its load, and
+  busy lanes carrying none of it are muted tan. Click the agent again (or
+  close its traits panel) to show everyone. Walkers travel along their street routes between ticks. At night
   the scene darkens to a blue-grey grade with warm lamps along the
   lit lanes (spine only under the pessimistic prior, everywhere
   when every lane is lit).
