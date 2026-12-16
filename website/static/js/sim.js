@@ -27,8 +27,8 @@ function agentHex(label, status){
 }
 // Silhouette differences: height / width multipliers per character.
 const SILHOUETTES = [
-  [/^P0/, 0.92, 1.06], [/^P1/, 1.00, 1.00], [/^P2/, 0.98, 1.00],
-  [/^P3/, 0.86, 0.98], [/^P4/, 1.18, 0.78], [/^P5/, 0.95, 1.04],
+  [/^P0/, 1.00, 1.02], [/^P1/, 1.00, 1.00], [/^P2/, 0.82, 0.78],
+  [/^P3/, 0.95, 0.90], [/^P4/, 1.12, 0.78], [/^P5/, 0.95, 1.04],
 ];
 function silhouette(label){
   for (const [re, sx, sy] of SILHOUETTES) if (re.test(label || "")) return {sx, sy};
@@ -1464,6 +1464,7 @@ document.addEventListener("keydown", ev => {
   if (k === "3") { $("viewStreet").click(); return; }
   if (k === "r" || k === "R") { resetView(); return; }
   if (k === "Escape") {
+    if ($("agentMenuBackdrop") && !$("agentMenuBackdrop").hidden) { hideAgentMenu(); return; }
     const helpPanel = $("helpPanel");
     if (helpPanel && !helpPanel.hidden) {
       helpPanel.hidden = true;
@@ -2485,6 +2486,24 @@ function initFigureHelpButtons(){
   helpBtn.textContent = "?";
   exportBtn.after(helpBtn);
 
+  const agentsBtn = document.createElement("button");
+  agentsBtn.type = "button";
+  agentsBtn.id = "agentsBtn";
+  agentsBtn.title = "Character behaviours — tweak each agent";
+  agentsBtn.setAttribute("aria-label", "Open character behaviour tweaks");
+  agentsBtn.setAttribute("aria-haspopup", "dialog");
+  agentsBtn.setAttribute("aria-expanded", "false");
+  agentsBtn.textContent = "Agents";
+  agentsBtn.addEventListener("click", openAgentMenu);
+  helpBtn.after(agentsBtn);
+  const backdrop = $("agentMenuBackdrop");
+  if (backdrop) {
+    backdrop.addEventListener("click", ev => { if (ev.target === backdrop) hideAgentMenu(); });
+  }
+  $("agentMenuClose")?.addEventListener("click", hideAgentMenu);
+  $("agentMenuApply")?.addEventListener("click", applyAgentMenu);
+  $("agentMenuReset")?.addEventListener("click", resetAgentMenu);
+
   const panel = document.createElement("div");
   panel.id = "helpPanel";
   panel.hidden = true;
@@ -2505,6 +2524,160 @@ function initFigureHelpButtons(){
     helpBtn.setAttribute("aria-expanded", String(!panel.hidden));
   });
   helpBtn._panel = panel;
+}
+// ---------------------------------------------------------------------------
+// Character behaviour menu (large pop-up): character list on the left,
+// sliders for the selected agent on the right. Edits feed the same lab
+// override machinery as the hidden panel (Apply restarts the case and
+// badges the run as modified priors); nothing is sent until Apply.
+// ---------------------------------------------------------------------------
+const AGENT_SLIDERS = [
+  ["w_unlit", "Night lighting", "detour to stay lit", 0, 3, 0.05,
+    v => `~${Math.round(v * 100)}% further`],
+  ["w_crowding", "Crowd preference", "positive = avoids, negative = seeks company", -1, 1, 0.05,
+    v => v > 0.03 ? `avoids (+${v})` : v < -0.03 ? `seeks (${v})` : "neutral"],
+  ["w_uphill", "Climbs", "10% climb costs ×(1+value)", 0, 3, 0.05,
+    v => `×${(1 + v).toFixed(2)} length`],
+  ["w_downhill", "Descents", "10% descent costs ×(1+value)", 0, 3, 0.05,
+    v => `×${(1 + v).toFixed(1)} length`],
+  ["step_penalty_m", "Stairs", "perceived metres per stepped segment", 0, 400, 5,
+    v => `+${Math.round(v)} m`],
+  ["speed_m_per_min", "Speed", "walking pace", 30, 100, 1,
+    v => `${Math.round(v)} m/min`],
+];
+let agentMenuSelected = null;
+let agentMenuPending = {};
+let agentMenuReturnFocus = null;
+function agentCurrentValue(label, field){
+  const pending = agentMenuPending[label];
+  if (pending && pending[field] != null) return pending[field];
+  const eff = snapshot?.params?.profiles?.[label];
+  if (eff && eff[field] != null) return Number(eff[field]);
+  const prior = lab.priors?.[label];
+  if (prior && prior[field] != null) return Number(prior[field]);
+  const w = personaByLabel.get(label)?.weights?.[field];
+  if (w != null) return Number(w);
+  return field === "speed_m_per_min" ? 72 : 0;
+}
+function renderAgentMenuList(){
+  const host = $("agentMenuList");
+  if (!host) return;
+  host.innerHTML = "";
+  for (const p of (lab.personas.length ? lab.personas : personas)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "agentMenuItem";
+    b.dataset.profile = p.label;
+    b.setAttribute("role", "option");
+    b.setAttribute("aria-selected", String(p.label === agentMenuSelected));
+    b.innerHTML = `<span class="dot" style="background:${p.tone}"></span>` +
+      `<span class="amiText"><b>${esc(p.name)}</b><span>${esc(p.archetype || "")}</span></span>`;
+    b.addEventListener("click", () => selectAgent(p.label));
+    host.appendChild(b);
+  }
+}
+function renderAgentSliders(){
+  const host = $("agentMenuSliders");
+  const label = agentMenuSelected;
+  if (!host || !label) return;
+  const persona = personaByLabel.get(label);
+  $("agentMenuName").textContent = persona ? persona.name : label;
+  $("agentMenuArch").textContent = persona ? persona.archetype : "";
+  host.innerHTML = "";
+  for (const [field, title, hint, min, max, step, fmt] of AGENT_SLIDERS) {
+    const row = document.createElement("div");
+    row.className = "sliderRow";
+    const head = document.createElement("div");
+    head.className = "sliderHead";
+    const value = agentCurrentValue(label, field);
+    head.innerHTML = `<label for="ag-${field}">${title} <span class="sliderHint">${hint}</span></label><b>${fmt(value)}</b>`;
+    const input = document.createElement("input");
+    input.type = "range";
+    input.id = `ag-${field}`;
+    input.min = String(min); input.max = String(max); input.step = String(step);
+    input.value = String(value);
+    input.disabled = !lab.enabled;
+    input.setAttribute("aria-label", `${persona ? persona.name : label}, ${title}`);
+    input.addEventListener("input", () => {
+      const v = Number(input.value);
+      (agentMenuPending[label] ||= {})[field] = v;
+      head.querySelector("b").textContent = fmt(v);
+    });
+    row.append(head, input);
+    host.appendChild(row);
+  }
+}
+function selectAgent(label){
+  agentMenuSelected = label;
+  document.querySelectorAll("#agentMenuList .agentMenuItem")
+    .forEach(b => b.setAttribute("aria-selected", String(b.dataset.profile === label)));
+  renderAgentSliders();
+}
+function openAgentMenu(){
+  const backdrop = $("agentMenuBackdrop");
+  if (!backdrop) return;
+  agentMenuReturnFocus = document.activeElement;
+  agentMenuPending = {};
+  if (!agentMenuSelected) {
+    const first = lab.personas[0] || personas[0];
+    agentMenuSelected = first ? first.label : null;
+  }
+  renderAgentMenuList();
+  if (agentMenuSelected) selectAgent(agentMenuSelected);
+  $("agentMenuErr").textContent = lab.enabled
+    ? ""
+    : "The behaviour lab is disabled on this host — sliders show the priors read-only.";
+  backdrop.hidden = false;
+  $("agentsBtn")?.setAttribute("aria-expanded", "true");
+  $("agentMenuClose")?.focus({preventScroll: true});
+}
+function hideAgentMenu(){
+  const backdrop = $("agentMenuBackdrop");
+  if (backdrop) backdrop.hidden = true;
+  $("agentsBtn")?.setAttribute("aria-expanded", "false");
+  if (agentMenuReturnFocus) agentMenuReturnFocus.focus?.({preventScroll: true});
+}
+async function applyAgentMenu(){
+  const err = $("agentMenuErr");
+  if (!lab.enabled || !activeCase) {
+    if (err) err.textContent = "The behaviour lab is disabled on this host.";
+    return;
+  }
+  const profiles = {};
+  for (const [label, fields] of Object.entries(agentMenuPending)) {
+    const prior = lab.priors[label] || {};
+    const diff = {};
+    for (const [field, v] of Object.entries(fields)) {
+      if (prior[field] == null || Math.abs(v - prior[field]) > 1e-9) diff[field] = v;
+    }
+    if (Object.keys(diff).length) profiles[label] = diff;
+  }
+  const shares = lab.active?.shares || null;
+  const next = {profiles, shares};
+  const problem = labProblem(next);
+  if (problem) { if (err) err.textContent = problem; return; }
+  const previous = lab.active;
+  lab.active = (Object.keys(profiles).length || shares) ? next : null;
+  if (err) err.textContent = "";
+  const snap = await runCase(activeCase);
+  if (snap) {
+    agentMenuPending = {};
+    labSyncFromServer();
+    renderAgentMenuList();
+    if (agentMenuSelected) renderAgentSliders();
+  } else {
+    lab.active = previous;
+    if (err) err.textContent = lastApiError || "The server rejected those values.";
+  }
+}
+async function resetAgentMenu(){
+  agentMenuPending = {};
+  lab.active = null;
+  const err = $("agentMenuErr");
+  if (err) err.textContent = "";
+  await labRevert();
+  renderAgentMenuList();
+  if (agentMenuSelected) renderAgentSliders();
 }
 initFigureHelpButtons();
 

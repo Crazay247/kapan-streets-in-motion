@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=topbar4">
+<link rel="stylesheet" href="/static/css/sim.css?v=topbar6">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
@@ -160,6 +160,28 @@
   </section>
 </main>
 <script src="/static/vendor/three.min.js"></script>
-<script src="/static/js/sim.js?v=topbar4"></script>
+<div class="agentMenuBackdrop" id="agentMenuBackdrop" hidden>
+  <div class="agentMenu" role="dialog" aria-modal="true" aria-labelledby="agentMenuTitle">
+    <div class="agentMenuHead">
+      <h2 id="agentMenuTitle">Character behaviours</h2>
+      <button type="button" id="agentMenuClose" aria-label="Close character behaviours">×</button>
+    </div>
+    <div class="agentMenuGrid">
+      <div class="agentMenuList" id="agentMenuList" role="listbox" aria-label="Characters"></div>
+      <div class="agentMenuBody">
+        <h3 id="agentMenuName">Character</h3>
+        <p id="agentMenuArch"></p>
+        <div id="agentMenuSliders"></div>
+        <p class="agentMenuErr" id="agentMenuErr" role="status"></p>
+        <div class="agentMenuActions">
+          <button type="button" id="agentMenuApply">Apply behaviours</button>
+          <button type="button" id="agentMenuReset">Reset to priors</button>
+        </div>
+        <p class="agentMenuNote">Sliders edit the same priors as the hidden lab (#lab or L key). Applying restarts the current case at t + 0 and badges the run as modified priors. Values are demonstration priors, not measured behaviour.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/static/js/sim.js?v=topbar6"></script>
 </body>
 </html>

@@ -349,6 +349,50 @@
     line-height:1.2;letter-spacing:-.01em}
   .stat .v small{font-size:10px;color:var(--muted);font-weight:550;letter-spacing:0}
 
+  /* ---------- character behaviour menu (pop-up) ---------- */
+  .agentMenuBackdrop{position:fixed;inset:0;z-index:80;background:rgba(27,23,18,.45);backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;padding:16px}
+  .agentMenuBackdrop[hidden]{display:none}
+  .agentMenu{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-md);
+    width:min(860px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
+  .agentMenuHead{flex:none;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .agentMenuHead h2{margin:0;font-size:16px;letter-spacing:.02em;color:var(--ink)}
+  #agentMenuClose{width:44px;height:44px;flex:none;border:1px solid var(--line-2);border-radius:12px;
+    background:var(--chip);color:var(--ink-soft);font-size:20px;line-height:1;cursor:pointer}
+  #agentMenuClose:hover{color:var(--ink);border-color:#cfcabf}
+  .agentMenuGrid{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:0}
+  .agentMenuList{border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+  .agentMenuItem{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;min-height:52px;
+    border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);cursor:pointer;font:inherit}
+  .agentMenuItem .dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(27,23,18,.14)}
+  .amiText{display:flex;flex-direction:column;min-width:0}
+  .amiText b{font-size:13px}
+  .amiText span{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .agentMenuItem[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .agentMenuItem[aria-selected="true"] .amiText span{color:rgba(255,255,255,.7)}
+  .agentMenuBody{padding:16px 20px 18px;overflow-y:auto;min-width:0}
+  #agentMenuName{margin:0;font-size:20px}
+  #agentMenuArch{margin:2px 0 4px;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:650}
+  .sliderRow{padding:10px 0 4px;border-top:1px dashed var(--line)}
+  .sliderHead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .sliderHead label{font-weight:650;font-size:13px}
+  .sliderHint{color:var(--faint);font-weight:550;font-size:11px;margin-left:6px}
+  .sliderHead b{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sliderRow input[type="range"]{width:100%;min-height:44px;accent-color:var(--brick);cursor:pointer}
+  .agentMenuErr{min-height:18px;color:#b3261e;font-size:12px;margin:8px 0 0}
+  .agentMenuActions{display:flex;gap:8px;margin-top:12px}
+  .agentMenuActions button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line-2);
+    background:var(--chip);font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}
+  #agentMenuApply{background:var(--ink);border-color:var(--ink);color:#fff}
+  .agentMenuNote{color:var(--muted);font-size:11.5px;line-height:1.5;margin-top:12px}
+  @media (max-width:600px){
+    .agentMenuBackdrop{padding:8px}
+    .agentMenu{max-height:calc(100dvh - 16px)}
+    .agentMenuGrid{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+    .agentMenuList{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);padding:8px}
+    .agentMenuItem{flex:none}
+    .agentMenuBody{padding:12px 14px 16px}
+  }
   @media (max-width:1400px){
     .stats{margin-left:0;width:100%;justify-content:flex-end}
   }

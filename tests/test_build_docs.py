@@ -751,3 +751,13 @@ def test_docs_src_final_pages_markers():
 
     docs_src = REPO_ROOT / "website" / "docs-src"
     assert sorted(p.name for p in docs_src.glob("*.md")) == sorted(DOCS_SRC_FILES)
+
+
+def test_agent_behaviour_menu_sources():
+    src = _sim_sources()
+    for token in (
+        "agentMenuBackdrop", "agentMenuList", "agentMenuSliders",
+        "openAgentMenu",
+        "AGENT_SLIDERS", "agentMenuApply", "P1_female",
+    ):
+        assert token in src, token
