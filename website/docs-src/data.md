@@ -18,7 +18,7 @@ committed record, and the files themselves stay in the project folders.
 | `processed/kapan_block.geojson` | GIS-readable network export | Derived from the processed network | Same 397 segments | Inspection / figures | Not a separate observation |
 | `processed/kapan_block.attributes.json` | Extent, buildings, snapped POI summary | Same derived extract | 1,574 building origins; 53 snapped facilities | Demand generation, run metadata | POI weights are stated assumptions, not observed trip rates |
 | `raw/ml_buildings/ms_footprints_kapan.json` | ML-inferred building footprints clipped to the Kapan box (UTM rings) | Microsoft Global Building Footprints, Nepal quad 123131221 (dataset 2026-02-03), clipped and reprojected 2026-12-16 | 1,828 candidate polygons | Gap-fill in the 3D viewer (added only where OSM maps no building) | **Inferred from imagery, not surveyed**; CDLA Permissive 2.0 (Microsoft); no heights |
-| `website/static/data/buildings.geojson` | 3D building footprints with derived heights | QGIS 3.38.1 `ogr2ogr` via `website/build_3d_data.py`, plus the ML gap-fill above | 2,730 polygons (1,581 OSM + 1,149 ML-inferred) | 3D visualisation only | Heights indicative where storeys unmapped (see below); ML-inferred ones are drawn lighter |
+| `website/static/data/buildings.geojson` | 3D building footprints with derived heights | QGIS 3.38.1 `ogr2ogr` via `website/build_3d_data.py`, plus the ML gap-fill above | 2,557 polygons (1,581 OSM + 976 ML-inferred) | 3D visualisation only | Heights indicative where storeys unmapped (see below); ML-inferred ones are drawn lighter |
 | `website/static/data/green.geojson` | Mapped public green space | Same QGIS export | 6 polygons: 2 meadow, 1 park, 1 playground, 1 pitch, 1 wood | 3D visualisation only | Only what OSM maps; small/private gardens excluded |
 | `website/static/data/facilities.geojson` | Mapped facilities (education, health, safety, worship, civic, food) | Same QGIS export | 28 points in six categories | 3D visualisation / context | OSM coverage uneven — not a service inventory |
 | `website/static/data/trees.geojson` | Tree markers | 0 from OSM; 535 illustrative placements by `website/build_3d_data.py` | 535 points, all `src: "proc"` | 3D visualisation only | **Not observed trees** — diagrammatic positions and counts |
@@ -67,7 +67,7 @@ every documentation build:
   enters only from a ≤5 m DEM via `scripts/build_terrain.py`.
 - **Building heights are mostly derived.** Of the 1,581 OSM footprints,
   259 take heights from OSM `building:levels` × 3.1 m, 2 use a 9 m amenity
-  fallback, and 1,320 take a default 2-storey 6 m. The 1,149 ML-inferred
+  fallback, and 1,320 take a default 2-storey 6 m. The 976 ML-inferred
   gap-fill footprints have no height data at all and use a flat 6 m; they
   are drawn in a lighter tone and counted separately (`buildings.meta.json`
   → `buildings_by_source`). Per-feature source codes are stored in

@@ -78,7 +78,9 @@ INSTITUTIONAL_AMENITIES = {"school", "hospital", "place_of_worship", "college", 
 #: where OSM has no building and are labelled separately in the viewer.
 ML_BUILDINGS_PATH = PROJECT / "data" / "raw" / "ml_buildings" / "ms_footprints_kapan.json"
 ML_HEIGHT_M = 6.0
-ML_MAX_INSIDE_SHARE = 0.30
+ML_MAX_INSIDE_SHARE = 0.30   # candidate area inside OSM buildings -> duplicate
+ML_CONTAIN_SHARE = 0.35      # OSM building area inside the candidate -> duplicate
+ML_DUP_SHARE = 0.50          # candidate area inside an accepted ML ring -> duplicate
 
 SRC_LABELS = {
     "h": "OSM height tag",
@@ -210,51 +212,100 @@ def _ring_bbox(ring: list[list[float]]) -> tuple[float, float, float, float]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def _spatial_index(boxes: list[tuple[float, float, float, float]],
+                   cell: float = 50.0) -> dict[tuple[int, int], list[int]]:
+    grid: dict[tuple[int, int], list[int]] = {}
+    for idx, (x0, y0, x1, y1) in enumerate(boxes):
+        for gx in range(int(x0 // cell), int(x1 // cell) + 1):
+            for gy in range(int(y0 // cell), int(y1 // cell) + 1):
+                grid.setdefault((gx, gy), []).append(idx)
+    return grid
+
+
+def _nearby(grid: dict, box: tuple[float, float, float, float]) -> set[int]:
+    x0, y0, x1, y1 = box
+    found: set[int] = set()
+    for gx in range(int(x0 // 50), int(x1 // 50) + 1):
+        for gy in range(int(y0 // 50), int(y1 // 50) + 1):
+            found.update(grid.get((gx, gy), ()))
+    return found
+
+
+def _sample_share(ring: list[list[float]], grid: dict, boxes: list, rings: list,
+                  k: int = 6) -> float:
+    """Share of ``ring``'s sampled area that falls inside any indexed ring."""
+    x0, y0, x1, y1 = _ring_bbox(ring)
+    sampled = covered = 0
+    for i in range(k):
+        for j in range(k):
+            x = x0 + (i + 0.5) * (x1 - x0) / k
+            y = y0 + (j + 0.5) * (y1 - y0) / k
+            if not _point_in_ring(x, y, ring):
+                continue
+            sampled += 1
+            for idx in grid.get((int(x // 50), int(y // 50)), ()):
+                bx0, by0, bx1, by1 = boxes[idx]
+                if bx0 <= x <= bx1 and by0 <= y <= by1 and _point_in_ring(x, y, rings[idx]):
+                    covered += 1
+                    break
+    return covered / sampled if sampled else 0.0
+
+
+def _share_inside(ring: list[list[float]], container: list[list[float]],
+                  k: int = 6) -> float:
+    """Share of ``ring``'s sampled area that lies inside ``container``."""
+    x0, y0, x1, y1 = _ring_bbox(ring)
+    sampled = covered = 0
+    for i in range(k):
+        for j in range(k):
+            x = x0 + (i + 0.5) * (x1 - x0) / k
+            y = y0 + (j + 0.5) * (y1 - y0) / k
+            if not _point_in_ring(x, y, ring):
+                continue
+            sampled += 1
+            if _point_in_ring(x, y, container):
+                covered += 1
+    return covered / sampled if sampled else 0.0
+
+
 def add_ml_buildings(features: list[dict], height_sources: Counter[str]) -> dict:
     """Append ML-inferred footprints where OSM has no building.
 
-    A candidate is dropped when more than ``ML_MAX_INSIDE_SHARE`` of its
-    vertices fall inside an existing OSM footprint (the same building seen
-    twice). Returns the counts recorded in the metadata.
+    A candidate is dropped when (a) more than ``ML_MAX_INSIDE_SHARE`` of its
+    area sits inside OSM footprints, (b) it contains an OSM building (a
+    coarser duplicate outline around a mapped house - the one-sided rule
+    kept those and they are what reads as overlapping buildings), or
+    (c) it duplicates an already accepted ML footprint. Candidates are
+    processed largest first so a merged outline wins over its fragments.
+    Returns the counts recorded in the metadata.
     """
     if not ML_BUILDINGS_PATH.exists():
         print(f"WARNING: ML footprints missing ({ML_BUILDINGS_PATH}); "
               "only OSM buildings are drawn.", file=sys.stderr)
-        return {"candidates": 0, "added": 0, "dropped_as_osm": 0}
+        return {"candidates": 0, "added": 0, "dropped_as_osm": 0, "dropped_duplicate_ml": 0}
     candidates = json.loads(ML_BUILDINGS_PATH.read_text(encoding="utf-8"))
     rings = [f["geometry"]["coordinates"][0] for f in features]
     boxes = [_ring_bbox(r) for r in rings]
-    # 50 m spatial hash so each candidate vertex only tests nearby OSM rings.
-    grid: dict[tuple[int, int], list[int]] = {}
-    for idx, (x0, y0, x1, y1) in enumerate(boxes):
-        for gx in range(int(x0 // 50), int(x1 // 50) + 1):
-            for gy in range(int(y0 // 50), int(y1 // 50) + 1):
-                grid.setdefault((gx, gy), []).append(idx)
-    added = dropped = 0
-    for raw_ring in candidates:
+    grid = _spatial_index(boxes)
+    kept_rings: list[list[list[float]]] = []
+    kept_boxes: list[tuple[float, float, float, float]] = []
+    kept_grid: dict[tuple[int, int], list[int]] = {}
+    added = dropped_osm = dropped_ml = 0
+    ordered = sorted(candidates, key=lambda r: -_ring_area(r))
+    for raw_ring in ordered:
         ring = clean_ring(raw_ring)
         if ring is None:
             continue
-        # Estimate the share of the candidate's AREA that sits inside OSM
-        # buildings by sampling a 6x6 grid of points in its bbox (vertex
-        # counting under-estimates: a big ML polygon can overlap an OSM
-        # footprint while most of its vertices lie outside it).
-        x0, y0, x1, y1 = _ring_bbox(ring)
-        k, sampled, covered = 6, 0, 0
-        for i in range(k):
-            for j in range(k):
-                x = x0 + (i + 0.5) * (x1 - x0) / k
-                y = y0 + (j + 0.5) * (y1 - y0) / k
-                if not _point_in_ring(x, y, ring):
-                    continue
-                sampled += 1
-                for idx in grid.get((int(x // 50), int(y // 50)), ()):
-                    bx0, by0, bx1, by1 = boxes[idx]
-                    if bx0 <= x <= bx1 and by0 <= y <= by1 and _point_in_ring(x, y, rings[idx]):
-                        covered += 1
-                        break
-        if sampled and covered / sampled > ML_MAX_INSIDE_SHARE:
-            dropped += 1
+        if _sample_share(ring, grid, boxes, rings) > ML_MAX_INSIDE_SHARE:
+            dropped_osm += 1
+            continue
+        box = _ring_bbox(ring)
+        if any(_share_inside(rings[idx], ring) > ML_CONTAIN_SHARE
+               for idx in _nearby(grid, box)):
+            dropped_osm += 1
+            continue
+        if _sample_share(ring, kept_grid, kept_boxes, kept_rings) > ML_DUP_SHARE:
+            dropped_ml += 1
             continue
         features.append({
             "type": "Feature",
@@ -263,9 +314,17 @@ def add_ml_buildings(features: list[dict], height_sources: Counter[str]) -> dict
         })
         height_sources["m"] += 1
         added += 1
+        idx = len(kept_rings)
+        kept_rings.append(ring)
+        kept_boxes.append(box)
+        for gx in range(int(box[0] // 50), int(box[2] // 50) + 1):
+            for gy in range(int(box[1] // 50), int(box[3] // 50) + 1):
+                kept_grid.setdefault((gx, gy), []).append(idx)
     print(f"ML-inferred footprints: {len(candidates)} candidates, "
-          f"{dropped} dropped as OSM duplicates, {added} added")
-    return {"candidates": len(candidates), "added": added, "dropped_as_osm": dropped}
+          f"{dropped_osm} dropped as OSM duplicates, "
+          f"{dropped_ml} dropped as ML duplicates, {added} added")
+    return {"candidates": len(candidates), "added": added,
+            "dropped_as_osm": dropped_osm, "dropped_duplicate_ml": dropped_ml}
 
 
 def _segment_points(row: dict) -> list[tuple[float, float]]:
@@ -751,6 +810,7 @@ def main() -> int:
             "file": str(ML_BUILDINGS_PATH.relative_to(PROJECT)).replace("\\", "/"),
             "candidates": ml["candidates"],
             "dropped_as_osm_duplicates": ml["dropped_as_osm"],
+            "dropped_duplicate_ml": ml["dropped_duplicate_ml"],
             "height_m": ML_HEIGHT_M,
             "note": "Inferred from imagery, not surveyed and not OSM; no heights; "
                     "added only where OSM maps no building.",
