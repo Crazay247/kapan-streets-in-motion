@@ -1778,6 +1778,7 @@ let satSource = "3d";
 try {
   const saved = localStorage.getItem("kapanSatSource");
   if (saved === "google" || saved === "esri" || saved === "3d") satSource = saved;
+  else if (window.matchMedia("(max-width: 600px)").matches) satSource = "esri"; // phones: lightweight canvas tiles by default, Cesium on demand
 } catch (e) {}
 function getGoogleKey(){
   try { return localStorage.getItem("kapanGoogleKey") || ""; } catch (e) { return ""; }
@@ -1903,6 +1904,7 @@ function initCesium(){
     animation: false, timeline: false, baseLayerPicker: false, geocoder: false,
     homeButton: false, sceneModePicker: false, navigationHelpButton: false,
     fullscreenButton: false, infoBox: false, selectionIndicator: false,
+    imageryProvider: false,
   });
   // Cesium >=1.107 ignores the legacy imageryProvider Viewer option (the
   // default layer needs an Ion token), so set the satellite layer explicitly.
@@ -2384,7 +2386,7 @@ function setSimSpeed(v){
   try { localStorage.setItem("kapanSimSpeed", String(simSpeed)); } catch (e) {}
   if (playing) {
     clearInterval(playTimer);
-    playTimer = setInterval(() => stepOnce(false), Math.round(800 / simSpeed));
+    playTimer = setInterval(() => { if (!document.hidden) stepOnce(false); }, Math.round(800 / simSpeed));
   }
 }
 $("simSpeedSel")?.addEventListener("change", ev => setSimSpeed(parseFloat(ev.target.value)));
@@ -2395,7 +2397,7 @@ function setPlaying(on){
   playBtn.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
   playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
   clearInterval(playTimer);
-  if (on) playTimer = setInterval(() => stepOnce(false), Math.round(800 / simSpeed));
+  if (on) playTimer = setInterval(() => { if (!document.hidden) stepOnce(false); }, Math.round(800 / simSpeed));
 }
 function stateParams(extra = {}){
   if (!snapshot) return extra;
