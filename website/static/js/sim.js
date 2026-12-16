@@ -1799,7 +1799,9 @@ function setSatAttrForSource(){
   else if (satSource === "esri") attr.textContent = "Satellite · follows your view · © Esri, Maxar, Earthstar Geographics — as captured, not live";
   else attr.textContent = getGoogleKey()
     ? "Google 3D Earth · live sync · © Google"
-    : "3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics";
+    : getIonToken()
+      ? "3D Earth · terrain + OSM buildings · live sync · © Cesium ion / OpenStreetMap contributors"
+      : "3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics";
 }
 function setSatSource(src){
   satSource = ["3d", "google", "esri"].includes(src) ? src : "3d";
@@ -1811,7 +1813,10 @@ function setSatSource(src){
   const btn = $("satSourceBtn");
   if (btn) btn.textContent = satSource === "3d" ? "Google 2D" : satSource === "google" ? "Esri tiles" : "3D Earth";
   const keyBtn = $("satKeyBtn");
-  if (keyBtn) keyBtn.hidden = satSource !== "3d";
+  if (keyBtn) {
+    keyBtn.hidden = satSource !== "3d";
+    keyBtn.textContent = getIonToken() ? "Ion token ✓" : getGoogleKey() ? "Google key ✓" : "Add API key";
+  }
   setSatAttrForSource();
   satGoogleKey = "";
   miniNeedsDraw = true;
@@ -1822,21 +1827,25 @@ $("satSourceBtn")?.addEventListener("click", () =>
   setSatSource(satSource === "3d" ? "google" : satSource === "google" ? "esri" : "3d"));
 $("satKeyBtn")?.addEventListener("click", () => {
   const entered = window.prompt(
-    "Google Maps Platform API key — restrict it to ai-ioe.vercel.app and localhost in Google Cloud Console, then paste it here. Empty removes it:",
-    getGoogleKey());
+    "Paste an API key: a Cesium ion token (free account at cesium.com/ion — unlocks terrain + OSM buildings) or a Google Maps Platform key (unlocks Google photorealistic 3D; restrict it to ai-ioe.vercel.app and localhost). Empty removes saved keys:",
+    getIonToken() || getGoogleKey());
   if (entered === null) return;
   const key = entered.trim();
   try {
-    if (key) localStorage.setItem("kapanGoogleKey", key);
-    else localStorage.removeItem("kapanGoogleKey");
+    if (key.startsWith("eyJ")) localStorage.setItem("kapanIonToken", key);
+    else if (key) localStorage.setItem("kapanGoogleKey", key);
+    if (!key) { localStorage.removeItem("kapanIonToken"); localStorage.removeItem("kapanGoogleKey"); }
   } catch (e) {}
   if (cesiumTileset && cesiumViewer) {
     cesiumViewer.scene.primitives.remove(cesiumTileset);
     cesiumTileset = null;
   }
+  if (!getIonToken()) removeIonAssets();
   setSatAttrForSource();
-  if (key && cesiumViewer) loadGoogleTiles(key);
-  else if (key) ensureCesium().catch(err => console.error(err));
+  if (cesiumViewer) {
+    if (getGoogleKey()) loadGoogleTiles(getGoogleKey());
+    if (getIonToken()) loadIonAssets(getIonToken());
+  } else if (key) ensureCesium().catch(err => console.error(err));
   miniNeedsDraw = true;
 });
 async function loadGoogleTiles(key){
@@ -1849,6 +1858,30 @@ async function loadGoogleTiles(key){
     console.error(e);
     setSatPaneStatus("Google 3D tiles failed — check the API key");
   }
+}
+function getIonToken(){
+  try { return localStorage.getItem("kapanIonToken") || ""; } catch (e) { return ""; }
+}
+let ionTileset = null;
+async function loadIonAssets(token){
+  try {
+    Cesium.Ion.defaultAccessToken = token;
+    cesiumViewer.terrainProvider = await Cesium.createWorldTerrainAsync();
+    if (ionTileset) { cesiumViewer.scene.primitives.remove(ionTileset); ionTileset = null; }
+    ionTileset = await Cesium.Cesium3DTileset.fromIonAssetId(96188);
+    cesiumViewer.scene.primitives.add(ionTileset);
+    setSatPaneStatus("3D Earth · terrain + OSM buildings · live sync · © Cesium ion / OpenStreetMap contributors");
+    cesiumViewer.scene.requestRender();
+  } catch (e) {
+    console.error(e);
+    setSatPaneStatus("3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics");
+  }
+}
+function removeIonAssets(){
+  if (!window.Cesium) return;
+  Cesium.Ion.defaultAccessToken = "";
+  if (ionTileset && cesiumViewer) { cesiumViewer.scene.primitives.remove(ionTileset); ionTileset = null; }
+  if (cesiumViewer) cesiumViewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
 }
 function setSatPaneStatus(text){
   const attr = $("satPaneAttrText");
@@ -1869,10 +1902,13 @@ function initCesium(){
   }));
   viewer.scene.screenSpaceCameraController.enableInputs = false;
   viewer.scene.globe.enableLighting = false;
+  if (camera) viewer.camera.fov = THREE.MathUtils.degToRad(camera.fov);
   cesiumViewer = viewer;
   window.__cesiumViewer = viewer;
   const key = getGoogleKey();
   if (key) loadGoogleTiles(key);
+  const ionToken = getIonToken();
+  if (ionToken) loadIonAssets(ionToken);
   return viewer;
 }
 function ensureCesium(){
@@ -1896,6 +1932,7 @@ function destroyCesium(){
   cesiumViewer = null;
   cesiumLoading = null;
   cesiumTileset = null;
+  ionTileset = null;
   window.__cesiumViewer = null;
 }
 function syncCesium(){
@@ -3024,6 +3061,7 @@ function tick(now){
       cam.target.distanceToSquared(cam.gTarget) > 1e-6;
     updateCamera(dt);
     updateMiniMap();
+    if (satSource === "3d") syncCesium();
     __kapanPerf.frames++;
     let interpolating = false;
     if (!playing) {

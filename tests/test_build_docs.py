@@ -482,7 +482,8 @@ def test_satellite_minimap_sources():
     for token in ("miniMap", "World_Imagery", "utmToLonLat", "drawMiniMap", "miniMapAttr",
                   "satPane", "splitView", "setSplitView", "drawSatellite", "sin(8 * mu)",
                   "satGoogle", "setSatSource", "handballLocalTarget", "depthM",
-                  "cesiumWrap", "syncCesium", "createGooglePhotorealistic3DTileset", "satKeyBtn"):
+                  "cesiumWrap", "syncCesium", "createGooglePhotorealistic3DTileset", "satKeyBtn",
+                  "createWorldTerrainAsync", "fromIonAssetId", "kapanIonToken"):
         assert token in src, token
 
 
