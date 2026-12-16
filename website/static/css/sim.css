@@ -257,10 +257,10 @@
   .focusTag b{color:var(--ink);font-weight:750;letter-spacing:.13em}
 
   /* ---------- dock (transport, layers, live stats) ---------- */
-  .dock{flex:none;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:8px 12px;order:-1;
+  .dock{flex:none;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:8px 12px;order:-1;
     background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm)}
   .transport{display:flex;align-items:center;gap:6px}
-  .simSpeedWrap{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650;color:var(--muted)}
+  .simSpeedWrap{display:inline-flex;align-items:center;gap:6px;font-size:0;font-weight:650;color:var(--muted)}
   .simSpeedWrap select{min-height:34px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);padding:0 8px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
   .transport button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;
     padding:0 13px;border-radius:12px;border:1px solid var(--line-2);background:var(--panel);
@@ -268,7 +268,7 @@
     transition:background .16s,border-color .16s,transform .12s,box-shadow .16s,opacity .16s}
   .transport button:hover{background:var(--chip);border-color:#cfcabf;box-shadow:var(--shadow-sm)}
   .transport button:active{transform:scale(.97)}
-  .transport button.primary{background:linear-gradient(180deg,#2b251d,var(--ink));border-color:var(--ink);color:#fff;min-width:88px;
+  .transport button.primary{background:linear-gradient(180deg,#2b251d,var(--ink));border-color:var(--ink);color:#fff;min-width:52px;
     box-shadow:0 8px 16px -8px rgba(27,23,18,.55)}
   .transport button.primary:hover{background:#26241f;border-color:#26241f}
   .transport button:disabled{background:var(--chip);color:var(--muted);cursor:wait;transform:none}
@@ -276,13 +276,13 @@
   .transport svg.stroke{fill:none}
   .toggles{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .tog{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;
-    padding:5px 11px 5px 9px;font-size:10.5px;font-weight:600;color:var(--muted);cursor:pointer;
+    padding:4px 9px 4px 7px;font-size:10.5px;font-weight:600;color:var(--muted);cursor:pointer;
     background:var(--panel);transition:border-color .16s,color .16s,box-shadow .16s;user-select:none}
   .tog:hover{border-color:var(--line-2);color:var(--ink)}
   .tog input{accent-color:var(--ink);width:13px;height:13px;margin:0}
   .tog:has(input:checked){color:var(--ink);border-color:var(--line-2);box-shadow:var(--shadow-sm)}
   button.tog.active{background:var(--ink);border-color:var(--ink);color:#fff}
-  .speed{display:inline-flex;align-items:center;gap:4px}
+  .speed{display:none;align-items:center;gap:4px}
   .speed button{width:28px;height:28px;border-radius:999px;border:1px solid var(--line);
     background:var(--panel);color:var(--ink-soft);font-size:13px;font-weight:700;cursor:pointer;line-height:1}
   .speed button:hover{color:var(--ink);border-color:var(--line-2);background:var(--chip)}
@@ -294,15 +294,19 @@
   .modeGroup button:hover{color:var(--ink);border-color:var(--line-2);background:var(--chip)}
   .modeGroup button.active{background:var(--ink);border-color:var(--ink);color:#fff}
   .modeGroup button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-  .stats{display:flex;align-items:stretch;margin-left:auto}
-  .stat{padding:0 14px;border-left:1px solid var(--line-2);min-width:76px}
+  #femaleToggle{font-size:20px;line-height:1}
+  .stats{display:flex;align-items:center;margin-left:auto}
+  .stat{padding:0 10px;border-left:1px solid var(--line-2);min-width:0}
   .stat:first-child{border-left:0}
   .stat .k{font-size:10px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;
     font-weight:700;line-height:1.3}
-  .stat .v{font-size:16px;font-weight:750;margin-top:1px;font-variant-numeric:tabular-nums;
+  .stat .v{font-size:15px;font-weight:750;margin-top:1px;font-variant-numeric:tabular-nums;
     line-height:1.2;letter-spacing:-.01em}
   .stat .v small{font-size:10px;color:var(--muted);font-weight:550;letter-spacing:0}
 
+  @media (max-width:1400px){
+    .stats{margin-left:0;width:100%;justify-content:flex-end}
+  }
   @media (max-width:1100px){
     header .tagline{display:none}
     header{min-height:56px;padding-left:16px;padding-right:16px}

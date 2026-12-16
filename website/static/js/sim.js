@@ -1596,6 +1596,124 @@ function updateScaleBar(){
   lineEl.style.width = `${Math.round(metres / wpp)}px`;
   labelEl.textContent = label;
 }
+// Satellite mini-map (bottom-right): Esri World Imagery tiles centred on the
+// camera target, rotated to the view azimuth, with the ground frustum
+// outlined. Google's satellite tiles need a billed API key; Esri's service
+// is free with attribution (shown under the map). Tiles cache + redraw on
+// load; imagery is as-captured (Maxar vintages), not live.
+const TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const miniCanvas = $("miniMap");
+const miniCtx = miniCanvas ? miniCanvas.getContext("2d") : null;
+const miniTiles = new Map();
+const miniMapDebug = {lon: 0, lat: 0, z: 0, tiles: 0, loaded: 0};
+window.__miniMapDebug = miniMapDebug;
+let miniLastKey = "", miniNeedsDraw = true, miniAriaPos = null;
+function utmToLonLat(x, y){
+  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996;
+  const lon0 = (45 * 6 - 183) * Math.PI / 180;  // UTM zone 45N (Kapan)
+  const e2 = f * (2 - f), ep2 = e2 / (1 - e2);
+  const M = y / k0;
+  const mu = M / (a * (1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256));
+  const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+  const J1 = 3 * e1 / 2 - 27 * e1 ** 3 / 32, J2 = 21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32;
+  const J3 = 151 * e1 ** 3 / 96, J4 = 1097 * e1 ** 4 / 512;
+  const fp = mu + (J1 + J2 + J3 + J4) * Math.sin(2 * mu);
+  const sinFp = Math.sin(fp), cosFp = Math.cos(fp), tanFp = Math.tan(fp);
+  const C1 = ep2 * cosFp * cosFp, T1 = tanFp * tanFp;
+  const N1 = a / Math.sqrt(1 - e2 * sinFp * sinFp);
+  const R1 = a * (1 - e2) / Math.pow(1 - e2 * sinFp * sinFp, 1.5);
+  const D = (x - 500000) / (N1 * k0);
+  const lat = fp - (N1 * tanFp / R1) * (D * D / 2 -
+    (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D ** 4 / 24 +
+    (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D ** 6 / 720);
+  const lon = lon0 + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 +
+    (5 - 2 * C1 + 28 * T1 - 8 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D ** 5 / 120) / cosFp;
+  return {lon: lon * 180 / Math.PI, lat: lat * 180 / Math.PI};
+}
+function lonLatToWorldPx(lon, lat, z){
+  const scale = 256 * Math.pow(2, z);
+  const s = Math.sin(lat * Math.PI / 180);
+  return {x: (lon + 180) / 360 * scale, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * scale};
+}
+function drawMiniMap(){
+  if (!miniCtx || !camera) return;
+  const cssW = miniCanvas.clientWidth || 168;
+  const dpr = miniCanvas.width / cssW;
+  const utmX = centerX + cam.target.x, utmY = centerY - cam.target.z;
+  const {lon, lat} = utmToLonLat(utmX, utmY);
+  const targetMeters = Math.max(60, cam.radius * 3.2);
+  const zFrac = Math.log2(156543.03392 * Math.cos(lat * Math.PI / 180) * cssW / targetMeters);
+  const z = Math.min(19, Math.max(11, Math.round(zFrac)));
+  const scaleF = Math.pow(2, zFrac - z);
+  const cPx = lonLatToWorldPx(lon, lat, z);
+  const ctx = miniCtx;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#18222c";
+  ctx.fillRect(0, 0, cssW, cssW);
+  ctx.save();
+  ctx.translate(cssW / 2, cssW / 2);
+  ctx.rotate(cam.theta);
+  ctx.scale(scaleF, scaleF);
+  const half = (cssW / 2) * 1.42 / scaleF + 256;
+  const x0 = Math.floor((cPx.x - half) / 256), x1 = Math.floor((cPx.x + half) / 256);
+  const y0 = Math.floor((cPx.y - half) / 256), y1 = Math.floor((cPx.y + half) / 256);
+  let loaded = 0;
+  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
+    if (ty < 0 || ty >= (1 << z)) continue;
+    const wrappedX = ((tx % (1 << z)) + (1 << z)) % (1 << z);
+    const key = z + "/" + wrappedX + "/" + ty;
+    let img = miniTiles.get(key);
+    if (!img) {
+      img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => { miniNeedsDraw = true; };
+      img.onerror = () => { miniNeedsDraw = true; };
+      img.src = TILE_URL.replace("{z}", z).replace("{y}", ty).replace("{x}", wrappedX);
+      miniTiles.set(key, img);
+      if (miniTiles.size > 160) miniTiles.delete(miniTiles.keys().next().value);
+    }
+    const dx = tx * 256 - cPx.x, dy = ty * 256 - cPx.y;
+    if (img.complete && img.naturalWidth) { ctx.drawImage(img, dx, dy); loaded++; }
+    else { ctx.fillStyle = "#22303d"; ctx.fillRect(dx, dy, 256, 256); }
+  }
+  // Ground frustum of the 3D view, outlined on the satellite.
+  camera.updateMatrixWorld();
+  const corners = [];
+  for (const [nx, ny] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const v = new THREE.Vector3(nx, ny, 0.5).unproject(camera);
+    const dir = v.sub(camera.position).normalize();
+    let t = dir.y < -1e-6 ? -camera.position.y / dir.y : 3000;
+    t = Math.min(t, 3000);
+    const p = camera.position.clone().addScaledVector(dir, t);
+    const ll = utmToLonLat(centerX + p.x, centerY - p.z);
+    const w = lonLatToWorldPx(ll.lon, ll.lat, z);
+    corners.push([w.x - cPx.x, w.y - cPx.y]);
+  }
+  ctx.beginPath();
+  corners.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
+  ctx.closePath();
+  ctx.fillStyle = "rgba(255,255,255,0.10)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.9)";
+  ctx.lineWidth = 1.5 / scaleF;
+  ctx.stroke();
+  ctx.restore();
+  miniMapDebug.lon = lon; miniMapDebug.lat = lat; miniMapDebug.z = z;
+  miniMapDebug.tiles = miniTiles.size; miniMapDebug.loaded = loaded;
+  if (!miniAriaPos || Math.hypot(utmX - miniAriaPos.x, utmY - miniAriaPos.y) > 300) {
+    miniAriaPos = {x: utmX, y: utmY};
+    miniCanvas.setAttribute("aria-label",
+      `Satellite mini-map centred near ${lat.toFixed(4)}, ${lon.toFixed(4)}. Imagery: Esri, Maxar, Earthstar Geographics.`);
+  }
+}
+function updateMiniMap(){
+  if (!miniCtx) return;
+  const key = [cam.target.x >> 1, cam.target.z >> 1, cam.theta.toFixed(2), Math.round(cam.radius / 4)].join("|");
+  if (key === miniLastKey && !miniNeedsDraw) return;
+  miniLastKey = key;
+  miniNeedsDraw = false;
+  drawMiniMap();
+}
 const reducedMotionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
 function updateCamera(dt){
   const f60 = dt * 60;  // velocities below are authored per 60 fps frame
@@ -2438,6 +2556,7 @@ function tick(now){
       Math.abs(cam.radius - cam.gRadius) > 1e-3 ||
       cam.target.distanceToSquared(cam.gTarget) > 1e-6;
     updateCamera(dt);
+    updateMiniMap();
     __kapanPerf.frames++;
     let interpolating = false;
     if (!playing) {

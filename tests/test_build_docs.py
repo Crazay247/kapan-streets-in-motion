@@ -477,6 +477,12 @@ def test_desktop_sidebar_is_never_peek_hidden():
     assert 'phone && snap === "peek"' in src
 
 
+def test_satellite_minimap_sources():
+    src = _sim_sources()
+    for token in ("miniMap", "World_Imagery", "utmToLonLat", "drawMiniMap", "miniMapAttr"):
+        assert token in src, token
+
+
 def test_tree_variants_asset_and_loader():
     data = REPO_ROOT / "website" / "static" / "data" / "tree_variants.json"
     assert data.is_file()
