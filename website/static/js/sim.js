@@ -956,18 +956,19 @@ function initSlopeToggle(){
   if (note && terrain.relief_note) {
     note.textContent += ` Relief: ${terrain.relief_note}.`;
   }
+  // No fine-DEM terrain loaded: don't show a dead Slope chip at all. The
+  // toggle (and its legend) appear only once a DEM build enables terrain;
+  // the relief note above still tells visitors what the contours are.
+  if (!terrain.enabled) return;
   const routesLabel = $("showRoutes")?.closest("label");
   if (!routesLabel) return;
   const label = document.createElement("label");
   label.className = "tog";
-  label.title = terrain.enabled
-    ? `Slope by lane (${terrain.relief_note})`
-    : "Slope needs a fine DEM (data/raw/dem) — SRTM contours are illustrative only";
+  label.title = `Slope by lane (${terrain.relief_note})`;
   const input = document.createElement("input");
   input.type = "checkbox";
   input.id = "showSlope";
   input.setAttribute("aria-label", "Slope by lane");
-  input.disabled = !terrain.enabled;
   input.addEventListener("change", ev => setSlopeMode(ev.target.checked));
   slopeToggleEl = input;
   label.append(input, document.createTextNode(" S"));
