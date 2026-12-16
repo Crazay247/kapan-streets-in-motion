@@ -379,6 +379,19 @@ def test_meta_carries_terrain_block_and_edge_elevations(client):
     assert edge["elev_u"] is None and edge["gradient_pct"] is None
 
 
+def test_cases_carry_short_button_descriptors(client):
+    meta = client.get("/api/meta").json()
+    cases = {c["key"]: c for c in meta["cases"]}
+    assert cases["midday"]["short"] == "Midday · 1,200 walkers"
+    assert cases["evening"]["short"] == "Night · spine lit only"
+    assert cases["lighting"]["short"] == "Night · every lane lit"
+    assert cases["closure"]["short"] == "Midday · 3 lanes closed"
+    assert cases["crowd"]["short"] == "Night · 2,000 walkers"
+    assert cases["showcase"]["short"] == "All profiles · midday"
+    for case in cases.values():
+        assert case["short"] and case["brief"] and case["watch"]
+
+
 def test_profile_overrides_reach_the_model_and_are_echoed(client, server):
     snap = client.post("/api/reset", json={
         "scenario": "night_spine", "seed": 0, "trips": 24,

@@ -2750,7 +2750,7 @@ function perfAutoDetect(){
     const b = document.createElement("button");
     b.className = "case"; b.dataset.key = c.key; b.type = "button";
     b.setAttribute("aria-pressed", "false");
-    b.innerHTML = `<span class="no">${c.no}</span><span class="ct"><b>${c.name}</b></span>`;
+    b.innerHTML = `<span class="no">${c.no}</span><span class="ct"><b>${c.name}</b><span class="cs">${c.short || ""}</span></span>`;
     b.title = c.watch ? `${c.brief} — ${c.watch}` : c.brief;
     b.addEventListener("click", () => runCase(c));
     caseList.appendChild(b);
@@ -2765,7 +2765,7 @@ function perfAutoDetect(){
     div.title = `${p.archetype} — ${p.line}`;
     div.innerHTML =
       `<span class="who"><span class="dot" style="background:${p.tone}"></span>` +
-      `<span class="nm">${esc(p.name)}</span></span>` +
+      `<span class="nm">${esc(p.name)}</span><span class="arch">${esc(p.archetype || "")}</span></span>` +
       `<span class="n">0</span><span class="ar">0</span><span class="av">–</span>`;
     legend.appendChild(div);
   }
