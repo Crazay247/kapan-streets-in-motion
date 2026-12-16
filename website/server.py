@@ -1175,15 +1175,15 @@ def _docs_notice() -> HTMLResponse:
         '<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">'
-        '<meta name="theme-color" content="#f3efe6">'
+        '<meta name="theme-color" content="#ffffff">'
         "<title>Documentation not built</title><style>"
-        "body{margin:0;background:#f3efe6;color:#1b1712;"
-        "font-family:ui-sans-serif,'Segoe UI',system-ui,sans-serif;line-height:1.6}"
-        "main{max-width:640px;margin:12vh auto;padding:0 20px}"
-        "h1{font-family:Georgia,'Times New Roman',serif;font-weight:600;"
+        "body{margin:0;background:#ffffff;color:#1b1712;"
+        "font-family:'Times New Roman',Times,Georgia,serif;font-size:18px;line-height:1.7}"
+        "main{max-width:640px;margin:12vh auto;padding:0 20px;text-align:center}"
+        "h1{font-weight:700;"
         "font-size:1.9rem;margin:0 0 14px}"
         "p{color:#45403a}"
-        "code{background:#f6f1e7;border:1px solid #e7dfd0;border-radius:5px;padding:1px 5px}"
+        "code{background:#f5f5f2;border:1px solid #e5e3dc;border-radius:5px;padding:1px 5px}"
         "a{display:inline-block;margin-top:10px;font-size:11px;font-weight:650;"
         "color:#3c3a35;text-decoration:none;border:1px solid #dbd7cd;"
         "border-radius:999px;padding:6px 12px;background:#ffffff}"
