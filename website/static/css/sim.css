@@ -467,6 +467,13 @@
     .miniMapWrap{bottom:124px;right:8px}
     .scaleBar{top:calc(env(safe-area-inset-top,0px) + 156px);bottom:auto;left:12px;right:auto}
     body.splitView .miniMapWrap{display:none}
+    /* Satellite split on a portrait phone stacks vertically (sim on top,
+       satellite below): side-by-side panes are ~183px slivers where the
+       floating header/stats/dock chrome collides with every control --
+       the pane close button ended up underneath the header pill. */
+    body.splitView .stageRow{flex-direction:column}
+    body.splitView .satPane{padding-bottom:132px}  /* footer clears the floating dock pill */
+    #satSourceBtn,#satKeyBtn{min-height:var(--tap)}
     .dock{position:absolute;left:8px;right:8px;bottom:10px;z-index:25;padding:8px 10px;gap:6px;min-width:0;
       border-radius:22px;background:rgba(255,253,248,.94);border:1px solid var(--glass-line);box-shadow:var(--shadow-md);justify-content:center}
     .dock>*{min-width:0}
@@ -523,6 +530,13 @@
     .northArrow{top:calc(env(safe-area-inset-top,0px) + 64px);right:8px}
     :root{--miniH:120px}
     .miniMapWrap{bottom:76px;right:8px}
+    /* Landscape keeps side-by-side panes (each ~half of a wide screen),
+       but the close button drops below the floating header pill and the
+       pane footer lifts above the floating dock pill. */
+    body.splitView .miniMapWrap{display:none}
+    body.splitView .satPaneClose{top:calc(env(safe-area-inset-top,0px) + 72px)}
+    body.splitView .satPane{padding-bottom:84px}  /* footer clears the floating dock pill */
+    #satSourceBtn,#satKeyBtn{min-height:var(--tap)}
     .dock{position:absolute;left:8px;right:8px;bottom:10px;z-index:25;gap:6px 8px;padding:8px 10px;
       border-radius:22px;background:rgba(255,253,248,.94);border:1px solid var(--glass-line);
       box-shadow:var(--shadow-md);justify-content:center}

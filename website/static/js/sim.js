@@ -1802,7 +1802,8 @@ let satSource = "3d";
 try {
   const saved = localStorage.getItem("kapanSatSource");
   if (saved === "google" || saved === "esri" || saved === "3d") satSource = saved;
-  else if (window.matchMedia("(max-width: 600px)").matches) satSource = "esri"; // phones: lightweight canvas tiles by default, Cesium on demand
+  else if (window.matchMedia("(max-width: 600px)").matches
+    || window.matchMedia("(pointer: coarse) and (max-height: 500px)").matches) satSource = "esri"; // phones (portrait or landscape): lightweight canvas tiles by default, Cesium on demand
 } catch (e) {}
 function getGoogleKey(){
   try { return localStorage.getItem("kapanGoogleKey") || ""; } catch (e) { return ""; }

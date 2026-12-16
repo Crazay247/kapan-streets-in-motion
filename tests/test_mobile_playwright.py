@@ -280,6 +280,46 @@ def test_mobile_app_shell(browser, server_url):
             context.close()
 
 
+def test_satellite_split_pane_closes_by_tap(browser, server_url):
+    # Regression: on phones the split satellite pane could not be closed --
+    # the floating header pill covered its close button, the dock pill
+    # covered its footer buttons, and the mini-map toggle hid itself in
+    # split view, leaving Esc (no keyboard on a phone) as the only exit.
+    hit_js = """(sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return 'missing';
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return hit && el.contains(hit) ? 'self' : (hit ? hit.tagName + '#' + (hit.id || '') : 'none');
+    }"""
+
+    def hit_target(page, sel):
+        return page.evaluate(hit_js, sel)
+
+    for name in ("phone390", "small320", "landscape844"):
+        context, page = make_page(browser, name)
+        try:
+            load_sim(page, server_url)
+            # Fresh phone contexts default to the lightweight Esri canvas
+            # tiles (stored pref wins) -- also in landscape, where the
+            # width-only check used to pick heavy Cesium first.
+            assert page.evaluate("satSource") == "esri", (name, page.evaluate("satSource"))
+            page.tap("#miniExpand")
+            page.wait_for_function("document.body.classList.contains('splitView')", timeout=10000)
+            page.wait_for_timeout(600)
+            assert page.is_visible("#satPane"), name
+            assert not page.is_visible("#miniMapWrap"), name
+            assert hit_target(page, "#satPaneClose") == "self", (name, hit_target(page, "#satPaneClose"))
+            assert hit_target(page, "#satSourceBtn") == "self", (name, hit_target(page, "#satSourceBtn"))
+            page.tap("#satPaneClose", timeout=8000)
+            page.wait_for_function("!document.body.classList.contains('splitView')", timeout=10000)
+            assert not page.is_visible("#satPane"), name
+            assert page.is_visible("#miniMapWrap"), name
+            assert page.get_attribute("#miniExpand", "aria-expanded") == "false", name
+        finally:
+            context.close()
+
+
 def test_layer_and_mode_toggles_by_tap(browser, server_url):
     context, page = make_page(browser, "phone390")
     try:
