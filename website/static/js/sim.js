@@ -1832,7 +1832,6 @@ function setSatSource(src){
   satGoogleKey = "";
   miniNeedsDraw = true;
   markDirty();
-  if (satSource === "3d") ensureCesium().catch(err => { console.error(err); setSatSource("esri"); });
 }
 $("satSourceBtn")?.addEventListener("click", () =>
   setSatSource(satSource === "3d" ? "google" : satSource === "google" ? "esri" : "3d"));
