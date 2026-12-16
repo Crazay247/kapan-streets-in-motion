@@ -477,6 +477,23 @@ def test_desktop_sidebar_is_never_peek_hidden():
     assert 'phone && snap === "peek"' in src
 
 
+def test_tree_variants_asset_and_loader():
+    data = REPO_ROOT / "website" / "static" / "data" / "tree_variants.json"
+    assert data.is_file()
+    assert data.stat().st_size < 400_000
+    doc = json.loads(data.read_text(encoding="utf-8"))
+    variants = doc["variants"]
+    assert len(variants) >= 2
+    for v in variants:
+        assert len(v["positions"]) == len(v["normals"]) == len(v["colors"])
+        assert len(v["positions"]) % 3 == 0
+        tris = len(v["indices"]) // 3
+        assert 200 <= tris <= 4000, (v.get("name"), tris)
+    src = _sim_sources()
+    assert "treeVariants" in src
+    assert "buildTreesFallback" in src
+
+
 def test_touch_controls_pan_select_follow_and_hints():
     src = _sim_sources()
     for token in (

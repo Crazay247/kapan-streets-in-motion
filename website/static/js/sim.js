@@ -469,7 +469,72 @@ function buildGreen(geojson){
     new THREE.LineBasicMaterial({color: 0x9cba8b, transparent: true, opacity: 0.8}));
   scene.add(lines);
 }
+let treeVariants = null, treeVariantsPromise = null;
+const windTime = {value: 0};
 function buildTrees(geojson){
+  const pts = geojson.features;
+  if (!pts.length) return;
+  const build = variants => {
+    if (treesGroup) scene.remove(treesGroup);
+    treesGroup = new THREE.Group();
+    const perVariant = variants.map(() => []);
+    pts.forEach((f, i) => {
+      perVariant[((i * 2654435761) >>> 0) % variants.length].push({f, i});
+    });
+    const swayAmp = reducedMotionMQ.matches ? 0 : 0.14;
+    const mat = new THREE.MeshLambertMaterial({vertexColors: true});
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.uTime = windTime;
+      shader.vertexShader = "uniform float uTime;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n" +
+        "float swayH = smoothstep(0.4, 7.0, transformed.y);\n" +
+        `transformed.x += sin(uTime * 1.4 + instanceMatrix[3][0] * 0.11 + instanceMatrix[3][2] * 0.07) * swayH * ${swayAmp};`);
+    };
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(),
+          pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color(),
+          white = new THREE.Color(1, 1, 1);
+    variants.forEach((variant, vi) => {
+      const items = perVariant[vi];
+      if (!items.length) return;
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute("position", new THREE.Float32BufferAttribute(variant.positions, 3));
+      geom.setAttribute("normal", new THREE.Float32BufferAttribute(variant.normals, 3));
+      geom.setAttribute("color", new THREE.Float32BufferAttribute(variant.colors, 3));
+      geom.setIndex(variant.indices);
+      geom.computeBoundingSphere();
+      const mesh = new THREE.InstancedMesh(geom, mat, items.length);
+      mesh.frustumCulled = false;
+      items.forEach(({f, i}, k) => {
+        const [x, y] = f.geometry.coordinates;
+        const v = localVec3(x, y, 0);
+        const jitter = 0.85 + ((i * 37) % 10) * 0.03;
+        e.set(0, ((i * 53) % 628) / 100, 0);
+        q.setFromEuler(e);
+        pos.set(v.x, 0, v.z);
+        scl.set(jitter, jitter, jitter);
+        m.compose(pos, q, scl);
+        mesh.setMatrixAt(k, m);
+        col.setHSL(0.29 + ((i * 17) % 9) * 0.004, 0.28, 0.34 + ((i * 7) % 6) * 0.012)
+          .lerp(white, 0.55);
+        mesh.setColorAt(k, col);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      treesGroup.add(mesh);
+    });
+    treesGroup.visible = $("showTrees").checked && !perfMode;
+    scene.add(treesGroup);
+    markDirty();
+  };
+  if (treeVariants) { build(treeVariants); return; }
+  treeVariantsPromise = treeVariantsPromise || fetch("/static/data/tree_variants.json")
+    .then(r => { if (!r.ok) throw new Error("tree_variants HTTP " + r.status); return r.json(); });
+  treeVariantsPromise
+    .then(doc => { treeVariants = doc.variants; build(treeVariants); })
+    .catch(err => { console.error(err); buildTreesFallback(geojson); });
+}
+function buildTreesFallback(geojson){
   const pts = geojson.features;
   if (!pts.length) return;
   const trunkGeo = new THREE.CylinderGeometry(0.16, 0.24, 2.6, 5);
@@ -2341,6 +2406,7 @@ function polylinePoint(st, f){
   return st.to;
 }
 function tick(now){
+  windTime.value = now / 1000;
   const dt = clamp((now - (lastFrame || now)) / 1000, 0.001, 0.1);
   lastFrame = now;
   for (const [id, t] of targets) {
