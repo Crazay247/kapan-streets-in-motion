@@ -11,7 +11,8 @@ thesis number traceable to a run.
 | `src/kapan_abm/route_choice.py` | The cost model — the only place behaviour enters. `RoutePreferences` weights + perceived-cost formula. | preference weights → per-segment perceived cost |
 | `src/kapan_abm/profiles.py` | The six named behavioural profiles (P0–P5), rationale text, and scenario population shares. | literature mechanisms → labelled prior profiles |
 | `src/kapan_abm/network.py` | Graph construction (toy block + CSV loader), the edge-CSV contract, validation. | edge CSV → routable NetworkX graph; rejects disconnected / zero-length graphs |
-| `src/kapan_abm/agents.py` | `Pedestrian`: least-perceived-cost routing, distance-budgeted walking, reroute-on-closure, stranded recording. | prefs + route → arrivals, travel times, distances |
+| `src/kapan_abm/agents.py` | `Pedestrian`: least-perceived-cost routing, distance-budgeted continuous walking (segment position, keep-left lane, optional jitter/interaction), reroute-on-closure, stranded recording. | prefs + route → arrivals, travel times, distances |
+| `src/kapan_abm/geometry.py` | `Polyline`: arclength parameterisation of a segment's drawn geometry (point, heading, projection, sub-line, junction-anchored construction). | edge geometry → position at any arclength |
 | `src/kapan_abm/model.py` | `KapanModel`: clock, demand, scenario toggles, directional + undirected segment counts, `run_until_clear()`. | network + trips + scenario → trip/edge/time-series records |
 | `src/kapan_abm/demand.py`, `scenarios.py` | Gravity trip generation from buildings/facilities; the seven scenario definitions and lighting/crowding priors. | OSM-derived tables → trip lists, scenario settings |
 | `src/kapan_abm/ensemble.py` | Monte-Carlo replication over explicit seeds; opt-in parallel ensembles. | seed list + model kwargs → per-seed summaries, median + interval |

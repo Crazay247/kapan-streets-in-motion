@@ -9,6 +9,12 @@ That detail matters. A jump-per-edge model ("one edge per tick") quietly
 makes every agent walk at a different real speed depending on segment
 length, which destroys any comparison against counted walking times. The
 budget version keeps speed in m/min, so travel times are interpretable.
+
+Since the continuous-movement core (see ``notes/impl_movement.md``) the
+walker also carries its real position in Mesa: the segment it is on, metres
+along it, and a keep-left lateral offset. Optional heterogeneity (seeded
+speed jitter) and interaction (density slowdown, one-leader lookahead) are
+off by default, so the published baseline stays exactly reproducible.
 """
 
 from __future__ import annotations
@@ -52,6 +58,48 @@ def tobler_speed_factor(slope_fraction: float) -> float:
     return max(TOBLER_FACTOR_MIN, min(TOBLER_FACTOR_MAX, factor))
 
 
+# ---------------------------------------------------------------------------
+# Movement priors. Every number below is a labelled prior, not a measurement:
+# none is estimated from Kapan data, and all are switchable off.
+# ---------------------------------------------------------------------------
+
+#: Keep-left (Nepal drives on the left): each direction walks this share of
+#: the lane width to its own left, clamped to a walkable band. Diagrammatic
+#: - a real lane split is not measured.
+LANE_SHARE = 0.25
+LANE_MIN_M = 0.3
+LANE_MAX_M = 1.5
+
+#: Linear speed-density rule for the interaction term, a prior rather than a
+#: calibrated fundamental diagram: free flow below ``CROWD_FREE_DENSITY``
+#: walkers/m², then ``CROWD_SLOPE`` speed loss per walker/m², floored.
+#: At 1,200 walkers over ~400 segments this only bites in bottlenecks.
+CROWD_FREE_DENSITY = 0.5
+CROWD_SLOPE = 0.35
+CROWD_FLOOR = 0.3
+
+#: One-leader lookahead: within this gap a walker is capped to the speed of
+#: the walker ahead (proportionally, never below ``FOLLOW_MIN_FACTOR``).
+FOLLOW_GAP_M = 3.0
+FOLLOW_MIN_FACTOR = 0.2
+
+#: Seeded speed heterogeneity: multiplier uniform in
+#: ``1 ± speed_jitter``, clipped to this band.
+JITTER_MIN_FACTOR = 0.5
+JITTER_MAX_FACTOR = 1.5
+
+
+def crowd_speed_factor(density_per_m2: float) -> float:
+    """Speed multiplier from pedestrian density (walkers per m²)."""
+    excess = max(0.0, float(density_per_m2) - CROWD_FREE_DENSITY)
+    return max(CROWD_FLOOR, min(1.0, 1.0 - CROWD_SLOPE * excess))
+
+
+def lane_offset_m(width_m: float) -> float:
+    """Lateral offset from the centreline for keep-left walking."""
+    return min(max(LANE_SHARE * float(width_m), LANE_MIN_M), LANE_MAX_M)
+
+
 class Pedestrian(CellAgent):
     """One person walking from an origin junction to a destination junction."""
 
@@ -82,6 +130,27 @@ class Pedestrian(CellAgent):
         self._budget_m = 0.0
         self.travelled_m = 0.0
         self.segments_walked: list[tuple[str, str]] = []
+
+        #: Continuous state: the segment being walked (None at a junction),
+        #: metres along it from its first node, display position and heading.
+        self._seg: tuple[str, str] | None = None
+        self.s_m = 0.0
+        self.x, self.y = (float(c) for c in self.model.positions[origin])
+        self.heading: tuple[float, float] = (0.0, 0.0)
+
+        #: Seeded personal speed multiplier. At jitter 0 nothing is drawn, so
+        #: the RNG stream of the published baseline does not change.
+        self.speed_factor = 1.0
+        if self.model.speed_jitter > 0:
+            draw = float(self.model.rng.uniform(-1.0, 1.0))
+            self.speed_factor = min(
+                JITTER_MAX_FACTOR,
+                max(JITTER_MIN_FACTOR, 1.0 + self.model.speed_jitter * draw),
+            )
+        self._last_speed = self.speed_m_per_min * self.speed_factor
+        self._leader_gap_m = math.inf
+        self._leader_speed = math.inf
+
         #: Metres walked on unlit and on stepped segments. Accumulated during
         #: the walk, against the scenario's *current* street state, because the
         #: graph's ``lit`` flag belongs to the scenario and reading it back
@@ -95,6 +164,34 @@ class Pedestrian(CellAgent):
 
         self.cell = self.model.space[origin]
         self._plan_route()
+
+    # -- position --------------------------------------------------------
+    @property
+    def pos_xy(self) -> tuple[float, float]:
+        """Continuous metric position (lane-offset applied), UTM metres."""
+        return self.x, self.y
+
+    def _sync_position(self) -> None:
+        """Recompute ``x, y, heading`` from (segment, s_m)."""
+        if self._seg is None:
+            node = self.path[self._path_index] if self.path else self.origin
+            x, y = self.model.positions[node]
+            self.x, self.y = float(x), float(y)
+            self.heading = (0.0, 0.0)
+            return
+        u, v = self._seg
+        data = self.model.edge_data[(u, v)]
+        length = float(data.get("length_m", 0.0)) or 1.0
+        frac = min(max(self.s_m / length, 0.0), 1.0)
+        (px, py), (hx, hy) = self.model.segment_polyline(u, v).at_fraction(frac)
+        offset = 0.0
+        if self.model.lane_offset:
+            offset = lane_offset_m(float(data.get("width_m", 3.5)))
+        # Left of the travel direction is (-hy, hx): opposing flows on one
+        # lane land on opposite sides.
+        self.x = px - hy * offset
+        self.y = py + hx * offset
+        self.heading = (hx, hy)
 
     # -- routing ---------------------------------------------------------
     def _plan_route(self) -> None:
@@ -111,6 +208,9 @@ class Pedestrian(CellAgent):
         else:
             self.path = path
             self._path_index = 0
+            self._seg = None
+            self.s_m = 0.0
+            self._sync_position()
 
     def _reroute_from_here(self) -> bool:
         """Replan from the current junction after a segment became impassable."""
@@ -121,19 +221,45 @@ class Pedestrian(CellAgent):
         current = self.path[self._path_index]
         self.path = self.path[self._path_index:]
         self._path_index = 0
+        self._seg = None
+        self.s_m = 0.0
         self.reroutes += 1
         self.model.record_reroute()
         remainder = self.model.find_route(self.prefs, current, self.destination)
         if remainder is None:
             self.stranded = True
+            self._sync_position()
             self.model.record_stranding(self)
             return False
         self.path = remainder
         self._path_index = 0
+        self._sync_position()
         return True
+
+    # -- speed -----------------------------------------------------------
+    def _leader_factor(self, speed: float) -> float:
+        """Cap to the walker ahead when it is close and slower."""
+        gap = self._leader_gap_m
+        if gap >= FOLLOW_GAP_M or self._leader_speed >= speed:
+            return 1.0
+        share = max(FOLLOW_MIN_FACTOR, min(1.0, gap / FOLLOW_GAP_M))
+        return max(FOLLOW_MIN_FACTOR, min(1.0, self._leader_speed * share / speed))
+
+    def _effective_speed_m_per_min(self) -> float:
+        speed = self.speed_m_per_min * self.speed_factor
+        if not self.model.pedestrian_interaction:
+            return speed
+        speed *= self.model.crowd_factor(self)
+        speed *= self._leader_factor(speed)
+        return speed
 
     # -- stepping --------------------------------------------------------
     def step(self) -> None:
+        """Mesa protocol: advance one full tick (the model drives sub-steps)."""
+        self.advance(self.model.tick_minutes)
+
+    def advance(self, dt_min: float) -> None:
+        """Walk ``dt_min`` minutes of distance budget along the route."""
         if self.arrived or self.stranded:
             return
         if self.model.clock_min <= self.departure_min + 1e-9:
@@ -141,7 +267,9 @@ class Pedestrian(CellAgent):
             # strict inequality matches the end-of-tick clock: a t=5
             # departure walks during the minute ending at t=6.
 
-        self._budget_m += self.speed_m_per_min * self.model.step_seconds / 60.0
+        speed = self._effective_speed_m_per_min()
+        self._last_speed = speed
+        self._budget_m += speed * dt_min
 
         # The guard is not decorative: a zero-length edge (caught by network
         # validation) or a pathological reroute loop would otherwise spin here.
@@ -165,10 +293,16 @@ class Pedestrian(CellAgent):
             if segment is None:
                 segment = self.model.graph[u][v]
 
-            if not segment.get("passable", True):
+            # Only the segment ahead is gated by closure: a walker already on
+            # a segment finishes it (no teleporting back to the junction).
+            if self.s_m <= 0.0 and not segment.get("passable", True):
                 if not self._reroute_from_here():
                     return
                 continue
+
+            if self._seg != (u, v):
+                self._seg = (u, v)
+                self.s_m = 0.0
 
             segment_m = float(segment["length_m"])
             # Gradient slows/speeds the walk (Tobler prior). The budget is
@@ -180,12 +314,20 @@ class Pedestrian(CellAgent):
                 factor = tobler_speed_factor(
                     directional_gradient_pct(segment, u, v) / 100.0
                 )
-            consume_m = segment_m / factor
+            consume_m = (segment_m - self.s_m) / factor
             if self._budget_m < consume_m:
-                break  # partway along the segment; carry the budget over
+                # Partway along the segment: spend the rest of the budget
+                # into walked metres. The leftover is then always from the
+                # current tick, which keeps the arrival-time correction exact
+                # even when interaction changes the speed between ticks.
+                self.s_m += self._budget_m * factor
+                self._budget_m = 0.0
+                self._sync_position()
+                break
 
             self._budget_m -= consume_m
             self.travelled_m += segment_m
+            self.s_m = segment_m
             if not segment.get("lit", True):
                 self.unlit_m += segment_m
             if segment.get("steps", False):
@@ -195,8 +337,11 @@ class Pedestrian(CellAgent):
             self.descent_m += descended
             self.segments_walked.append((u, v))
             self._path_index += 1
+            self._seg = None
+            self.s_m = 0.0
             self.move_to(self.model.space[v])
             self.model.record_traversal(u, v, self.prefs.label)
+            self._sync_position()
 
             if self._path_index >= len(self.path) - 1:
                 self._arrive()
@@ -204,14 +349,22 @@ class Pedestrian(CellAgent):
 
     def _arrive(self) -> None:
         self.arrived = True
-        # ``clock_min`` is the *end* of the tick, so the walker stops short of
-        # it by whatever distance budget is left over. Subtracting that
-        # leftover converts the tick clock into a continuous arrival time.
-        # Without it every trip is rounded up to a whole minute, and a 9-minute
-        # walk reports a median of 10 - which is a property of the clock, not
-        # of the street.
-        leftover_min = max(self._budget_m, 0.0) / self.speed_m_per_min
-        self.arrival_min = self.model.clock_min - leftover_min
+        self._seg = None
+        self.s_m = 0.0
+        self._sync_position()
+        #: ``clock_min`` is the *end* of the tick, so the walker stops short of
+        #: it by whatever distance budget is left over. Subtracting that
+        #: leftover converts the tick clock into a continuous arrival time.
+        #: Without it every trip is rounded up to a whole minute, and a 9-minute
+        #: walk reports a median of 10 - which is a property of the clock, not
+        #: of the street. The leftover is divided by the speed that produced it
+        #: (the effective speed of this tick, jitter and interaction included),
+        #: and the rest of the tick's sub-steps are refunded too.
+        remaining_min = float(getattr(self.model, "_tick_remaining_min", 0.0))
+        leftover_min = (
+            max(self._budget_m, 0.0) / self._last_speed if self._last_speed > 0 else 0.0
+        )
+        self.arrival_min = self.model.clock_min - remaining_min - leftover_min
         self.model.record_arrival(self)
 
     # -- reporting -------------------------------------------------------

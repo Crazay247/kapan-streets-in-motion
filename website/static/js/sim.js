@@ -126,6 +126,10 @@ const gait = new Map(); // id -> {x, y, gaitPhase, amp} walk-cycle state
 let propMeshes = {};   // per-character accessory instanced meshes, keyed P0..P5
 let childBodyMesh = null, childHeadMesh = null;  // P4 walks with a child
 let edgesLocal = [];
+// Edge geometry by node-index pair, in UTM: lets an interpolated walker
+// follow the drawn street (bends included) instead of a straight chord
+// between junctions. Built once when meta loads (buildEdgeGeom).
+let edgeGeomUtm = new Map();
 const MAX_PEOPLE = 2600;
 const cam = {
   theta: 0.72, phi: 1.02, radius: 380,
@@ -2399,6 +2403,10 @@ async function runCase(c){
 const ICON_PLAY = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg>`;
 const ICON_PAUSE = `<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".7"/><rect x="7" y="1.5" width="3" height="9" rx=".7"/></svg>`;
 let simSpeed = 1;
+//: One playback step = one simulated tick on screen. This interval is also
+//: how long a walker's glide between two snapshots lasts, so on-screen motion
+//: is paced by the snapshot clock instead of a wall-clock guess.
+function stepIntervalMs(){ return Math.max(120, Math.round(800 / simSpeed)); }
 try {
   const savedSpeed = parseFloat(localStorage.getItem("kapanSimSpeed"));
   if ([0.25, 0.5, 1, 2, 4].includes(savedSpeed)) simSpeed = savedSpeed;
@@ -2410,7 +2418,7 @@ function setSimSpeed(v){
   try { localStorage.setItem("kapanSimSpeed", String(simSpeed)); } catch (e) {}
   if (playing) {
     clearInterval(playTimer);
-    playTimer = setInterval(() => { if (!document.hidden) stepOnce(false); }, Math.round(800 / simSpeed));
+    playTimer = setInterval(() => { if (!document.hidden) stepOnce(false); }, stepIntervalMs());
   }
 }
 $("simSpeedSel")?.addEventListener("change", ev => setSimSpeed(parseFloat(ev.target.value)));
@@ -2421,7 +2429,7 @@ function setPlaying(on){
   playBtn.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
   playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
   clearInterval(playTimer);
-  if (on) playTimer = setInterval(() => { if (!document.hidden) stepOnce(false); }, Math.round(800 / simSpeed));
+  if (on) playTimer = setInterval(() => { if (!document.hidden) stepOnce(false); }, stepIntervalMs());
 }
 function stateParams(extra = {}){
   if (!snapshot) return extra;
@@ -2977,13 +2985,90 @@ let lastFrame = 0;
 // learned street polyline (from -> via junctions -> to) and tick()
 // walks its arclength, so walkers follow corners instead of chasing
 // snapshot points in straight lines.
+function buildEdgeGeom(){
+  // Street geometry by node-index pair, in UTM: lets an interpolated walker
+  // follow the drawn street (bends included) instead of a straight chord
+  // between junctions. Stored edge geometry is not junction-clipped (it may
+  // be stored either way round and may overshoot), so each edge is
+  // projected, oriented, windowed and anchored at both junctions - the same
+  // contract as Polyline.through in src/kapan_abm/geometry.py.
+  const idx = meta.node_index || {};
+  const prep = pts => {
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) {
+      cum.push(cum[i-1] + Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]));
+    }
+    return {pts, cum, total: cum[cum.length-1]};
+  };
+  const proj = (L, x, y) => {
+    let bestS = 0, bestD = Infinity;
+    for (let i = 1; i < L.pts.length; i++) {
+      const a = L.pts[i-1], b = L.pts[i];
+      const dx = b[0]-a[0], dy = b[1]-a[1], len2 = dx*dx + dy*dy;
+      const t = len2 ? Math.max(0, Math.min(1, ((x-a[0])*dx + (y-a[1])*dy) / len2)) : 0;
+      const d = Math.hypot(x-(a[0]+t*dx), y-(a[1]+t*dy));
+      if (d < bestD) { bestD = d; bestS = L.cum[i-1] + t*Math.sqrt(len2); }
+    }
+    return bestS;
+  };
+  const at = (L, s) => {
+    for (let i = 1; i < L.pts.length; i++) {
+      if (s <= L.cum[i] || i === L.pts.length - 1) {
+        const seg = (L.cum[i] - L.cum[i-1]) || 1;
+        const t = Math.max(0, Math.min(1, (s - L.cum[i-1]) / seg));
+        return [L.pts[i-1][0] + t*(L.pts[i][0]-L.pts[i-1][0]),
+                L.pts[i-1][1] + t*(L.pts[i][1]-L.pts[i-1][1])];
+      }
+    }
+    return L.pts[0];
+  };
+  const clipped = (raw, a, b) => {
+    let L = prep(raw);
+    if (L.total <= 0) return null;
+    let su = proj(L, a[0], a[1]), sv = proj(L, b[0], b[1]);
+    if (sv < su) {
+      L = prep(raw.slice().reverse());
+      const nu = L.total - su, nv = L.total - sv;
+      su = nu; sv = nv;
+    }
+    if (sv - su < 1) return null;
+    const out = [a];
+    const push = p => {
+      const q = out[out.length-1];
+      if (Math.hypot(q[0]-p[0], q[1]-p[1]) > 1e-9) out.push(p);
+    };
+    push(at(L, su));
+    for (let i = 0; i < L.pts.length; i++) {
+      if (L.cum[i] > su && L.cum[i] < sv) push(L.pts[i]);
+    }
+    push(at(L, sv));
+    push(b);
+    return out;
+  };
+  edgeGeomUtm = new Map();
+  for (const e of meta.edges || []) {
+    const iu = idx[e.u], iv = idx[e.v];
+    const pts = e.points || [];
+    if (iu === undefined || iv === undefined || pts.length < 2) continue;
+    const geom = clipped(pts, [nodeUtm[iu].x, nodeUtm[iu].y], [nodeUtm[iv].x, nodeUtm[iv].y]);
+    if (!geom) continue;
+    edgeGeomUtm.set(iu + "|" + iv, geom);
+    edgeGeomUtm.set(iv + "|" + iu, geom.slice().reverse());
+  }
+}
 function buildPathEntry(idxs){
   const pts = [];
-  for (const i of idxs) {
-    const n = nodeUtm[i];
-    if (!n) continue;
+  const push = (x, y) => {
     const prev = pts[pts.length - 1];
-    if (!prev || prev.x !== n.x || prev.y !== n.y) pts.push({x: n.x, y: n.y});
+    if (!prev || prev.x !== x || prev.y !== y) pts.push({x, y});
+  };
+  for (let k = 0; k < idxs.length; k++) {
+    const n = nodeUtm[idxs[k]];
+    if (!n) continue;
+    if (k === 0) { push(n.x, n.y); continue; }
+    const geom = edgeGeomUtm.get(idxs[k - 1] + "|" + idxs[k]);
+    if (geom) { for (const [x, y] of geom) push(x, y); }
+    else push(n.x, n.y);
   }
   if (pts.length < 2) return null;
   const cum = [0];
@@ -3037,12 +3122,19 @@ function reanchorPaths(){
     if (!entry) entry = pathCache.get(a.id) || null;
     const st = pathState.get(a.id);
     const cur = displayed.get(a.id) || to;
-    const dur = st ? clamp(now - st.t0, 300, 1200) : 800;
+    const dur = stepIntervalMs();
     if (entry) {
+      // Interpolate along the street polyline (so corners are followed) but
+      // keep each endpoint's lateral lane offset, which the projection onto
+      // the centreline would otherwise erase.
+      const fromS = projectArclength(entry, cur.x, cur.y);
+      const toS = projectArclength(entry, to.x, to.y);
+      const fromP = pointAtArclength(entry, fromS);
+      const toP = pointAtArclength(entry, toS);
       pathState.set(a.id, {
-        entry,
-        fromS: projectArclength(entry, cur.x, cur.y),
-        toS: projectArclength(entry, to.x, to.y),
+        entry, fromS, toS,
+        fromOff: {x: cur.x - fromP.x, y: cur.y - fromP.y},
+        toOff: {x: to.x - toP.x, y: to.y - toP.y},
         t0: now, dur, lastNext: a.nextIdx ?? -1,
       });
     } else {
@@ -3087,7 +3179,10 @@ function tick(now){
     let p;
     if (st.entry) {
       const f = clamp((now - st.t0) / st.dur, 0, 1);
-      p = pointAtArclength(st.entry, st.fromS + (st.toS - st.fromS) * f);
+      const q = pointAtArclength(st.entry, st.fromS + (st.toS - st.fromS) * f);
+      const ox = st.fromOff ? st.fromOff.x + (st.toOff.x - st.fromOff.x) * f : 0;
+      const oy = st.fromOff ? st.fromOff.y + (st.toOff.y - st.fromOff.y) * f : 0;
+      p = {x: q.x + ox, y: q.y + oy};
     } else {
       p = polylinePoint(st, (now - st.t0) / st.dur);
     }
@@ -3257,6 +3352,7 @@ function perfAutoDetect(){
     minZ: -(maxy - centerY) - 90, maxZ: -(miny - centerY) + 90,
   };
   nodeUtm = (meta.nodes || []).map(([x, y]) => ({x, y}));
+  buildEdgeGeom();
 
   const caseList = $("caseList");
   for (const c of meta.cases) {

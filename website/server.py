@@ -122,9 +122,10 @@ LAB_LIMITS: dict[str, tuple[float, float]] = {
 }
 LAB_FIELDS = tuple(LAB_LIMITS)
 
-# The proposal's core block in WGS84 (west, south, east, north); converted
-# to UTM metres so the page can draw the exact rectangle the model flags.
-CORE_BOX_WGS84 = (85.3538, 27.7322, 85.3579, 27.7356)
+# The core study block in WGS84 (west, south, east, north), centred on the
+# Kapan Handball Ground; converted to UTM metres so the page can draw the
+# exact rectangle the model flags.
+CORE_BOX_WGS84 = (85.355027, 27.733939, 85.359128, 27.737339)
 
 # docs_url=None: /docs serves the research documentation pages (below),
 # not FastAPI's Swagger UI, which is unused by this demo.
@@ -251,13 +252,15 @@ TERRAIN_INFO = _terrain_info(_BASE_NETWORK)
 
 # Node index for snapshot next-node refs (agents carry the index of the
 # junction they are heading to; the page maps it through meta["nodes"]).
+# Coordinates are the junction positions themselves: the endpoints of an
+# edge's drawn geometry can sit tens of metres away on split OSM ways, and
+# mixing the two frames misplaces every interpolated walker.
 NODE_INDEX: dict[str, int] = {}
 NODE_COORDS: list[list[float]] = []
-for _edge in EDGES:
-    for _node, _pt in ((_edge["u"], _edge["points"][0]), (_edge["v"], _edge["points"][-1])):
-        if _node not in NODE_INDEX:
-            NODE_INDEX[_node] = len(NODE_COORDS)
-            NODE_COORDS.append([round(float(_pt[0]), 1), round(float(_pt[1]), 1)])
+for _node in sorted(_BASE_NETWORK.positions):
+    NODE_INDEX[_node] = len(NODE_COORDS)
+    _x, _y = _BASE_NETWORK.positions[_node]
+    NODE_COORDS.append([round(float(_x), 1), round(float(_y), 1)])
 BOUNDS = [
     round(min(_BASE_NETWORK.positions[n][0] for n in _BASE_NETWORK.positions), 1),
     round(max(_BASE_NETWORK.positions[n][0] for n in _BASE_NETWORK.positions), 1),
@@ -545,6 +548,15 @@ def _reset_model(
         trips=STATE.trips(int(n_trips)),
         profile_mix=mix,
         rng=int(seed),
+        # Continuous pathway movement with the interaction mechanisms on
+        # (see notes/impl_movement.md): walkers keep their lane, carry
+        # seeded speed heterogeneity and slow behind slower walkers or in
+        # dense bottlenecks. All are labelled priors; the published
+        # baseline is these flags off.
+        lane_offset=True,
+        speed_jitter=0.15,
+        pedestrian_interaction=True,
+        substeps=4,
     )
     STATE.model = model
     STATE.scenario = scenario
@@ -558,49 +570,13 @@ def _reset_model(
 
 
 def _agent_xy(model: KapanModel, agent) -> tuple[float, float]:
-    """Continuous position of an agent between ticks.
+    """Continuous metric position of an agent, owned by the model.
 
-    The distance-budgeted walker carries unspent budget at the end of a tick;
-    that budget is exactly the metres already walked into the segment it is
-    currently on, so budget / segment length is its progress along it.
+    Since the continuous-movement core the walker carries its own position in
+    Mesa (segment, arclength, keep-left lane offset), so the website simply
+    reads it instead of reconstructing one from the distance budget.
     """
-    positions = model.positions
-    if agent.arrived:
-        return positions[agent.destination]
-    if agent.stranded or not agent.path:
-        return positions[agent.path[-1] if agent.path else agent.origin]
-    index = agent._path_index
-    if index >= len(agent.path) - 1:
-        return positions[agent.destination]
-    u, v = agent.path[index], agent.path[index + 1]
-    data = model.edge_data.get((u, v), {})
-    seg_len = float(data.get("length_m", 0.0)) or 1.0
-    frac = min(max(agent._budget_m / seg_len, 0.0), 1.0)
-    points = data.get("geometry") or [positions[u], positions[v]]
-    return _point_along(points, frac)
-
-
-def _point_along(points, frac: float) -> tuple[float, float]:
-    if len(points) == 1:
-        return float(points[0][0]), float(points[0][1])
-    lengths = [
-        float(np.hypot(points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1]))
-        for i in range(len(points) - 1)
-    ]
-    total = sum(lengths)
-    if total <= 0:
-        return float(points[0][0]), float(points[0][1])
-    target = frac * total
-    acc = 0.0
-    for i, seg in enumerate(lengths):
-        if acc + seg >= target and seg > 0:
-            t = (target - acc) / seg
-            return (
-                float(points[i][0] + t * (points[i + 1][0] - points[i][0])),
-                float(points[i][1] + t * (points[i + 1][1] - points[i][1])),
-            )
-        acc += seg
-    return float(points[-1][0]), float(points[-1][1])
+    return agent.pos_xy
 
 
 def _series_payload(model: KapanModel) -> dict:
@@ -1013,6 +989,7 @@ def meta() -> dict:
         "bounds": BOUNDS,
         "core_bounds": CORE_BOUNDS,
         "nodes": NODE_COORDS,
+        "node_index": NODE_INDEX,
         "edges": EDGES,
         "scenarios": [
             {"key": key, "question": scenario.question}

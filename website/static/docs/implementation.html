@@ -192,8 +192,13 @@ thesis number traceable to a run.</p>
 </tr>
 <tr>
 <td><code>src/kapan_abm/agents.py</code></td>
-<td><code>Pedestrian</code>: least-perceived-cost routing, distance-budgeted walking, reroute-on-closure, stranded recording.</td>
+<td><code>Pedestrian</code>: least-perceived-cost routing, distance-budgeted continuous walking (segment position, keep-left lane, optional jitter/interaction), reroute-on-closure, stranded recording.</td>
 <td>prefs + route → arrivals, travel times, distances</td>
+</tr>
+<tr>
+<td><code>src/kapan_abm/geometry.py</code></td>
+<td><code>Polyline</code>: arclength parameterisation of a segment's drawn geometry (point, heading, projection, sub-line, junction-anchored construction).</td>
+<td>edge geometry → position at any arclength</td>
 </tr>
 <tr>
 <td><code>src/kapan_abm/model.py</code></td>
@@ -390,7 +395,7 @@ uv run python website/server.py        # http://127.0.0.1:8017
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/results">Experiments &amp; results</a><a href="/docs/simulation-guide">Simulation guide</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-16T08:32:05.722070+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-16T12:27:29.569858+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");

@@ -24,6 +24,7 @@ via ``run_for`` so time bookkeeping stays in one place.
 
 from __future__ import annotations
 
+import math
 import warnings
 from collections import Counter, defaultdict
 from dataclasses import replace
@@ -35,7 +36,8 @@ import numpy as np
 import pandas as pd
 from mesa.discrete_space import Network as MesaNetwork
 
-from kapan_abm.agents import DEFAULT_WALK_SPEED_M_PER_MIN, Pedestrian
+from kapan_abm.agents import DEFAULT_WALK_SPEED_M_PER_MIN, Pedestrian, crowd_speed_factor
+from kapan_abm.geometry import Polyline
 from kapan_abm.network import StreetNetwork, build_toy_network
 from kapan_abm.route_choice import (
     RoutePreferences,
@@ -68,6 +70,10 @@ class KapanModel(mesa.Model):
         lighting_by_time: bool = False,
         dusk_minute: float | None = None,
         emergent_crowding: bool = False,
+        lane_offset: bool = True,
+        speed_jitter: float = 0.0,
+        pedestrian_interaction: bool = False,
+        substeps: int = 1,
     ) -> None:
         super().__init__(rng=rng)
 
@@ -93,6 +99,15 @@ class KapanModel(mesa.Model):
             raise ValueError("lighting_by_time=True needs dusk_minute.")
         self.emergent_crowding = bool(emergent_crowding)
         self._dusk_applied = False
+
+        # Continuous movement (see notes/impl_movement.md). Lanes are a
+        # diagrammatic keep-left prior and change no travel time; jitter and
+        # interaction are off by default so the published baseline stays
+        # exactly reproducible; sub-steps only change integration resolution.
+        self.lane_offset = bool(lane_offset)
+        self.speed_jitter = float(speed_jitter)
+        self.pedestrian_interaction = bool(pedestrian_interaction)
+        self.substeps = max(1, int(substeps))
 
         # Terrain gate: gradient terms are honoured only when the network
         # carries fine-DEM elevations. SRTM-tagged or >=50 m postings are
@@ -164,6 +179,24 @@ class KapanModel(mesa.Model):
         for _u, _v, _data in self.graph.edges(data=True):
             self.edge_data[(_u, _v)] = _data
             self.edge_data[(_v, _u)] = _data
+        #: Drawn geometry per directed segment, oriented u->v. The stored
+        #: geometry follows the CSV direction, so the reverse direction is its
+        #: reversal. Distances along a segment stay in model metres
+        #: (``length_m``) and are mapped onto this polyline by fraction.
+        self._segments: dict[tuple[str, str], Polyline] = {}
+        for _u, _v, _data in self.graph.edges(data=True):
+            _line = Polyline.through(self.positions, _u, _v, _data)
+            self._segments[(_u, _v)] = _line
+            self._segments[(_v, _u)] = _line.reversed()
+        #: Per-segment walker counts and per-direction queues for the
+        #: interaction term, refreshed at the start of every sub-step
+        #: (synchronous update: agents move against a frozen environment).
+        self._seg_occupancy: Counter[tuple[str, str]] = Counter()
+        self._dir_queues: dict[tuple[str, str], list[Pedestrian]] = {}
+        #: Minutes left in the current tick after the running sub-step, so an
+        #: arrival can be corrected from the end-of-tick clock to a continuous
+        #: time (see Pedestrian._arrive).
+        self._tick_remaining_min = 0.0
         #: Ids of finished (arrived or stranded) agents, for O(1) active
         #: counts. ``stranded_agents`` (a list) stays for reporting order.
         self._finished_ids: set[int] = set()
@@ -215,6 +248,11 @@ class KapanModel(mesa.Model):
         departs at 0 and arrives during tick 3 has therefore walked 3 minutes.
         """
         return self.steps * self.step_seconds / 60.0
+
+    @property
+    def tick_minutes(self) -> float:
+        """Simulated minutes per tick (one ``step_seconds``)."""
+        return self.step_seconds / 60.0
 
     # -- routing graph ---------------------------------------------------
     @property
@@ -288,6 +326,15 @@ class KapanModel(mesa.Model):
             self._route_trees[key] = tree
         path = tree.get(destination)
         return list(path) if path is not None else None
+
+    def segment_polyline(self, u: str, v: str) -> Polyline:
+        """Drawn geometry of segment ``u -> v`` (built once at construction)."""
+        line = self._segments.get((u, v))
+        if line is None:
+            data = self.graph[u][v]
+            line = Polyline.through(self.positions, u, v, data)
+            self._segments[(u, v)] = line
+        return line
 
     def close_edges(self, edges: Iterable[tuple[str, str]]) -> None:
         """Make segments impassable (earthquake scenario, lane closure).
@@ -406,6 +453,46 @@ class KapanModel(mesa.Model):
         self.n_reroutes += 1
 
     # -- running ---------------------------------------------------------
+    def _refresh_movement_env(self) -> None:
+        """Snapshot who is on which segment, for the interaction term.
+
+        Agents move against this frozen environment for one sub-step
+        (synchronous update), so results do not depend on agent order. Per
+        directed lane the queue is sorted by position; each walker learns the
+        gap to and the desired speed of the walker directly ahead.
+        """
+        self._seg_occupancy = Counter()
+        queues: dict[tuple[str, str], list[Pedestrian]] = {}
+        for agent in self._all_pedestrians:
+            if agent.arrived or agent.stranded or agent._seg is None:
+                continue
+            u, v = agent._seg
+            key = (u, v) if u <= v else (v, u)
+            self._seg_occupancy[key] += 1
+            queues.setdefault((u, v), []).append(agent)
+        for queue in queues.values():
+            queue.sort(key=lambda a: a.s_m)
+            for i, agent in enumerate(queue):
+                if i + 1 < len(queue):
+                    leader = queue[i + 1]
+                    agent._leader_gap_m = max(0.0, leader.s_m - agent.s_m)
+                    agent._leader_speed = leader.speed_m_per_min * leader.speed_factor
+                else:
+                    agent._leader_gap_m = math.inf
+                    agent._leader_speed = math.inf
+        self._dir_queues = queues
+
+    def crowd_factor(self, agent: Pedestrian) -> float:
+        """Density speed multiplier for one walker (1.0 when alone)."""
+        if agent._seg is None:
+            return 1.0
+        u, v = agent._seg
+        key = (u, v) if u <= v else (v, u)
+        data = self.edge_data.get((u, v), {})
+        width = max(float(data.get("width_m", 6.0)), 0.5)
+        area = max(float(data.get("length_m", 0.0)) * width, 1.0)
+        return crowd_speed_factor(self._seg_occupancy.get(key, 0) / area)
+
     def step(self) -> None:
         """Run one tick.
 
@@ -428,7 +515,13 @@ class KapanModel(mesa.Model):
             self.invalidate_route_graph()
         if self.emergent_crowding:
             self._update_emergent_crowding()
-        self.agents.do("step")
+        dt_min = self.tick_minutes / self.substeps
+        for k in range(self.substeps):
+            self._tick_remaining_min = (self.substeps - 1 - k) * dt_min
+            if self.pedestrian_interaction:
+                self._refresh_movement_env()
+            self.agents.do("advance", dt_min=dt_min)
+        self._tick_remaining_min = 0.0
         self.datacollector.collect(self)
 
     def _update_emergent_crowding(self) -> None:

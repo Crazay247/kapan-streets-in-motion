@@ -231,6 +231,16 @@ aggregate state (traversal counts), not behaviour of their own.</p>
 <td>position along the route; walked-distance credit</td>
 </tr>
 <tr>
+<td><code>seg</code>, <code>s_m</code>, <code>x</code>, <code>y</code>, <code>heading</code></td>
+<td>segment, float, floats</td>
+<td>continuous position: segment being walked, metres along it, display point (keep-left lane offset applied) and travel direction</td>
+</tr>
+<tr>
+<td><code>speed_factor</code></td>
+<td>float</td>
+<td>seeded personal speed multiplier (1.0 unless <code>speed_jitter</code> is set)</td>
+</tr>
+<tr>
 <td><code>departure_min</code>, <code>arrival_min</code></td>
 <td>float</td>
 <td>continuous clock times; arrival interpolated within the final tick</td>
@@ -256,17 +266,27 @@ aggregate state (traversal counts), not behaviour of their own.</p>
 one tick = 60 s; all agents depart at t = 0, so runs are peak snapshots,
 not a simulated full day.</p>
 <h2>3. Process overview and scheduling</h2>
-<p>Per tick, in order: every active pedestrian accumulates
-<code>speed × 60 s</code> of walking credit and consumes it along its planned
-route, segment by segment; on finishing a segment it is counted and
-moved; on reaching its destination it records a trip and leaves the
-model. The recorded arrival time subtracts unused walking budget from
-the end-of-tick clock. Order within a tick does not affect the outcome
-because pedestrians do not interact directly (§4).</p>
-<p><strong>Limitation.</strong> Crowding is currently a static attribute read from the
-map, not produced by the agents themselves. Making crowding endogenous
-— agents slowing each other — changes the scheduling question and must
-be decided explicitly if it is added.</p>
+<p>Per tick, in order: the model refreshes the interaction environment (who is
+on which segment, sorted by position along it) if interaction is enabled,
+then every active pedestrian accumulates <code>speed × 60 s</code> of walking credit
+and consumes it along its planned route, segment by segment; on finishing a
+segment it is counted and moved; on reaching its destination it records a
+trip and leaves the model. The recorded arrival time subtracts unused
+walking budget from the end-of-tick clock. A tick may be integrated in
+several sub-steps (<code>substeps</code>, default 1) with the environment refreshed
+between them, so interaction is resolved at sub-tick resolution while the
+reported clock stays at one tick.</p>
+<p>Order within a sub-step does not affect the outcome: agents move against a
+frozen environment snapshot (synchronous update). The stage-1 model had no
+interaction at all; the current one offers it as an explicit, off-by-default
+prior (density slowdown and one-leader lookahead, §7.2), because a
+crowd-sensitive walker is a different scheduling question that must be
+decided rather than assumed.</p>
+<p><strong>Limitation.</strong> Crowding in the route-choice cost is still a static
+attribute read from the map, not produced by the agents themselves. The
+interaction term slows walkers on a segment but does not replan them
+mid-walk (routes are fixed at departure), so endogenous route choice
+remains a later milestone.</p>
 <h2>4. Design concepts</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -381,17 +401,25 @@ speed, with a Tobler gradient prior (1.0 on the flat) applied as
 effective distance when fine terrain is enabled; the residual budget
 carries into the next tick and arrival is interpolated, so travel time
 equals effective distance ÷ speed. Trips record climb/descent and mean
-gradient; edges record uphill/downhill traversals.</p>
+gradient; edges record uphill/downhill traversals. Walkers hold their
+exact position in the model throughout (segment, arclength on the drawn
+geometry, heading), keep left on the lane, and can carry seeded speed
+heterogeneity and an interaction term (density slowdown plus one-leader
+lookahead) - all labelled priors, all off by default so the baseline is
+exactly reproducible. Lanes are a diagrammatic keep-left convention, not
+a measured lane split.</p>
 <p><strong>7.3 Scenario switching.</strong> Scenario setup selects a lighting prior and
 class-level crowding assumptions. Clearing a segment's <code>passable</code> flag
-closes it: agents replan from their current junction, and agents with
-no remaining path are recorded as <em>stranded</em>. This is a connectivity
-stress test, not an earthquake-damage or evacuation submodel.</p>
+closes it: agents at a junction replan from it, and agents with no
+remaining path are recorded as <em>stranded</em>. A walker already on a closed
+segment finishes it before replanning at the far end - it never vanishes
+mid-street or jumps backwards. This is a connectivity stress test, not an
+earthquake-damage or evacuation submodel.</p>
 <h2>Status against the ODD checklist</h2>
 <p>The ODD draft's pre-finalisation checklist, in its current state: the
 decision the model informs is not yet stated (§1); network scale is
 documented here (341 junctions, 397 segments, 60 s ticks); update order
-and the no-interaction justification are stated in §3; sensing and
+and the interaction decision are stated in §3; sensing and
 learning are marked honestly as assumptions in §4; every input is listed
 with its status in §6, including what is missing; §7 weights cite the
 parameter register and will carry survey estimates with confidence
@@ -408,7 +436,7 @@ rather than to a thesis draft date.</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/study-area">Study area</a><a href="/docs/data">Data register &amp; layers</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-16T08:32:05.722070+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-16T12:27:29.569858+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");

@@ -51,6 +51,8 @@ aggregate state (traversal counts), not behaviour of their own.
 | `speed_m_per_min` | float | walking speed (default 72 m/min ≈ 1.2 m/s) |
 | `path` | ordered junction ids | planned least-perceived-cost route |
 | `path_index`, `budget_m` | int, float | position along the route; walked-distance credit |
+| `seg`, `s_m`, `x`, `y`, `heading` | segment, float, floats | continuous position: segment being walked, metres along it, display point (keep-left lane offset applied) and travel direction |
+| `speed_factor` | float | seeded personal speed multiplier (1.0 unless `speed_jitter` is set) |
 | `departure_min`, `arrival_min` | float | continuous clock times; arrival interpolated within the final tick |
 | `travelled_m`, `n_segments` | float, int | realised distance and segment count |
 | `arrived`, `stranded`, `reroutes` | bool, bool, int | outcome and adaptation events |
@@ -67,18 +69,29 @@ not a simulated full day.
 
 ## 3. Process overview and scheduling
 
-Per tick, in order: every active pedestrian accumulates
-`speed × 60 s` of walking credit and consumes it along its planned
-route, segment by segment; on finishing a segment it is counted and
-moved; on reaching its destination it records a trip and leaves the
-model. The recorded arrival time subtracts unused walking budget from
-the end-of-tick clock. Order within a tick does not affect the outcome
-because pedestrians do not interact directly (§4).
+Per tick, in order: the model refreshes the interaction environment (who is
+on which segment, sorted by position along it) if interaction is enabled,
+then every active pedestrian accumulates `speed × 60 s` of walking credit
+and consumes it along its planned route, segment by segment; on finishing a
+segment it is counted and moved; on reaching its destination it records a
+trip and leaves the model. The recorded arrival time subtracts unused
+walking budget from the end-of-tick clock. A tick may be integrated in
+several sub-steps (`substeps`, default 1) with the environment refreshed
+between them, so interaction is resolved at sub-tick resolution while the
+reported clock stays at one tick.
 
-**Limitation.** Crowding is currently a static attribute read from the
-map, not produced by the agents themselves. Making crowding endogenous
-— agents slowing each other — changes the scheduling question and must
-be decided explicitly if it is added.
+Order within a sub-step does not affect the outcome: agents move against a
+frozen environment snapshot (synchronous update). The stage-1 model had no
+interaction at all; the current one offers it as an explicit, off-by-default
+prior (density slowdown and one-leader lookahead, §7.2), because a
+crowd-sensitive walker is a different scheduling question that must be
+decided rather than assumed.
+
+**Limitation.** Crowding in the route-choice cost is still a static
+attribute read from the map, not produced by the agents themselves. The
+interaction term slows walkers on a segment but does not replan them
+mid-walk (routes are fixed at departure), so endogenous route choice
+remains a later milestone.
 
 ## 4. Design concepts
 
@@ -138,20 +151,28 @@ speed, with a Tobler gradient prior (1.0 on the flat) applied as
 effective distance when fine terrain is enabled; the residual budget
 carries into the next tick and arrival is interpolated, so travel time
 equals effective distance ÷ speed. Trips record climb/descent and mean
-gradient; edges record uphill/downhill traversals.
+gradient; edges record uphill/downhill traversals. Walkers hold their
+exact position in the model throughout (segment, arclength on the drawn
+geometry, heading), keep left on the lane, and can carry seeded speed
+heterogeneity and an interaction term (density slowdown plus one-leader
+lookahead) - all labelled priors, all off by default so the baseline is
+exactly reproducible. Lanes are a diagrammatic keep-left convention, not
+a measured lane split.
 
 **7.3 Scenario switching.** Scenario setup selects a lighting prior and
 class-level crowding assumptions. Clearing a segment's `passable` flag
-closes it: agents replan from their current junction, and agents with
-no remaining path are recorded as *stranded*. This is a connectivity
-stress test, not an earthquake-damage or evacuation submodel.
+closes it: agents at a junction replan from it, and agents with no
+remaining path are recorded as *stranded*. A walker already on a closed
+segment finishes it before replanning at the far end - it never vanishes
+mid-street or jumps backwards. This is a connectivity stress test, not an
+earthquake-damage or evacuation submodel.
 
 ## Status against the ODD checklist
 
 The ODD draft's pre-finalisation checklist, in its current state: the
 decision the model informs is not yet stated (§1); network scale is
 documented here (341 junctions, 397 segments, 60 s ticks); update order
-and the no-interaction justification are stated in §3; sensing and
+and the interaction decision are stated in §3; sensing and
 learning are marked honestly as assumptions in §4; every input is listed
 with its status in §6, including what is missing; §7 weights cite the
 parameter register and will carry survey estimates with confidence

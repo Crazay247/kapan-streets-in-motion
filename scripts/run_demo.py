@@ -401,39 +401,14 @@ def run_sweep(
 # --------------------------------------------------------------------------
 # animation
 # --------------------------------------------------------------------------
-def point_along(agent, network) -> tuple[float, float]:
-    """Metric position of an agent ``travelled_m`` along its planned route."""
-    remaining = agent.travelled_m
-    path = agent.path
-    for a, b in zip(path, path[1:]):
-        data = network.graph.get_edge_data(a, b)
-        if data is None:
-            continue
-        length = float(data["length_m"])
-        line = viz.edge_line(network, a, b, data)
-        if remaining <= length or (a, b) == (path[-2], path[-1]):
-            t = 0.0 if length <= 0 else min(1.0, remaining / length)
-            # Walk the polyline by cumulative length so a bend is followed.
-            seg = np.diff(line, axis=0)
-            seg_len = np.hypot(seg[:, 0], seg[:, 1])
-            total = seg_len.sum()
-            if total <= 0:
-                return float(line[0][0]), float(line[0][1])
-            target = t * total
-            acc = 0.0
-            for k, sl in enumerate(seg_len):
-                if acc + sl >= target:
-                    frac = (target - acc) / sl if sl else 0.0
-                    return (
-                        float(line[k][0] + frac * seg[k][0]),
-                        float(line[k][1] + frac * seg[k][1]),
-                    )
-                acc += sl
-            return float(line[-1][0]), float(line[-1][1])
-        remaining -= length
-    if path:
-        return network.positions[path[-1]]
-    return network.positions[agent.origin]
+def point_along(agent) -> tuple[float, float]:
+    """Metric position of an agent, owned by the model.
+
+    The continuous-movement core keeps the walker's exact position in Mesa
+    (segment, arclength, lane offset), so the animation reads it instead of
+    re-deriving it from the distance budget.
+    """
+    return agent.pos_xy
 
 
 def render_animation(network, path: Path, *, seed: int, n: int, fps: int = 14) -> Path | None:
@@ -461,7 +436,7 @@ def render_animation(network, path: Path, *, seed: int, n: int, fps: int = 14) -
         model.step()
         minutes.append(model.clock_min)
         frames.append([
-            (*point_along(agent, net), agent.prefs.label)
+            (*point_along(agent), agent.prefs.label)
             for agent in model.agents
             if not (agent.arrived or agent.stranded)
         ])
