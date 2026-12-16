@@ -1796,20 +1796,14 @@ function drawMiniMap(){
 }
 const satCanvas = $("satPaneCanvas");
 const satCtx = satCanvas ? satCanvas.getContext("2d") : null;
-// Split-pane imagery source: Google satellite embed (latest imagery,
-// north-up, centre/zoom synced) overlaid with our exact frustum, or Esri
-// tiles rotated with the view. Persisted per browser.
 // Split-pane imagery source: "3d" Cesium Earth (Esri imagery now, Google
 // Photorealistic 3D Tiles when a Maps Platform key is added in-pane),
 // "google" keyless Google satellite embed, or "esri" synced canvas tiles.
-// Our frustum/crosshair canvas overlays all three.
+// The 3D Earth is the primary mode: the pane always opens in it, and the
+// source button cycles the alternatives for the rest of the session. The
+// frustum/crosshair canvas overlays only the flat modes -- the 3D globe
+// tracks the camera itself, so drawing a white rectangle over it is noise.
 let satSource = "3d";
-try {
-  const saved = localStorage.getItem("kapanSatSource");
-  if (saved === "google" || saved === "esri" || saved === "3d") satSource = saved;
-  else if (window.matchMedia("(max-width: 600px)").matches
-    || window.matchMedia("(pointer: coarse) and (max-height: 500px)").matches) satSource = "esri"; // phones (portrait or landscape): lightweight canvas tiles by default, Cesium on demand
-} catch (e) {}
 function getGoogleKey(){
   try { return localStorage.getItem("kapanGoogleKey") || ""; } catch (e) { return ""; }
 }
@@ -1846,7 +1840,9 @@ function setSatAttrForSource(){
 }
 function setSatSource(src){
   satSource = ["3d", "google", "esri"].includes(src) ? src : "3d";
-  try { localStorage.setItem("kapanSatSource", satSource); } catch (e) {}
+  // Primary-mode overlay: the frustum/crosshair canvas belongs to the flat
+  // imagery modes only; the 3D globe already mirrors the camera.
+  if (satCanvas) satCanvas.style.display = satSource === "3d" ? "none" : "block";
   const frame = $("satGoogle");
   if (frame) frame.hidden = satSource !== "google";
   const wrap = $("cesiumWrap");
@@ -1997,16 +1993,21 @@ function syncCesium(){
 }
 setSatSource(satSource);
 function drawSatPane(){
-  if (!satCtx || !document.body.classList.contains("splitView")) return;
+  if (!document.body.classList.contains("splitView")) return;
+  if (satSource === "3d") {
+    // The 3D globe mirrors the camera itself; the overlay canvas is hidden
+    // in this mode, so it must not gate the Cesium lazy-load below.
+    if (satCtx) satCtx.clearRect(0, 0, satCanvas.width, satCanvas.height);
+    ensureCesium().then(() => syncCesium()).catch(err => { console.error(err); setSatSource("esri"); });
+    return;
+  }
+  if (!satCtx) return;
   const cssW = satCanvas.clientWidth, cssH = satCanvas.clientHeight;
   if (!cssW || !cssH) return;
   fitCanvas(satCanvas, cssW, cssH);
   if (satSource === "google") {
     const r = drawSatellite(satCtx, satCanvas, cssW, cssH, 0, false);
     if (r) syncSatGoogle(r);
-  } else if (satSource === "3d") {
-    drawSatellite(satCtx, satCanvas, cssW, cssH, cam.theta, false);
-    ensureCesium().then(() => syncCesium()).catch(err => { console.error(err); setSatSource("esri"); });
   } else {
     drawSatellite(satCtx, satCanvas, cssW, cssH, cam.theta, true);
   }

@@ -300,10 +300,9 @@ def test_satellite_split_pane_closes_by_tap(browser, server_url):
         context, page = make_page(browser, name)
         try:
             load_sim(page, server_url)
-            # Fresh phone contexts default to the lightweight Esri canvas
-            # tiles (stored pref wins) -- also in landscape, where the
-            # width-only check used to pick heavy Cesium first.
-            assert page.evaluate("satSource") == "esri", (name, page.evaluate("satSource"))
+            # 3D Earth is the primary mode: the pane always opens in it
+            # (the source button cycles alternatives for the session).
+            assert page.evaluate("satSource") == "3d", (name, page.evaluate("satSource"))
             page.tap("#miniExpand")
             page.wait_for_function("document.body.classList.contains('splitView')", timeout=10000)
             page.wait_for_timeout(600)
