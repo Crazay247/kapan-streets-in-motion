@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<meta name="theme-color" content="#f3efe6">
+<title>References — Kapan Streets in Motion documentation</title>
+<style>
+:root { color-scheme: light;
+  /* Mirrors the simulation page tokens (website/static/css/sim.css);
+     --muted darkened so small text passes AA on paper. */
+  --paper:#f3efe6; --panel:#fffdf8; --ink:#1b1712; --ink-soft:#45403a;
+  --muted:#655f55; --line:#e7dfd0; --line-2:#d8cdb8; --chip:#f6f1e7;
+  --brick:#b3402a; --river:#0e7490;
+  --shadow-sm:0 1px 2px rgba(60,45,25,.07), 0 4px 14px -6px rgba(60,45,25,.10);
+  --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.65;
+       color: var(--ink); background: linear-gradient(180deg,#f7f3ea 0%,var(--paper) 180px);
+       overflow-x: hidden; overflow-x: clip;
+       -webkit-font-smoothing: antialiased; }
+::selection { background: rgba(179,64,42,.20); }
+a { color: var(--river); text-decoration: underline; text-underline-offset: 3px;
+    text-decoration-color: var(--line-2); }
+a:hover { color: var(--brick); text-decoration-color: var(--brick); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: auto; }
+.skip-link:focus { left: 8px; top: 8px; background: var(--ink); color: #fff;
+                   padding: 8px 12px; z-index: 10; text-decoration: none;
+                   display: inline-flex; align-items: center; min-height: 44px; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+             gap: 8px 14px; min-height: 54px; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; background: var(--panel);
+             border-bottom: 1px solid var(--line); }
+.docsNavToggle { display: none; }
+header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 750;
+                    letter-spacing: .04em; white-space: nowrap; }
+header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg,var(--brick),var(--ink));
+                    box-shadow: 4px 4px 0 -1px rgba(179,64,42,.28); flex: none; }
+header.top nav { display: flex; gap: 8px; }
+header.top nav a { font-size: 11px; font-weight: 650; color: var(--ink-soft);
+             text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px;
+             padding: 6px 12px; background: var(--panel); white-space: nowrap; }
+header.top nav a:hover { color: var(--ink); border-color: #cfcabf; background: var(--chip); }
+.layout { display: flex; align-items: stretch; }
+nav.sidebar { flex: 0 0 248px; position: sticky; top: 0; align-self: flex-start;
+              max-height: 100vh; max-height: 100dvh; overflow-y: auto; scrollbar-width: thin;
+              scrollbar-color: var(--line-2) transparent;
+              background: var(--panel); border-right: 1px solid var(--line);
+              padding: 18px 10px 18px 18px; }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none; color: var(--ink-soft);
+                border-left: 3px solid transparent; border-radius: 0 8px 8px 0; font-size: 13.5px; }
+nav.sidebar a:hover { color: var(--ink); background: var(--chip); }
+nav.sidebar a[aria-current="page"] { border-left-color: var(--brick); color: var(--ink);
+                                    font-weight: 700; background: var(--chip); }
+main { flex: 1 1 auto; min-width: 0; max-width: 46rem; padding: 30px 36px 56px 30px;
+       overflow-wrap: anywhere; }
+main h1 { font-family: var(--serif); font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 600; line-height: 1.15;
+          letter-spacing: -.01em; margin: 2px 0 20px; scroll-margin-top: 84px; }
+main h2 { font-family: var(--serif); font-size: clamp(1.2rem, 3vw, 1.4rem); font-weight: 600; line-height: 1.25;
+          margin: 36px 0 10px; padding-top: 20px; border-top: 1px solid var(--line); scroll-margin-top: 84px; }
+main h3 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+          color: var(--ink-soft); margin: 26px 0 8px; scroll-margin-top: 84px; }
+main p { margin: 0 0 12px; }
+main blockquote { margin: 18px 0; padding: 10px 14px 10px 18px; border-left: 3px solid var(--brick);
+          color: var(--ink-soft); background: var(--chip); border-radius: 0 10px 10px 0; }
+main blockquote p { margin: 0; }
+main code { font-size: .88em; background: var(--chip); border: 1px solid var(--line);
+          border-radius: 5px; padding: 1px 5px; }
+main pre { background: var(--ink); color: var(--paper); border-radius: 10px;
+          box-shadow: var(--shadow-sm); padding: 14px 18px; overflow-x: auto; margin: 14px 0; }
+main pre code { background: none; border: 0; padding: 0; font-size: .86em; }
+main table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.5; }
+main th, main td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left;
+           vertical-align: top; overflow-wrap: break-word; }
+main tr:last-child td { border-bottom: 0; }
+main th { background: var(--chip); font-weight: 650; font-size: 12px; letter-spacing: .03em; }
+.table-wrap { overflow-x: auto; max-width: 100%; background: var(--panel);
+              border: 1px solid var(--line); border-radius: 10px;
+              box-shadow: var(--shadow-sm); margin: 14px 0; }
+main img { max-width: 100%; height: auto; }
+main video, main iframe, main object { max-width: 100%; height: auto; }
+main figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line);
+              border-radius: 10px; box-shadow: var(--shadow-sm); padding: 10px; }
+main figure img { display: block; border-radius: 6px; }
+main figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+main hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.prevnext { display: flex; justify-content: space-between; gap: 10px; margin-top: 44px;
+            padding-top: 18px; border-top: 1px solid var(--line); }
+.prevnext a { font-size: 11px; font-weight: 650; color: var(--ink-soft); text-decoration: none;
+              border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 12px;
+              background: var(--panel); }
+.prevnext a:hover { color: var(--ink); background: var(--chip); }
+footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
+               font-size: 12.5px; color: var(--muted); background: var(--panel); }
+@media (max-width: 760px) {
+  header.top { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  header.top nav { flex-wrap: wrap; }
+  header.top nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  .layout { flex-direction: column; }
+  .docsNavToggle { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+                   border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
+                   font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+  nav.sidebar { flex: none; width: 100%; max-height: none; position: static;
+                border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  html.js nav.sidebar { display: none; }
+  html.js nav.sidebar.open { display: block; }
+  nav.sidebar ul { display: block; }
+  nav.sidebar li { margin: 2px 0; }
+  nav.sidebar a { display: flex; align-items: center; min-height: 44px; border-left: 3px solid transparent;
+                  border-radius: 0 8px 8px 0; padding: 9px 12px; font-size: 14px; }
+  nav.sidebar a[aria-current="page"] { border-left-color: var(--ink); }
+  main { padding: 18px 16px calc(40px + env(safe-area-inset-bottom)); width: 100%; max-width: none; }
+  main h1 { font-size: 1.55rem; }
+  main h2 { font-size: 1.25rem; }
+  main pre { padding: 12px 14px; font-size: 12.5px; }
+  main table { font-size: 12.5px; }
+  main th, main td { padding: 7px 9px; }
+  main figure { padding: 8px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .prevnext { flex-wrap: wrap; }
+  .prevnext a { min-height: 44px; display: inline-flex; align-items: center; }
+  .table-wrap th:first-child, .table-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+  .table-wrap th:first-child { background: var(--chip); }
+  main pre { max-width: 100%; }
+}
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="top">
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan — Streets in Motion</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
+  <nav aria-label="Site">
+    <a href="/">Simulation</a>
+    <a href="/docs/">Documentation</a>
+  </nav>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <ul>
+      <li><a href="/docs/">Overview</a></li>
+      <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
+      <li><a href="/docs/study-area">Study area</a></li>
+      <li><a href="/docs/model">Model description (ODD)</a></li>
+      <li><a href="/docs/data">Data register &amp; layers</a></li>
+      <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
+      <li><a href="/docs/results">Experiments &amp; results</a></li>
+      <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
+      <li><a href="/docs/simulation-guide">Simulation guide</a></li>
+      <li><a href="/docs/references" aria-current="page">References</a></li>
+      <li><a href="/docs/roadmap">Roadmap &amp; decisions</a></li>
+    </ul>
+  </nav>
+  <main id="content">
+<h1>References</h1>
+<p>The bibliography below is generated at documentation-build time from the
+thesis vault's bibliography files.</p>
+<ol><li>Batty, M. (2024) — Digital twins in city planning</li><li>Bonabeau, E. (2002) — Agent-based modeling: Methods and techniques for simulating human systems</li><li>Chaulagain, H., Rodrigues, H., Silva, V., Spacone, E., &amp; Varum, H. (2016) — Earthquake loss estimation for the Kathmandu Valley</li><li>Cozens, P. M., Neale, R. H., Whitaker, J., Hillier, D., &amp; Graham, M. (2003) — A critical review of street lighting, crime and fear of crime in the British city</li><li>Cui, Q., Gong, P., Yang, G., Zhang, S., Huang, Y., Shen, S., Wei, B., &amp; Chen, Y. (2023) — Women-oriented evaluation of perceived safety of walking routes between home and mass transit: A case study and methodology test in Guangzhou</li><li>Filomena, G., &amp; Wozniak, M. (2025) — Navigating the night: An agent-based model of nighttime pedestrian behaviour</li><li>Gargiulo, I., Garcia, X., Benages-Albert, M., Martinez, J., Pfeffer, K., &amp; Vall-Casas, P. (2020) — Women’s safety perception assessment in an urban stream corridor: Developing a safety map based on qualitative GIS</li><li>Grimm, V., Railsback, S. F., Vincenot, C. E., Berger, U., Gallagher, C., DeAngelis, D. L., Edmonds, B., Ge, J., Giske, J., Groeneveld, J., Johnston, A. S. A., Milles, A., Nabe-Nielsen, J., Polhill, J. G., Radchuk, V., Rohwäder, M.-S., Stillman, R. A., Thiele, J. C., &amp; Ayllón, D. (2020) — The ODD protocol for describing agent-based and other simulation models: A second update to improve clarity, replication, and structural realism</li><li>Grimm, V., Revilla, E., Berger, U., Jeltsch, F., Mooij, W. M., Railsback, S. F., Thulke, H.-H., Weiner, J., Wiegand, T., &amp; DeAngelis, D. L. (2005) — Pattern-oriented modeling of agent-based complex systems: Lessons from ecology</li><li>Helbing, D., &amp; Molnár, P. (1995) — Social force model for pedestrian dynamics</li><li>Jonkman, S. N., &amp; Penning‐Rowsell, E. (2008) — Human instability in flood flows</li><li>Kazil, J., Masad, D., &amp; Crooks, A. (2020) — Utilizing Python for agent-based modeling: The Mesa framework</li><li>Koskela, H. (1999) — &#x27;Gendered exclusions&#x27;: Women&#x27;s fear of violence and changing relations to space</li><li>Li, Q., Xia, J., Xu, Z., Liang, D., &amp; Hinkelmann, R. (2025) — Agent-based vulnerability model for pedestrians exposed to urban floodwaters</li><li>Maharjan, S., &amp; Shrestha, S. (2018) — An assessment of earthquake risk in Thecho of Kathmandu Valley Nepal: Scenario and reality</li><li>Ojha, N. K. (2024) — Exploring behavioral discrimination towards sexual and gender minorities (LGBTIQ): A study in Kathmandu metropolitan city, Nepal</li><li>Pain, R. (1991) — Space, sexual violence and social control: Integrating geographical and feminist analyses of women&#x27;s fear of crime</li><li>Painter, K. (1996) — The influence of street lighting improvements on crime, fear and pedestrian street use, after dark</li><li>Senanayake, G. P. D. P., Kieu, M., Zou, Y., &amp; Dirks, K. (2024) — Agent-based simulation for pedestrian evacuation: A systematic literature review</li><li>Shakya, M., &amp; Kawan, C. K. (2016) — Reconnaissance based damage survey of buildings in Kathmandu Valley: An aftermath of 7.8Mw, 25 April 2015 Gorkha (Nepal) earthquake</li><li>Shirvani, M., &amp; Kesserwani, G. (2021) — Flood–pedestrian simulator for modelling human response dynamics during flood-induced evacuation: Hillsborough stadium case study</li><li>Singh, S., Pant, S. B., Dhakal, S., Pokhrel, S., &amp; Mullany, L. C. (2012) — Human rights violations among sexual and gender minorities in Kathmandu, Nepal: A qualitative investigation</li><li>Takai, N., Shigefuji, M., Rajaure, S., Bijukchhen, S., Ichiyanagi, M., Dhital, M. R., &amp; Sasatani, T. (2016) — Strong ground motion in the Kathmandu Valley during the 2015 Gorkha, Nepal, earthquake</li><li>ter Hoeven, E., Kwakkel, J., Hess, V., Pike, T., Wang, B., &amp; Kazil, J. (2025) — Mesa 3: Agent-based modeling with Python in 2025</li><li>World Bank. (2013) — Gender and public transport: Kathmandu, Nepal</li><li>Yavuz, N., &amp; Welch, E. W. (2010) — Addressing fear of crime in public space: Gender differences in reaction to safety measures in train transit</li><li>Araújo, Lopes &amp; Adamatti (2026) — Evacuation Modeling in Flood Scenarios Using ABM: A Systematic Literature Review https://sol.sbc.org.br/index.php/wesaac/article/view/45221 (<a href="https://sol.sbc.org.br/index.php/wesaac/article/view/45221">https://sol.sbc.org.br/index.php/wesaac/article/view/45221</a>)</li><li>Aryal, Adhikari, Thakuri &amp; Rakhal (2016) — Flood Hazard Assessment in Dhobi-Khola Watershed (International Research Journal of Environmental Sciences, 5(11), 21–33 — cited via Wikipedia &quot;Dhobi Khola&quot; and secondary sources) https://en.wikipedia.org/wiki/Dhobi_Khola (<a href="https://en.wikipedia.org/wiki/Dhobi_Khola">https://en.wikipedia.org/wiki/Dhobi_Khola</a>)</li><li>Central Bureau of Statistics (2012) — National Population and Housing Census 2011, Kathmandu District https://docs.censusnepal.cbs.gov.np/Documents/f2eb9793-ea18-4448-a3fc-933e96877ba9__27%20Kathmandu_VDCLevelReport.pdf (<a href="https://docs.censusnepal.cbs.gov.np/Documents/f2eb9793-ea18-4448-a3fc-933e96877ba9__27%20Kathmandu_VDCLevelReport.pdf">https://docs.censusnepal.cbs.gov.np/Documents/f2eb9793-ea18-4448-a3fc-933e96877ba9__27%20Kathmandu_VDCLevelReport.pdf</a>)</li><li>Crooks, Heppenstall &amp; Malleson (2018) — Agent-Based Modeling (Comprehensive GIS chapter) https://doi.org/10.1016/B978-0-12-409548-9.09704-9 (<a href="https://doi.org/10.1016/B978-0-12-409548-9.09704-9">https://doi.org/10.1016/B978-0-12-409548-9.09704-9</a>)</li><li>Danegulu &amp; Karki (2024) — Characterizing Urban Flooding in the Kathmandu Valley https://doi.org/10.1007/s11069-024-06650-w (<a href="https://doi.org/10.1007/s11069-024-06650-w">https://doi.org/10.1007/s11069-024-06650-w</a>)</li><li>Dubey, Bailey &amp; Lee (2025) — Women&#x27;s Perceived Safety in Public Places and Public Transport https://doi.org/10.1016/j.cities.2024.105534 (<a href="https://doi.org/10.1016/j.cities.2024.105534">https://doi.org/10.1016/j.cities.2024.105534</a>)</li><li>Helbing &amp; Molnár (1995) — Social Force Model for Pedestrian Dynamics https://doi.org/10.1103/PhysRevE.51.4282 (<a href="https://doi.org/10.1103/PhysRevE.51.4282">https://doi.org/10.1103/PhysRevE.51.4282</a>)</li><li>Khatakho et al. (2021) — Multi-Hazard Risk Assessment of Kathmandu Valley, Nepal https://doi.org/10.3390/su13105369 (<a href="https://doi.org/10.3390/su13105369">https://doi.org/10.3390/su13105369</a>)</li><li>LACC Nepal &amp; UN Women Nepal (2022) — Women&#x27;s Safety Audit Report https://www.undp.org/sites/g/files/zskgke326/files/2023-09/undp-np-wsa-_main_docuement-super.pdf (<a href="https://www.undp.org/sites/g/files/zskgke326/files/2023-09/undp-np-wsa-_main_docuement-super.pdf">https://www.undp.org/sites/g/files/zskgke326/files/2023-09/undp-np-wsa-_main_docuement-super.pdf</a>)</li><li>ter Hoeven, Kwakkel, Hess, Pike, Wang, rht &amp; Kazil (2025) — Mesa 3: Agent-Based Modeling with Python in 2025 https://doi.org/10.21105/joss.07668 (<a href="https://doi.org/10.21105/joss.07668">https://doi.org/10.21105/joss.07668</a>)</li><li>United Nations — SDG 11: Sustainable Cities and Communities https://sdgs.un.org/goals/goal11 (<a href="https://sdgs.un.org/goals/goal11">https://sdgs.un.org/goals/goal11</a>)</li><li>Yamada, Hayashida, Mori &amp; Mooney (2016) — Building Damage Survey, 2015 Gorkha Earthquake https://doi.org/10.1186/s40623-016-0483-4 --- Supporting background pages consulted (not all directly cited): - Kapan, Nepal (Wikipedia): https://en.wikipedia.org/wiki/Kapan,_Nepal - Kathmandu Post — river encroachment and flooding: https://kathmandupost.com/valley/2021/07/28/encroachment-of-kathmandu-valley-s-rivers-and-poor-drainage-worsen-inundation (<a href="https://doi.org/10.1186/s40623-016-0483-4">https://doi.org/10.1186/s40623-016-0483-4</a>) (<a href="https://en.wikipedia.org/wiki/Kapan,_Nepal">https://en.wikipedia.org/wiki/Kapan,_Nepal</a>) (<a href="https://kathmandupost.com/valley/2021/07/28/encroachment-of-kathmandu-valley-s-rivers-and-poor-drainage-worsen-inundation">https://kathmandupost.com/valley/2021/07/28/encroachment-of-kathmandu-valley-s-rivers-and-poor-drainage-worsen-inundation</a>)</li></ol>
+
+<p>The source PDFs themselves live in <code>Kapan Thesis References\</code> in the
+thesis vault and are not republished here; links above point to the
+publishers' or repositories' copies where available. The proposal's own
+reference list (its §11) is the fuller record — this page mirrors the
+vault bibliography (<code>references.bib</code>) plus the curated link list, and
+any divergence should be resolved in the vault files, then rebuilt.</p>
+<h2>Sources</h2>
+<ul>
+<li><code>Kapan Thesis References/references.bib</code> (thesis vault) — structured
+  bibliography entries above.</li>
+<li><code>reference-links.md</code> (thesis vault) — curated APA entries with links.</li>
+</ul>
+<nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/simulation-guide">Simulation guide</a><a href="/docs/roadmap">Roadmap &amp; decisions</a></nav>
+  </main>
+</div>
+<footer class="stamp">Built 2026-12-16T03:08:04.719795+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<script>
+(function () {
+  var btn = document.getElementById("docsNavToggle");
+  var bar = document.getElementById("docsSidebar");
+  if (!btn || !bar) return;
+  function setOpen(open) {
+    bar.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  }
+  btn.addEventListener("click", function () { setOpen(!bar.classList.contains("open")); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
+  });
+  bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+})();
+</script>
+</body>
+</html>

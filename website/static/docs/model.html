@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<meta name="theme-color" content="#f3efe6">
+<title>Model description (ODD) — Kapan Streets in Motion documentation</title>
+<style>
+:root { color-scheme: light;
+  /* Mirrors the simulation page tokens (website/static/css/sim.css);
+     --muted darkened so small text passes AA on paper. */
+  --paper:#f3efe6; --panel:#fffdf8; --ink:#1b1712; --ink-soft:#45403a;
+  --muted:#655f55; --line:#e7dfd0; --line-2:#d8cdb8; --chip:#f6f1e7;
+  --brick:#b3402a; --river:#0e7490;
+  --shadow-sm:0 1px 2px rgba(60,45,25,.07), 0 4px 14px -6px rgba(60,45,25,.10);
+  --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.65;
+       color: var(--ink); background: linear-gradient(180deg,#f7f3ea 0%,var(--paper) 180px);
+       overflow-x: hidden; overflow-x: clip;
+       -webkit-font-smoothing: antialiased; }
+::selection { background: rgba(179,64,42,.20); }
+a { color: var(--river); text-decoration: underline; text-underline-offset: 3px;
+    text-decoration-color: var(--line-2); }
+a:hover { color: var(--brick); text-decoration-color: var(--brick); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: auto; }
+.skip-link:focus { left: 8px; top: 8px; background: var(--ink); color: #fff;
+                   padding: 8px 12px; z-index: 10; text-decoration: none;
+                   display: inline-flex; align-items: center; min-height: 44px; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+             gap: 8px 14px; min-height: 54px; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; background: var(--panel);
+             border-bottom: 1px solid var(--line); }
+.docsNavToggle { display: none; }
+header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 750;
+                    letter-spacing: .04em; white-space: nowrap; }
+header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg,var(--brick),var(--ink));
+                    box-shadow: 4px 4px 0 -1px rgba(179,64,42,.28); flex: none; }
+header.top nav { display: flex; gap: 8px; }
+header.top nav a { font-size: 11px; font-weight: 650; color: var(--ink-soft);
+             text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px;
+             padding: 6px 12px; background: var(--panel); white-space: nowrap; }
+header.top nav a:hover { color: var(--ink); border-color: #cfcabf; background: var(--chip); }
+.layout { display: flex; align-items: stretch; }
+nav.sidebar { flex: 0 0 248px; position: sticky; top: 0; align-self: flex-start;
+              max-height: 100vh; max-height: 100dvh; overflow-y: auto; scrollbar-width: thin;
+              scrollbar-color: var(--line-2) transparent;
+              background: var(--panel); border-right: 1px solid var(--line);
+              padding: 18px 10px 18px 18px; }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none; color: var(--ink-soft);
+                border-left: 3px solid transparent; border-radius: 0 8px 8px 0; font-size: 13.5px; }
+nav.sidebar a:hover { color: var(--ink); background: var(--chip); }
+nav.sidebar a[aria-current="page"] { border-left-color: var(--brick); color: var(--ink);
+                                    font-weight: 700; background: var(--chip); }
+main { flex: 1 1 auto; min-width: 0; max-width: 46rem; padding: 30px 36px 56px 30px;
+       overflow-wrap: anywhere; }
+main h1 { font-family: var(--serif); font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 600; line-height: 1.15;
+          letter-spacing: -.01em; margin: 2px 0 20px; scroll-margin-top: 84px; }
+main h2 { font-family: var(--serif); font-size: clamp(1.2rem, 3vw, 1.4rem); font-weight: 600; line-height: 1.25;
+          margin: 36px 0 10px; padding-top: 20px; border-top: 1px solid var(--line); scroll-margin-top: 84px; }
+main h3 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+          color: var(--ink-soft); margin: 26px 0 8px; scroll-margin-top: 84px; }
+main p { margin: 0 0 12px; }
+main blockquote { margin: 18px 0; padding: 10px 14px 10px 18px; border-left: 3px solid var(--brick);
+          color: var(--ink-soft); background: var(--chip); border-radius: 0 10px 10px 0; }
+main blockquote p { margin: 0; }
+main code { font-size: .88em; background: var(--chip); border: 1px solid var(--line);
+          border-radius: 5px; padding: 1px 5px; }
+main pre { background: var(--ink); color: var(--paper); border-radius: 10px;
+          box-shadow: var(--shadow-sm); padding: 14px 18px; overflow-x: auto; margin: 14px 0; }
+main pre code { background: none; border: 0; padding: 0; font-size: .86em; }
+main table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.5; }
+main th, main td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left;
+           vertical-align: top; overflow-wrap: break-word; }
+main tr:last-child td { border-bottom: 0; }
+main th { background: var(--chip); font-weight: 650; font-size: 12px; letter-spacing: .03em; }
+.table-wrap { overflow-x: auto; max-width: 100%; background: var(--panel);
+              border: 1px solid var(--line); border-radius: 10px;
+              box-shadow: var(--shadow-sm); margin: 14px 0; }
+main img { max-width: 100%; height: auto; }
+main video, main iframe, main object { max-width: 100%; height: auto; }
+main figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line);
+              border-radius: 10px; box-shadow: var(--shadow-sm); padding: 10px; }
+main figure img { display: block; border-radius: 6px; }
+main figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+main hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.prevnext { display: flex; justify-content: space-between; gap: 10px; margin-top: 44px;
+            padding-top: 18px; border-top: 1px solid var(--line); }
+.prevnext a { font-size: 11px; font-weight: 650; color: var(--ink-soft); text-decoration: none;
+              border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 12px;
+              background: var(--panel); }
+.prevnext a:hover { color: var(--ink); background: var(--chip); }
+footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
+               font-size: 12.5px; color: var(--muted); background: var(--panel); }
+@media (max-width: 760px) {
+  header.top { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  header.top nav { flex-wrap: wrap; }
+  header.top nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  .layout { flex-direction: column; }
+  .docsNavToggle { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+                   border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
+                   font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+  nav.sidebar { flex: none; width: 100%; max-height: none; position: static;
+                border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  html.js nav.sidebar { display: none; }
+  html.js nav.sidebar.open { display: block; }
+  nav.sidebar ul { display: block; }
+  nav.sidebar li { margin: 2px 0; }
+  nav.sidebar a { display: flex; align-items: center; min-height: 44px; border-left: 3px solid transparent;
+                  border-radius: 0 8px 8px 0; padding: 9px 12px; font-size: 14px; }
+  nav.sidebar a[aria-current="page"] { border-left-color: var(--ink); }
+  main { padding: 18px 16px calc(40px + env(safe-area-inset-bottom)); width: 100%; max-width: none; }
+  main h1 { font-size: 1.55rem; }
+  main h2 { font-size: 1.25rem; }
+  main pre { padding: 12px 14px; font-size: 12.5px; }
+  main table { font-size: 12.5px; }
+  main th, main td { padding: 7px 9px; }
+  main figure { padding: 8px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .prevnext { flex-wrap: wrap; }
+  .prevnext a { min-height: 44px; display: inline-flex; align-items: center; }
+  .table-wrap th:first-child, .table-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+  .table-wrap th:first-child { background: var(--chip); }
+  main pre { max-width: 100%; }
+}
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="top">
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan — Streets in Motion</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
+  <nav aria-label="Site">
+    <a href="/">Simulation</a>
+    <a href="/docs/">Documentation</a>
+  </nav>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <ul>
+      <li><a href="/docs/">Overview</a></li>
+      <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
+      <li><a href="/docs/study-area">Study area</a></li>
+      <li><a href="/docs/model" aria-current="page">Model description (ODD)</a></li>
+      <li><a href="/docs/data">Data register &amp; layers</a></li>
+      <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
+      <li><a href="/docs/results">Experiments &amp; results</a></li>
+      <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
+      <li><a href="/docs/simulation-guide">Simulation guide</a></li>
+      <li><a href="/docs/references">References</a></li>
+      <li><a href="/docs/roadmap">Roadmap &amp; decisions</a></li>
+    </ul>
+  </nav>
+  <main id="content">
+<h1>Model description (ODD protocol)</h1>
+<p>This page is the working model description for the thesis method chapter,
+following <strong>Grimm et al. (2020), "The ODD protocol for describing
+agent-based and other simulation models: a second update"</strong>. It describes
+both the toy baseline network and the real-Kapan demonstration. Behavioural
+weights and lighting remain stated priors; field counts, survey estimates
+and validation are still outstanding, and are marked as such below rather
+than smoothed over. The complete parameter register is on the Behaviour &amp;
+parameters page; run provenance lives with each demonstration run folder.</p>
+<figure><img src="/static/docs/assets/fig4_model_structure.png" alt="Model structure"><figcaption>Model structure</figcaption></figure>
+
+<p>The diagram is the proposal-stage structure (environment, agents, hazard,
+decision rule, outputs). In the implemented stage-1 model there is no
+hazard submodel yet: the "hazard" input is realised only as a lane-closure
+connectivity diagnostic, and the decision rule is the perceived-cost
+minimisation in §7.1 below.</p>
+<h2>1. Purpose</h2>
+<p><strong>What question does the model answer?</strong> How do pedestrians choose routes
+through a dense, mixed-use Kathmandu block (Kapan), and how does that
+movement change when the street environment changes — specifically when
+lighting, stairs, crowding and, in the closure scenario, passability
+change?</p>
+<p><strong>What is it for?</strong> Comparing interventions on a specific study block.
+Not forecasting a city, and not predicting individuals.</p>
+<p><strong>Current demonstration.</strong> Given a real street graph, synthetic local
+origin–destination demand and stated behavioural priors: which segments
+carry pedestrians, how does night lighting alter exposure and route
+choice, and what access is lost when selected lanes are closed?</p>
+<p><strong>Not yet fixed.</strong> The exact intervention comparison the thesis will
+claim (lighting upgrade? new exit? widened lane?) and the decision it
+informs remain to be stated — see Roadmap, open decision 1.</p>
+<h2>2. Entities, state variables and scales</h2>
+<p><strong>Levels.</strong> One level: the individual pedestrian. Street segments carry
+aggregate state (traversal counts), not behaviour of their own.</p>
+<p><strong>Pedestrian state variables</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>origin</code>, <code>destination</code></td>
+<td>junction id</td>
+<td>the trip</td>
+</tr>
+<tr>
+<td><code>prefs</code></td>
+<td>weight vector</td>
+<td>this pedestrian's route preferences</td>
+</tr>
+<tr>
+<td><code>speed_m_per_min</code></td>
+<td>float</td>
+<td>walking speed (default 72 m/min ≈ 1.2 m/s)</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>ordered junction ids</td>
+<td>planned least-perceived-cost route</td>
+</tr>
+<tr>
+<td><code>path_index</code>, <code>budget_m</code></td>
+<td>int, float</td>
+<td>position along the route; walked-distance credit</td>
+</tr>
+<tr>
+<td><code>departure_min</code>, <code>arrival_min</code></td>
+<td>float</td>
+<td>continuous clock times; arrival interpolated within the final tick</td>
+</tr>
+<tr>
+<td><code>travelled_m</code>, <code>n_segments</code></td>
+<td>float, int</td>
+<td>realised distance and segment count</td>
+</tr>
+<tr>
+<td><code>arrived</code>, <code>stranded</code>, <code>reroutes</code></td>
+<td>bool, bool, int</td>
+<td>outcome and adaptation events</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Segment state variables:</strong> <code>length_m</code>, <code>width_m</code>, <code>lit</code>, <code>lit_class</code>,
+<code>lit_spine</code>, <code>steps</code>, <code>crowding</code> (0–1), <code>passable</code>, <code>name</code>, <code>kind</code>,
+<code>core</code>. The lighting fields are scenario priors, not observed OSM data.</p>
+<p><strong>Scales.</strong> Spatial: the surrounding 89.7 ha neighbourhood network —
+341 junctions and 397 segments — with a core flag marking 54 segments
+(see Study area for why the core alone cannot be clipped). Temporal:
+one tick = 60 s; all agents depart at t = 0, so runs are peak snapshots,
+not a simulated full day.</p>
+<h2>3. Process overview and scheduling</h2>
+<p>Per tick, in order: every active pedestrian accumulates
+<code>speed × 60 s</code> of walking credit and consumes it along its planned
+route, segment by segment; on finishing a segment it is counted and
+moved; on reaching its destination it records a trip and leaves the
+model. The recorded arrival time subtracts unused walking budget from
+the end-of-tick clock. Order within a tick does not affect the outcome
+because pedestrians do not interact directly (§4).</p>
+<p><strong>Limitation.</strong> Crowding is currently a static attribute read from the
+map, not produced by the agents themselves. Making crowding endogenous
+— agents slowing each other — changes the scheduling question and must
+be decided explicitly if it is added.</p>
+<h2>4. Design concepts</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Current status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Basic principles</strong></td>
+<td>Utility-style route choice: a pedestrian trades off distance against perceived discomfort (discrete-choice tradition for route choice; the Helbing &amp; Molnár social-force tradition informs movement modelling more broadly).</td>
+</tr>
+<tr>
+<td><strong>Emergence</strong></td>
+<td>Segment loads emerge from many independent route decisions; nothing about the pattern is imposed.</td>
+</tr>
+<tr>
+<td><strong>Adaptation</strong></td>
+<td>Stage 1: rerouting when a segment becomes impassable. No learning.</td>
+</tr>
+<tr>
+<td><strong>Objectives</strong></td>
+<td>Minimise perceived cost, not distance.</td>
+</tr>
+<tr>
+<td><strong>Learning / prediction</strong></td>
+<td>None. Deliberately out of scope for this thesis stage; named as future work in the proposal.</td>
+</tr>
+<tr>
+<td><strong>Sensing</strong></td>
+<td>A pedestrian knows the network and its attributes — a strong assumption real visitors do not share. Whether to model familiarity (locals vs visitors) is undecided and would need evidence.</td>
+</tr>
+<tr>
+<td><strong>Interaction</strong></td>
+<td>Indirect only, through segment attributes.</td>
+</tr>
+<tr>
+<td><strong>Stochasticity</strong></td>
+<td>Trip origins/destinations (RNG-drawn) and, in ensembles, the seed. Route choice is deterministic given preferences.</td>
+</tr>
+<tr>
+<td><strong>Collectives</strong></td>
+<td>None.</td>
+</tr>
+<tr>
+<td><strong>Observation</strong></td>
+<td>Per-segment traversal counts (directional and undirected), per-trip travel time and distance, active/arrived time series.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>5. Initialisation</h2>
+<p>At t = 0 a synthetic out-and-back origin–destination set is generated
+from building origins inside the core and weighted facility
+destinations, with an exponential distance decay of 350 m. Every agent
+plans its route at departure. There is no warm-up period; the network
+starts empty. Observed OD flows, destination shares and staggered
+departure times remain outstanding fieldwork.</p>
+<h2>6. Input data</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Street graph (junctions, segments, attributes)</td>
+<td>First-pass OSM extract, cached and processed; field verification remains</td>
+</tr>
+<tr>
+<td>Buildings and facilities</td>
+<td>OSM; building origins and weighted POI destinations create synthetic demand</td>
+</tr>
+<tr>
+<td>Lighting</td>
+<td>Not mapped in the extract; two explicit priors (<code>lit_class</code>, <code>lit_spine</code>)</td>
+</tr>
+<tr>
+<td>Trip demand</td>
+<td>Synthetic distance-decayed gravity set; observed flows missing</td>
+</tr>
+<tr>
+<td>Behavioural weights</td>
+<td>Expert priors for demonstration; vignette estimates missing</td>
+</tr>
+<tr>
+<td>Observed segment counts (validation)</td>
+<td>Contract + harness built (<code>data/README.md</code>, <code>scripts/calibrate.py</code>); field counts missing</td>
+</tr>
+<tr>
+<td>Slope, crossings, surface effects</td>
+<td>Slope: DEM pipeline + directed gradient cost/Tobler speed built, awaiting a ≤5 m DEM (SRTM refused as lane slope). Crossings/surfaces: not represented; require field data and defensible parameters</td>
+</tr>
+</tbody>
+</table></div>
+<h2>7. Submodels</h2>
+<p><strong>7.1 Route choice.</strong> The planned route minimises total perceived cost
+(Dijkstra, per-arc on a directed graph), where per segment:</p>
+<pre><code>cost(segment, direction) = length_m × (1 + w_unlit·[unlit] + w_crowding·crowding
+                                     + w_uphill·climb_share + w_downhill·descent_share)
+                           + step_penalty_m·[steps]
+</code></pre>
+<p>Lighting and crowding are multiplicative perceived-length terms; steps
+use a fixed additive penalty in perceived metres; gradient shares
+saturate at a 10% grade and are exactly zero without fine-DEM elevations.
+Demonstration weights are expert priors, not estimates — see Behaviour
+&amp; parameters.</p>
+<p><strong>7.2 Movement.</strong> Distance-budgeted walking at each profile's base
+speed, with a Tobler gradient prior (1.0 on the flat) applied as
+effective distance when fine terrain is enabled; the residual budget
+carries into the next tick and arrival is interpolated, so travel time
+equals effective distance ÷ speed. Trips record climb/descent and mean
+gradient; edges record uphill/downhill traversals.</p>
+<p><strong>7.3 Scenario switching.</strong> Scenario setup selects a lighting prior and
+class-level crowding assumptions. Clearing a segment's <code>passable</code> flag
+closes it: agents replan from their current junction, and agents with
+no remaining path are recorded as <em>stranded</em>. This is a connectivity
+stress test, not an earthquake-damage or evacuation submodel.</p>
+<h2>Status against the ODD checklist</h2>
+<p>The ODD draft's pre-finalisation checklist, in its current state: the
+decision the model informs is not yet stated (§1); network scale is
+documented here (341 junctions, 397 segments, 60 s ticks); update order
+and the no-interaction justification are stated in §3; sensing and
+learning are marked honestly as assumptions in §4; every input is listed
+with its status in §6, including what is missing; §7 weights cite the
+parameter register and will carry survey estimates with confidence
+intervals when they exist; and the model-description version is tied to
+tagged run provenance (each run folder stamps its parameters and seeds)
+rather than to a thesis draft date.</p>
+<h2>Sources</h2>
+<ul>
+<li><code>docs/model_description.md</code> — ODD working draft this page presents.</li>
+<li><code>figures/fig4_model_structure.png</code> (thesis vault) — model structure
+  diagram (proposal-stage hazard element noted above).</li>
+<li>Grimm et al. (2020) — ODD protocol, second update (see References).</li>
+</ul>
+<nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/study-area">Study area</a><a href="/docs/data">Data register &amp; layers</a></nav>
+  </main>
+</div>
+<footer class="stamp">Built 2026-12-16T03:08:04.719795+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<script>
+(function () {
+  var btn = document.getElementById("docsNavToggle");
+  var bar = document.getElementById("docsSidebar");
+  if (!btn || !bar) return;
+  function setOpen(open) {
+    bar.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  }
+  btn.addEventListener("click", function () { setOpen(!bar.classList.contains("open")); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
+  });
+  bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+})();
+</script>
+</body>
+</html>

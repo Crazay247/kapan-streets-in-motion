@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<meta name="theme-color" content="#f3efe6">
+<title>Data register &amp; layers — Kapan Streets in Motion documentation</title>
+<style>
+:root { color-scheme: light;
+  /* Mirrors the simulation page tokens (website/static/css/sim.css);
+     --muted darkened so small text passes AA on paper. */
+  --paper:#f3efe6; --panel:#fffdf8; --ink:#1b1712; --ink-soft:#45403a;
+  --muted:#655f55; --line:#e7dfd0; --line-2:#d8cdb8; --chip:#f6f1e7;
+  --brick:#b3402a; --river:#0e7490;
+  --shadow-sm:0 1px 2px rgba(60,45,25,.07), 0 4px 14px -6px rgba(60,45,25,.10);
+  --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.65;
+       color: var(--ink); background: linear-gradient(180deg,#f7f3ea 0%,var(--paper) 180px);
+       overflow-x: hidden; overflow-x: clip;
+       -webkit-font-smoothing: antialiased; }
+::selection { background: rgba(179,64,42,.20); }
+a { color: var(--river); text-decoration: underline; text-underline-offset: 3px;
+    text-decoration-color: var(--line-2); }
+a:hover { color: var(--brick); text-decoration-color: var(--brick); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: auto; }
+.skip-link:focus { left: 8px; top: 8px; background: var(--ink); color: #fff;
+                   padding: 8px 12px; z-index: 10; text-decoration: none;
+                   display: inline-flex; align-items: center; min-height: 44px; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+             gap: 8px 14px; min-height: 54px; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; background: var(--panel);
+             border-bottom: 1px solid var(--line); }
+.docsNavToggle { display: none; }
+header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 750;
+                    letter-spacing: .04em; white-space: nowrap; }
+header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg,var(--brick),var(--ink));
+                    box-shadow: 4px 4px 0 -1px rgba(179,64,42,.28); flex: none; }
+header.top nav { display: flex; gap: 8px; }
+header.top nav a { font-size: 11px; font-weight: 650; color: var(--ink-soft);
+             text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px;
+             padding: 6px 12px; background: var(--panel); white-space: nowrap; }
+header.top nav a:hover { color: var(--ink); border-color: #cfcabf; background: var(--chip); }
+.layout { display: flex; align-items: stretch; }
+nav.sidebar { flex: 0 0 248px; position: sticky; top: 0; align-self: flex-start;
+              max-height: 100vh; max-height: 100dvh; overflow-y: auto; scrollbar-width: thin;
+              scrollbar-color: var(--line-2) transparent;
+              background: var(--panel); border-right: 1px solid var(--line);
+              padding: 18px 10px 18px 18px; }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none; color: var(--ink-soft);
+                border-left: 3px solid transparent; border-radius: 0 8px 8px 0; font-size: 13.5px; }
+nav.sidebar a:hover { color: var(--ink); background: var(--chip); }
+nav.sidebar a[aria-current="page"] { border-left-color: var(--brick); color: var(--ink);
+                                    font-weight: 700; background: var(--chip); }
+main { flex: 1 1 auto; min-width: 0; max-width: 46rem; padding: 30px 36px 56px 30px;
+       overflow-wrap: anywhere; }
+main h1 { font-family: var(--serif); font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 600; line-height: 1.15;
+          letter-spacing: -.01em; margin: 2px 0 20px; scroll-margin-top: 84px; }
+main h2 { font-family: var(--serif); font-size: clamp(1.2rem, 3vw, 1.4rem); font-weight: 600; line-height: 1.25;
+          margin: 36px 0 10px; padding-top: 20px; border-top: 1px solid var(--line); scroll-margin-top: 84px; }
+main h3 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+          color: var(--ink-soft); margin: 26px 0 8px; scroll-margin-top: 84px; }
+main p { margin: 0 0 12px; }
+main blockquote { margin: 18px 0; padding: 10px 14px 10px 18px; border-left: 3px solid var(--brick);
+          color: var(--ink-soft); background: var(--chip); border-radius: 0 10px 10px 0; }
+main blockquote p { margin: 0; }
+main code { font-size: .88em; background: var(--chip); border: 1px solid var(--line);
+          border-radius: 5px; padding: 1px 5px; }
+main pre { background: var(--ink); color: var(--paper); border-radius: 10px;
+          box-shadow: var(--shadow-sm); padding: 14px 18px; overflow-x: auto; margin: 14px 0; }
+main pre code { background: none; border: 0; padding: 0; font-size: .86em; }
+main table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.5; }
+main th, main td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left;
+           vertical-align: top; overflow-wrap: break-word; }
+main tr:last-child td { border-bottom: 0; }
+main th { background: var(--chip); font-weight: 650; font-size: 12px; letter-spacing: .03em; }
+.table-wrap { overflow-x: auto; max-width: 100%; background: var(--panel);
+              border: 1px solid var(--line); border-radius: 10px;
+              box-shadow: var(--shadow-sm); margin: 14px 0; }
+main img { max-width: 100%; height: auto; }
+main video, main iframe, main object { max-width: 100%; height: auto; }
+main figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line);
+              border-radius: 10px; box-shadow: var(--shadow-sm); padding: 10px; }
+main figure img { display: block; border-radius: 6px; }
+main figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+main hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.prevnext { display: flex; justify-content: space-between; gap: 10px; margin-top: 44px;
+            padding-top: 18px; border-top: 1px solid var(--line); }
+.prevnext a { font-size: 11px; font-weight: 650; color: var(--ink-soft); text-decoration: none;
+              border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 12px;
+              background: var(--panel); }
+.prevnext a:hover { color: var(--ink); background: var(--chip); }
+footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
+               font-size: 12.5px; color: var(--muted); background: var(--panel); }
+@media (max-width: 760px) {
+  header.top { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  header.top nav { flex-wrap: wrap; }
+  header.top nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  .layout { flex-direction: column; }
+  .docsNavToggle { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+                   border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
+                   font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+  nav.sidebar { flex: none; width: 100%; max-height: none; position: static;
+                border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  html.js nav.sidebar { display: none; }
+  html.js nav.sidebar.open { display: block; }
+  nav.sidebar ul { display: block; }
+  nav.sidebar li { margin: 2px 0; }
+  nav.sidebar a { display: flex; align-items: center; min-height: 44px; border-left: 3px solid transparent;
+                  border-radius: 0 8px 8px 0; padding: 9px 12px; font-size: 14px; }
+  nav.sidebar a[aria-current="page"] { border-left-color: var(--ink); }
+  main { padding: 18px 16px calc(40px + env(safe-area-inset-bottom)); width: 100%; max-width: none; }
+  main h1 { font-size: 1.55rem; }
+  main h2 { font-size: 1.25rem; }
+  main pre { padding: 12px 14px; font-size: 12.5px; }
+  main table { font-size: 12.5px; }
+  main th, main td { padding: 7px 9px; }
+  main figure { padding: 8px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .prevnext { flex-wrap: wrap; }
+  .prevnext a { min-height: 44px; display: inline-flex; align-items: center; }
+  .table-wrap th:first-child, .table-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+  .table-wrap th:first-child { background: var(--chip); }
+  main pre { max-width: 100%; }
+}
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="top">
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan — Streets in Motion</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
+  <nav aria-label="Site">
+    <a href="/">Simulation</a>
+    <a href="/docs/">Documentation</a>
+  </nav>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <ul>
+      <li><a href="/docs/">Overview</a></li>
+      <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
+      <li><a href="/docs/study-area">Study area</a></li>
+      <li><a href="/docs/model">Model description (ODD)</a></li>
+      <li><a href="/docs/data" aria-current="page">Data register &amp; layers</a></li>
+      <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
+      <li><a href="/docs/results">Experiments &amp; results</a></li>
+      <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
+      <li><a href="/docs/simulation-guide">Simulation guide</a></li>
+      <li><a href="/docs/references">References</a></li>
+      <li><a href="/docs/roadmap">Roadmap &amp; decisions</a></li>
+    </ul>
+  </nav>
+  <main id="content">
+<h1>Data register &amp; map layers</h1>
+<p>Every dataset the model reads, with where it came from and what it is
+allowed to be used for. Raw and processed field data stay outside this
+repository by design — a thesis repository is not the place for surveyor
+names, phone numbers or household locations — so this register is the
+committed record, and the files themselves stay in the project folders.</p>
+<h2>Register</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What</th>
+<th>Source</th>
+<th>Rows / coverage</th>
+<th>Used for</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>raw/osm/kapan_area.osm</code></td>
+<td>Cached OSM extract for the surrounding neighbourhood</td>
+<td>OpenStreetMap API, downloaded 2026-12-08</td>
+<td>89.7 ha; roads, buildings, POIs</td>
+<td>Network, synthetic origins/destinations</td>
+<td>No <code>lit</code> tags; community-mapped, not a municipal survey</td>
+</tr>
+<tr>
+<td><code>raw/osm/kapan_block.osm</code></td>
+<td>Cached OSM extract around the core block</td>
+<td>OpenStreetMap API, 2026-12-08</td>
+<td>Core-block extent</td>
+<td>Reference / subset check</td>
+<td>Core graph is disconnected when clipped; does not replace the wider network</td>
+</tr>
+<tr>
+<td><code>raw/osm/kapan_block.meta.json</code></td>
+<td>Extract provenance and bounding box</td>
+<td>Generated by <code>scripts/fetch_osm.py</code></td>
+<td>One record</td>
+<td>Reproducibility</td>
+<td>Retain with the raw extract</td>
+</tr>
+<tr>
+<td><code>processed/kapan_block.csv</code></td>
+<td>Routable segment table: width, class, both lighting priors, core flag</td>
+<td>Derived from <code>kapan_area.osm</code> by <code>scripts/build_study_network.py</code></td>
+<td>397 segments, 20.8 km</td>
+<td>Model network</td>
+<td>Lighting and fallback widths are assumptions; steps only where OSM maps them</td>
+</tr>
+<tr>
+<td><code>processed/kapan_nodes.csv</code></td>
+<td>Junction coordinates and core flags</td>
+<td>Same derived extract</td>
+<td>341 junctions</td>
+<td>Routing and mapping</td>
+<td>OSM node identifiers retained</td>
+</tr>
+<tr>
+<td><code>processed/kapan_block.geojson</code></td>
+<td>GIS-readable network export</td>
+<td>Derived from the processed network</td>
+<td>Same 397 segments</td>
+<td>Inspection / figures</td>
+<td>Not a separate observation</td>
+</tr>
+<tr>
+<td><code>processed/kapan_block.attributes.json</code></td>
+<td>Extent, buildings, snapped POI summary</td>
+<td>Same derived extract</td>
+<td>1,574 building origins; 53 snapped facilities</td>
+<td>Demand generation, run metadata</td>
+<td>POI weights are stated assumptions, not observed trip rates</td>
+</tr>
+<tr>
+<td><code>website/static/data/buildings.geojson</code></td>
+<td>3D building footprints with derived heights</td>
+<td>QGIS 3.38.1 <code>ogr2ogr</code> via <code>website/build_3d_data.py</code></td>
+<td>1,581 polygons</td>
+<td>3D visualisation only</td>
+<td>Heights indicative where storeys unmapped (see below)</td>
+</tr>
+<tr>
+<td><code>website/static/data/green.geojson</code></td>
+<td>Mapped public green space</td>
+<td>Same QGIS export</td>
+<td>6 polygons: 2 meadow, 1 park, 1 playground, 1 pitch, 1 wood</td>
+<td>3D visualisation only</td>
+<td>Only what OSM maps; small/private gardens excluded</td>
+</tr>
+<tr>
+<td><code>website/static/data/facilities.geojson</code></td>
+<td>Mapped facilities (education, health, safety, worship, civic, food)</td>
+<td>Same QGIS export</td>
+<td>28 points in six categories</td>
+<td>3D visualisation / context</td>
+<td>OSM coverage uneven — not a service inventory</td>
+</tr>
+<tr>
+<td><code>website/static/data/trees.geojson</code></td>
+<td>Tree markers</td>
+<td>0 from OSM; 535 illustrative placements by <code>website/build_3d_data.py</code></td>
+<td>535 points, all <code>src: "proc"</code></td>
+<td>3D visualisation only</td>
+<td><strong>Not observed trees</strong> — diagrammatic positions and counts</td>
+</tr>
+<tr>
+<td><code>website/static/data/river.geojson</code></td>
+<td>Waterway centrelines (river + stream)</td>
+<td>OSM <code>waterway</code> lines via QGIS/GDAL (<code>website/build_3d_data.py</code>); includes the Dhobi Khola on the west edge and the named Rudramati Khola</td>
+<td>2 lines, 9.3 km</td>
+<td>3D visualisation only</td>
+<td>Centreline only — ribbon widths (7 m / 3.5 m) are diagrammatic, not surveyed channel widths</td>
+</tr>
+<tr>
+<td><code>website/static/data/bridges.geojson</code></td>
+<td>Bridge-tagged ways</td>
+<td>OSM <code>bridge</code> tags via <code>other_tags</code></td>
+<td>4 ways</td>
+<td>3D visualisation only</td>
+<td>Deck ribbons drawn raised; spans are the mapped way geometry</td>
+</tr>
+<tr>
+<td><code>website/static/data/contours.geojson</code></td>
+<td>5 m contour lines</td>
+<td>Derived by <code>website/build_3d_data.py</code> from the SRTM grid below</td>
+<td>27 lines, levels 1315–1380 m</td>
+<td>3D visualisation only</td>
+<td><strong>Diagrammatic</strong>: SRTM 90 m postings, lines draped flat — plan positions only, not a survey DEM</td>
+</tr>
+<tr>
+<td><code>website/static/data/elevation_grid.json</code></td>
+<td>SRTM elevation grid over the model extent</td>
+<td><code>scripts/fetch_elevation_grid.py</code> from OpenTopoData (<code>srtm90m</code>), fetched 2026-12-15</td>
+<td>17×16 postings at 90 m, 1312–1381 m</td>
+<td>Contour derivation (source data)</td>
+<td>Coarse posting; no nulls in this fetch. <strong>Diagrammatic only — never lane-level slope</strong></td>
+</tr>
+<tr>
+<td><code>website/static/data/elevation_grid_30m.json</code></td>
+<td>Finer SRTM grid, same extent</td>
+<td><code>fetch_elevation_grid.py --dataset srtm30m --spacing 30</code>, 2026-12-16</td>
+<td>51×48 postings at 30 m, 1311–1390 m</td>
+<td>DEM map rendering</td>
+<td>Still coarser than lanes; diagrammatic for slope</td>
+</tr>
+<tr>
+<td><code>website/static/data/dem-elevation.png</code>, <code>dem-hillshade.png</code></td>
+<td>Rendered relief maps (see below)</td>
+<td><code>scripts/build_dem_maps.py</code></td>
+<td>1500×1200 PNGs</td>
+<td>Website/docs illustration</td>
+<td>Labelled diagrammatic relief; not used by the model</td>
+</tr>
+<tr>
+<td><code>raw/dem/*.tif</code> (to be supplied)</td>
+<td>Fine DEM, target ≤5 m (survey contours or drone DSM/DTM)</td>
+<td>Author to supply into <code>data/raw/dem/</code> (git-ignored)</td>
+<td>Study extent when supplied</td>
+<td>Terrain sampling (<code>scripts/build_terrain.py</code>)</td>
+<td><strong>Missing — gradient weights stay inert until it exists</strong></td>
+</tr>
+<tr>
+<td><code>processed/kapan_block_terrain.csv</code> (generated)</td>
+<td>Network + elevation/gradient columns</td>
+<td>DEM sampled at 5 m along each segment</td>
+<td>397 segments when built</td>
+<td>Directional gradient cost, Tobler speed</td>
+<td>Not yet generated (no DEM); SRTM-fallback output is tagged and refused by the model</td>
+</tr>
+<tr>
+<td><code>website/static/data/layers.meta.json</code></td>
+<td>Provenance summary for the website layers</td>
+<td>Generated by <code>website/build_3d_data.py</code></td>
+<td>One record per build</td>
+<td>Reproducibility</td>
+<td>Records the OSM / illustrative split</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Relief maps</h2>
+<p>Rendered from the 30 m SRTM grid by <code>scripts/build_dem_maps.py</code> (the
+tinted elevation version is <code>dem-elevation.png</code> alongside it). They show
+where the study block sits in the terrain — low ground to the west/south
+toward the Dhobi Khola, rising north and east — at diagrammatic
+resolution only. Neither map is lane-level slope data, and neither feeds
+the model; gradient in the model awaits a supplied ≤5 m DEM.</p>
+<p><img alt="Kapan relief hillshade from SRTM 30 m (diagrammatic, not lane-level slope)" src="/static/data/dem-hillshade.png" /></p>
+<h2>Website map layers (generated)</h2>
+<p>The scalar entries of the two layer-provenance files, regenerated at
+every documentation build:</p>
+<div class="table-wrap"><table><thead><tr><th>Key</th><th>Value</th><th>Source file</th></tr></thead><tbody><tr><td>buildings</td><td>1581</td><td>buildings.meta.json</td></tr><tr><td>buildings</td><td>1581</td><td>layers.meta.json</td></tr><tr><td>crs</td><td>EPSG:32645 (UTM 45N, metres)</td><td>buildings.meta.json</td></tr><tr><td>crs</td><td>EPSG:32645 (UTM 45N, metres)</td><td>layers.meta.json</td></tr><tr><td>layer</td><td>multipolygons where building IS NOT NULL</td><td>buildings.meta.json</td></tr><tr><td>layer</td><td>multipolygons where building IS NOT NULL</td><td>layers.meta.json</td></tr><tr><td>output</td><td>buildings.geojson</td><td>buildings.meta.json</td></tr><tr><td>output</td><td>buildings.geojson</td><td>layers.meta.json</td></tr><tr><td>output_bytes</td><td>338406</td><td>buildings.meta.json</td></tr><tr><td>output_bytes</td><td>338406</td><td>layers.meta.json</td></tr><tr><td>source_osm</td><td>data/raw/osm/kapan_area.osm</td><td>buildings.meta.json</td></tr><tr><td>source_osm</td><td>data/raw/osm/kapan_area.osm</td><td>layers.meta.json</td></tr><tr><td>tool</td><td>QGIS-bundled ogr2ogr (GDAL 3.9.1, released 2024/06/22)</td><td>buildings.meta.json</td></tr><tr><td>tool</td><td>QGIS-bundled ogr2ogr (GDAL 3.9.1, released 2024/06/22)</td><td>layers.meta.json</td></tr></tbody></table></div>
+
+<h2>Warnings that must travel with these datasets</h2>
+<ul>
+<li><strong>Trees are illustrative.</strong> OSM maps no tree nodes in this extract, so
+  all 535 canopy markers are procedural planting along street verges and
+  inside green polygons (<code>mapped_osm: 0</code>). They dress the 3D scene; they
+  are not a tree survey and must never be quoted as one.</li>
+<li><strong>Contours are SRTM-derived and draped flat.</strong> They come from a 90 m
+  SRTM grid sampled through OpenTopoData — honest plan positions at
+  coarse resolution, drawn flat on the model ground. They show relief
+  tendency (rising north/east, dipping to the river), not surveyed
+  spot heights, and buildings/roads are not seated on the terrain.
+  The same grid, sampled into per-edge elevations, is <strong>refused by the
+  model as lane-level slope</strong> (tagged <code>srtm90m</code>; gradient weights forced
+  to zero): 90 m postings are coarser than most lanes. Real gradient
+  enters only from a ≤5 m DEM via <code>scripts/build_terrain.py</code>.</li>
+<li><strong>Building heights are mostly derived.</strong> Of 1,581 footprints, 259 take
+  heights from OSM <code>building:levels</code> × 3.1 m, 2 use a 9 m amenity
+  fallback, and 1,320 take a default 2-storey 6 m. Per-feature source
+  codes are stored in <code>buildings.geojson</code> itself.</li>
+<li><strong>Lighting is a prior, not an observation.</strong> OSM has no Kapan <code>lit</code>
+  tags; the model carries two explicit lighting priors (<code>lit_class</code>,
+  <code>lit_spine</code>) and night results are reported under both. Fallback
+  segment widths are assumptions in the same way, and steps exist only
+  where OSM mapped them — which is almost nowhere in the core.</li>
+</ul>
+<h2>What the model still needs</h2>
+<p>In priority order:</p>
+<ol>
+<li><strong>Field verification of the geometry</strong> — connectivity, widths and
+   missing steps, before the network can be treated as a measured twin
+   (the network note documents the failure modes).</li>
+<li><strong>A fine DEM (≤5 m)</strong> — drone DSM/DTM or rasterised survey contours
+   into <code>data/raw/dem/</code>, then <code>uv run python scripts/build_terrain.py</code>.
+   Until it exists every gradient weight is inert by design.</li>
+<li><strong>Pedestrian counts per segment at named hours</strong> — the validation
+   target, under the counts contract in <code>data/README.md</code> (template:
+   <code>data/observed_counts_template.csv</code>). Minimum viable: 6–10 segments,
+   two time windows (morning and evening), two repeats on different
+   weekdays, recording exact minutes counted and weather.</li>
+<li><strong>Segment attributes from a dusk walk-over</strong> — lighting, steps and
+   effective width, the highest-priority corrections to the priors.</li>
+<li><strong>Route-choice vignettes</strong> — kept outside this folder; only fitted
+   parameters enter the parameter register (see Behaviour &amp; parameters).</li>
+</ol>
+<p>Register rules: a dataset not in this register does not go into a run;
+counts carry a timestamp and the counter's initials; raw files are never
+cleaned in place — a processed copy is written and the transformation
+recorded here.</p>
+<h2>Sources</h2>
+<ul>
+<li><code>data/README.md</code> — the register this page reproduces.</li>
+<li><code>website/static/data/layers.meta.json</code>, <code>buildings.meta.json</code> — layer
+  provenance (generated table above).</li>
+<li><code>notes/impl_network.md</code> — how the extract becomes a routable graph.</li>
+</ul>
+<nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/model">Model description (ODD)</a><a href="/docs/behaviour">Behaviour &amp; parameters</a></nav>
+  </main>
+</div>
+<footer class="stamp">Built 2026-12-16T03:08:04.719795+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<script>
+(function () {
+  var btn = document.getElementById("docsNavToggle");
+  var bar = document.getElementById("docsSidebar");
+  if (!btn || !bar) return;
+  function setOpen(open) {
+    bar.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  }
+  btn.addEventListener("click", function () { setOpen(!bar.classList.contains("open")); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
+  });
+  bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+})();
+</script>
+</body>
+</html>

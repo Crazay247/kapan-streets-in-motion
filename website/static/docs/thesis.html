@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<meta name="theme-color" content="#f3efe6">
+<title>Thesis &amp; proposal — Kapan Streets in Motion documentation</title>
+<style>
+:root { color-scheme: light;
+  /* Mirrors the simulation page tokens (website/static/css/sim.css);
+     --muted darkened so small text passes AA on paper. */
+  --paper:#f3efe6; --panel:#fffdf8; --ink:#1b1712; --ink-soft:#45403a;
+  --muted:#655f55; --line:#e7dfd0; --line-2:#d8cdb8; --chip:#f6f1e7;
+  --brick:#b3402a; --river:#0e7490;
+  --shadow-sm:0 1px 2px rgba(60,45,25,.07), 0 4px 14px -6px rgba(60,45,25,.10);
+  --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.65;
+       color: var(--ink); background: linear-gradient(180deg,#f7f3ea 0%,var(--paper) 180px);
+       overflow-x: hidden; overflow-x: clip;
+       -webkit-font-smoothing: antialiased; }
+::selection { background: rgba(179,64,42,.20); }
+a { color: var(--river); text-decoration: underline; text-underline-offset: 3px;
+    text-decoration-color: var(--line-2); }
+a:hover { color: var(--brick); text-decoration-color: var(--brick); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: auto; }
+.skip-link:focus { left: 8px; top: 8px; background: var(--ink); color: #fff;
+                   padding: 8px 12px; z-index: 10; text-decoration: none;
+                   display: inline-flex; align-items: center; min-height: 44px; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+             gap: 8px 14px; min-height: 54px; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; background: var(--panel);
+             border-bottom: 1px solid var(--line); }
+.docsNavToggle { display: none; }
+header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 750;
+                    letter-spacing: .04em; white-space: nowrap; }
+header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg,var(--brick),var(--ink));
+                    box-shadow: 4px 4px 0 -1px rgba(179,64,42,.28); flex: none; }
+header.top nav { display: flex; gap: 8px; }
+header.top nav a { font-size: 11px; font-weight: 650; color: var(--ink-soft);
+             text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px;
+             padding: 6px 12px; background: var(--panel); white-space: nowrap; }
+header.top nav a:hover { color: var(--ink); border-color: #cfcabf; background: var(--chip); }
+.layout { display: flex; align-items: stretch; }
+nav.sidebar { flex: 0 0 248px; position: sticky; top: 0; align-self: flex-start;
+              max-height: 100vh; max-height: 100dvh; overflow-y: auto; scrollbar-width: thin;
+              scrollbar-color: var(--line-2) transparent;
+              background: var(--panel); border-right: 1px solid var(--line);
+              padding: 18px 10px 18px 18px; }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none; color: var(--ink-soft);
+                border-left: 3px solid transparent; border-radius: 0 8px 8px 0; font-size: 13.5px; }
+nav.sidebar a:hover { color: var(--ink); background: var(--chip); }
+nav.sidebar a[aria-current="page"] { border-left-color: var(--brick); color: var(--ink);
+                                    font-weight: 700; background: var(--chip); }
+main { flex: 1 1 auto; min-width: 0; max-width: 46rem; padding: 30px 36px 56px 30px;
+       overflow-wrap: anywhere; }
+main h1 { font-family: var(--serif); font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 600; line-height: 1.15;
+          letter-spacing: -.01em; margin: 2px 0 20px; scroll-margin-top: 84px; }
+main h2 { font-family: var(--serif); font-size: clamp(1.2rem, 3vw, 1.4rem); font-weight: 600; line-height: 1.25;
+          margin: 36px 0 10px; padding-top: 20px; border-top: 1px solid var(--line); scroll-margin-top: 84px; }
+main h3 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+          color: var(--ink-soft); margin: 26px 0 8px; scroll-margin-top: 84px; }
+main p { margin: 0 0 12px; }
+main blockquote { margin: 18px 0; padding: 10px 14px 10px 18px; border-left: 3px solid var(--brick);
+          color: var(--ink-soft); background: var(--chip); border-radius: 0 10px 10px 0; }
+main blockquote p { margin: 0; }
+main code { font-size: .88em; background: var(--chip); border: 1px solid var(--line);
+          border-radius: 5px; padding: 1px 5px; }
+main pre { background: var(--ink); color: var(--paper); border-radius: 10px;
+          box-shadow: var(--shadow-sm); padding: 14px 18px; overflow-x: auto; margin: 14px 0; }
+main pre code { background: none; border: 0; padding: 0; font-size: .86em; }
+main table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.5; }
+main th, main td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left;
+           vertical-align: top; overflow-wrap: break-word; }
+main tr:last-child td { border-bottom: 0; }
+main th { background: var(--chip); font-weight: 650; font-size: 12px; letter-spacing: .03em; }
+.table-wrap { overflow-x: auto; max-width: 100%; background: var(--panel);
+              border: 1px solid var(--line); border-radius: 10px;
+              box-shadow: var(--shadow-sm); margin: 14px 0; }
+main img { max-width: 100%; height: auto; }
+main video, main iframe, main object { max-width: 100%; height: auto; }
+main figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line);
+              border-radius: 10px; box-shadow: var(--shadow-sm); padding: 10px; }
+main figure img { display: block; border-radius: 6px; }
+main figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+main hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.prevnext { display: flex; justify-content: space-between; gap: 10px; margin-top: 44px;
+            padding-top: 18px; border-top: 1px solid var(--line); }
+.prevnext a { font-size: 11px; font-weight: 650; color: var(--ink-soft); text-decoration: none;
+              border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 12px;
+              background: var(--panel); }
+.prevnext a:hover { color: var(--ink); background: var(--chip); }
+footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
+               font-size: 12.5px; color: var(--muted); background: var(--panel); }
+@media (max-width: 760px) {
+  header.top { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  header.top nav { flex-wrap: wrap; }
+  header.top nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  .layout { flex-direction: column; }
+  .docsNavToggle { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+                   border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
+                   font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+  nav.sidebar { flex: none; width: 100%; max-height: none; position: static;
+                border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  html.js nav.sidebar { display: none; }
+  html.js nav.sidebar.open { display: block; }
+  nav.sidebar ul { display: block; }
+  nav.sidebar li { margin: 2px 0; }
+  nav.sidebar a { display: flex; align-items: center; min-height: 44px; border-left: 3px solid transparent;
+                  border-radius: 0 8px 8px 0; padding: 9px 12px; font-size: 14px; }
+  nav.sidebar a[aria-current="page"] { border-left-color: var(--ink); }
+  main { padding: 18px 16px calc(40px + env(safe-area-inset-bottom)); width: 100%; max-width: none; }
+  main h1 { font-size: 1.55rem; }
+  main h2 { font-size: 1.25rem; }
+  main pre { padding: 12px 14px; font-size: 12.5px; }
+  main table { font-size: 12.5px; }
+  main th, main td { padding: 7px 9px; }
+  main figure { padding: 8px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .prevnext { flex-wrap: wrap; }
+  .prevnext a { min-height: 44px; display: inline-flex; align-items: center; }
+  .table-wrap th:first-child, .table-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+  .table-wrap th:first-child { background: var(--chip); }
+  main pre { max-width: 100%; }
+}
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="top">
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan — Streets in Motion</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
+  <nav aria-label="Site">
+    <a href="/">Simulation</a>
+    <a href="/docs/">Documentation</a>
+  </nav>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <ul>
+      <li><a href="/docs/">Overview</a></li>
+      <li><a href="/docs/thesis" aria-current="page">Thesis &amp; proposal</a></li>
+      <li><a href="/docs/study-area">Study area</a></li>
+      <li><a href="/docs/model">Model description (ODD)</a></li>
+      <li><a href="/docs/data">Data register &amp; layers</a></li>
+      <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
+      <li><a href="/docs/results">Experiments &amp; results</a></li>
+      <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
+      <li><a href="/docs/simulation-guide">Simulation guide</a></li>
+      <li><a href="/docs/references">References</a></li>
+      <li><a href="/docs/roadmap">Roadmap &amp; decisions</a></li>
+    </ul>
+  </nav>
+  <main id="content">
+<h1>Thesis &amp; proposal</h1>
+<p><strong>Full proposal title:</strong> <em>Agentic Simulation of Urban Society: An AI
+Agent-Based Modelling Approach to a Safe and Inclusive City, with a Case
+Study of a Neighbourhood in Kapan, Kathmandu.</em>
+Submitted by Rajay Bajracharya (081MSUrp019), M.Sc. in Urban Planning,
+Batch 2081, Department of Architecture and Urban Planning, IOE Pulchowk
+Campus, Tribhuvan University (proposal dated December 2026). The shorter
+working title used across the code and this website is <em>AI Agentic
+Simulation of Pedestrian Movement in Kapan</em>.</p>
+<p>This page summarises the submitted proposal. The proposal documents
+themselves live in the thesis vault and are not republished here.</p>
+<h2>The problem</h2>
+<p>Kathmandu's streets carry traffic and most of public life at once — vending,
+waiting, worship, school runs — and that overlap makes them unequal. A lane
+that feels ordinary to one person at eight in the evening can feel unusable
+to a woman on her own, to someone walking with a stick, or to a teenager who
+would rather not be seen: the "geography of fear" (Valentine, 1989), whose
+mechanism is unchanged — people who expect harassment plan around it, and
+the planning shows up as shorter journeys and costlier routes. The same
+lane carries a second, physical risk: on soft valley sediments, in a dense
+neighbourhood of uneven building stock, the narrow lane that is avoided at
+night is also the lane that fills with debris after an earthquake.</p>
+<p>Planning practice has two instruments for questions like these — land-use
+maps and perception surveys — and both describe conditions without being
+able to test a proposal. Neither can say whether adding four streetlights,
+widening a lane or keeping a second exit open would change who walks
+where, differently for different people. Agent-based modelling supplies
+that missing test step, and a digital twin keeps the representation in
+correspondence with a real place as it changes — which is why the study's
+first phase is survey work rather than code, and why its known weakness
+(borrowed behavioural parameters, rare validation) is designed against
+from the start.</p>
+<h2>Research questions</h2>
+<ol>
+<li>How do street layout, time of day and crowding shape the routes different
+   social groups take through a dense Kathmandu neighbourhood — and how far
+   does the built environment, rather than the groups' own capabilities,
+   account for differences in earthquake evacuation outcomes?</li>
+<li>Which lanes do women, older people, children, people with disabilities
+   and sexual and gender minorities avoid or under-use, at which times, and
+   which built-environment features cause the avoidance?</li>
+<li>How do evacuation times and the number of agents delayed or trapped
+   differ between groups under a scenario earthquake/flood?</li>
+<li>Which design changes improve everyday safety and evacuation outcomes at
+   the same time — and which improve one at the expense of the other?</li>
+</ol>
+<h2>Objectives</h2>
+<p><strong>Primary:</strong> develop and test an agent-based digital twin that simulates
+the everyday movement and hazard response of different social groups in a
+selected Kapan neighbourhood, and derive design recommendations from the
+results.</p>
+<p><strong>Secondary:</strong> define agent types and estimate behavioural weights from a
+structured field survey and published evidence rather than assumption;
+build the digital twin from open geodata, field mapping and a lighting and
+facility survey; simulate quiet daytime, peak bazaar and night-time
+conditions and identify group-specific avoidance; simulate an earthquake
+scenario and compare evacuation outcomes across groups; test design
+interventions in the model and translate results into planning
+recommendations.</p>
+<h2>Research design</h2>
+<p>The study adopts a realist ontology — streets, crowds and hazards exist
+independently of their description, but their significance for safety is
+produced through the interaction of physical form, social norms and
+expectation — with a post-positivist, pragmatic paradigm: measurable,
+falsifiable relationships between street form and behaviour, tested by
+whether the model helps a planner decide. The approach is quantitative and
+simulation-based, with a small structured survey supplying the behavioural
+parameters: the survey is the calibration instrument, not the research
+itself, and its size (~120 respondents) is set by the number of parameters
+to estimate. Fieldwork and modelling overlap deliberately, in seven
+stages:</p>
+<figure><img src="/static/docs/assets/fig3_research_design.png" alt="Research design"><figcaption>Research design</figcaption></figure>
+
+<ol>
+<li><strong>Literature and method review</strong> — ABM practice, pedestrian evacuation,
+   gender and night-time safety, and the Nepali evidence base.</li>
+<li><strong>Site and data</strong> — field walk, base map, lighting and facility survey,
+   pedestrian counts.</li>
+<li><strong>Behavioural survey</strong> — structured questionnaire (n ≈ 120) with route
+   vignettes and safety ratings.</li>
+<li><strong>Digital twin and agents</strong> — QGIS geometry, the Python/Mesa model,
+   behavioural archetypes.</li>
+<li><strong>Scenarios and calibration</strong> — day, peak, night and hazard scenarios,
+   pattern-matched against counts.</li>
+<li><strong>Validation and intervention tests</strong> — held-out counts, sensitivity,
+   lighting and exit tests.</li>
+<li><strong>Findings and recommendations</strong> — group-differentiated maps,
+   evacuation results, design rules.</li>
+</ol>
+<h2>Status against the proposal</h2>
+<p>Implemented so far (stages 4–5, demonstration only): the real-network
+model, its seven scenarios, the ensemble demonstration run, and this
+website. Still ahead: the field counts and lighting audit (stage 2), the
+vignette survey and weight estimation (stage 3), calibration and
+validation against held-out counts (stages 5–6), and any hazard model
+beyond the current lane-closure diagnostic (stage 5). The proposal's
+limitations stand as written: one neighbourhood only, coefficients not
+transferable without re-estimation, a simplified earthquake representation
+when it is built, and wider uncertainty for groups whose Kathmandu data
+is thin and qualitative.</p>
+<h2>Sources</h2>
+<ul>
+<li><code>Agentic Simulation Thessis Proposal.docx</code> (thesis vault) — title page,
+  §§1–10: introduction, background, need and importance, problem
+  statement, research questions and objectives, research design,
+  methodology, study area, expected outputs, limitations and assumptions.</li>
+<li><code>figures/fig3_research_design.png</code> (thesis vault) — research-design
+  diagram above.</li>
+</ul>
+<nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/">Overview</a><a href="/docs/study-area">Study area</a></nav>
+  </main>
+</div>
+<footer class="stamp">Built 2026-12-16T03:08:04.719795+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<script>
+(function () {
+  var btn = document.getElementById("docsNavToggle");
+  var bar = document.getElementById("docsSidebar");
+  if (!btn || !bar) return;
+  function setOpen(open) {
+    bar.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  }
+  btn.addEventListener("click", function () { setOpen(!bar.classList.contains("open")); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
+  });
+  bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+})();
+</script>
+</body>
+</html>

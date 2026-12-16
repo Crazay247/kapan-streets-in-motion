@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<meta name="theme-color" content="#f3efe6">
+<title>Implementation &amp; reproducibility — Kapan Streets in Motion documentation</title>
+<style>
+:root { color-scheme: light;
+  /* Mirrors the simulation page tokens (website/static/css/sim.css);
+     --muted darkened so small text passes AA on paper. */
+  --paper:#f3efe6; --panel:#fffdf8; --ink:#1b1712; --ink-soft:#45403a;
+  --muted:#655f55; --line:#e7dfd0; --line-2:#d8cdb8; --chip:#f6f1e7;
+  --brick:#b3402a; --river:#0e7490;
+  --shadow-sm:0 1px 2px rgba(60,45,25,.07), 0 4px 14px -6px rgba(60,45,25,.10);
+  --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.65;
+       color: var(--ink); background: linear-gradient(180deg,#f7f3ea 0%,var(--paper) 180px);
+       overflow-x: hidden; overflow-x: clip;
+       -webkit-font-smoothing: antialiased; }
+::selection { background: rgba(179,64,42,.20); }
+a { color: var(--river); text-decoration: underline; text-underline-offset: 3px;
+    text-decoration-color: var(--line-2); }
+a:hover { color: var(--brick); text-decoration-color: var(--brick); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: auto; }
+.skip-link:focus { left: 8px; top: 8px; background: var(--ink); color: #fff;
+                   padding: 8px 12px; z-index: 10; text-decoration: none;
+                   display: inline-flex; align-items: center; min-height: 44px; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+             gap: 8px 14px; min-height: 54px; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; background: var(--panel);
+             border-bottom: 1px solid var(--line); }
+.docsNavToggle { display: none; }
+header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 750;
+                    letter-spacing: .04em; white-space: nowrap; }
+header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg,var(--brick),var(--ink));
+                    box-shadow: 4px 4px 0 -1px rgba(179,64,42,.28); flex: none; }
+header.top nav { display: flex; gap: 8px; }
+header.top nav a { font-size: 11px; font-weight: 650; color: var(--ink-soft);
+             text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px;
+             padding: 6px 12px; background: var(--panel); white-space: nowrap; }
+header.top nav a:hover { color: var(--ink); border-color: #cfcabf; background: var(--chip); }
+.layout { display: flex; align-items: stretch; }
+nav.sidebar { flex: 0 0 248px; position: sticky; top: 0; align-self: flex-start;
+              max-height: 100vh; max-height: 100dvh; overflow-y: auto; scrollbar-width: thin;
+              scrollbar-color: var(--line-2) transparent;
+              background: var(--panel); border-right: 1px solid var(--line);
+              padding: 18px 10px 18px 18px; }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none; color: var(--ink-soft);
+                border-left: 3px solid transparent; border-radius: 0 8px 8px 0; font-size: 13.5px; }
+nav.sidebar a:hover { color: var(--ink); background: var(--chip); }
+nav.sidebar a[aria-current="page"] { border-left-color: var(--brick); color: var(--ink);
+                                    font-weight: 700; background: var(--chip); }
+main { flex: 1 1 auto; min-width: 0; max-width: 46rem; padding: 30px 36px 56px 30px;
+       overflow-wrap: anywhere; }
+main h1 { font-family: var(--serif); font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 600; line-height: 1.15;
+          letter-spacing: -.01em; margin: 2px 0 20px; scroll-margin-top: 84px; }
+main h2 { font-family: var(--serif); font-size: clamp(1.2rem, 3vw, 1.4rem); font-weight: 600; line-height: 1.25;
+          margin: 36px 0 10px; padding-top: 20px; border-top: 1px solid var(--line); scroll-margin-top: 84px; }
+main h3 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+          color: var(--ink-soft); margin: 26px 0 8px; scroll-margin-top: 84px; }
+main p { margin: 0 0 12px; }
+main blockquote { margin: 18px 0; padding: 10px 14px 10px 18px; border-left: 3px solid var(--brick);
+          color: var(--ink-soft); background: var(--chip); border-radius: 0 10px 10px 0; }
+main blockquote p { margin: 0; }
+main code { font-size: .88em; background: var(--chip); border: 1px solid var(--line);
+          border-radius: 5px; padding: 1px 5px; }
+main pre { background: var(--ink); color: var(--paper); border-radius: 10px;
+          box-shadow: var(--shadow-sm); padding: 14px 18px; overflow-x: auto; margin: 14px 0; }
+main pre code { background: none; border: 0; padding: 0; font-size: .86em; }
+main table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.5; }
+main th, main td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left;
+           vertical-align: top; overflow-wrap: break-word; }
+main tr:last-child td { border-bottom: 0; }
+main th { background: var(--chip); font-weight: 650; font-size: 12px; letter-spacing: .03em; }
+.table-wrap { overflow-x: auto; max-width: 100%; background: var(--panel);
+              border: 1px solid var(--line); border-radius: 10px;
+              box-shadow: var(--shadow-sm); margin: 14px 0; }
+main img { max-width: 100%; height: auto; }
+main video, main iframe, main object { max-width: 100%; height: auto; }
+main figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line);
+              border-radius: 10px; box-shadow: var(--shadow-sm); padding: 10px; }
+main figure img { display: block; border-radius: 6px; }
+main figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+main hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.prevnext { display: flex; justify-content: space-between; gap: 10px; margin-top: 44px;
+            padding-top: 18px; border-top: 1px solid var(--line); }
+.prevnext a { font-size: 11px; font-weight: 650; color: var(--ink-soft); text-decoration: none;
+              border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 12px;
+              background: var(--panel); }
+.prevnext a:hover { color: var(--ink); background: var(--chip); }
+footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
+               font-size: 12.5px; color: var(--muted); background: var(--panel); }
+@media (max-width: 760px) {
+  header.top { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  header.top nav { flex-wrap: wrap; }
+  header.top nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  .layout { flex-direction: column; }
+  .docsNavToggle { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+                   border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
+                   font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+  nav.sidebar { flex: none; width: 100%; max-height: none; position: static;
+                border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  html.js nav.sidebar { display: none; }
+  html.js nav.sidebar.open { display: block; }
+  nav.sidebar ul { display: block; }
+  nav.sidebar li { margin: 2px 0; }
+  nav.sidebar a { display: flex; align-items: center; min-height: 44px; border-left: 3px solid transparent;
+                  border-radius: 0 8px 8px 0; padding: 9px 12px; font-size: 14px; }
+  nav.sidebar a[aria-current="page"] { border-left-color: var(--ink); }
+  main { padding: 18px 16px calc(40px + env(safe-area-inset-bottom)); width: 100%; max-width: none; }
+  main h1 { font-size: 1.55rem; }
+  main h2 { font-size: 1.25rem; }
+  main pre { padding: 12px 14px; font-size: 12.5px; }
+  main table { font-size: 12.5px; }
+  main th, main td { padding: 7px 9px; }
+  main figure { padding: 8px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .prevnext { flex-wrap: wrap; }
+  .prevnext a { min-height: 44px; display: inline-flex; align-items: center; }
+  .table-wrap th:first-child, .table-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+  .table-wrap th:first-child { background: var(--chip); }
+  main pre { max-width: 100%; }
+}
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="top">
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan — Streets in Motion</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
+  <nav aria-label="Site">
+    <a href="/">Simulation</a>
+    <a href="/docs/">Documentation</a>
+  </nav>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <ul>
+      <li><a href="/docs/">Overview</a></li>
+      <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
+      <li><a href="/docs/study-area">Study area</a></li>
+      <li><a href="/docs/model">Model description (ODD)</a></li>
+      <li><a href="/docs/data">Data register &amp; layers</a></li>
+      <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
+      <li><a href="/docs/results">Experiments &amp; results</a></li>
+      <li><a href="/docs/implementation" aria-current="page">Implementation &amp; reproducibility</a></li>
+      <li><a href="/docs/simulation-guide">Simulation guide</a></li>
+      <li><a href="/docs/references">References</a></li>
+      <li><a href="/docs/roadmap">Roadmap &amp; decisions</a></li>
+    </ul>
+  </nav>
+  <main id="content">
+<h1>Implementation &amp; reproducibility</h1>
+<p>How the code is organised, the contracts it relies on, the performance
+work that made the ensembles affordable, and the rules that keep every
+thesis number traceable to a run.</p>
+<h2>Code map</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+<th>Key inputs → outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/kapan_abm/route_choice.py</code></td>
+<td>The cost model — the only place behaviour enters. <code>RoutePreferences</code> weights + perceived-cost formula.</td>
+<td>preference weights → per-segment perceived cost</td>
+</tr>
+<tr>
+<td><code>src/kapan_abm/profiles.py</code></td>
+<td>The six named behavioural profiles (P0–P5), rationale text, and scenario population shares.</td>
+<td>literature mechanisms → labelled prior profiles</td>
+</tr>
+<tr>
+<td><code>src/kapan_abm/network.py</code></td>
+<td>Graph construction (toy block + CSV loader), the edge-CSV contract, validation.</td>
+<td>edge CSV → routable NetworkX graph; rejects disconnected / zero-length graphs</td>
+</tr>
+<tr>
+<td><code>src/kapan_abm/agents.py</code></td>
+<td><code>Pedestrian</code>: least-perceived-cost routing, distance-budgeted walking, reroute-on-closure, stranded recording.</td>
+<td>prefs + route → arrivals, travel times, distances</td>
+</tr>
+<tr>
+<td><code>src/kapan_abm/model.py</code></td>
+<td><code>KapanModel</code>: clock, demand, scenario toggles, directional + undirected segment counts, <code>run_until_clear()</code>.</td>
+<td>network + trips + scenario → trip/edge/time-series records</td>
+</tr>
+<tr>
+<td><code>src/kapan_abm/demand.py</code>, <code>scenarios.py</code></td>
+<td>Gravity trip generation from buildings/facilities; the seven scenario definitions and lighting/crowding priors.</td>
+<td>OSM-derived tables → trip lists, scenario settings</td>
+</tr>
+<tr>
+<td><code>src/kapan_abm/ensemble.py</code></td>
+<td>Monte-Carlo replication over explicit seeds; opt-in parallel ensembles.</td>
+<td>seed list + model kwargs → per-seed summaries, median + interval</td>
+</tr>
+<tr>
+<td><code>src/kapan_abm/__main__.py</code></td>
+<td>CLI and run-folder writer.</td>
+<td>flags (trips, seed, replications, <code>--close</code>, <code>--csv</code>) → <code>summary.json</code>, <code>trips.csv</code>, <code>edges.csv</code>, <code>timeseries.csv</code></td>
+</tr>
+<tr>
+<td><code>scripts/run_demo.py</code></td>
+<td>Real-network demonstration: seven scenarios, ensembles, sensitivity sweep, figures, animation.</td>
+<td>processed network + seeds → <code>outputs/demo/full/</code> with <code>run.json</code> provenance</td>
+</tr>
+<tr>
+<td><code>scripts/build_terrain.py</code></td>
+<td>Samples a ≤5 m DEM along every segment into elevation/gradient columns + viewer heightmap; SRTM fallback is tagged and refused by the model.</td>
+<td>DEM GeoTIFF → <code>kapan_block_terrain.csv</code> + <code>heightmap.json</code></td>
+</tr>
+<tr>
+<td><code>scripts/calibrate.py</code></td>
+<td>Compares simulated segment shares with observed counts (train/hold-out split); refuses a "calibrated" label on non-real data.</td>
+<td>counts CSV + edges CSV → report JSON/Markdown</td>
+</tr>
+<tr>
+<td><code>scripts/sensitivity.py</code> / <code>scripts/run_ensemble.py</code></td>
+<td>One-at-a-time weight sweeps with tornado output; ensemble runs with median/p10/p90 intervals.</td>
+<td>network + seeds → CSV/SVG/JSON reports</td>
+</tr>
+<tr>
+<td><code>scripts/build_report.py</code></td>
+<td>Proposal-formatted DOCX report built from a run folder, so document numbers stay tied to their run.</td>
+<td>run folder → DOCX (export to PDF via Word)</td>
+</tr>
+<tr>
+<td><code>website/server.py</code></td>
+<td>FastAPI app holding one live <code>KapanModel</code>; stateless step-sync for serverless hosting; serves <code>/</code> and <code>/docs</code>.</td>
+<td>HTTP requests → agent-position snapshots</td>
+</tr>
+<tr>
+<td><code>website/build_3d_data.py</code></td>
+<td>QGIS/GDAL export of the 3D map layers from the cached OSM extract.</td>
+<td><code>kapan_area.osm</code> → <code>website/static/data/*.geojson</code> + meta JSONs</td>
+</tr>
+<tr>
+<td><code>scripts/build_docs.py</code></td>
+<td>This documentation: renders <code>website/docs-src/</code> and generates tables/galleries/references from the thesis vault.</td>
+<td>vault + repo sources → <code>website/static/docs/</code> (git-ignored)</td>
+</tr>
+</tbody>
+</table></div>
+<h2>The network contract</h2>
+<p>One row per undirected segment, CSV, UTF-8, header:</p>
+<pre><code>u,v,length_m,u_x,u_y,v_x,v_y,width_m,lit,steps,crowding,passable,name,kind
+</code></pre>
+<ul>
+<li><code>u</code>, <code>v</code> are short stable junction ids — they appear in every output
+  table, so digitise ids once and never renumber casually.</li>
+<li>Coordinates are <strong>projected metres</strong> (UTM 45N / EPSG:32645 for Kapan).
+  Lat/lon exports fail silently: a degree there is ~96 km, so lengths
+  come out absurd rather than erroring.</li>
+<li><code>length_m</code> is plan length; leaving it 0 lets the loader derive it from
+  coordinates — the one always-recoverable error.</li>
+<li>Booleans accept <code>true/false</code>, <code>yes/no</code>, <code>1/0</code>.</li>
+</ul>
+<p>The three mistakes that bite, all documented in <code>impl_network.md</code>:
+<strong>disconnected graphs</strong> (one junction digitised twice under different
+ids — validation stops the run; fix the ids, never merge by hand in the
+model), <strong>doubled segments</strong> (a street entered in both directions;
+NetworkX silently keeps one parallel edge — deduplicate on
+<code>(min(u,v), max(u,v))</code>), and <strong>wrong CRS</strong> (total length in the hundreds
+says the layer is in degrees). Sanity targets before wiring a network
+in: total length within ~10% of the measured street length, every
+junction reachable, no segment under 2 m.</p>
+<h2>Performance work (2026-12-14)</h2>
+<p>Profiling showed spawn — one Dijkstra search <strong>per pedestrian</strong> —
+consuming 81% of a benchmark run. The optimisation pass
+(<code>notes/impl_mesa_performance.md</code>) changed computation, never behaviour:</p>
+<ol>
+<li><strong>Cached single-source routing trees.</strong> Perceived cost is
+   precomputed once per profile; one single-source Dijkstra per
+   (profile, source junction) replaces one search per pedestrian —
+   the predecessor tree is the same one target-terminated search
+   follows.</li>
+<li><strong>O(1) bookkeeping</strong> — finished-id set for active counts, running
+   arrival sum, set-backed stranding checks — replacing per-tick
+   population scans.</li>
+<li><strong>Cached live edge data</strong>, so each step fetches a segment's data
+   once while mid-run closures still take effect immediately.</li>
+<li><strong>Opt-in parallel ensembles</strong> (<code>--workers N</code>); serial stays default
+   and explicit seeds keep streams identical either way. Mesa's
+   <code>batch_run</code> was deliberately not used: its SeedSequence-drawn seeds
+   would change the published demonstration's streams.</li>
+</ol>
+<p>Verification was equivalence, not vibes: the benchmark summary stayed
+bit-identical, 7,758 origin–destination–profile route comparisons
+showed 0 differing routes, and <code>tests/test_mesa_performance.py</code> pins
+routing equivalence, cache invalidation on close/reopen, and
+parallel == serial. Rule of thumb recorded in the note: parallelism
+only pays from roughly 40+ seeds.</p>
+<h2>The website server</h2>
+<p><code>website/server.py</code> is a small FastAPI app. The browser never
+reimplements the model; the server owns one real <code>KapanModel</code> and
+returns interpolated agent positions per tick (1 tick = 1 minute).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/meta</code></td>
+<td>Personas, cases, scenarios, edge geometry/classes/widths the page draws</td>
+</tr>
+<tr>
+<td><code>POST /api/reset</code></td>
+<td>Rebuild the model for a scenario/seed/trip count</td>
+</tr>
+<tr>
+<td><code>POST /api/step</code></td>
+<td>Advance to a requested minute (stateless sync, below)</td>
+</tr>
+<tr>
+<td><code>POST /api/toggle</code></td>
+<td>Close/reopen one segment via the model's real closure logic</td>
+</tr>
+<tr>
+<td><code>GET /api/state</code></td>
+<td>Current snapshot (auto-creates a day run on first call)</td>
+</tr>
+<tr>
+<td><code>GET /</code>, <code>GET /docs…</code></td>
+<td>Simulation page; generated documentation or the not-built notice</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Stateless step sync (Vercel).</strong> Serverless instances are disposable,
+so <code>/api/step</code> carries no session: the page sends its run identity
+(scenario, seed, trips, minute, closure-event log) with every step,
+and the server reuses its cached model or rebuilds and replays the
+event log deterministically — verified to reproduce bit-identical
+agent positions after a cold restart. Deployment is configured in
+<code>pyproject.toml</code> (<code>[tool.vercel] entrypoint = "website.server:app"</code>)
+and <code>vercel.json</code>; runtime dependencies are mirrored in
+<code>requirements.txt</code>, and the documentation build (<code>markdown</code>, dev-only)
+is intentionally not among them. Keyboard operation of the page
+(camera, presets, play/pause) is documented in the Simulation guide.</p>
+<h2>Reproducibility rules</h2>
+<ol>
+<li><strong>A single run is an anecdote.</strong> Report ensembles: seed list
+   recorded, median plus interval — <code>ensemble.py</code> exists for that.</li>
+<li><strong>Behaviour comes from evidence, not tuning.</strong> Demonstration
+   profiles are labelled expert priors (<code>prior:*</code>); the zero-weight
+   <code>baseline_shortest_path</code> / P0 remains the geometry reference.</li>
+<li><strong>A number in the thesis must be traceable to a run folder.</strong> Every
+   run stamps its exact parameters and seed into <code>summary.json</code> /
+   <code>run.json</code>; reports and figures are generated from those folders,
+   never typed from memory.</li>
+<li><strong>Tests derive expected values on paper first.</strong> New numerical
+   behaviour gets a test whose expected value is hand-multiplied from
+   the stated inputs (see <code>tests/test_route_choice.py</code>); a test that
+   asserts whatever the code currently prints is not a test.</li>
+</ol>
+<h2>How to run</h2>
+<pre><code class="language-powershell">uv sync --extra dev --extra web        # + --extra report / --extra gis as needed
+uv run python -m pytest                # full test gate
+uv run python -m kapan_abm --pedestrians 200 --seed 7   # toy-block run
+uv run python scripts/run_demo.py --seeds 40 --trips 1200 --out outputs/demo/full
+uv run python scripts/build_docs.py    # rebuild this documentation
+uv run python website/server.py        # http://127.0.0.1:8017
+</code></pre>
+<h2>Sources</h2>
+<ul>
+<li><code>notes/impl_network.md</code> — edge-CSV contract and failure modes.</li>
+<li><code>notes/impl_mesa_performance.md</code> — performance pass and its
+  bit-identical verification.</li>
+<li><code>website/README.md</code> — website behaviour and deployment notes.</li>
+<li>Module docstrings under <code>src/kapan_abm/</code> — code map responsibilities.</li>
+</ul>
+<nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/results">Experiments &amp; results</a><a href="/docs/simulation-guide">Simulation guide</a></nav>
+  </main>
+</div>
+<footer class="stamp">Built 2026-12-16T03:08:04.719795+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<script>
+(function () {
+  var btn = document.getElementById("docsNavToggle");
+  var bar = document.getElementById("docsSidebar");
+  if (!btn || !bar) return;
+  function setOpen(open) {
+    bar.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  }
+  btn.addEventListener("click", function () { setOpen(!bar.classList.contains("open")); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
+  });
+  bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+})();
+</script>
+</body>
+</html>

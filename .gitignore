@@ -22,7 +22,7 @@ Thumbs.db
 # Vercel local state
 .vercel/
 
-# Generated research documentation (built from the thesis vault by
-# scripts/build_docs.py; local/private — never commit vault copies)
-website/static/docs/
+# Generated research documentation: built locally by scripts/build_docs.py
+# from the thesis vault and COMMITTED so the public Vercel deployment can
+# serve /docs (the vault itself is never committed). Rebuild + commit to refresh.
 .vercel
