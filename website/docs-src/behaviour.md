@@ -32,25 +32,25 @@ total perceived cost (Dijkstra).
 
 | Profile | `w_unlit` | `w_crowding` | `w_uphill` | `w_downhill` | `step_penalty_m` | Speed (m/min) | Status |
 |---|---:|---:|---:|---:|---:|---:|---|
-| `P0_shortest_path` | 0.00 | 0.00 | 0.00 | 0.00 | 0 | 72 | Geometry reference; no behaviour |
-| `P1_day_ambient` | 0.15 | +0.35 | 0.50 | 0.00 | 45 | 72 | Expert prior; replace with survey estimates |
-| `P2_evening_cautious` | 0.55 | -0.15 | 0.80 | 0.00 | 45 | 72 | Expert prior; replace with survey estimates |
-| `P3_evening_avoidant` | 1.10 | -0.35 | 1.00 | 0.00 | 30 | 72 | Expert prior; replace with survey estimates |
-| `P4_mobility_limited` | 0.25 | +0.15 | 2.50 | 0.50 | 220 | 52 | Expert prior; replace with survey estimates |
-| `P5_evacuation` | 0.00 | 0.00 | 0.00 | 0.00 | 10 | 72 | Registered for later; not used in the current seven scenarios (used by the website showcase) |
+| `P0_male` | 0.20 | +0.10 | 0.40 | 0.00 | 20 | 72 | Author-defined prior; replace with survey estimates |
+| `P1_female` | 1.10 | -0.35 | 1.00 | 0.00 | 30 | 72 | Author-defined prior; replace with survey estimates |
+| `P2_child` | 0.15 | +0.30 | 0.50 | 0.00 | 25 | 60 | Author-defined prior; replace with survey estimates |
+| `P3_elderly` | 0.25 | +0.15 | 2.50 | 0.50 | 220 | 52 | Author-defined prior; replace with survey estimates |
+| `P4_pwd` | 0.30 | +0.35 | 3.00 | 0.80 | 300 | 45 | Author-defined prior; replace with survey estimates |
+| `P5_sexual_minority` | 0.70 | -0.20 | 0.60 | 0.00 | 45 | 72 | Author-defined prior (no published estimate); replace with survey estimates |
 
-All non-reference values are **expert-elicited demonstration priors**,
-not estimates and not calibrated coefficients. Their mechanisms follow
-the literature — Filomena & Wozniak (2025) on night-time avoidance of
+All values are **author-defined demonstration priors** for six demographic
+archetypes, not estimates and not calibrated coefficients. Their mechanisms
+follow the literature — Filomena & Wozniak (2025) on night-time avoidance of
 unlit, uncrowded streets and preference for busy, overlooked routes;
 Cui et al. (2023) on lighting, enclosure and activity predicting
 perceived safety, most strongly for women; Helbing (1995) on speed
 falling with density — but no published point estimate for `w_unlit`
 exists to borrow, so the magnitudes are explicit assumptions chosen so
 the trade-offs are visible in a 400 m block. They are not transferable.
-Every run using them is labelled `prior:*` in its output. `P0` keeps
-zero weights in all future versions, so prior-driven results can always
-be compared against pure distance.
+Every run using them is labelled `prior:*` in its output. The zero-weight
+`baseline_shortest_path` profile remains the geometry control, so
+prior-driven results can always be compared against pure distance.
 
 A negative crowding weight is not a typo: by day a crowd is a nuisance
 to route around (+0.35); after dark the same crowd is company and
@@ -58,10 +58,10 @@ deterrence (−0.15 to −0.35), so the sign flips — the single most
 interesting behaviour this demonstration can show, and it comes from
 the literature, not from tuning.
 
-Speeds: the model default is 72 m/min (1.2 m/s); `P4` uses 52 m/min as
-a demonstration assumption for a mobility-limited walker. The survey
-and field timing should replace these values if they support a
-different local speed. On sloping ground (fine DEM only), speed also
+Speeds: the model default is 72 m/min (1.2 m/s); `P3_elderly` uses
+52 m/min, `P2_child` 60 m/min and `P4_pwd` 45 m/min as demonstration
+assumptions. The survey and field timing should replace these values if
+they support a different local speed. On sloping ground (fine DEM only), speed also
 carries a Tobler (1993) hiking prior — normalised to 1.0 on the flat,
 clamped to [0.25, 1.20], applied as effective distance per segment.
 Tobler's function comes from Swiss trail data, not urban lanes; it is
@@ -77,12 +77,12 @@ colour-blind-safe Okabe–Ito palette.
 
 | Key | Character | Behaviour in the model |
 |---|---|---|
-| P0 | **Dawa**, the Courier | Pure shortest path; ignores light, crowd and steps. The control case. |
-| P1 | **Sita**, the Shopkeeper | Daytime errands; mildly avoids crowds, small stair penalty. |
-| P2 | **Ramesh**, the Commuter | After dark, walks half again as far to stay lit; crowd is reassurance. |
-| P3 | **Anita**, the Late Student | After dark, will walk twice the distance to stay lit; the geography-of-fear profile. |
-| P4 | **Budi**, walking with a child | Slower (52 m/min); stepped passages are effectively impassable. |
-| P5 | **Kiran**, emergency egress | Shortest known route; lighting and comfort stop mattering. |
+| P0 | **Male**, direct routes | Direct routes first; light, crowd and stairs rarely change the choice. |
+| P1 | **Female**, strongest night detours | After dark, will walk twice the distance to stay lit; seeks busy, overlooked streets. |
+| P2 | **Child**, with an adult · slower pace | Accompanied trips (60 m/min); mild crowd and stair sensitivity. |
+| P3 | **Elderly**, avoids stairs and climbs | Slower (52 m/min); stepped passages are effectively impassable. |
+| P4 | **PWD**, step-free, clear lanes | Slowest pace (45 m/min); stairs effectively impassable, climbs cost most. |
+| P5 | **Sexual Minority**, safety-seeking at night | At night, detours to lit, busy, overlooked lanes; by day like the general population. |
 
 Profiles are model constructs with estimated population shares, not
 claims about particular women, older people or any other real group —

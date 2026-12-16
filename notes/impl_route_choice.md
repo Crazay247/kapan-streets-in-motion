@@ -30,12 +30,12 @@ exactly zero when a network carries no fine-DEM elevations.
 
 | Profile | `w_unlit` | `w_crowding` | `w_uphill` | `w_downhill` | `step_penalty_m` | Speed (m/min) | Status |
 |---|---:|---:|---:|---:|---:|---:|---|
-| `P0_shortest_path` | 0.00 | 0.00 | 0.00 | 0.00 | 0 | 72 | Geometry reference; no behaviour |
-| `P1_day_ambient` | 0.15 | +0.35 | 0.50 | 0.00 | 45 | 72 | Expert prior; replace with survey estimates |
-| `P2_evening_cautious` | 0.55 | -0.15 | 0.80 | 0.00 | 45 | 72 | Expert prior; replace with survey estimates |
-| `P3_evening_avoidant` | 1.10 | -0.35 | 1.00 | 0.00 | 30 | 72 | Expert prior; replace with survey estimates |
-| `P4_mobility_limited` | 0.25 | +0.15 | 2.50 | 0.50 | 220 | 52 | Expert prior; replace with survey estimates |
-| `P5_evacuation` | 0.00 | 0.00 | 0.00 | 0.00 | 10 | 72 | Registered for later; not used in the current seven scenarios (used by the website showcase) |
+| `P0_male` | 0.20 | +0.10 | 0.40 | 0.00 | 20 | 72 | Author-defined prior; replace with survey estimates |
+| `P1_female` | 1.10 | -0.35 | 1.00 | 0.00 | 30 | 72 | Author-defined prior; replace with survey estimates |
+| `P2_child` | 0.15 | +0.30 | 0.50 | 0.00 | 25 | 60 | Author-defined prior; replace with survey estimates |
+| `P3_elderly` | 0.25 | +0.15 | 2.50 | 0.50 | 220 | 52 | Author-defined prior; replace with survey estimates |
+| `P4_pwd` | 0.30 | +0.35 | 3.00 | 0.80 | 300 | 45 | Author-defined prior; replace with survey estimates |
+| `P5_sexual_minority` | 0.70 | -0.20 | 0.60 | 0.00 | 45 | 72 | Author-defined prior (no published estimate); replace with survey estimates |
 
 Gradient speed (prior, `agents.py`): walking speed on a slope uses Tobler's
 hiking function normalised to 1.0 on the flat — factor(S) =
@@ -55,16 +55,22 @@ and `emergent_crowding` (crowding recomputed each tick from live occupancy,
 saturating at five walkers per metre of width — a stated prior, not a
 measured capacity).
 
-All non-reference values are **expert-elicited demonstration priors**, not
-estimates and not calibrated coefficients. Their mechanisms are informed by the
-literature cited in `profiles.py`; the numerical magnitudes are explicit
-assumptions to make a sensitivity demonstration possible. `P0` has zero weights
-and walks the geometric shortest path; it remains the control so prior-driven
-results can be compared with pure distance.
+All values are **author-defined demonstration priors** for six demographic
+archetypes (male, female, child, elderly, PWD, sexual minority), not
+estimates and not calibrated coefficients. Their mechanisms are informed by
+the literature cited in `profiles.py`; the numerical magnitudes are explicit
+assumptions to make a sensitivity demonstration possible. The zero-weight
+`RoutePreferences()` baseline (labelled `baseline_shortest_path`) remains the
+geometry control so prior-driven results can be compared with pure distance.
+Note the superseded pre-2026-12-16 character profiles (courier/shopkeeper/
+commuter/student/mobility-limited/egress) and their saved demo ensembles:
+weights and shares changed with this redefinition, so old ensemble numbers
+are not comparable without re-running.
 
-The model default speed is 72 m/min (1.2 m/s). `P4` uses 52 m/min as a
-demonstration assumption for a mobility-limited walker. The survey and field
-timing should replace these values if they support a different local speed.
+The model default speed is 72 m/min (1.2 m/s). `P3_elderly` uses 52 m/min,
+`P2_child` 60 m/min and `P4_pwd` 45 m/min as demonstration assumptions. The
+survey and field timing should replace these values if they support a
+different local speed.
 
 ## Where the real values will come from
 
@@ -80,8 +86,9 @@ When that happens, replace this whole section with a table of the form:
 |---|---|---|---|---|---|---|
 | w_unlit | … | … | … | … | conditional logit | … |
 
-…and update the profile register, keeping `P0_shortest_path` available so
-earlier geometry-reference results remain reproducible.
+…and update the profile register, keeping the zero-weight
+`baseline_shortest_path` available so earlier geometry-reference results
+remain reproducible.
 
 ## Heterogeneity — decide before the survey, not after
 

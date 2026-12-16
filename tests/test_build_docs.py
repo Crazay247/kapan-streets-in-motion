@@ -621,9 +621,9 @@ def test_day_night_and_female_view_controls():
         'id="dayBtn"',
         'id="nightBtn"',
         'id="femaleToggle"',
-        "loadsP3",
+        "loadsFemale",
         "rebuildLaneOverlay",
-        "P3_evening_avoidant",
+        "P1_female",
     ):
         assert token in sim_html, token
 
@@ -696,10 +696,10 @@ def test_docs_src_data_and_behaviour_markers():
 
     behaviour = _read_src("behaviour.md")
     assert "never tuned" in behaviour
-    assert "P0_shortest_path" in behaviour
-    assert "P3_evening_avoidant" in behaviour
-    assert "Dawa" in behaviour
-    assert "Kiran" in behaviour
+    assert "P0_male" in behaviour
+    assert "P1_female" in behaviour
+    assert "Male" in behaviour
+    assert "Sexual Minority" in behaviour
     assert "length_m * (1 + w_unlit" in behaviour
 
 

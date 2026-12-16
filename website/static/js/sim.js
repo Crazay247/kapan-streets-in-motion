@@ -800,8 +800,8 @@ function buildPeople(){
   legRMesh = dyn(new THREE.InstancedMesh(legGeo, flat(), MAX_PEOPLE));
 
   // Per-character props (the silhouettes that tell the six apart up close):
-  //   P0 courier backpack · P1 wide shopkeeper hat · P2 briefcase ·
-  //   P3 student backpack · P5 white emergency helmet · P4 a child beside her.
+  //   P0 backpack · P1 wide hat · P2 schoolbag · P5 briefcase ·
+  //   P4 cap (seated profile) · P3 walking cane (repurposed capsule mesh).
   const packGeo = new THREE.BoxGeometry(0.60, 0.66, 0.34);
   const hatGeo = new THREE.ConeGeometry(0.54, 0.30, 12);
   const caseGeo = new THREE.BoxGeometry(0.62, 0.42, 0.18);
@@ -933,26 +933,25 @@ function updatePeople(now){
       setProp(propMeshes.P1, lp.x, (HEAD_Y + 0.30) * sy + bob, lp.z,
         sc * sil.sx, sy, a.status === 2 ? 0x161616 : tone);
     } else if (key === "P2" && propMeshes.P2) {
-      setProp(propMeshes.P2, lp.x + rx * 0.55 * sc, 0.40 * sy + bob, lp.z + rz * 0.55 * sc,
-        sc * sil.sx, sy, a.status === 2 ? 0x161616 : 0x3a2415);
-    } else if (key === "P3" && propMeshes.P3) {
-      setProp(propMeshes.P3, lp.x - fx * 0.40 * sc, 0.92 * sy + bob, lp.z - fz * 0.40 * sc,
+      // Child schoolbag, worn on the back.
+      setProp(propMeshes.P2, lp.x - fx * 0.40 * sc, 0.92 * sy + bob, lp.z - fz * 0.40 * sc,
         sc * sil.sx * 0.82, sy * 0.9, a.status === 2 ? 0x161616 : tone);
     } else if (key === "P5" && propMeshes.P5) {
-      setProp(propMeshes.P5, lp.x, (HEAD_Y + 0.02) * sy + bob, lp.z,
+      // Briefcase carried at the side.
+      setProp(propMeshes.P5, lp.x + rx * 0.55 * sc, 0.40 * sy + bob, lp.z + rz * 0.55 * sc,
+        sc * sil.sx, sy, a.status === 2 ? 0x161616 : 0x3a2415);
+    } else if (key === "P4" && propMeshes.P4) {
+      // Cap on the seated (PWD) profile.
+      setProp(propMeshes.P4, lp.x, (HEAD_Y + 0.02) * sy + bob, lp.z,
         sc * sil.sx, sy, a.status === 2 ? 0x161616 : 0xffffff);
-    } else if (key === "P4" && childBodyMesh) {
-      const cs = sc * 0.62;
-      const cx = lp.x + rx * 0.66 * sc, cz = lp.z + rz * 0.66 * sc;
-      const childBob = a.status === 0 ? Math.abs(Math.sin(now * 0.009 + a.id * 2.3)) * 0.07 * cs : 0;
-      _pos.set(cx, childBob, cz); _scl.set(cs, cs, cs);
+    } else if (key === "P3" && childBodyMesh) {
+      // Walking cane: the repurposed capsule mesh, thinned and grounded.
+      const cs = sc * 0.9;
+      const cx = lp.x + rx * 0.55 * sc, cz = lp.z + rz * 0.55 * sc;
+      _pos.set(cx, 0, cz); _scl.set(cs * 0.30, cs * 1.30, cs * 0.30);
       _m4.compose(_pos, _q, _scl);
       childBodyMesh.setMatrixAt(idx, _m4);
-      childBodyMesh.setColorAt(idx, _color.setHex(a.status === 2 ? 0x161616 : tone));
-      _pos.y = 1.08 * cs + childBob;
-      _m4.compose(_pos, _q, _scl);
-      childHeadMesh.setMatrixAt(idx, _m4);
-      childHeadMesh.setColorAt(idx, _color.setHex(a.status === 2 ? 0x555555 : skinHex(a.id + 7)));
+      childBodyMesh.setColorAt(idx, _color.setHex(a.status === 2 ? 0x161616 : 0x5a4230));
     }
   }
   bodyMesh.count = headMesh.count = haloMesh.count = n;
@@ -984,7 +983,7 @@ function rebuildRoutes(){
   const positions = [], colors = [];
   const c = new THREE.Color();
   for (const r of snapshot.routes) {
-    if (femaleMode && r.profile !== "P3_evening_avoidant") continue;
+    if (femaleMode && r.profile !== "P1_female") continue;
     c.setHex(parseInt(profileInfo(r.profile).tone.slice(1), 16));
     for (let k = 1; k < r.points.length; k++) {
       const a = localVec3(r.points[k - 1][0], r.points[k - 1][1], 0.5);
@@ -1012,9 +1011,9 @@ function rebuildLaneOverlay(){
   if (!femaleMode || !snapshot) return;
   const used = {pos: [], col: []}, avoided = {pos: [], col: []};
   const usedCol = new THREE.Color(0xD55E00), avoidedCol = new THREE.Color(0xb7ae9c);
-  const loads = snapshot.loads || [], loadsP3 = snapshot.loadsP3 || [];
+  const loads = snapshot.loads || [], loadsFemale = snapshot.loadsFemale || snapshot.loadsP3 || [];
   meta.edges.forEach((e, i) => {
-    const her = loadsP3[i] || 0;
+    const her = loadsFemale[i] || 0;
     const pts = edgesLocal[i];
     if (!pts?.length) return;
     if (her > 0) strip(used, pts, normalsFor(pts), 0, Math.min(7, 2 + her * 0.5), 0.09, usedCol);
@@ -1175,7 +1174,7 @@ function showTooltip(i, mx, my){
     `<b>${e.name || "Unnamed lane"}</b><br>` +
     `<span class="dim">${roadType} · ${e.highway || e.kind} · ${Math.round(e.length_m)} m · ${e.width_m} m wide${e.core ? " · focus block" : ""}</span><br>` +
     `Walkers so far: <b>${load}</b><br>` +
-    (femaleMode ? `Anita so far: <b>${snapshot?.loadsP3?.[i] || 0}</b><br>` : "") +
+    (femaleMode ? `Female walkers so far: <b>${snapshot?.loadsFemale?.[i] ?? snapshot?.loadsP3?.[i] ?? 0}</b><br>` : "") +
     (e.elev_u != null
       ? `Elevation: ${e.elev_u} m → ${e.elev_v} m · grade ${e.gradient_pct}% (mean ${e.slope_pct}%)<br>`
       : "") +
@@ -1978,13 +1977,60 @@ function updateLegendFoot(){
   if (!foot || !lastStats) return;
   const s = lastStats;
   if (femaleMode) {
-    const anita = (s.profiles || {})["P3_evening_avoidant"] || {};
-    foot.innerHTML = `Anita · on unlit <b>${(Number(anita.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
-      `arrived <b>${anita.arrived || 0}</b>`;
+    const female = (s.profiles || {})["P1_female"] || {};
+    foot.innerHTML = `Female · on unlit <b>${(Number(female.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
+      `arrived <b>${female.arrived || 0}</b>`;
   } else {
     foot.innerHTML = `on unlit <b>${(Number(s.share_unlit || 0) * 100).toFixed(1)}%</b> · ` +
       `reroutes <b>${s.reroutes || 0}</b>`;
   }
+}
+// Character traits panel: clicking a legend row (or a walker in the scene
+// via its tooltip identity) opens the abilities/traits of that agent group,
+// computed from the same weights the server declares as priors.
+function traitLines(w){
+  if (!w) return [];
+  const crowd = w.w_crowding > 0.03
+    ? `prefers emptier lanes (+${w.w_crowding})`
+    : w.w_crowding < -0.03
+      ? `seeks company (-${Math.abs(w.w_crowding)})`
+      : "neutral";
+  return [
+    ["Night lighting", w.w_unlit >= 0.05
+      ? `walks ~${Math.round(w.w_unlit * 100)}% further to stay lit`
+      : "largely indifferent to light"],
+    ["Crowds", crowd],
+    ["Stairs", `+${Math.round(w.step_penalty_m || 0)} perceived m per stepped segment`],
+    ["Climbs", `10% climb costs ×${(1 + (w.w_uphill || 0)).toFixed(1)} length` +
+      (w.w_downhill ? `, descents ×${(1 + w.w_downhill).toFixed(1)}` : "")],
+    ["Speed", `${Math.round(w.speed_m_per_min || 72)} m/min`],
+  ];
+}
+function showAgentPanel(label){
+  const panel = $("agentPanel"), body = $("agentPanelBody");
+  const persona = personaByLabel.get(label);
+  if (!panel || !body || !persona) return;
+  $("agentPanelTitle").textContent = persona.name;
+  const traits = traitLines(persona.weights)
+    .map(([k, v]) => `<div class="trait"><span>${k}</span><b>${v}</b></div>`).join("");
+  body.innerHTML =
+    `<p class="agentArch">${esc(persona.archetype)}</p>` +
+    `<p>${esc(persona.line || "")}</p>` + traits +
+    `<p class="agentWatch">Watch: ${esc(persona.watch || "")}</p>`;
+  panel.hidden = false;
+  document.querySelectorAll("#legend .agent")
+    .forEach(row => row.setAttribute("aria-expanded", String(row.dataset.profile === label)));
+  const close = $("agentPanelClose");
+  if (close && !close.dataset.bound) {
+    close.dataset.bound = "1";
+    close.addEventListener("click", hideAgentPanel);
+  }
+}
+function hideAgentPanel(){
+  const panel = $("agentPanel");
+  if (panel) panel.hidden = true;
+  document.querySelectorAll("#legend .agent")
+    .forEach(row => row.setAttribute("aria-expanded", "false"));
 }
 function refreshModeButtons(){
   const sc = snapshot?.scenario || "";
@@ -2826,7 +2872,15 @@ function perfAutoDetect(){
     div.className = "agent"; div.dataset.profile = p.label;
     div.setAttribute("role", "listitem");
     div.dataset.name = p.name;
-    div.title = `${p.archetype} — ${p.line}`;
+    div.title = `${p.archetype} - ${p.line} (click for traits)`;
+    div.tabIndex = 0;
+    div.setAttribute("role", "button");
+    div.setAttribute("aria-expanded", "false");
+    div.setAttribute("aria-label", `${p.name}, ${p.archetype} - show traits`);
+    div.addEventListener("click", () => showAgentPanel(p.label));
+    div.addEventListener("keydown", ev => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showAgentPanel(p.label); }
+    });
     div.innerHTML =
       `<span class="who"><span class="dot" style="background:${p.tone}"></span>` +
       `<span class="nm">${esc(p.name)}</span><span class="arch">${esc(p.archetype || "")}</span></span>` +

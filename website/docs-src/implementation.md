@@ -113,7 +113,7 @@ is intentionally not among them. Keyboard operation of the page
    recorded, median plus interval — `ensemble.py` exists for that.
 2. **Behaviour comes from evidence, not tuning.** Demonstration
    profiles are labelled expert priors (`prior:*`); the zero-weight
-   `baseline_shortest_path` / P0 remains the geometry reference.
+   `baseline_shortest_path` remains the geometry reference.
 3. **A number in the thesis must be traceable to a run folder.** Every
    run stamps its exact parameters and seed into `summary.json` /
    `run.json`; reports and figures are generated from those folders,

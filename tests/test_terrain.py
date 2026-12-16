@@ -203,10 +203,18 @@ def test_validate_network_flags_inconsistent_terrain():
 
 
 def test_profile_gradient_priors_are_ordered_and_labelled():
-    """P4 (mobility limited) is the most gradient-sensitive; P0 is zero."""
-    assert PROFILES["P0_shortest_path"].prefs.w_uphill == 0.0
-    assert PROFILES["P4_mobility_limited"].prefs.w_uphill > PROFILES["P1_day_ambient"].prefs.w_uphill > 0.0
-    for name in ("P1_day_ambient", "P4_mobility_limited"):
+    """PWD is the most gradient-sensitive, then elderly; male is mildest."""
+    assert PROFILES["P0_male"].prefs.w_uphill == 0.4
+    assert (
+        PROFILES["P4_pwd"].prefs.w_uphill
+        > PROFILES["P3_elderly"].prefs.w_uphill
+        > PROFILES["P1_female"].prefs.w_uphill
+        > PROFILES["P0_male"].prefs.w_uphill
+        > 0.0
+    )
+    assert PROFILES["P1_female"].prefs.w_unlit == pytest.approx(1.10)
+    assert PROFILES["P4_pwd"].prefs.speed_m_per_min == 45.0
+    for name in ("P1_female", "P4_pwd"):
         assert "prior" in PROFILES[name].prefs.source.lower()
         assert "gradient" in PROFILES[name].rationale.lower()
 

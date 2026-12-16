@@ -28,20 +28,19 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
 
   | Key | Character | Behaviour in the model |
   |---|---|---|
-  | P0 | **Dawa**, the Courier | Pure shortest path; ignores light, crowd and steps. The control case. |
-  | P1 | **Sita**, the Shopkeeper | Daytime errands; mildly avoids crowds, small stair penalty. |
-  | P2 | **Ramesh**, the Commuter | After dark, walks half again as far to stay lit; crowd is reassurance. |
-  | P3 | **Anita**, the Late Student | After dark, will walk twice the distance to stay lit; the geography-of-fear profile. |
-  | P4 | **Budi**, walking with a child | Slower (52 m/min); stepped passages are effectively impassable. |
-  | P5 | **Kiran**, emergency egress | Shortest known route; lighting and comfort stop mattering. |
+  | P0 | **Male**, direct routes | Direct routes first; light, crowd and stairs rarely change the choice. |
+  | P1 | **Female**, strongest night detours | After dark, will walk twice the distance to stay lit; seeks busy, overlooked streets. |
+  | P2 | **Child**, with an adult · slower pace | Accompanied trips (60 m/min); mild crowd and stair sensitivity. |
+  | P3 | **Elderly**, avoids stairs and climbs | Slower (52 m/min); stepped passages are effectively impassable. |
+  | P4 | **PWD**, step-free, clear lanes | Slowest pace (45 m/min); stairs effectively impassable, climbs cost most. |
+  | P5 | **Sexual Minority**, safety-seeking at night | At night, detours to lit, busy, overlooked lanes; by day like the general population. |
 
   Walkers are flat, saturated board-game pawns on a coloured base disc, drawn
   in persona colour against the monochrome city; their size follows the
   camera just enough to stay readable (log-radius stops in
   `AGENT_SCALE_STOPS`: 0.65× at street zoom rising to 4.2× in plan).
-  Dawa carries a courier backpack, Sita wears a wide shopkeeper hat,
-  Ramesh carries a briefcase, Anita a student backpack, Budi walks with a
-  small child beside her, and Kiran wears a white emergency helmet. They bob
+  Male carries a backpack, Female a wide hat,
+  Child a schoolbag, Elderly a walking cane, PWD a cap (seated profile), and Sexual Minority a briefcase. They bob
   as they move and turn to face their heading; arrived walkers fade,
   stranded ones turn near-black. **Hover any character** to meet them — name,
   archetype, behaviour line and state. The left panel keeps a minimal live
@@ -90,7 +89,7 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
     centrelines (OSM `waterway`), bridge-tagged ways drawn as raised decks,
     and contour lines derived from the SRTM 90 m grid (diagrammatic: plan
     positions only, draped flat). Day/Night pills rerun the midday or
-    spine-lit night case, and the ♀ toggle isolates Anita's profile
+    spine-lit night case, and the ♀ toggle isolates the Female profile
     (routes saturated, others dimmed, her lanes glowing by her load).
 
 - **Focus block** — the core demand block is drawn darker, with a dashed

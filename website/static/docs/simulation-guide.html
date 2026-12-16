@@ -184,39 +184,40 @@ stranded ones turn near-black.</p>
 <tbody>
 <tr>
 <td>P0</td>
-<td><strong>Dawa</strong>, the Courier</td>
-<td>Pure shortest path; ignores light, crowd and steps. The control case.</td>
+<td><strong>Male</strong>, direct routes</td>
+<td>Direct routes first; light, crowd and stairs rarely change the choice.</td>
 </tr>
 <tr>
 <td>P1</td>
-<td><strong>Sita</strong>, the Shopkeeper</td>
-<td>Daytime errands; mildly avoids crowds, small stair penalty.</td>
+<td><strong>Female</strong>, strongest night detours</td>
+<td>After dark, will walk twice the distance to stay lit; seeks busy, overlooked streets.</td>
 </tr>
 <tr>
 <td>P2</td>
-<td><strong>Ramesh</strong>, the Commuter</td>
-<td>After dark, walks half again as far to stay lit; crowd is reassurance.</td>
+<td><strong>Child</strong>, with an adult · slower pace</td>
+<td>Accompanied trips (60 m/min); mild crowd and stair sensitivity.</td>
 </tr>
 <tr>
 <td>P3</td>
-<td><strong>Anita</strong>, the Late Student</td>
-<td>After dark, will walk twice the distance to stay lit; the geography-of-fear profile.</td>
-</tr>
-<tr>
-<td>P4</td>
-<td><strong>Budi</strong>, walking with a child</td>
+<td><strong>Elderly</strong>, avoids stairs and climbs</td>
 <td>Slower (52 m/min); stepped passages are effectively impassable.</td>
 </tr>
 <tr>
+<td>P4</td>
+<td><strong>PWD</strong>, step-free, clear lanes</td>
+<td>Slowest pace (45 m/min); stairs effectively impassable, climbs cost most.</td>
+</tr>
+<tr>
 <td>P5</td>
-<td><strong>Kiran</strong>, emergency egress</td>
-<td>Shortest known route; lighting and comfort stop mattering.</td>
+<td><strong>Sexual Minority</strong>, safety-seeking at night</td>
+<td>At night, detours to lit, busy, overlooked lanes; by day like the general population.</td>
 </tr>
 </tbody>
 </table></div>
-<p>Props are presentation only: Dawa's courier backpack, Sita's wide hat,
-Ramesh's briefcase, Anita's backpack, Budi's child figure, Kiran's
-white helmet. The numbers behind every line are on the Behaviour &amp;
+<p>Props are presentation only: Male's backpack, Female's wide hat,
+Child's schoolbag, Elderly's walking cane, PWD's cap, Sexual Minority's
+briefcase. Click a legend row (or focus it and press Enter) for that
+character's traits. The numbers behind every line are on the Behaviour &amp;
 parameters page.</p>
 <h2>The six cases</h2>
 <p>Each case is a real model lever combination — a scenario, a trip count
@@ -301,11 +302,11 @@ and a seed — not invented physics. The page opens on case 06, playing.</p>
   frame-rate-independent orbit — keyboard input writes to the same
   goal state as the pointer.</li>
 <li><strong>Day/Night and female view.</strong> The Day/Night pills rerun the midday
-  or spine-lit night case (same seed). The ♀ toggle isolates Anita —
-  the evening-avoidant profile modelled on the woman-walking-alone
-  mechanism, an expert prior rather than measured women: her routes
-  stay saturated while others dim, lanes she uses glow vermillion by
-  her load, and busy lanes carrying none of her are muted tan.
+  or spine-lit night case (same seed). The ♀ toggle isolates the Female
+  profile — the night-avoidant archetype modelled on the
+  woman-walking-alone mechanism, an expert prior rather than measured
+  women: her routes stay saturated while others dim, lanes she uses glow
+  vermillion by her load, and busy lanes carrying none of her are muted tan.
   Walkers travel along their street routes between ticks. At night
   the scene darkens to a blue-grey grade with warm lamps along the
   lit lanes (spine only under the pessimistic prior, everywhere
@@ -412,7 +413,7 @@ model is a demonstration (see Overview).</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/implementation">Implementation &amp; reproducibility</a><a href="/docs/references">References</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-16T03:15:41.226210+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-16T03:40:34.729021+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");

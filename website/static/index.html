@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=topbar3">
+<link rel="stylesheet" href="/static/css/sim.css?v=topbar4">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
@@ -33,6 +33,11 @@
     <div class="legendHead" aria-hidden="true"><span></span><span>now</span><span>arrived</span><span>avg min</span></div>
     <div class="legend" id="legend" role="list" aria-label="Characters: walking now, arrived, average walk in minutes"></div>
     <div class="legendFoot" id="legendFoot"></div>
+    <section class="agentPanel" id="agentPanel" hidden aria-labelledby="agentPanelTitle">
+      <div class="agentPanelHead"><h2 id="agentPanelTitle">Character</h2>
+      <button type="button" id="agentPanelClose" aria-label="Close character details">×</button></div>
+      <div id="agentPanelBody"></div>
+    </section>
     <p class="dataNote">Roads &amp; buildings: OpenStreetMap. Trees &amp; contours: illustrative (not mapped data). Behaviour weights are expert priors - demonstration, not measured behaviour. Relief maps (SRTM 30 m, diagrammatic): <a href="/static/data/dem-hillshade.png" target="_blank" rel="noopener">hillshade</a> · <a href="/static/data/dem-elevation.png" target="_blank" rel="noopener">elevation</a>.</p>
 
     <section class="mesaLive" id="mesaLive" aria-labelledby="mesaLiveTitle">
@@ -142,7 +147,7 @@
       <div class="modeGroup" role="group" aria-label="Time of day and female profile view">
         <button id="dayBtn" type="button" title="Day — midday case" aria-label="Day mode" aria-pressed="true">Day</button>
         <button id="nightBtn" type="button" title="Night — spine lit case" aria-label="Night mode" aria-pressed="false">Night</button>
-        <button id="femaleToggle" type="button" title="Female profile view — Anita (evening-avoidant prior)" aria-label="Toggle female profile view" aria-pressed="false">♀</button>
+        <button id="femaleToggle" type="button" title="Female profile view — night lighting avoidance prior" aria-label="Toggle female profile view" aria-pressed="false">♀</button>
       </div>
       <div class="stats" aria-label="Run statistics">
         <div class="stat"><div class="k">Walking</div><div class="v" id="stWalk">–</div></div>
@@ -154,6 +159,6 @@
   </section>
 </main>
 <script src="/static/vendor/three.min.js"></script>
-<script src="/static/js/sim.js?v=topbar3"></script>
+<script src="/static/js/sim.js?v=topbar4"></script>
 </body>
 </html>

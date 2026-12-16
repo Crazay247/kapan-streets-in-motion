@@ -96,6 +96,23 @@
   .legendFoot{margin-top:10px;padding-top:7px;border-top:1px solid var(--line);font-size:10px;
     color:var(--muted);line-height:1.5;font-variant-numeric:tabular-nums}
   .legendFoot b{color:var(--ink-soft);font-weight:700}
+  .agentPanel{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);
+    box-shadow:var(--shadow-sm);padding:10px 12px}
+  .agentPanel[hidden]{display:none}
+  .agentPanelHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .agentPanelHead h2{margin:0;font-size:13px;letter-spacing:.02em;text-transform:none;color:var(--ink)}
+  .agentPanelHead h2::after{display:none}
+  #agentPanelClose{flex:none;width:36px;height:36px;border:1px solid var(--line-2);border-radius:10px;
+    background:var(--chip);color:var(--ink-soft);font-size:17px;line-height:1;cursor:pointer}
+  #agentPanelClose:hover{color:var(--ink);border-color:#cfcabf}
+  #agentPanelBody{margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--ink-soft)}
+  #agentPanelBody p{margin:0 0 6px}
+  #agentPanelBody .agentArch{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:750}
+  #agentPanelBody .agentWatch{margin-top:8px;color:var(--muted);font-size:11px}
+  #agentPanelBody .trait{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px dashed var(--line)}
+  #agentPanelBody .trait span{color:var(--muted)}
+  #agentPanelBody .trait b{color:var(--ink);font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+  .agent[role="button"]{cursor:pointer}
 
   /* ---------- live Mesa charts ---------- */
   .mesaLive{margin-top:14px;padding-top:11px;border-top:1px solid var(--line)}

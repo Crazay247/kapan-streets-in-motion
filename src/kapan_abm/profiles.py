@@ -13,6 +13,14 @@ below are written as ranges in the method chapter and swept in experiment 02.
 A prior with a stated range is honest. A prior dressed up as an estimate is
 not.
 
+The six profiles are demographic archetypes defined by the author for the
+thesis question - how different groups (men, women, children, older people,
+people with disabilities, sexual minorities) route through the same streets
+by day, at night, and under closures. They are model constructs with assumed
+population shares, **not** measured behaviour of any real group, and the
+magnitudes below are demonstration priors to be replaced by the vignette
+survey (see ``notes/impl_route_choice.md`` for the heterogeneity decision).
+
 Where the numbers come from
 ---------------------------
 Each profile carries a ``rationale`` field naming the mechanism and the
@@ -47,7 +55,7 @@ from dataclasses import dataclass
 
 from kapan_abm.route_choice import RoutePreferences
 
-PRIOR = "prior:expert-elicited, replace with vignette survey estimates"
+PRIOR = "prior:author-defined archetypes (expert priors), replace with vignette survey estimates"
 
 
 @dataclass(frozen=True)
@@ -59,88 +67,98 @@ class Profile:
 
 
 PROFILES: dict[str, Profile] = {
-    "P0_shortest_path": Profile(
+    "P0_male": Profile(
         prefs=RoutePreferences(
-            label="P0_shortest_path",
-            w_unlit=0.0, w_crowding=0.0, step_penalty_m=0.0,
-            source="geometry reference; no behaviour",
-        ),
-        rationale="Pure distance. The control case: anything that differs from "
-                  "this is caused by a behavioural term, not by the network.",
-    ),
-    "P1_day_ambient": Profile(
-        prefs=RoutePreferences(
-            label="P1_day_ambient",
-            w_unlit=0.15, w_crowding=0.35, w_uphill=0.5, step_penalty_m=45.0,
+            label="P0_male",
+            w_unlit=0.20, w_crowding=0.10, w_uphill=0.4, step_penalty_m=20.0,
             source=PRIOR,
         ),
-        rationale="Daytime walking. Lighting barely matters in daylight "
-                  "(0.15). Crowding is a mild nuisance (0.35) - people step "
-                  "around a blocked lane but do not detour a block for it. A "
-                  "flight of stairs costs about 45 perceived metres, roughly "
-                  "40 seconds of walking. Gradient (prior): w_uphill=0.5, so a "
-                  "full 10% climb costs half as far again; descents are free.",
+        rationale="Adult male baseline (author-defined prior): direct routes "
+                  "with weak detours - lighting is a mild preference (0.20), "
+                  "crowds a mild nuisance by day (0.10), stairs cheap (20 "
+                  "perceived m), modest uphill sensitivity (0.4). The nearest "
+                  "thing to the old geometry reference while still being a "
+                  "behavioural profile; replace with survey estimates.",
     ),
-    "P2_evening_cautious": Profile(
+    "P1_female": Profile(
         prefs=RoutePreferences(
-            label="P2_evening_cautious",
-            w_unlit=0.55, w_crowding=-0.15, w_uphill=0.8, step_penalty_m=45.0,
-            source=PRIOR,
-        ),
-        rationale="After dark, general population. Would walk about half as "
-                  "far again to stay on a lit street (0.55), and mildly prefers "
-                  "the busy spine over an empty lane (-0.15) - 'eyes on the "
-                  "street'. Follows Filomena & Wozniak (2025), conditions 1-2. "
-                  "Gradient (prior): w_uphill=0.8 - a loaded evening climb is "
-                  "worth detouring around when a flatter lit lane exists.",
-    ),
-    "P3_evening_avoidant": Profile(
-        prefs=RoutePreferences(
-            label="P3_evening_avoidant",
+            label="P1_female",
             w_unlit=1.10, w_crowding=-0.35, w_uphill=1.0, step_penalty_m=30.0,
             source=PRIOR,
         ),
-        rationale="After dark, the 'geography of fear' profile described in "
-                  "the proposal: a woman walking alone. Will walk more than "
-                  "twice the distance to stay lit (1.10) and actively seeks "
-                  "overlooked, busy streets (-0.35). Steps are less of an "
-                  "obstacle than darkness (30). Cui et al. (2023) find the "
-                  "strongest lighting effects on perceived safety for women. "
-                  "Gradient (prior): w_uphill=1.0 - a steep dark climb is "
-                  "treated as twice its length, on top of the lighting term.",
+        rationale="Female walker - the 'geography of fear' mechanism in the "
+                  "proposal: will walk more than twice the distance to stay "
+                  "lit (1.10) and actively seeks overlooked, busy streets "
+                  "(-0.35). Steps are less of an obstacle than darkness (30). "
+                  "Cui et al. (2023) find the strongest lighting effects on "
+                  "perceived safety for women; Filomena & Wozniak (2025) model "
+                  "night avoidance of unlit, uncrowded streets. Gradient "
+                  "(prior): w_uphill=1.0 - a steep dark climb is treated as "
+                  "twice its length, on top of the lighting term.",
     ),
-    "P4_mobility_limited": Profile(
+    "P2_child": Profile(
         prefs=RoutePreferences(
-            label="P4_mobility_limited",
+            label="P2_child",
+            w_unlit=0.15, w_crowding=0.30, w_uphill=0.5, step_penalty_m=25.0,
+            speed_m_per_min=60.0,
+            source=PRIOR,
+        ),
+        rationale="Child walking with an adult (accompanied trips assumed - "
+                  "the model has no unaccompanied-child claim): slower pace "
+                  "(60 m/min), mild crowd sensitivity (0.30), small stair "
+                  "penalty (25), weak lighting preference (0.15) because "
+                  "route choice is largely the accompanying adult's. "
+                  "Demonstration prior only.",
+    ),
+    "P3_elderly": Profile(
+        prefs=RoutePreferences(
+            label="P3_elderly",
             w_unlit=0.25, w_crowding=0.15, w_uphill=2.5, w_downhill=0.5,
             step_penalty_m=220.0,
             speed_m_per_min=52.0,
             source=PRIOR,
         ),
-        rationale="Older person, or anyone walking with a stick or a child: "
-                  "about 52 m/min, seven tenths of the design speed. A stepped "
-                  "passage is effectively impassable (220 perceived metres, "
-                  "about four minutes at that pace), while lighting matters less "
-                  "than footing (0.25). Gradient (prior): w_uphill=2.5 and "
-                  "w_downhill=0.5 — climbs are by far the strongest gradient "
-                  "sensitivity of any profile, and descents cost something too "
-                  "(braking with a stick or a child), unlike the P1 prior. This "
-                  "profile is what makes the "
-                  "stepped-passage scenario a design question rather than a "
-                  "routing curiosity.",
+        rationale="Older person: about 52 m/min, seven tenths of the design "
+                  "speed. A stepped passage is effectively impassable (220 "
+                  "perceived metres, about four minutes at that pace), while "
+                  "lighting matters less than footing (0.25). Gradient "
+                  "(prior): w_uphill=2.5 and w_downhill=0.5 - climbs are the "
+                  "strongest gradient sensitivity after the PWD profile, and "
+                  "descents cost something too (braking with a stick). This "
+                  "profile is what makes the stepped-passage scenario a "
+                  "design question rather than a routing curiosity.",
     ),
-    "P5_evacuation": Profile(
+    "P4_pwd": Profile(
         prefs=RoutePreferences(
-            label="P5_evacuation",
-            w_unlit=0.0, w_crowding=0.0, step_penalty_m=10.0,
+            label="P4_pwd",
+            w_unlit=0.30, w_crowding=0.35, w_uphill=3.0, w_downhill=0.8,
+            step_penalty_m=300.0,
+            speed_m_per_min=45.0,
             source=PRIOR,
         ),
-        rationale="Emergency egress. Under stress people take the shortest "
-                  "route they know; lighting and comfort stop mattering and "
-                  "distance dominates. Steps are still a real cost (10), but "
-                  "not a deterrent. Gradient (prior): w_uphill=0 - gradient is "
-                  "deliberately ignored here, which is exactly the assumption "
-                  "a supervisor should question for hillside egress.",
+        rationale="Person with disability (wheelchair or stick user): "
+                  "step-free routing is the dominant constraint (300 perceived "
+                  "metres per stepped segment - effectively impassable), "
+                  "needs clear width so crowding is a stronger cost (0.35), "
+                  "and has the strongest gradient sensitivity of any profile "
+                  "(w_uphill=3.0, w_downhill=0.8) at the slowest pace "
+                  "(45 m/min). Lighting preference is moderate (0.30). "
+                  "Demonstration prior only.",
+    ),
+    "P5_sexual_minority": Profile(
+        prefs=RoutePreferences(
+            label="P5_sexual_minority",
+            w_unlit=0.70, w_crowding=-0.20, w_uphill=0.6, step_penalty_m=45.0,
+            source=PRIOR,
+        ),
+        rationale="Sexual-minority walker (author-defined demonstration "
+                  "prior - no published point estimate exists, so this weight "
+                  "set must be replaced by survey/community evidence before "
+                  "any claim is quoted): seeks lit, busy, overlooked lanes "
+                  "at night (w_unlit=0.70, crowd as safety -0.20, following "
+                  "the Filomena & Wozniak night mechanism), with a general-"
+                  "population stair cost (45). Labelled prior:* like every "
+                  "weight here; not a measured behaviour of any group.",
     ),
 }
 
@@ -155,29 +173,35 @@ PROFILES: dict[str, Profile] = {
 SHARES: dict[str, dict[str, float]] = {
     # Midday, mixed trip purposes.
     "day": {
-        "P1_day_ambient": 0.62,
-        "P2_evening_cautious": 0.18,
-        "P3_evening_avoidant": 0.12,
-        "P4_mobility_limited": 0.08,
+        "P0_male": 0.34,
+        "P1_female": 0.34,
+        "P2_child": 0.14,
+        "P3_elderly": 0.11,
+        "P4_pwd": 0.03,
+        "P5_sexual_minority": 0.04,
     },
-    # After dark. The same population, behaving differently because the street
-    # is differently legible - not a different population.
+    # After dark. The same population (child share lower at night), behaving
+    # differently because the street is differently legible.
     "night": {
-        "P1_day_ambient": 0.12,
-        "P2_evening_cautious": 0.45,
-        "P3_evening_avoidant": 0.35,
-        "P4_mobility_limited": 0.08,
+        "P0_male": 0.38,
+        "P1_female": 0.38,
+        "P2_child": 0.04,
+        "P3_elderly": 0.11,
+        "P4_pwd": 0.05,
+        "P5_sexual_minority": 0.04,
     },
-    # Geometry reference: one profile, zero weights.
-    "reference": {"P0_shortest_path": 1.0},
-    # Emergency egress.
-    "evacuation": {"P5_evacuation": 1.0},
+    # Reference: the male baseline profile alone (near-direct routing).
+    "reference": {"P0_male": 1.0},
+    # Emergency egress: the direct-routing baseline under stress.
+    "evacuation": {"P0_male": 1.0},
     # Lighting intervention, evaluated with the night population.
     "night_after_lighting": {
-        "P1_day_ambient": 0.12,
-        "P2_evening_cautious": 0.45,
-        "P3_evening_avoidant": 0.35,
-        "P4_mobility_limited": 0.08,
+        "P0_male": 0.38,
+        "P1_female": 0.38,
+        "P2_child": 0.04,
+        "P3_elderly": 0.11,
+        "P4_pwd": 0.05,
+        "P5_sexual_minority": 0.04,
     },
 }
 

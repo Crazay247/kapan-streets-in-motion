@@ -275,35 +275,35 @@ NODES_TABLE = load_node_table(NODE_CSV)
 # other five. Names/roles are a presentation device for the demonstration -
 # they personify the profiles, they do not add behaviour to them.
 PERSONAS: dict[str, dict] = {
-    "P0_shortest_path": {
-        "name": "Dawa", "archetype": "The Courier", "tone": "#0072B2",
-        "line": "Pure distance — ignores light, crowd and stairs. The control case.",
-        "watch": "Takes the geometrically shortest line, day or night.",
+    "P0_male": {
+        "name": "Male", "archetype": "Direct routes", "tone": "#0072B2",
+        "line": "Shortest routes first; light, crowds and stairs rarely change the choice.",
+        "watch": "Takes the direct line at any hour.",
     },
-    "P1_day_ambient": {
-        "name": "Sita", "archetype": "The Shopkeeper", "tone": "#009E73",
-        "line": "Daytime errands; mildly avoids crowds, pays a small stair penalty.",
-        "watch": "Steps around the busy spine, but not a block out of the way.",
-    },
-    "P2_evening_cautious": {
-        "name": "Ramesh", "archetype": "The Commuter", "tone": "#E69F00",
-        "line": "After dark, walks half again as far to stay lit and prefers company.",
-        "watch": "Leaves unlit lanes for the lit spine; the crowd is reassurance.",
-    },
-    "P3_evening_avoidant": {
-        "name": "Anita", "archetype": "The Late Student", "tone": "#D55E00",
+    "P1_female": {
+        "name": "Female", "archetype": "Strongest night detours", "tone": "#009E73",
         "line": "After dark, will walk twice the distance to stay lit; seeks busy, overlooked streets.",
-        "watch": "The strongest detours around darkness — the geography-of-fear profile.",
+        "watch": "The strongest detours around darkness — the geography-of-fear mechanism.",
     },
-    "P4_mobility_limited": {
-        "name": "Budi", "archetype": "Walking with a Child", "tone": "#CC79A7",
-        "line": "Slower (52 m/min); a stepped passage is effectively impassable.",
+    "P2_child": {
+        "name": "Child", "archetype": "With an adult · slower pace", "tone": "#E69F00",
+        "line": "Accompanied trips; slower (60 m/min), mild crowd and stair sensitivity.",
+        "watch": "Follows the adult's route; steps cost little more than distance.",
+    },
+    "P3_elderly": {
+        "name": "Elderly", "archetype": "Avoids stairs and climbs", "tone": "#D55E00",
+        "line": "Slower (52 m/min); stepped passages are effectively impassable.",
         "watch": "Refuses the stepped shortcuts the others use.",
     },
-    "P5_evacuation": {
-        "name": "Kiran", "archetype": "Emergency Egress", "tone": "#56B4E9",
-        "line": "Under stress: shortest known route, lighting and comfort stop mattering.",
-        "watch": "Distance dominates; stair fear drops but does not vanish.",
+    "P4_pwd": {
+        "name": "PWD", "archetype": "Step-free, clear lanes", "tone": "#CC79A7",
+        "line": "Slowest pace (45 m/min); stairs effectively impassable, climbs cost most.",
+        "watch": "Only step-free, uncluttered routes are viable.",
+    },
+    "P5_sexual_minority": {
+        "name": "Sexual Minority", "archetype": "Safety-seeking at night", "tone": "#56B4E9",
+        "line": "At night, detours to lit, busy, overlooked lanes; by day behaves like the general population.",
+        "watch": "Night routes trade distance for light and company.",
     },
 }
 
@@ -439,14 +439,14 @@ CASES: list[dict] = [
         "scenario": "day", "trips": 1200, "seed": 0,
         "short": "Midday · 1,200 walkers",
         "brief": "A normal weekday, midday. Four behavioural profiles share the block.",
-        "watch": "Sita steps around the crowded bazaar spine; nobody is chasing light yet.",
+        "watch": "The child steps around the crowded bazaar spine; nobody is chasing light yet.",
     },
     {
         "key": "evening", "no": "02", "name": "Evening, spine lit",
         "scenario": "night_spine", "trips": 1200, "seed": 0,
         "short": "Night · spine lit only",
         "brief": "After dark under the pessimistic lighting prior: only the bazaar spine is lit.",
-        "watch": "Ramesh and Anita trade distance for light; Budi avoids the stepped passages.",
+        "watch": "Female and sexual-minority walkers trade distance for light; elderly and PWD walkers avoid the stepped passages.",
     },
     {
         "key": "lighting", "no": "03", "name": "Light every lane",
@@ -467,14 +467,14 @@ CASES: list[dict] = [
         "scenario": "night_spine", "trips": 2000, "seed": 0,
         "short": "Night · 2,000 walkers",
         "brief": "Twice the walkers on the same night. After dark, a crowd becomes company, not a nuisance.",
-        "watch": "Ramesh and Anita are drawn to the busy spine: the crowding weight has flipped sign.",
+        "watch": "Female and sexual-minority walkers are drawn to the busy spine: the crowding weight has flipped sign.",
     },
     {
         "key": "showcase", "no": "06", "name": "All six, one street",
         "scenario": "all_profiles", "trips": 1200, "seed": 0,
         "short": "All profiles · midday",
         "brief": "Website-only showcase: all six characters at equal shares, midday streets.",
-        "watch": "Six personalities in one population — colour tells you which behaviour is acting.",
+        "watch": "Six groups in one population — colour tells you which behaviour is acting.",
     },
 ]
 
@@ -749,20 +749,20 @@ def _snapshot(model: KapanModel, routes_sample: int = 0, full_paths: bool = True
         key = (u, v) if u <= v else (v, u)
         load_by_key[key] = load_by_key.get(key, 0) + int(count)
 
-    # Female-avoidant profile (P3) loads, aligned with EDGES like `loads`,
+    # Female (P1) loads, aligned with EDGES like `loads`,
     # so the page can show where that cohort walks / does not walk.
-    p3_by_key: dict[tuple[str, str], int] = {}
+    female_by_key: dict[tuple[str, str], int] = {}
     for (u, v), count in model.traversals_by_profile.get(
-        "P3_evening_avoidant", {}
+        "P1_female", {}
     ).items():
         key = (u, v) if u <= v else (v, u)
-        p3_by_key[key] = p3_by_key.get(key, 0) + int(count)
+        female_by_key[key] = female_by_key.get(key, 0) + int(count)
 
-    loads, loads_p3, closed = [], [], []
+    loads, loads_female, closed = [], [], []
     for edge in EDGES:
         key = (edge["u"], edge["v"]) if edge["u"] <= edge["v"] else (edge["v"], edge["u"])
         loads.append(load_by_key.get(key, 0))
-        loads_p3.append(p3_by_key.get(key, 0))
+        loads_female.append(female_by_key.get(key, 0))
         data = model.edge_data.get((edge["u"], edge["v"]), {})
         if not data.get("passable", True):
             closed.append([edge["u"], edge["v"]])
@@ -781,7 +781,8 @@ def _snapshot(model: KapanModel, routes_sample: int = 0, full_paths: bool = True
         "agents": agents,
         "routes": routes,
         "loads": loads,
-        "loadsP3": loads_p3,
+        "loadsFemale": loads_female,
+        "loadsP3": loads_female,
         "paths": paths,
         "closed": closed,
         "stats": {

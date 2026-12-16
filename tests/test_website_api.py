@@ -354,18 +354,19 @@ def test_lab_endpoint_reports_limits_and_profiles(client):
     assert info["limits"]["w_crowding"] == [-1.0, 1.0]
     assert info["limits"]["w_uphill"] == [0.0, 3.0]
     assert {p["label"] for p in info["profiles"]} == {
-        "P0_shortest_path", "P1_day_ambient", "P2_evening_cautious",
-        "P3_evening_avoidant", "P4_mobility_limited", "P5_evacuation",
+        "P0_male", "P1_female", "P2_child",
+        "P3_elderly", "P4_pwd", "P5_sexual_minority",
     }
     # The published priors come from PROFILES, so the page can diff edits
     # against them instead of against a run that already carries overrides.
-    assert info["priors"]["P2_evening_cautious"] == {
-        "w_unlit": 0.55, "w_crowding": -0.15,
-        "w_uphill": 0.8, "w_downhill": 0.0,
-        "step_penalty_m": 45.0, "speed_m_per_min": 72.0,
+    assert info["priors"]["P2_child"] == {
+        "w_unlit": 0.15, "w_crowding": 0.30,
+        "w_uphill": 0.5, "w_downhill": 0.0,
+        "step_penalty_m": 25.0, "speed_m_per_min": 60.0,
     }
-    assert info["priors"]["P4_mobility_limited"]["speed_m_per_min"] == 52.0
-    assert info["priors"]["P4_mobility_limited"]["w_uphill"] == 2.5
+    assert info["priors"]["P3_elderly"]["speed_m_per_min"] == 52.0
+    assert info["priors"]["P3_elderly"]["w_uphill"] == 2.5
+    assert info["priors"]["P4_pwd"]["speed_m_per_min"] == 45.0
 
 
 def test_meta_carries_terrain_block_and_edge_elevations(client):
@@ -396,39 +397,39 @@ def test_profile_overrides_reach_the_model_and_are_echoed(client, server):
     snap = client.post("/api/reset", json={
         "scenario": "night_spine", "seed": 0, "trips": 24,
         "profiles": {
-            "P2_evening_cautious": {"w_unlit": 0.0},
-            "P3_evening_avoidant": {"speed_m_per_min": 60.0},
+            "P2_child": {"w_unlit": 0.0},
+            "P1_female": {"speed_m_per_min": 60.0},
         },
     }).json()
     assert snap["params"]["overridden"] is True
-    p2 = snap["params"]["profiles"]["P2_evening_cautious"]
+    p2 = snap["params"]["profiles"]["P2_child"]
     assert p2["w_unlit"] == 0.0
-    assert p2["w_crowding"] == -0.15  # untouched fields keep the published prior
-    assert snap["params"]["profiles"]["P3_evening_avoidant"]["speed_m_per_min"] == 60.0
+    assert p2["w_crowding"] == 0.30  # untouched fields keep the published prior
+    assert snap["params"]["profiles"]["P1_female"]["speed_m_per_min"] == 60.0
     prefs = {p.label: p for p in server.STATE.model._profile_choices}
-    assert prefs["P2_evening_cautious"].w_unlit == 0.0
-    assert prefs["P3_evening_avoidant"].speed_m_per_min == 60.0
-    # Profile overrides are per character: P1 keeps its published weights.
-    assert prefs["P1_day_ambient"].w_unlit == 0.15
+    assert prefs["P2_child"].w_unlit == 0.0
+    assert prefs["P1_female"].speed_m_per_min == 60.0
+    # Profile overrides are per character: P0 keeps its published weights.
+    assert prefs["P0_male"].w_unlit == 0.20
 
     plain = _reset(client, scenario="day", trips=24)
     assert plain["params"]["overridden"] is False
-    assert plain["params"]["profiles"]["P2_evening_cautious"]["w_unlit"] == 0.55
+    assert plain["params"]["profiles"]["P2_child"]["w_unlit"] == 0.15
 
 
 def test_shares_are_normalised_over_the_scenario_and_junk_is_rejected(client, server):
     res = client.post("/api/reset", json={
         "scenario": "night_spine", "trips": 24,
-        "shares": {"P1_day_ambient": 1, "P2_evening_cautious": 1, "P3_evening_avoidant": 2},
+        "shares": {"P0_male": 1, "P2_child": 1, "P1_female": 2},
     })
     assert res.status_code == 200
     snap = res.json()
     assert snap["params"]["shares"] == pytest.approx({
-        "P1_day_ambient": 0.25,
-        "P2_evening_cautious": 0.25,
-        "P3_evening_avoidant": 0.50,
+        "P0_male": 0.25,
+        "P2_child": 0.25,
+        "P1_female": 0.50,
     })
-    # P4 is dropped by the override, so the model cannot sample it at all.
+    # Profiles not named in the override are dropped from the mix entirely.
     assert set(server.STATE.model.profile_mix) == set(snap["params"]["shares"])
 
     unknown = client.post("/api/reset", json={
@@ -437,21 +438,21 @@ def test_shares_are_normalised_over_the_scenario_and_junk_is_rejected(client, se
     assert unknown.status_code == 400 and "Unknown profile" in unknown.json()["detail"]
     outside = client.post("/api/reset", json={
         "scenario": "day", "trips": 12,
-        "profiles": {"P2_evening_cautious": {"w_unlit": 4}},
+        "profiles": {"P2_child": {"w_unlit": 4}},
     })
     assert outside.status_code == 400 and "outside" in outside.json()["detail"]
     not_in_scenario = client.post("/api/reset", json={
-        "scenario": "night_spine", "trips": 12, "shares": {"P5_evacuation": 1},
+        "scenario": "night_spine", "trips": 12, "shares": {"P9_nope": 1},
     })
     assert not_in_scenario.status_code == 400
 
 
 def test_lab_export_records_overrides_and_replays_identically(client, server):
     overrides = {
-        "profiles": {"P2_evening_cautious": {"w_unlit": 0.0}},
+        "profiles": {"P2_child": {"w_unlit": 0.0}},
         "shares": {
-            "P1_day_ambient": 1, "P2_evening_cautious": 1,
-            "P3_evening_avoidant": 1, "P4_mobility_limited": 1,
+            "P0_male": 1, "P1_female": 1,
+            "P2_child": 1, "P3_elderly": 1,
         },
     }
     client.post("/api/reset", json={
@@ -467,7 +468,7 @@ def test_lab_export_records_overrides_and_replays_identically(client, server):
     archive = zipfile.ZipFile(io.BytesIO(first.content))
     summary = json.loads(archive.read("summary.json"))
     assert summary["lab"] == {
-        "profiles": {"P2_evening_cautious": {"w_unlit": 0.0}},
+        "profiles": {"P2_child": {"w_unlit": 0.0}},
         "shares": overrides["shares"],
     }
     # A cold server must rebuild and replay the same overridden run.
@@ -484,7 +485,7 @@ def test_lab_disabled_rejects_overrides(client, server, monkeypatch):
     assert info["enabled"] is False and info["profiles"] == []
     res = client.post("/api/reset", json={
         "scenario": "day", "trips": 12,
-        "profiles": {"P2_evening_cautious": {"w_unlit": 0.0}},
+        "profiles": {"P2_child": {"w_unlit": 0.0}},
     })
     assert res.status_code == 403
     # The published model still runs normally.

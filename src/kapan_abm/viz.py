@@ -57,20 +57,20 @@ KIND_LABEL = {
 KIND_LW = {"spine": 2.6, "lane": 1.5, "passage": 1.2, "steps": 1.2, "open_space": 2.0}
 
 PROFILE_COLOUR = {
-    "P0_shortest_path": "#4d4d4d",
-    "P1_day_ambient": "#3b7ea1",
-    "P2_evening_cautious": "#e0a33a",
-    "P3_evening_avoidant": "#a23b2a",
-    "P4_mobility_limited": "#6a4c93",
-    "P5_evacuation": "#2e7d32",
+    "P0_male": "#4d4d4d",
+    "P1_female": "#3b7ea1",
+    "P2_child": "#e0a33a",
+    "P3_elderly": "#a23b2a",
+    "P4_pwd": "#6a4c93",
+    "P5_sexual_minority": "#2e7d32",
 }
 PROFILE_LABEL = {
-    "P0_shortest_path": "Shortest path (no behaviour)",
-    "P1_day_ambient": "Daytime, ambient",
-    "P2_evening_cautious": "Cautious walker (lighting-sensitive)",
-    "P3_evening_avoidant": "Strongly lighting-avoidant walker",
-    "P4_mobility_limited": "Mobility-limited",
-    "P5_evacuation": "Evacuation",
+    "P0_male": "Male (direct routes)",
+    "P1_female": "Female (night-avoidant)",
+    "P2_child": "Child (accompanied)",
+    "P3_elderly": "Elderly (step-averse)",
+    "P4_pwd": "PWD (step-free)",
+    "P5_sexual_minority": "Sexual minority (safety-seeking at night)",
 }
 
 

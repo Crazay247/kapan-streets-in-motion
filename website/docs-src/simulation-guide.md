@@ -16,16 +16,17 @@ stranded ones turn near-black.
 
 | Key | Character | Behaviour in the model |
 |---|---|---|
-| P0 | **Dawa**, the Courier | Pure shortest path; ignores light, crowd and steps. The control case. |
-| P1 | **Sita**, the Shopkeeper | Daytime errands; mildly avoids crowds, small stair penalty. |
-| P2 | **Ramesh**, the Commuter | After dark, walks half again as far to stay lit; crowd is reassurance. |
-| P3 | **Anita**, the Late Student | After dark, will walk twice the distance to stay lit; the geography-of-fear profile. |
-| P4 | **Budi**, walking with a child | Slower (52 m/min); stepped passages are effectively impassable. |
-| P5 | **Kiran**, emergency egress | Shortest known route; lighting and comfort stop mattering. |
+| P0 | **Male**, direct routes | Direct routes first; light, crowd and stairs rarely change the choice. |
+| P1 | **Female**, strongest night detours | After dark, will walk twice the distance to stay lit; seeks busy, overlooked streets. |
+| P2 | **Child**, with an adult · slower pace | Accompanied trips (60 m/min); mild crowd and stair sensitivity. |
+| P3 | **Elderly**, avoids stairs and climbs | Slower (52 m/min); stepped passages are effectively impassable. |
+| P4 | **PWD**, step-free, clear lanes | Slowest pace (45 m/min); stairs effectively impassable, climbs cost most. |
+| P5 | **Sexual Minority**, safety-seeking at night | At night, detours to lit, busy, overlooked lanes; by day like the general population. |
 
-Props are presentation only: Dawa's courier backpack, Sita's wide hat,
-Ramesh's briefcase, Anita's backpack, Budi's child figure, Kiran's
-white helmet. The numbers behind every line are on the Behaviour &
+Props are presentation only: Male's backpack, Female's wide hat,
+Child's schoolbag, Elderly's walking cane, PWD's cap, Sexual Minority's
+briefcase. Click a legend row (or focus it and press Enter) for that
+character's traits. The numbers behind every line are on the Behaviour &
 parameters page.
 
 ## The six cases
@@ -74,11 +75,11 @@ and a seed — not invented physics. The page opens on case 06, playing.
   frame-rate-independent orbit — keyboard input writes to the same
   goal state as the pointer.
 - **Day/Night and female view.** The Day/Night pills rerun the midday
-  or spine-lit night case (same seed). The ♀ toggle isolates Anita —
-  the evening-avoidant profile modelled on the woman-walking-alone
-  mechanism, an expert prior rather than measured women: her routes
-  stay saturated while others dim, lanes she uses glow vermillion by
-  her load, and busy lanes carrying none of her are muted tan.
+  or spine-lit night case (same seed). The ♀ toggle isolates the Female
+  profile — the night-avoidant archetype modelled on the
+  woman-walking-alone mechanism, an expert prior rather than measured
+  women: her routes stay saturated while others dim, lanes she uses glow
+  vermillion by her load, and busy lanes carrying none of her are muted tan.
   Walkers travel along their street routes between ticks. At night
   the scene darkens to a blue-grey grade with warm lamps along the
   lit lanes (spine only under the pessimistic prior, everywhere
