@@ -1874,7 +1874,7 @@ async function loadIonAssets(token){
     cesiumViewer.scene.requestRender();
   } catch (e) {
     console.error(e);
-    setSatPaneStatus("3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics");
+    setSatPaneStatus("3D Earth · Esri imagery fallback (ion terrain/buildings failed — check token asset restrictions)");
   }
 }
 function removeIonAssets(){
