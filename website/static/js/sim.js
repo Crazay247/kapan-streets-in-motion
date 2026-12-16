@@ -121,6 +121,8 @@ let routesLines = null, closedGroup = null;
 let femaleMode = false, laneOverlay = null, lastStats = null;
 let slopeMode = false, slopeOverlay = null, slopeToggleEl = null;
 let bodyMesh = null, headMesh = null, haloMesh = null;
+let armLMesh = null, armRMesh = null, legLMesh = null, legRMesh = null;
+const gait = new Map(); // id -> {x, y, gaitPhase, amp} walk-cycle state
 let propMeshes = {};   // per-character accessory instanced meshes, keyed P0..P5
 let childBodyMesh = null, childHeadMesh = null;  // P4 walks with a child
 let edgesLocal = [];
@@ -714,6 +716,17 @@ function buildPeople(){
     new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false}),
     MAX_PEOPLE));
 
+  // Procedural limbs for the walk cycle: pivot-at-top boxes swung in
+  // updatePeople by a distance-driven gait phase (see gaitPhase there).
+  const armGeo = new THREE.BoxGeometry(0.16, 0.78, 0.18);
+  armGeo.translate(0, -0.39, 0);
+  const legGeo = new THREE.BoxGeometry(0.20, 0.90, 0.22);
+  legGeo.translate(0, -0.45, 0);
+  armLMesh = dyn(new THREE.InstancedMesh(armGeo, flat(), MAX_PEOPLE));
+  armRMesh = dyn(new THREE.InstancedMesh(armGeo, flat(), MAX_PEOPLE));
+  legLMesh = dyn(new THREE.InstancedMesh(legGeo, flat(), MAX_PEOPLE));
+  legRMesh = dyn(new THREE.InstancedMesh(legGeo, flat(), MAX_PEOPLE));
+
   // Per-character props (the silhouettes that tell the six apart up close):
   //   P0 courier backpack · P1 wide shopkeeper hat · P2 briefcase ·
   //   P3 student backpack · P5 white emergency helmet · P4 a child beside her.
@@ -735,7 +748,8 @@ function buildPeople(){
   const childHeadGeo = new THREE.SphereGeometry(0.21, 10, 8);
   childHeadMesh = dyn(new THREE.InstancedMesh(childHeadGeo, flat(), 900));
 
-  scene.add(bodyMesh, headMesh, haloMesh, childBodyMesh, childHeadMesh);
+  scene.add(bodyMesh, headMesh, haloMesh, childBodyMesh, childHeadMesh,
+    armLMesh, armRMesh, legLMesh, legRMesh);
   for (const mesh of Object.values(propMeshes)) scene.add(mesh);
 }
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(),
@@ -743,7 +757,8 @@ const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(),
       _color = new THREE.Color(),
       _colorHalo = new THREE.Color(), _white = new THREE.Color(0xffffff),
       _dimGrey = new THREE.Color(0x9a978f),
-      _up = new THREE.Vector3(0, 1, 0);
+      _up = new THREE.Vector3(0, 1, 0), _xAxis = new THREE.Vector3(1, 0, 0),
+      _q2 = new THREE.Quaternion(), _qx = new THREE.Quaternion();
 function updatePeople(now){
   if (!bodyMesh) return;
   const n = Math.min(agentList.length, MAX_PEOPLE, perfRenderCap);
@@ -755,7 +770,16 @@ function updatePeople(now){
     const sil = silhouette(a.profile);
     const sc = agentScale(a.id, a.profile);
     const lp = localVec3(d.x, d.y, 0);
-    const bob = a.status === 0 ? Math.abs(Math.sin(now * 0.006 + a.id * 1.7)) * 0.05 * sc : 0;
+    // Walk-cycle state: phase advances with distance actually displayed
+    // (never wall-clock), so stride stays glued to the ground at any
+    // playback speed; amp fades the swing out at rest/arrival.
+    let gp = gait.get(a.id);
+    if (!gp) { gp = {x: d.x, y: d.y, gaitPhase: a.id * 1.7, amp: 0}; gait.set(a.id, gp); }
+    const gaitMoved = Math.hypot(d.x - gp.x, d.y - gp.y);
+    gp.x = d.x; gp.y = d.y;
+    if (a.status === 0 && gaitMoved > 0) gp.gaitPhase += (gaitMoved / (0.75 * sc)) * Math.PI;
+    gp.amp += (((a.status === 0 && gaitMoved > 0.0005) ? 1 : 0) - gp.amp) * 0.12;
+    const bob = a.status === 0 ? Math.abs(Math.sin(gp.gaitPhase)) * 0.06 * sc * gp.amp : 0;
     const dx = (a.x - d.x), dy = (a.y - d.y);
     const heading = Math.abs(dx) + Math.abs(dy) > 0.01 ? Math.atan2(dx, -dy) : 0;
     const fx = Math.sin(heading), fz = -Math.cos(heading);   // forward
@@ -789,6 +813,32 @@ function updatePeople(now){
     else _color.setHex(skinHex(a.id));
     if (dimmed) _color.lerp(_dimGrey, 0.5);
     headMesh.setColorAt(i, _color);
+
+    // Procedural walk cycle: opposite arm/leg swing around the local
+    // X axis, limbs pivot at shoulder/hip (geometry translated -Y).
+    const swingLeg = Math.sin(gp.gaitPhase) * 0.7 * gp.amp;
+    const swingArm = Math.sin(gp.gaitPhase) * 0.55 * gp.amp;
+    const setLimb = (mesh, sideX, pivotY, pitch) => {
+      if (!mesh) return;
+      _qx.setFromAxisAngle(_xAxis, pitch);
+      _q2.copy(_q).multiply(_qx);
+      _pos.set(lp.x + rx * sideX * sc * sil.sx, bob + pivotY * sc * sil.sy,
+        lp.z + rz * sideX * sc * sil.sx);
+      _scl.set(sc * sil.sx, sc * sil.sy, sc * sil.sx);
+      _m4.compose(_pos, _q2, _scl);
+      mesh.setMatrixAt(i, _m4);
+    };
+    setLimb(legLMesh, -0.22, 0.90, swingLeg);
+    setLimb(legRMesh, 0.22, 0.90, -swingLeg);
+    setLimb(armLMesh, -0.50, 1.34, -swingArm);
+    setLimb(armRMesh, 0.50, 1.34, swingArm);
+    _color.setHex(agentHex(a.profile, a.status)).multiplyScalar(a.status === 1 ? 1.1 : 0.72);
+    if (dimmed) _color.lerp(_dimGrey, 0.65);
+    if (armLMesh) armLMesh.setColorAt(i, _color);
+    if (armRMesh) armRMesh.setColorAt(i, _color);
+    _color.setHex(0x2e2c28).multiplyScalar(a.status === 1 ? 1.3 : 1);
+    if (legLMesh) legLMesh.setColorAt(i, _color);
+    if (legRMesh) legRMesh.setColorAt(i, _color);
 
     const key = (a.profile || "").slice(0, 2);
     if (!(key in counters)) continue;
@@ -834,7 +884,8 @@ function updatePeople(now){
     }
   }
   bodyMesh.count = headMesh.count = haloMesh.count = n;
-  for (const mesh of [bodyMesh, headMesh, haloMesh]) {
+  if (armLMesh) armLMesh.count = armRMesh.count = legLMesh.count = legRMesh.count = n;
+  for (const mesh of [bodyMesh, headMesh, haloMesh, armLMesh, armRMesh, legLMesh, legRMesh]) {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
@@ -1685,6 +1736,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
     displayed = new Map(snap.agents.map(a => [a.id, {x: a.x, y: a.y}]));
     pathState.clear();
     pathCache.clear();
+    gait.clear();
   }
   const activeCaseNow = meta.cases.find(c => c.scenario === snap.scenario && c.trips === snap.trips);
   if (activeCaseNow && (!activeCase || activeCase.key !== activeCaseNow.key)) setCaseUI(activeCaseNow, false);

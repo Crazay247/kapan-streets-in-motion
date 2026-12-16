@@ -464,6 +464,7 @@ def test_perf_mode_render_on_demand_and_delta_paths_client():
     for token in (
         "pathUpdates", "pathsById", "perfToggle", "setPerfMode",
         "__kapanPerf", "requestIdleCallback", "perfRenderCap", "markDirty", 'phone && snap === "peek"',
+        "armLMesh", "legLMesh", "gaitPhase", "swingLeg",
     ):
         assert token in src, token
 
