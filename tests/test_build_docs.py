@@ -746,10 +746,11 @@ def test_docs_src_final_pages_markers():
 
     guide = _read_src("simulation-guide.md")
     for case_title in (
-        "Midday errands",
-        "Light every lane",
-        "Close the bazaar lane",
-        "All six, one street",
+        "Normal day",
+        "All lanes lit",
+        "Lanes closed",
+        "All six together",
+        "Dusk at 18:00",
     ):
         assert case_title in guide
     assert "[Open the simulation](/)" in guide

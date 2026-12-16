@@ -46,17 +46,18 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   archetype, behaviour line and state. The left panel keeps a minimal live
   ledger: one line per character with walking now, arrived and mean walk.
 
-- **Six simulation cases**, each mapped to real model levers — a scenario, a
+- **Seven simulation cases**, each mapped to real model levers — a scenario, a
   trip count and a seed, not invented physics:
 
   | No. | Case | Scenario | Trips |
   |---|---|---|---|
-  | 01 | Midday errands | `day` | 1,200 |
-  | 02 | Evening, spine lit | `night_spine` | 1,200 |
-  | 03 | Light every lane | `night_spine_lighted` | 1,200 |
-  | 04 | Close the bazaar lane | `closure` | 1,200 |
+  | 01 | Normal day | `day` | 1,200 |
+  | 02 | Dark lanes | `night_spine` | 1,200 |
+  | 03 | All lanes lit | `night_spine_lighted` | 1,200 |
+  | 04 | Lanes closed | `closure` | 1,200 |
   | 05 | Night crowd | `night_spine` | 2,000 |
-  | 06 | All six, one street | `all_profiles` (website-only showcase) | 1,200 |
+  | 06 | All six together | `all_profiles` (website-only showcase) | 1,200 |
+  | 07 | Dusk at 18:00 | `dusk` | 1,200 |
 
   The page opens on case 06, plays automatically, and shows the active case's
   brief as one quiet line under the case buttons (the watch-for sentence is

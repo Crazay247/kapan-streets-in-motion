@@ -29,19 +29,20 @@ briefcase. Click a legend row (or focus it and press Enter) for that
 character's traits. The numbers behind every line are on the Behaviour &
 parameters page.
 
-## The six cases
+## The seven cases
 
 Each case is a real model lever combination — a scenario, a trip count
 and a seed — not invented physics. The page opens on case 06, playing.
 
 | No. | Case | Scenario | Trips |
 |---|---|---|---:|
-| 01 | Midday errands | `day` | 1,200 |
-| 02 | Evening, spine lit | `night_spine` | 1,200 |
-| 03 | Light every lane | `night_spine_lighted` | 1,200 |
-| 04 | Close the bazaar lane | `closure` | 1,200 |
+| 01 | Normal day | `day` | 1,200 |
+| 02 | Dark lanes | `night_spine` | 1,200 |
+| 03 | All lanes lit | `night_spine_lighted` | 1,200 |
+| 04 | Lanes closed | `closure` | 1,200 |
 | 05 | Night crowd | `night_spine` | 2,000 |
-| 06 | All six, one street | `all_profiles` (website-only showcase) | 1,200 |
+| 06 | All six together | `all_profiles` (website-only showcase) | 1,200 |
+| 07 | Dusk at 18:00 | `dusk` (starts 17:50, lights flip at 18:00) | 1,200 |
 
 ## Controls
 

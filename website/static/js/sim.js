@@ -1125,11 +1125,7 @@ function setSlopeMode(on){
   markDirty();
 }
 function initSlopeToggle(){
-  const note = document.querySelector(".dataNote");
   const terrain = meta.terrain || {};
-  if (note && terrain.relief_note) {
-    note.textContent += ` Relief: ${terrain.relief_note}.`;
-  }
   // No fine-DEM terrain loaded: don't show a dead Slope chip at all. The
   // toggle (and its legend) appear only once a DEM build enables terrain;
   // the relief note above still tells visitors what the contours are.
@@ -3450,7 +3446,7 @@ function perfAutoDetect(){
     const b = document.createElement("button");
     b.className = "case"; b.dataset.key = c.key; b.type = "button";
     b.setAttribute("aria-pressed", "false");
-    b.innerHTML = `<span class="no">${c.no}</span><span class="ct"><b>${c.name}</b><span class="cs">${c.short || ""}</span></span>`;
+    b.innerHTML = `<span class="no">${c.no}</span><span class="ct"><b>${c.name}</b></span>`;
     b.title = c.watch ? `${c.brief} — ${c.watch}` : c.brief;
     b.addEventListener("click", () => runCase(c));
     caseList.appendChild(b);

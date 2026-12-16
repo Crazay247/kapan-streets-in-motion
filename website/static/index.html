@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=houses1">
+<link rel="stylesheet" href="/static/css/sim.css?v=scenarios1">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
@@ -27,7 +27,8 @@
       <span class="sheetBtn" aria-hidden="true">Open</span>
     </button>
     <div id="sidebarBody">
-    <div class="cases" id="caseList"></div>
+    <h2 class="casesTitle" id="casesTitle">Scenarios</h2>
+    <div class="cases" id="caseList" role="group" aria-labelledby="casesTitle"></div>
     <p class="caseLine" id="caseBrief"></p>
 
     <div class="legendHead" aria-hidden="true"><span></span><span>now</span><span>arrived</span><span>avg min</span></div>
@@ -38,7 +39,7 @@
       <button type="button" id="agentPanelClose" aria-label="Close character details">×</button></div>
       <div id="agentPanelBody"></div>
     </section>
-    <p class="dataNote">Roads &amp; buildings: OpenStreetMap; lighter gap-fill buildings are ML-inferred from imagery (Microsoft, not surveyed). Trees &amp; contours: illustrative (not mapped data). Behaviour weights are expert priors - demonstration, not measured behaviour. Relief maps (SRTM 30 m, diagrammatic): <a href="/static/data/dem-hillshade.png" target="_blank" rel="noopener">hillshade</a> · <a href="/static/data/dem-elevation.png" target="_blank" rel="noopener">elevation</a>.</p>
+    <p class="dataNote">Map: OpenStreetMap; lighter buildings ML-inferred (Microsoft, not surveyed). Trees &amp; contours illustrative. Behaviour: expert priors, not measured.</p>
 
     <section class="mesaLive" id="mesaLive" aria-labelledby="mesaLiveTitle">
       <h2 id="mesaLiveTitle"><span class="led" aria-hidden="true"></span>Mesa live</h2>
@@ -183,6 +184,6 @@
     </div>
   </div>
 </div>
-<script src="/static/js/sim.js?v=houses1"></script>
+<script src="/static/js/sim.js?v=scenarios1"></script>
 </body>
 </html>
