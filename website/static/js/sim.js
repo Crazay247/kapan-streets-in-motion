@@ -1643,17 +1643,25 @@ function updateNorthArrow(){
   if (el) el.style.transform = `rotate(${ang}rad)`;
 }
 let scaleCache = "";
+const SCALE_STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
 function updateScaleBar(){
   const labelEl = $("scaleBarLabel"), lineEl = $("scaleBarLine");
   if (!labelEl || !lineEl || !camera) return;
   const h = Math.max(1, wrap.clientHeight);
   const wpp = 2 * cam.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / h;
-  let metres = 100;
-  for (const n of [10, 20, 50, 100, 200, 500, 1000]) if (n / wpp <= 110) metres = n;
+  // Largest round distance that fits the 110 px slot. Start from the
+  // smallest step, not from 100 m: at street zoom even 10 m is too wide,
+  // and the old default left a 100 m bar metres long on screen.
+  let metres = SCALE_STEPS[0];
+  for (const n of SCALE_STEPS) if (n / wpp <= 110) metres = n;
+  const px = Math.max(1, Math.round(metres / wpp));
   const label = metres >= 1000 ? `${metres / 1000} km` : `${metres} m`;
-  if (label === scaleCache) return;
-  scaleCache = label;
-  lineEl.style.width = `${Math.round(metres / wpp)}px`;
+  // The width changes continuously with zoom, so it is part of the cache
+  // key; caching on the label alone froze the bar between label switches.
+  const key = `${label}:${px}`;
+  if (key === scaleCache) return;
+  scaleCache = key;
+  lineEl.style.width = `${px}px`;
   labelEl.textContent = label;
 }
 // Satellite mini-map (bottom-right): Esri World Imagery tiles centred on the

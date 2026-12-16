@@ -620,6 +620,19 @@ def test_agent_scale_reduced():
     assert "[235, 3.6]" not in sim_html
 
 
+def test_scale_bar_steps_down_to_street_zoom():
+    sim_html = _sim_sources()
+    # The bar picks the largest round distance that fits its 110 px slot,
+    # starting from the smallest step: the old 100 m default drew a bar over
+    # a thousand pixels long at street zoom.
+    assert "const SCALE_STEPS = [1, 2, 5" in sim_html
+    assert "let metres = SCALE_STEPS[0];" in sim_html
+    assert "let metres = 100;" not in sim_html
+    # The pixel width changes continuously with zoom, so it is part of the
+    # cache key; caching on the label alone froze the bar between switches.
+    assert "const key = `${label}:${px}`;" in sim_html
+
+
 def test_day_night_and_isolate_view_controls():
     sim_html = _sim_sources()
     for token in (
