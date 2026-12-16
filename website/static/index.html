@@ -103,9 +103,12 @@
       <div class="touchHint" aria-hidden="true">Drag to orbit · Pinch to zoom · Two fingers to pan · Tap a person or lane · Double-tap resets</div>
     </section>
     <div class="satPane" id="satPane" hidden>
-      <canvas id="satPaneCanvas" role="img" aria-label="Satellite comparison view, north up, centred on the simulation view. Imagery: Esri, Maxar, Earthstar Geographics."></canvas>
-      <div class="miniMapAttr satPaneAttr">Satellite north-up · © Esri, Maxar, Earthstar Geographics — as captured, not live</div>
-      <button type="button" class="satPaneClose" id="satPaneClose" aria-label="Close satellite comparison view">✕</button>
+      <div class="satPaneBody">
+        <iframe id="satGoogle" title="Google satellite view centred on the simulation target" loading="lazy" allow="unload *" hidden></iframe>
+        <canvas id="satPaneCanvas" role="img" aria-label="Satellite comparison view centred on the simulation view. Imagery: Google, or Esri/Maxar."></canvas>
+        <button type="button" class="satPaneClose" id="satPaneClose" aria-label="Close satellite comparison view">✕</button>
+      </div>
+      <div class="miniMapAttr satPaneAttr"><span id="satPaneAttrText">Google satellite · as captured, not live — © Google</span><button type="button" id="satSourceBtn" aria-label="Switch satellite source">Esri tiles</button></div>
     </div>
     </div>
     <div class="dock" role="group" aria-label="Simulation controls">

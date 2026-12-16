@@ -217,6 +217,11 @@ function coreLocalTarget(){
   const [cx0, cx1, cy0, cy1] = meta.core_bounds;
   return localVec3((cx0 + cx1) / 2, (cy0 + cy1) / 2, 0);
 }
+function handballLocalTarget(){
+  const hb = placeLabels.find(p => /handball/i.test(p.name));
+  return hb ? new THREE.Vector3(hb.x, 0, hb.y) : null;
+}
+function homeTarget(){ return handballLocalTarget() || coreLocalTarget(); }
 let activePreset = "orbit";
 let followId = null;
 function clearFollow(){
@@ -239,7 +244,7 @@ function manualCamera(){ if (activePreset !== null) setPreset(null); }
 function resetView(){
   cam.gTheta = 0.72; cam.gPhi = 0.94; cam.gRadius = 235;
   cam.vTheta = 0; cam.vPhi = 0;
-  cam.gTarget.copy(coreLocalTarget());
+  cam.gTarget.copy(homeTarget());
   setPreset("orbit");
 }
 $("viewOrbit").addEventListener("click", resetView);
@@ -463,6 +468,8 @@ function buildGreen(geojson){
     new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}));
   greenGroup.receiveShadow = true;
   scene.add(greenGroup);
+  const hb = handballLocalTarget();
+  if (hb && activePreset === "orbit" && cam.gTarget.distanceTo(coreLocalTarget()) < 1) cam.gTarget.copy(hb);
   const lineGeom = new THREE.BufferGeometry();
   lineGeom.setAttribute("position", new THREE.Float32BufferAttribute(outline, 3));
   const lines = new THREE.LineSegments(lineGeom,
@@ -1640,54 +1647,65 @@ function lonLatToWorldPx(lon, lat, z){
   const s = Math.sin(lat * Math.PI / 180);
   return {x: (lon + 180) / 360 * scale, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * scale};
 }
-// Satellite drawing shared by the mini-map (view-rotated) and the split
-// comparison pane (north-up). Centre/zoom follow the 3D camera; the white
-// polygon is the 3D view's ground footprint on the imagery.
+// Satellite drawing shared by the mini-map (view-rotated Esri tiles) and the
+// split comparison pane (Google embed or Esri tiles, frustum overlay).
+// Zoom is derived from the 3D view's actual ground width at the target
+// plane, so satellite scale mirrors the simulation scale 1:1 there.
 function fitCanvas(canvas, cssW, cssH){
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(cssW * dpr)), h = Math.max(1, Math.round(cssH * dpr));
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   return dpr;
 }
-function drawSatellite(ctx, canvas, cssW, cssH, rotRad){
+function drawSatellite(ctx, canvas, cssW, cssH, rotRad, tiles = true){
   if (!camera) return null;
   if (!cssW || !cssH) return null;
   const dpr = canvas.width / cssW || 1;
   const utmX = centerX + cam.target.x, utmY = centerY - cam.target.z;
   const {lon, lat} = utmToLonLat(utmX, utmY);
-  const targetMeters = Math.max(60, cam.radius * 3.2);
+  const aspect = Math.max(0.3, (wrap.clientWidth || cssW) / Math.max(1, wrap.clientHeight || cssH));
+  const widthAtTarget = 2 * cam.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect;
+  const targetMeters = Math.max(60, widthAtTarget * 1.35);
   const zFrac = Math.log2(156543.03392 * Math.cos(lat * Math.PI / 180) * cssW / targetMeters);
   const z = Math.min(19, Math.max(11, Math.round(zFrac)));
   const scaleF = Math.pow(2, zFrac - z);
   const cPx = lonLatToWorldPx(lon, lat, z);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = "#18222c";
-  ctx.fillRect(0, 0, cssW, cssH);
-  ctx.save();
-  ctx.translate(cssW / 2, cssH / 2);
-  ctx.rotate(rotRad);
-  ctx.scale(scaleF, scaleF);
-  const half = (Math.max(cssW, cssH) / 2) * 1.42 / scaleF + 256;
-  const x0 = Math.floor((cPx.x - half) / 256), x1 = Math.floor((cPx.x + half) / 256);
-  const y0 = Math.floor((cPx.y - half) / 256), y1 = Math.floor((cPx.y + half) / 256);
+  ctx.clearRect(0, 0, cssW, cssH);
   let loaded = 0;
-  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
-    if (ty < 0 || ty >= (1 << z)) continue;
-    const wrappedX = ((tx % (1 << z)) + (1 << z)) % (1 << z);
-    const key = z + "/" + wrappedX + "/" + ty;
-    let img = miniTiles.get(key);
-    if (!img) {
-      img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => { miniNeedsDraw = true; };
-      img.onerror = () => { miniNeedsDraw = true; };
-      img.src = TILE_URL.replace("{z}", z).replace("{y}", ty).replace("{x}", wrappedX);
-      miniTiles.set(key, img);
-      if (miniTiles.size > 220) miniTiles.delete(miniTiles.keys().next().value);
+  if (tiles) {
+    ctx.fillStyle = "#18222c";
+    ctx.fillRect(0, 0, cssW, cssH);
+    ctx.save();
+    ctx.translate(cssW / 2, cssH / 2);
+    ctx.rotate(rotRad);
+    ctx.scale(scaleF, scaleF);
+    const half = (Math.max(cssW, cssH) / 2) * 1.42 / scaleF + 256;
+    const x0 = Math.floor((cPx.x - half) / 256), x1 = Math.floor((cPx.x + half) / 256);
+    const y0 = Math.floor((cPx.y - half) / 256), y1 = Math.floor((cPx.y + half) / 256);
+    for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
+      if (ty < 0 || ty >= (1 << z)) continue;
+      const wrappedX = ((tx % (1 << z)) + (1 << z)) % (1 << z);
+      const key = z + "/" + wrappedX + "/" + ty;
+      let img = miniTiles.get(key);
+      if (!img) {
+        img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => { miniNeedsDraw = true; };
+        img.onerror = () => { miniNeedsDraw = true; };
+        img.src = TILE_URL.replace("{z}", z).replace("{y}", ty).replace("{x}", wrappedX);
+        miniTiles.set(key, img);
+        if (miniTiles.size > 220) miniTiles.delete(miniTiles.keys().next().value);
+      }
+      const dx = tx * 256 - cPx.x, dy = ty * 256 - cPx.y;
+      if (img.complete && img.naturalWidth) { ctx.drawImage(img, dx, dy); loaded++; }
+      else { ctx.fillStyle = "#22303d"; ctx.fillRect(dx, dy, 256, 256); }
     }
-    const dx = tx * 256 - cPx.x, dy = ty * 256 - cPx.y;
-    if (img.complete && img.naturalWidth) { ctx.drawImage(img, dx, dy); loaded++; }
-    else { ctx.fillStyle = "#22303d"; ctx.fillRect(dx, dy, 256, 256); }
+  } else {
+    ctx.save();
+    ctx.translate(cssW / 2, cssH / 2);
+    ctx.rotate(rotRad);
+    ctx.scale(scaleF, scaleF);
   }
   // Ground frustum of the 3D view, outlined on the satellite.
   camera.updateMatrixWorld();
@@ -1720,16 +1738,17 @@ function drawSatellite(ctx, canvas, cssW, cssH, rotRad){
   ctx.moveTo(cssW / 2, cssH / 2 - 7); ctx.lineTo(cssW / 2, cssH / 2 - 2);
   ctx.moveTo(cssW / 2, cssH / 2 + 2); ctx.lineTo(cssW / 2, cssH / 2 + 7);
   ctx.stroke();
-  return {lon, lat, z, loaded, utmX, utmY};
+  return {lon, lat, z, loaded, utmX, utmY, extentM: targetMeters};
 }
 function drawMiniMap(){
   if (!miniCtx || !camera) return;
   const cssW = miniCanvas.clientWidth || 168, cssH = miniCanvas.clientHeight || cssW;
   fitCanvas(miniCanvas, cssW, cssH);
-  const r = drawSatellite(miniCtx, miniCanvas, cssW, cssH, cam.theta);
+  const r = drawSatellite(miniCtx, miniCanvas, cssW, cssH, cam.theta, true);
   if (!r) return;
   miniMapDebug.lon = r.lon; miniMapDebug.lat = r.lat; miniMapDebug.z = r.z;
   miniMapDebug.tiles = miniTiles.size; miniMapDebug.loaded = r.loaded;
+  miniMapDebug.extentM = r.extentM;
   if (!miniAriaPos || Math.hypot(r.utmX - miniAriaPos.x, r.utmY - miniAriaPos.y) > 300) {
     miniAriaPos = {x: r.utmX, y: r.utmY};
     miniCanvas.setAttribute("aria-label",
@@ -1738,12 +1757,56 @@ function drawMiniMap(){
 }
 const satCanvas = $("satPaneCanvas");
 const satCtx = satCanvas ? satCanvas.getContext("2d") : null;
+// Split-pane imagery source: Google satellite embed (latest imagery,
+// north-up, centre/zoom synced) overlaid with our exact frustum, or Esri
+// tiles rotated with the view. Persisted per browser.
+let satSource = "google";
+try { if (localStorage.getItem("kapanSatSource") === "esri") satSource = "esri"; } catch (e) {}
+let satGoogleTimer = null, satGoogleKey = "";
+function syncSatGoogle(r){
+  const frame = $("satGoogle");
+  if (!frame || satSource !== "google" || !r) return;
+  const z = Math.min(20, Math.max(12, r.z));
+  const key = r.lat.toFixed(4) + "," + r.lon.toFixed(4) + "@" + z;
+  if (key === satGoogleKey) return;
+  satGoogleKey = key;
+  const url = "https://maps.google.com/maps?q=" + r.lat.toFixed(5) + "," + r.lon.toFixed(5) +
+    "&z=" + z + "&t=k&hl=en&output=embed";
+  if (!frame.src) { frame.hidden = false; frame.src = url; return; }
+  clearTimeout(satGoogleTimer);
+  satGoogleTimer = setTimeout(() => {
+    frame.hidden = false;
+    frame.src = url;
+  }, 450);
+}
+function setSatSource(src){
+  satSource = src === "esri" ? "esri" : "google";
+  try { localStorage.setItem("kapanSatSource", satSource); } catch (e) {}
+  const frame = $("satGoogle");
+  if (frame) frame.hidden = satSource !== "google";
+  const btn = $("satSourceBtn");
+  if (btn) btn.textContent = satSource === "google" ? "Esri tiles" : "Google · latest";
+  const attr = $("satPaneAttrText");
+  if (attr) attr.textContent = satSource === "google"
+    ? "Google satellite · as captured, not live — © Google"
+    : "Satellite · follows your view · © Esri, Maxar, Earthstar Geographics — as captured, not live";
+  satGoogleKey = "";
+  miniNeedsDraw = true;
+  markDirty();
+}
+$("satSourceBtn")?.addEventListener("click", () => setSatSource(satSource === "google" ? "esri" : "google"));
+setSatSource(satSource);
 function drawSatPane(){
   if (!satCtx || !document.body.classList.contains("splitView")) return;
   const cssW = satCanvas.clientWidth, cssH = satCanvas.clientHeight;
   if (!cssW || !cssH) return;
   fitCanvas(satCanvas, cssW, cssH);
-  drawSatellite(satCtx, satCanvas, cssW, cssH, 0); // north-up for comparison
+  if (satSource === "google") {
+    const r = drawSatellite(satCtx, satCanvas, cssW, cssH, 0, false);
+    if (r) syncSatGoogle(r);
+  } else {
+    drawSatellite(satCtx, satCanvas, cssW, cssH, cam.theta, true);
+  }
 }
 function setSplitView(on){
   document.body.classList.toggle("splitView", on);
@@ -1756,6 +1819,7 @@ function setSplitView(on){
   }
   miniNeedsDraw = true;
   markDirty();
+  if (on) drawSatPane();
 }
 miniCanvas?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
 $("miniExpand")?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));

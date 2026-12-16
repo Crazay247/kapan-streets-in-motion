@@ -480,7 +480,8 @@ def test_desktop_sidebar_is_never_peek_hidden():
 def test_satellite_minimap_sources():
     src = _sim_sources()
     for token in ("miniMap", "World_Imagery", "utmToLonLat", "drawMiniMap", "miniMapAttr",
-                  "satPane", "splitView", "setSplitView", "drawSatellite", "sin(8 * mu)"):
+                  "satPane", "splitView", "setSplitView", "drawSatellite", "sin(8 * mu)",
+                  "satGoogle", "setSatSource", "handballLocalTarget", "widthAtTarget"):
         assert token in src, token
 
 
