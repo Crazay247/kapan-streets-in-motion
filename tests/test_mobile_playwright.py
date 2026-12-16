@@ -236,10 +236,56 @@ def test_touch_gestures_move_camera_without_scrolling(browser, server_url):
         context.close()
 
 
+def test_mobile_app_shell(browser, server_url):
+    # Ground-up phone shell: floating header pill, full-bleed stage,
+    # floating transport pill, Layers popover, no overlapping chrome.
+    overlap_js = """
+    () => {
+      const boxes = {};
+      for (const [name, sel] of [['header','header'], ['stats','.stats'],
+        ['stagebar','.stagebar'], ['mini','.miniMapWrap'], ['dock','.dock']]) {
+        const el = document.querySelector(sel);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 1 && r.height > 1 && getComputedStyle(el).display !== 'none') boxes[name] = r;
+      }
+      const out = [];
+      const names = Object.keys(boxes);
+      for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+        const a = boxes[names[i]], b = boxes[names[j]];
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ox > 2 && oy > 2) out.push(names[i] + '/' + names[j]);
+      }
+      return out;
+    }
+    """
+    for name, min_share in (("small320", 0.80), ("phone390", 0.88)):
+        context, page = make_page(browser, name)
+        try:
+            load_sim(page, server_url)
+            assert page.evaluate("getComputedStyle(document.querySelector('header')).position") == "absolute"
+            share = page.evaluate(
+                "document.getElementById('stage').getBoundingClientRect().height / window.innerHeight"
+            )
+            assert share >= min_share, (name, share)
+            assert page.is_visible(".stats")
+            page.tap("#layersBtn")
+            page.wait_for_function("document.body.classList.contains('layers-open')", timeout=10000)
+            assert page.get_attribute("#layersBtn", "aria-expanded") == "true"
+            page.tap("#layersBtn")
+            page.wait_for_function("!document.body.classList.contains('layers-open')", timeout=10000)
+            assert page.evaluate(overlap_js) == [], (name, page.evaluate(overlap_js))
+        finally:
+            context.close()
+
+
 def test_layer_and_mode_toggles_by_tap(browser, server_url):
     context, page = make_page(browser, "phone390")
     try:
         load_sim(page, server_url)
+        page.tap("#layersBtn")
+        page.wait_for_function("document.body.classList.contains('layers-open')", timeout=10000)
         page.tap("label.tog:has(#showTrees)")
         page.wait_for_function("treesGroup && treesGroup.visible === false", timeout=10000)
         page.tap("#nightBtn")

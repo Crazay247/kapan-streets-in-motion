@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=topbar8">
+<link rel="stylesheet" href="/static/css/sim.css?v=mobileapp1">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
@@ -122,6 +122,7 @@
         <button class="primary" id="playBtn" type="button" title="Play or pause (Space or P)" aria-label="Play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg></button>
         <button id="stepBtn" type="button" title="Advance one tick">Step</button>
         <button id="resetBtn" type="button" title="Restart the selected case">Reset</button>
+        <button id="layersBtn" type="button" aria-expanded="false" aria-controls="togglesGroup" aria-label="Toggle layer options">Layers</button>
         <button id="exportBtn" type="button" title="Download this run's data (ZIP)" aria-label="Download run data"><svg class="stroke" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.2v6.8M3.7 5.9L6 8.2l2.3-2.3M2 10.5h8"/></svg></button>
         <label class="simSpeedWrap">Speed
           <select id="simSpeedSel" aria-label="Playback speed">
@@ -133,7 +134,7 @@
           </select>
         </label>
       </div>
-      <div class="toggles">
+      <div class="toggles" id="togglesGroup">
         <label class="tog" title="Routes"><input type="checkbox" id="showRoutes" aria-label="Routes"> R</label>
         <label class="tog" title="Trees"><input type="checkbox" id="showTrees" checked aria-label="Trees"> T</label>
         <label class="tog" title="Facilities"><input type="checkbox" id="showFacilities" checked aria-label="Facilities"> F</label>
@@ -181,6 +182,6 @@
     </div>
   </div>
 </div>
-<script src="/static/js/sim.js?v=topbar8"></script>
+<script src="/static/js/sim.js?v=mobileapp1"></script>
 </body>
 </html>

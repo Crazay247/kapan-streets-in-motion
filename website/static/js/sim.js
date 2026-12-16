@@ -3219,6 +3219,19 @@ function setPerfMode(on){
   forceRenderFrames = 5;
 }
 $("perfToggle")?.addEventListener("click", () => setPerfMode(!perfMode));
+const layersBtn = $("layersBtn");
+if (layersBtn) {
+  layersBtn.addEventListener("click", () => {
+    const open = document.body.classList.toggle("layers-open");
+    layersBtn.setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && document.body.classList.contains("layers-open")) {
+      document.body.classList.remove("layers-open");
+      layersBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+}
 function perfAutoDetect(){
   const hc = navigator.hardwareConcurrency || 8;
   return hc <= 4 || (navigator.deviceMemory && navigator.deviceMemory <= 4);

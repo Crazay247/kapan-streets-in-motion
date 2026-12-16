@@ -449,6 +449,8 @@ def test_mobile_foundations_sheet_and_badge():
         "panel-collapsed",
         "Demonstration model: priors, not measured behaviour",
         "illustrative",
+        "layersBtn",
+        "layers-open",
     ):
         assert token in src, token
 
