@@ -739,8 +739,15 @@ function buildLamps(){
 // Buildings (QGIS/OSM footprints, extruded)
 // ---------------------------------------------------------------------------
 function buildBuildings(geojson){
-  const roofs = [], walls = [], outline = [];
+  // OSM footprints and ML-inferred gap fills render in separate tones: the
+  // inferred ones are lighter and their outline fainter, so the fabric
+  // never reads as a surveyed house.
+  const buckets = {
+    osm: {roofs: [], walls: [], outline: []},
+    ml: {roofs: [], walls: [], outline: []},
+  };
   for (const feature of geojson.features) {
+    const bucket = feature.properties.src === "m" ? buckets.ml : buckets.osm;
     const ring = feature.geometry.coordinates[0];
     const h = Math.max(2, feature.properties.h || 6);
     const contour = ring.slice(0, -1).map(([x, y]) => {
@@ -752,38 +759,44 @@ function buildBuildings(geojson){
     try { faces = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) { continue; }
     for (const f of faces) for (const idx of f) {
       const p = contour[idx];
-      roofs.push(p.x, h, p.y);
+      bucket.roofs.push(p.x, h, p.y);
     }
     for (let k = 0; k < contour.length; k++) {
       const a = contour[k], b = contour[(k + 1) % contour.length];
-      walls.push(a.x, 0, a.y, b.x, 0, b.y, b.x, h, b.y);
-      walls.push(a.x, 0, a.y, b.x, h, b.y, a.x, h, a.y);
-      outline.push(a.x, h, a.y, b.x, h, b.y);
-      outline.push(a.x, 0, a.y, a.x, h, a.y);
+      bucket.walls.push(a.x, 0, a.y, b.x, 0, b.y, b.x, h, b.y);
+      bucket.walls.push(a.x, 0, a.y, b.x, h, b.y, a.x, h, a.y);
+      bucket.outline.push(a.x, h, a.y, b.x, h, b.y);
+      bucket.outline.push(a.x, 0, a.y, a.x, h, a.y);
     }
   }
-  const roofGeom = new THREE.BufferGeometry();
-  roofGeom.setAttribute("position", new THREE.Float32BufferAttribute(roofs, 3));
-  roofGeom.computeVertexNormals();
-  const wallGeom = new THREE.BufferGeometry();
-  wallGeom.setAttribute("position", new THREE.Float32BufferAttribute(walls, 3));
-  wallGeom.computeVertexNormals();
-  const roofMesh = new THREE.Mesh(roofGeom,
-    new THREE.MeshLambertMaterial({color: 0xefece5, side: THREE.DoubleSide}));
-  const wallMesh = new THREE.Mesh(wallGeom,
-    new THREE.MeshLambertMaterial({color: 0xd6d2c9, side: THREE.DoubleSide}));
-  for (const mesh of [roofMesh, wallMesh]) {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-  }
-
-  const lineGeom = new THREE.BufferGeometry();
-  lineGeom.setAttribute("position", new THREE.Float32BufferAttribute(outline, 3));
-  const lines = new THREE.LineSegments(lineGeom,
-    new THREE.LineBasicMaterial({color: 0x2a2a2a, transparent: true, opacity: 0.28}));
-
+  const tone = {
+    osm: {roof: 0xefece5, wall: 0xd6d2c9, line: 0x2a2a2a, lineOpacity: 0.28},
+    ml: {roof: 0xf4f2ed, wall: 0xe3dfd6, line: 0x8a857c, lineOpacity: 0.18},
+  };
   buildingsGroup = new THREE.Group();
-  buildingsGroup.add(roofMesh, wallMesh, lines);
+  for (const [kind, parts] of Object.entries(buckets)) {
+    if (!parts.roofs.length) continue;
+    const roofGeom = new THREE.BufferGeometry();
+    roofGeom.setAttribute("position", new THREE.Float32BufferAttribute(parts.roofs, 3));
+    roofGeom.computeVertexNormals();
+    const wallGeom = new THREE.BufferGeometry();
+    wallGeom.setAttribute("position", new THREE.Float32BufferAttribute(parts.walls, 3));
+    wallGeom.computeVertexNormals();
+    const roofMesh = new THREE.Mesh(roofGeom,
+      new THREE.MeshLambertMaterial({color: tone[kind].roof, side: THREE.DoubleSide}));
+    const wallMesh = new THREE.Mesh(wallGeom,
+      new THREE.MeshLambertMaterial({color: tone[kind].wall, side: THREE.DoubleSide}));
+    for (const mesh of [roofMesh, wallMesh]) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    }
+    const lineGeom = new THREE.BufferGeometry();
+    lineGeom.setAttribute("position", new THREE.Float32BufferAttribute(parts.outline, 3));
+    const lines = new THREE.LineSegments(lineGeom,
+      new THREE.LineBasicMaterial({color: tone[kind].line, transparent: true,
+                                   opacity: tone[kind].lineOpacity}));
+    buildingsGroup.add(roofMesh, wallMesh, lines);
+  }
   scene.add(buildingsGroup);
 }
 

@@ -237,12 +237,20 @@ committed record, and the files themselves stay in the project folders.</p>
 <td>POI weights are stated assumptions, not observed trip rates</td>
 </tr>
 <tr>
+<td><code>raw/ml_buildings/ms_footprints_kapan.json</code></td>
+<td>ML-inferred building footprints clipped to the Kapan box (UTM rings)</td>
+<td>Microsoft Global Building Footprints, Nepal quad 123131221 (dataset 2026-02-03), clipped and reprojected 2026-12-16</td>
+<td>1,828 candidate polygons</td>
+<td>Gap-fill in the 3D viewer (added only where OSM maps no building)</td>
+<td><strong>Inferred from imagery, not surveyed</strong>; CDLA Permissive 2.0 (Microsoft); no heights</td>
+</tr>
+<tr>
 <td><code>website/static/data/buildings.geojson</code></td>
 <td>3D building footprints with derived heights</td>
-<td>QGIS 3.38.1 <code>ogr2ogr</code> via <code>website/build_3d_data.py</code></td>
-<td>1,581 polygons</td>
+<td>QGIS 3.38.1 <code>ogr2ogr</code> via <code>website/build_3d_data.py</code>, plus the ML gap-fill above</td>
+<td>2,730 polygons (1,581 OSM + 1,149 ML-inferred)</td>
 <td>3D visualisation only</td>
-<td>Heights indicative where storeys unmapped (see below)</td>
+<td>Heights indicative where storeys unmapped (see below); ML-inferred ones are drawn lighter</td>
 </tr>
 <tr>
 <td><code>website/static/data/green.geojson</code></td>
@@ -353,7 +361,7 @@ the model; gradient in the model awaits a supplied ≤5 m DEM.</p>
 <h2>Website map layers (generated)</h2>
 <p>The scalar entries of the two layer-provenance files, regenerated at
 every documentation build:</p>
-<div class="table-wrap"><table><thead><tr><th>Key</th><th>Value</th><th>Source file</th></tr></thead><tbody><tr><td>buildings</td><td>1581</td><td>buildings.meta.json</td></tr><tr><td>buildings</td><td>1581</td><td>layers.meta.json</td></tr><tr><td>crs</td><td>EPSG:32645 (UTM 45N, metres)</td><td>buildings.meta.json</td></tr><tr><td>crs</td><td>EPSG:32645 (UTM 45N, metres)</td><td>layers.meta.json</td></tr><tr><td>layer</td><td>multipolygons where building IS NOT NULL</td><td>buildings.meta.json</td></tr><tr><td>layer</td><td>multipolygons where building IS NOT NULL</td><td>layers.meta.json</td></tr><tr><td>output</td><td>buildings.geojson</td><td>buildings.meta.json</td></tr><tr><td>output</td><td>buildings.geojson</td><td>layers.meta.json</td></tr><tr><td>output_bytes</td><td>338406</td><td>buildings.meta.json</td></tr><tr><td>output_bytes</td><td>338406</td><td>layers.meta.json</td></tr><tr><td>source_osm</td><td>data/raw/osm/kapan_area.osm</td><td>buildings.meta.json</td></tr><tr><td>source_osm</td><td>data/raw/osm/kapan_area.osm</td><td>layers.meta.json</td></tr><tr><td>tool</td><td>QGIS-bundled ogr2ogr (GDAL 3.9.1, released 2024/06/22)</td><td>buildings.meta.json</td></tr><tr><td>tool</td><td>QGIS-bundled ogr2ogr (GDAL 3.9.1, released 2024/06/22)</td><td>layers.meta.json</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Key</th><th>Value</th><th>Source file</th></tr></thead><tbody><tr><td>buildings</td><td>2730</td><td>buildings.meta.json</td></tr><tr><td>buildings</td><td>2730</td><td>layers.meta.json</td></tr><tr><td>crs</td><td>EPSG:32645 (UTM 45N, metres)</td><td>buildings.meta.json</td></tr><tr><td>crs</td><td>EPSG:32645 (UTM 45N, metres)</td><td>layers.meta.json</td></tr><tr><td>layer</td><td>multipolygons where building IS NOT NULL</td><td>buildings.meta.json</td></tr><tr><td>layer</td><td>multipolygons where building IS NOT NULL</td><td>layers.meta.json</td></tr><tr><td>output</td><td>buildings.geojson</td><td>buildings.meta.json</td></tr><tr><td>output</td><td>buildings.geojson</td><td>layers.meta.json</td></tr><tr><td>output_bytes</td><td>632247</td><td>buildings.meta.json</td></tr><tr><td>output_bytes</td><td>632247</td><td>layers.meta.json</td></tr><tr><td>source_osm</td><td>data/raw/osm/kapan_area.osm</td><td>buildings.meta.json</td></tr><tr><td>source_osm</td><td>data/raw/osm/kapan_area.osm</td><td>layers.meta.json</td></tr><tr><td>tool</td><td>QGIS-bundled ogr2ogr (GDAL 3.9.1, released 2024/06/22)</td><td>buildings.meta.json</td></tr><tr><td>tool</td><td>QGIS-bundled ogr2ogr (GDAL 3.9.1, released 2024/06/22)</td><td>layers.meta.json</td></tr></tbody></table></div>
 
 <h2>Warnings that must travel with these datasets</h2>
 <ul>
@@ -370,10 +378,13 @@ every documentation build:</p>
   model as lane-level slope</strong> (tagged <code>srtm90m</code>; gradient weights forced
   to zero): 90 m postings are coarser than most lanes. Real gradient
   enters only from a ≤5 m DEM via <code>scripts/build_terrain.py</code>.</li>
-<li><strong>Building heights are mostly derived.</strong> Of 1,581 footprints, 259 take
-  heights from OSM <code>building:levels</code> × 3.1 m, 2 use a 9 m amenity
-  fallback, and 1,320 take a default 2-storey 6 m. Per-feature source
-  codes are stored in <code>buildings.geojson</code> itself.</li>
+<li><strong>Building heights are mostly derived.</strong> Of the 1,581 OSM footprints,
+  259 take heights from OSM <code>building:levels</code> × 3.1 m, 2 use a 9 m amenity
+  fallback, and 1,320 take a default 2-storey 6 m. The 1,149 ML-inferred
+  gap-fill footprints have no height data at all and use a flat 6 m; they
+  are drawn in a lighter tone and counted separately (<code>buildings.meta.json</code>
+  → <code>buildings_by_source</code>). Per-feature source codes are stored in
+  <code>buildings.geojson</code> itself.</li>
 <li><strong>Lighting is a prior, not an observation.</strong> OSM has no Kapan <code>lit</code>
   tags; the model carries two explicit lighting priors (<code>lit_class</code>,
   <code>lit_spine</code>) and night results are reported under both. Fallback
@@ -413,7 +424,7 @@ recorded here.</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/model">Model description (ODD)</a><a href="/docs/behaviour">Behaviour &amp; parameters</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-16T13:55:58.125179+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-16T15:48:34.581175+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");

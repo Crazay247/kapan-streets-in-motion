@@ -70,11 +70,22 @@ FACILITY_LOOKUP = {
 
 LEVEL_HEIGHT_M = 3.1
 INSTITUTIONAL_AMENITIES = {"school", "hospital", "place_of_worship", "college", "university"}
+
+#: ML-inferred footprints (Microsoft Global Building Footprints, CDLA
+#: Permissive 2.0, clipped to the Kapan box from the Nepal quad 123131221).
+#: They fill in structures OSM does not map, but they are inferred from
+#: imagery, carry no height and are NOT a survey - so they are added only
+#: where OSM has no building and are labelled separately in the viewer.
+ML_BUILDINGS_PATH = PROJECT / "data" / "raw" / "ml_buildings" / "ms_footprints_kapan.json"
+ML_HEIGHT_M = 6.0
+ML_MAX_INSIDE_SHARE = 0.30
+
 SRC_LABELS = {
     "h": "OSM height tag",
     "l": "OSM building:levels x 3.1 m",
     "a": "amenity fallback (institutional, 9 m)",
     "d": "default 2-storey fallback (6 m)",
+    "m": "ML-inferred footprint (Microsoft, default 6 m - not a survey)",
 }
 
 
@@ -191,6 +202,70 @@ def _point_in_ring(x: float, y: float, ring: list[list[float]]) -> bool:
         if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
             inside = not inside
     return inside
+
+
+def _ring_bbox(ring: list[list[float]]) -> tuple[float, float, float, float]:
+    xs = [p[0] for p in ring]
+    ys = [p[1] for p in ring]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def add_ml_buildings(features: list[dict], height_sources: Counter[str]) -> dict:
+    """Append ML-inferred footprints where OSM has no building.
+
+    A candidate is dropped when more than ``ML_MAX_INSIDE_SHARE`` of its
+    vertices fall inside an existing OSM footprint (the same building seen
+    twice). Returns the counts recorded in the metadata.
+    """
+    if not ML_BUILDINGS_PATH.exists():
+        print(f"WARNING: ML footprints missing ({ML_BUILDINGS_PATH}); "
+              "only OSM buildings are drawn.", file=sys.stderr)
+        return {"candidates": 0, "added": 0, "dropped_as_osm": 0}
+    candidates = json.loads(ML_BUILDINGS_PATH.read_text(encoding="utf-8"))
+    rings = [f["geometry"]["coordinates"][0] for f in features]
+    boxes = [_ring_bbox(r) for r in rings]
+    # 50 m spatial hash so each candidate vertex only tests nearby OSM rings.
+    grid: dict[tuple[int, int], list[int]] = {}
+    for idx, (x0, y0, x1, y1) in enumerate(boxes):
+        for gx in range(int(x0 // 50), int(x1 // 50) + 1):
+            for gy in range(int(y0 // 50), int(y1 // 50) + 1):
+                grid.setdefault((gx, gy), []).append(idx)
+    added = dropped = 0
+    for raw_ring in candidates:
+        ring = clean_ring(raw_ring)
+        if ring is None:
+            continue
+        # Estimate the share of the candidate's AREA that sits inside OSM
+        # buildings by sampling a 6x6 grid of points in its bbox (vertex
+        # counting under-estimates: a big ML polygon can overlap an OSM
+        # footprint while most of its vertices lie outside it).
+        x0, y0, x1, y1 = _ring_bbox(ring)
+        k, sampled, covered = 6, 0, 0
+        for i in range(k):
+            for j in range(k):
+                x = x0 + (i + 0.5) * (x1 - x0) / k
+                y = y0 + (j + 0.5) * (y1 - y0) / k
+                if not _point_in_ring(x, y, ring):
+                    continue
+                sampled += 1
+                for idx in grid.get((int(x // 50), int(y // 50)), ()):
+                    bx0, by0, bx1, by1 = boxes[idx]
+                    if bx0 <= x <= bx1 and by0 <= y <= by1 and _point_in_ring(x, y, rings[idx]):
+                        covered += 1
+                        break
+        if sampled and covered / sampled > ML_MAX_INSIDE_SHARE:
+            dropped += 1
+            continue
+        features.append({
+            "type": "Feature",
+            "properties": {"h": ML_HEIGHT_M, "src": "m"},
+            "geometry": {"type": "Polygon", "coordinates": [ring]},
+        })
+        height_sources["m"] += 1
+        added += 1
+    print(f"ML-inferred footprints: {len(candidates)} candidates, "
+          f"{dropped} dropped as OSM duplicates, {added} added")
+    return {"candidates": len(candidates), "added": added, "dropped_as_osm": dropped}
 
 
 def _segment_points(row: dict) -> list[tuple[float, float]]:
@@ -582,6 +657,8 @@ def main() -> int:
         )
 
     features, height_sources = build_buildings(building_source)
+    osm_count = len(features)
+    ml = add_ml_buildings(features, height_sources)
     OUT_PATH.write_text(
         json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")),
         encoding="utf-8",
@@ -666,6 +743,18 @@ def main() -> int:
         "layer": "multipolygons where building IS NOT NULL",
         "crs": "EPSG:32645 (UTM 45N, metres)",
         "buildings": len(features),
+        "buildings_by_source": {"osm": osm_count, "ml_inferred": ml["added"]},
+        "ml_footprints": {
+            "source": "Microsoft Global Building Footprints, Nepal quad 123131221 "
+                      "(dataset 2026-02-03), clipped to the Kapan box",
+            "license": "CDLA Permissive 2.0 (Microsoft)",
+            "file": str(ML_BUILDINGS_PATH.relative_to(PROJECT)).replace("\\", "/"),
+            "candidates": ml["candidates"],
+            "dropped_as_osm_duplicates": ml["dropped_as_osm"],
+            "height_m": ML_HEIGHT_M,
+            "note": "Inferred from imagery, not surveyed and not OSM; no heights; "
+                    "added only where OSM maps no building.",
+        },
         "height_sources": {SRC_LABELS[k]: v for k, v in height_sources.items()},
         "output": OUT_PATH.name,
         "output_bytes": OUT_PATH.stat().st_size,

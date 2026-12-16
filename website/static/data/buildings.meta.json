@@ -3,14 +3,28 @@
   "tool": "QGIS-bundled ogr2ogr (GDAL 3.9.1, released 2024/06/22)",
   "layer": "multipolygons where building IS NOT NULL",
   "crs": "EPSG:32645 (UTM 45N, metres)",
-  "buildings": 1581,
+  "buildings": 2730,
+  "buildings_by_source": {
+    "osm": 1581,
+    "ml_inferred": 1149
+  },
+  "ml_footprints": {
+    "source": "Microsoft Global Building Footprints, Nepal quad 123131221 (dataset 2026-02-03), clipped to the Kapan box",
+    "license": "CDLA Permissive 2.0 (Microsoft)",
+    "file": "data/raw/ml_buildings/ms_footprints_kapan.json",
+    "candidates": 1828,
+    "dropped_as_osm_duplicates": 679,
+    "height_m": 6.0,
+    "note": "Inferred from imagery, not surveyed and not OSM; no heights; added only where OSM maps no building."
+  },
   "height_sources": {
     "default 2-storey fallback (6 m)": 1320,
     "OSM building:levels x 3.1 m": 259,
-    "amenity fallback (institutional, 9 m)": 2
+    "amenity fallback (institutional, 9 m)": 2,
+    "ML-inferred footprint (Microsoft, default 6 m - not a survey)": 1149
   },
   "output": "buildings.geojson",
-  "output_bytes": 338406,
+  "output_bytes": 632247,
   "green_spaces": {
     "count": 6,
     "by_kind": {
