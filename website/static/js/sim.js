@@ -2430,17 +2430,21 @@ function applySnapshot(snap, {freshRun = false} = {}){
     }
   }
 
+  // End of a run: stop once and show the results card. The case used to
+  // auto-restart after 3 s ("Restarting…"), which made the run feel
+  // endless; replay is now an explicit choice.
   const banner = $("banner");
   if (s.active === 0 && s.total > 0) {
-    const wasPlaying = playing;
-    banner.textContent = "Restarting…";
-    banner.style.display = "block";
-    if (wasPlaying) {
+    if (!runComplete) {
+      runComplete = true;
       setPlaying(false);
-      // Loop the case so the streets are never left empty mid-demo.
-      setTimeout(() => { if (activeCase) runCase(activeCase); }, 3000);
+      setRunState("Done");
+      showRunSummary();
     }
-  } else banner.style.display = "none";
+  } else {
+    runComplete = false;
+    if (banner.dataset.cue !== "start") banner.style.display = "none";
+  }
 
   rebuildClosed();
   rebuildRoutes();
@@ -2463,6 +2467,9 @@ async function runCase(c){
   setPlaying(false);
   tooltip.style.display = "none";
   runEvents = [];
+  runComplete = false;
+  const startBanner = $("banner");
+  if (startBanner) startBanner.style.display = "none";
   // Shares belong to one case's population; a weight is per character and
   // travels with you between cases.
   if (lab.active && lab.caseKey && lab.caseKey !== c.key) {
@@ -2481,6 +2488,16 @@ async function runCase(c){
   resetting = false;
   $("resetBtn").disabled = false; $("stepBtn").disabled = false;
   setPlaying(true);
+  if (snap && startBanner) {
+    // Explicit start cue: a short banner naming the case at t+0.
+    startBanner.textContent = `Run started · ${c.name || c.key} · t+0`;
+    startBanner.dataset.cue = "start";
+    startBanner.style.display = "block";
+    setTimeout(() => {
+      delete startBanner.dataset.cue;
+      if (!runComplete) startBanner.style.display = "none";
+    }, 2200);
+  }
   return snap;
 }
 const ICON_PLAY = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg>`;
@@ -2506,13 +2523,55 @@ function setSimSpeed(v){
 }
 $("simSpeedSel")?.addEventListener("change", ev => setSimSpeed(parseFloat(ev.target.value)));
 setSimSpeed(simSpeed);
+// Run lifecycle: Ready -> Running <-> Paused -> Done. One flag drives the
+// header pill, the LED and the results card so the start and end of a run
+// are always visible.
+let runComplete = false;
+function setRunState(label){
+  const el = $("runState");
+  if (el) { el.textContent = label; el.dataset.state = label.toLowerCase(); }
+  const led = $("runLed");
+  if (led) {
+    led.style.background = label === "Running" ? "" :
+      label === "Done" ? "var(--brick)" : "var(--line-2)";
+  }
+}
+function showRunSummary(){
+  const s = (snapshot && snapshot.stats) || {};
+  const total = s.total || 0, arrived = s.arrived || 0, stranded = s.stranded || 0;
+  const mean = s.mean_travel_min;
+  const banner = $("banner");
+  if (!banner) return;
+  banner.textContent = "";
+  delete banner.dataset.cue;
+  const text = document.createElement("span");
+  text.textContent = `Run complete · t+${snapshot ? snapshot.minute : 0} min · ${arrived}/${total} arrived` +
+    (stranded ? ` · ${stranded} stranded` : "") +
+    (mean != null ? ` · mean walk ${mean.toFixed(1)} min` : "");
+  const replay = document.createElement("button");
+  replay.type = "button";
+  replay.textContent = "Replay";
+  replay.addEventListener("click", () => { if (activeCase) runCase(activeCase); });
+  const download = document.createElement("button");
+  download.type = "button";
+  download.textContent = "Download data";
+  download.addEventListener("click", () => exportRun());
+  banner.append(text, replay, download);
+  banner.style.display = "block";
+}
 function setPlaying(on){
   playing = on;
   const playBtn = $("playBtn");
   playBtn.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
   playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
   clearInterval(playTimer);
-  if (on) playTimer = setInterval(() => { if (!document.hidden) stepOnce(false); }, stepIntervalMs());
+  if (on) {
+    setRunState("Running");
+    playTimer = setInterval(() => { if (!document.hidden) stepOnce(false); }, stepIntervalMs());
+  } else {
+    setRunState(runComplete ? "Done"
+      : (snapshot && snapshot.minute > 0 ? "Paused" : "Ready"));
+  }
 }
 function stateParams(extra = {}){
   if (!snapshot) return extra;

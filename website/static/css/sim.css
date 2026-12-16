@@ -39,6 +39,14 @@
     padding:6px 12px 6px 10px;background:var(--chip);white-space:nowrap}
   header .clock .led{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none;
     box-shadow:0 0 0 3px rgba(26,143,76,.14);animation:pulse 2.6s ease-in-out infinite}
+  .runState{font-size:9px;letter-spacing:.12em;text-transform:uppercase;font-weight:750;
+    padding:2px 7px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted);background:var(--chip)}
+  .runState[data-state="running"]{color:#fff;background:var(--ok);border-color:var(--ok)}
+  .runState[data-state="paused"]{color:var(--ink);background:var(--chip);border-color:var(--ink-soft)}
+  .runState[data-state="done"]{color:#fff;background:var(--brick);border-color:var(--brick)}
+  #banner button{margin-left:8px;min-height:26px;padding:2px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
+  #banner button:hover{background:rgba(255,255,255,.24)}
   header .clock b{color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.03em;font-weight:750;
     min-width:62px;text-align:right}
   @keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(26,143,76,.14)}50%{box-shadow:0 0 0 5px rgba(26,143,76,.05)}}
@@ -454,6 +462,10 @@
     header .demoBadge::after{content:"Demo · priors";font-size:10px}
     header .clock{flex:none;font-size:10px;padding:5px 8px;gap:5px}
     header .clock b{min-width:0}
+    /* Phones: the run-state pill is desktop-only. In the compact phone
+       header it forces a third row that collides with the stats chip; the
+       start banner, the completion card and the LED carry the state here. */
+    .runState{display:none}
     main{display:flex;flex-direction:column;flex:1;min-height:0}
     body.panel-collapsed main{display:flex}
     body.panel-collapsed aside{display:flex}
