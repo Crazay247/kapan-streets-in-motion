@@ -1781,6 +1781,24 @@ function drawSatellite(ctx, canvas, cssW, cssH, rotRad, tiles = true){
 }
 function drawMiniMap(){
   if (!miniCtx || !camera) return;
+  // The 3D Earth can replace the tile canvas in the inset (desktop): the one
+  // Cesium viewer is moved here from the split pane, so there is never a
+  // second WebGL context. syncCesium() mirrors the camera every frame.
+  const use3d = miniWantsCesium() && !cesiumFailed;
+  $("miniMapWrap")?.classList.toggle("is3d", use3d && !!cesiumViewer);
+  if (use3d) {
+    if (!cesiumViewer && !cesiumLoading && !miniCesiumKick) {
+      // Deferred so first paint and the simulation boot are not competing
+      // with a 1.1 MB CDN download.
+      miniCesiumKick = true;
+      setTimeout(() => {
+        ensureCesium()
+          .then(() => { mountCesiumHost(); syncCesium(); })
+          .catch(() => { cesiumFailed = true; markDirty(); });
+      }, 600);
+    }
+    if (cesiumViewer) return;  // Cesium draws the inset itself
+  }
   const cssW = miniCanvas.clientWidth || 168, cssH = miniCanvas.clientHeight || cssW;
   fitCanvas(miniCanvas, cssW, cssH);
   const r = drawSatellite(miniCtx, miniCanvas, cssW, cssH, cam.theta, true);
@@ -1825,18 +1843,51 @@ function syncSatGoogle(r){
   }, 450);
 }
 let cesiumViewer = null, cesiumLoading = null, cesiumTileset = null, cesiumSizeKey = "";
+const satPaneBody = document.querySelector(".satPaneBody");
+//: Whether the inset wants the 3D Earth: desktop only (phones keep the light
+//: tile inset - Cesium loads there only when the full pane is opened), 3D
+//: source only, and never while the split pane is showing the same viewer.
+const miniCesiumMQ = window.matchMedia("(min-width: 601px)");
+let cesiumFailed = false, miniCesiumKick = false;
+function miniWantsCesium(){
+  return satSource === "3d" && miniCesiumMQ.matches &&
+    !document.body.classList.contains("splitView");
+}
+// Move the single Cesium viewer to wherever it is being shown (split pane or
+// the inset). Two viewers would mean two WebGL contexts for one picture.
+function mountCesiumHost(){
+  const wrap = $("cesiumWrap");
+  if (!wrap || !satPaneBody) return;
+  const host = miniWantsCesium() ? $("miniCesiumHost") : satPaneBody;
+  if (host && wrap.parentElement !== host) {
+    host.appendChild(wrap);
+    cesiumSizeKey = "";
+    if (cesiumViewer) { try { cesiumViewer.resize(); } catch (e) {} }
+  }
+  miniNeedsDraw = true;
+}
+miniCesiumMQ.addEventListener?.("change", () => { mountCesiumHost(); markDirty(); });
 const cesiumDebug = {heading: 0, pitch: 0, lon: 0, lat: 0, h: 0};
 window.__cesiumDebug = cesiumDebug;
 function setSatAttrForSource(){
   const attr = $("satPaneAttrText");
-  if (!attr) return;
-  if (satSource === "google") attr.textContent = "Google satellite · as captured, not live — © Google";
-  else if (satSource === "esri") attr.textContent = "Satellite · follows your view · © Esri, Maxar, Earthstar Geographics — as captured, not live";
-  else attr.textContent = getGoogleKey()
-    ? "Google 3D Earth · live sync · © Google"
-    : getIonToken()
-      ? "3D Earth · terrain + OSM buildings · live sync · © Cesium ion / OpenStreetMap contributors"
-      : "3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics";
+  if (attr) {
+    if (satSource === "google") attr.textContent = "Google satellite · as captured, not live — © Google";
+    else if (satSource === "esri") attr.textContent = "Satellite · follows your view · © Esri, Maxar, Earthstar Geographics — as captured, not live";
+    else attr.textContent = getGoogleKey()
+      ? "Google 3D Earth · live sync · © Google"
+      : getIonToken()
+        ? "3D Earth · terrain + OSM buildings · live sync · © Cesium ion / OpenStreetMap contributors"
+        : "3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics";
+  }
+  // The inset can show the same viewer, so it carries the same attribution;
+  // the flat tile canvas keeps the Esri line.
+  const miniAttr = document.querySelector(".miniMapWrap .miniMapAttr");
+  if (miniAttr) {
+    miniAttr.textContent = satSource === "3d" && attr
+      ? attr.textContent
+      : "Satellite imagery © Esri, Maxar, Earthstar Geographics — as captured, not live";
+  }
 }
 function setSatSource(src){
   satSource = ["3d", "google", "esri"].includes(src) ? src : "3d";
@@ -1855,6 +1906,7 @@ function setSatSource(src){
     keyBtn.textContent = getIonToken() ? "Ion token ✓" : getGoogleKey() ? "Google key ✓" : "Add API key";
   }
   setSatAttrForSource();
+  mountCesiumHost();
   satGoogleKey = "";
   miniNeedsDraw = true;
   markDirty();
@@ -2023,10 +2075,17 @@ function setSplitView(on){
   }
   miniNeedsDraw = true;
   markDirty();
-  if (on) drawSatPane();
-  else destroyCesium();
+  if (on) {
+    mountCesiumHost();
+    drawSatPane();
+  } else {
+    // Keep the viewer when the inset is going to show it; free it otherwise.
+    if (!miniWantsCesium()) destroyCesium();
+    mountCesiumHost();
+  }
 }
 miniCanvas?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
+$("miniCesiumHost")?.addEventListener("click", () => setSplitView(true));
 $("miniExpand")?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
 $("satPaneClose")?.addEventListener("click", () => setSplitView(false));
 function updateMiniMap(){
@@ -2304,6 +2363,9 @@ function refreshNightVisual(){
   }
   if (lampsSpine) lampsSpine.visible = night && !litAll;
   if (lampsAll) lampsAll.visible = night && litAll;
+  // The grade can now change mid-run (the dusk case), and render-on-demand
+  // only redraws when something says the scene changed.
+  markDirty();
 }
 function applySnapshot(snap, {freshRun = false} = {}){
   snap = decodeSnapshot(snap);

@@ -265,6 +265,11 @@
   .miniMapWrap{position:absolute;right:12px;bottom:12px;z-index:6;width:var(--miniH);border-radius:14px;
     overflow:hidden;border:1px solid var(--glass-line);box-shadow:var(--shadow-md);background:#141c24}
   .miniMapWrap canvas{display:block;width:100%;height:var(--miniH)}
+  /* The 3D Earth, when it is shown in the inset: it covers the canvas area
+     only (the caption stays below) and stays under the expand button. */
+  #miniCesiumHost{position:absolute;top:0;left:0;right:0;height:var(--miniH);z-index:1}
+  #miniCesiumHost:empty{display:none}
+  .miniMapWrap.is3d #miniMap{visibility:hidden}
   .miniMapAttr{font-size:8.5px;line-height:1.35;color:#e8eef2;background:rgba(16,22,29,.85);padding:3px 7px}
   .miniMapWrap canvas{cursor:pointer}
   .miniExpand{position:absolute;top:6px;left:6px;z-index:2;width:44px;height:44px;border-radius:10px;
