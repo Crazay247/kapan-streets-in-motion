@@ -1,30 +1,31 @@
   :root{
-    --paper:#f5f4ef; --panel:#ffffff; --ink:#171613; --ink-soft:#3c3a35;
-    --muted:#655f55; --faint:#6f6a5f; --line:#e9e6df; --line-2:#dbd7cd;
+    --paper:#f3efe6; --panel:#fffdf8; --ink:#1b1712; --ink-soft:#45403a;
+    --muted:#655f55; --faint:#6f6a5f; --line:#e7dfd0; --line-2:#d8cdb8;
     --tap:44px; --sheet-h:56px;
-    --chip:#f6f5f1; --ok:#1a8f4c; --ring:#171613;
-    --shadow-sm:0 1px 2px rgba(23,22,19,.06);
-    --shadow-md:0 10px 30px rgba(23,22,19,.10), 0 2px 6px rgba(23,22,19,.05);
-    --glass:rgba(255,255,255,.84); --glass-line:rgba(23,22,19,.08);
+    --chip:#f6f1e7; --ok:#1a8f4c; --ring:#b3402a; --brick:#b3402a; --river:#0e7490;
+    --shadow-sm:0 1px 2px rgba(60,45,25,.07), 0 4px 14px -6px rgba(60,45,25,.10);
+    --shadow-md:0 12px 32px -12px rgba(60,45,25,.28), 0 2px 6px rgba(60,45,25,.06);
+    --glass:rgba(255,253,248,.88); --glass-line:rgba(27,23,18,.10);
     --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
-  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.45;
+  body{background:linear-gradient(180deg,#f7f3ea 0%,var(--paper) 180px);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.45;
     -webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
+  ::selection{background:rgba(179,64,42,.20)}
   button{font:inherit;color:inherit}
 
   /* ---------- header ---------- */
   header{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;min-height:54px;padding:calc(8px + env(safe-area-inset-top,0px)) 18px 8px;background:var(--panel);
-    border-bottom:1px solid var(--line);position:relative;z-index:5}
+    border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 8px 24px -18px rgba(60,45,25,.35);position:relative;z-index:5}
   header .demoBadge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.03em;color:#8a5a00;background:#fff2d1;border:1px solid #efd39a;border-radius:999px;padding:5px 10px;text-decoration:none;white-space:nowrap}
   header .panelToggle,.sheetHandle{display:none}
   .dataNote{margin:10px 2px 2px;font-size:11px;line-height:1.55;color:var(--muted)}
   .brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
-  .brand .mark{width:10px;height:10px;border-radius:3px;background:var(--ink);
-    box-shadow:4px 4px 0 -1px rgba(23,22,19,.22);flex:none}
-  header h1{font-size:clamp(12px,1.6vw,14px);letter-spacing:.17em;margin:0;font-weight:800;text-transform:uppercase}
-  header h1 span{color:var(--faint);margin:0 3px;font-weight:600}
+  .brand .mark{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--brick),var(--ink));
+    box-shadow:4px 4px 0 -1px rgba(179,64,42,.28);flex:none}
+  header h1{font-size:clamp(12px,1.6vw,14px);letter-spacing:.14em;margin:0;font-weight:800;text-transform:uppercase}
+  header h1 span{color:var(--brick);margin:0 3px;font-weight:600}
   header .tagline{color:var(--muted);font-size:11.5px;line-height:1.35;max-width:790px;
     border-left:1px solid var(--line-2);padding-left:14px}
   header .docsLink{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650;
@@ -48,6 +49,7 @@
     scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
   aside::-webkit-scrollbar{width:8px}
   aside::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:99px;border:2px solid var(--panel)}
+  aside::-webkit-scrollbar-thumb:hover{background:var(--muted)}
   aside h2{display:flex;align-items:center;gap:10px;font-size:9.5px;letter-spacing:.19em;color:var(--muted);
     margin:10px 0 6px;font-weight:750;text-transform:uppercase}
   aside h2::after{content:"";height:1px;flex:1;background:var(--line)}
@@ -56,9 +58,9 @@
   /* ---------- cases ---------- */
   .cases{display:grid;grid-template-columns:1fr 1fr;gap:4px}
   .case{display:flex;flex-direction:column;gap:1px;align-items:flex-start;text-align:left;width:100%;
-    border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:5px 9px 6px;cursor:pointer;
+    border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:7px 10px 8px;cursor:pointer;
     min-height:40px;transition:border-color .16s,background .16s,color .16s,box-shadow .16s,transform .12s}
-  .case:hover{border-color:var(--line-2);background:#faf9f6;box-shadow:var(--shadow-sm)}
+  .case:hover{border-color:var(--line-2);background:#fbf7ee;box-shadow:var(--shadow-sm);transform:translateY(-1px)}
   .case:active{transform:scale(.985)}
   .case .no{font-size:9px;letter-spacing:.12em;color:var(--faint);font-weight:700;
     font-variant-numeric:tabular-nums;line-height:1.15}
@@ -180,18 +182,18 @@
   .skipLink:focus{transform:none;outline:2px solid var(--ink);outline-offset:2px}
 
   /* ---------- stage column ---------- */
-  .stageCol{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--paper);
+  .stageCol{display:flex;flex-direction:column;min-width:0;min-height:0;background:transparent;
     padding:14px 16px 12px;gap:10px}
-  #stage{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden;border-radius:18px;
-    background:#f4f3ee;border:1px solid rgba(23,22,19,.08);
-    box-shadow:0 24px 48px -30px rgba(23,22,19,.35),0 2px 8px rgba(23,22,19,.05)}
+  #stage{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden;border-radius:20px;
+    background:#f4f3ee;border:1px solid rgba(27,23,18,.10);
+    box-shadow:0 30px 60px -32px rgba(60,45,25,.45),0 2px 8px rgba(60,45,25,.07),inset 0 0 0 1px rgba(255,255,255,.5)}
   #gl{position:absolute;inset:0}
   #gl canvas{display:block;cursor:grab;touch-action:none}
   #gl canvas:active{cursor:grabbing}
 
   /* ---------- stage overlays ---------- */
-  #tooltip{position:absolute;pointer-events:none;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
-    border:1px solid var(--glass-line);border-radius:12px;padding:9px 11px;font-size:11.5px;line-height:1.5;
+  #tooltip{position:absolute;pointer-events:none;background:rgba(255,253,248,.96);backdrop-filter:blur(14px);
+    border:1px solid var(--glass-line);border-radius:14px;padding:10px 12px;font-size:11.5px;line-height:1.5;
     max-width:250px;display:none;z-index:8;box-shadow:var(--shadow-md);color:var(--ink-soft)}
   #tooltip b{font-size:12px;color:var(--ink)}
   #tooltip.pinned{border-color:var(--ink)}
@@ -255,18 +257,19 @@
   .focusTag b{color:var(--ink);font-weight:750;letter-spacing:.13em}
 
   /* ---------- dock (transport, layers, live stats) ---------- */
-  .dock{flex:none;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:0 2px}
+  .dock{flex:none;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:8px 12px;
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm)}
   .transport{display:flex;align-items:center;gap:6px}
   .simSpeedWrap{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650;color:var(--muted)}
   .simSpeedWrap select{min-height:34px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);padding:0 8px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
   .transport button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;
-    padding:0 13px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel);
+    padding:0 13px;border-radius:12px;border:1px solid var(--line-2);background:var(--panel);
     color:var(--ink);font-size:11.5px;font-weight:650;cursor:pointer;white-space:nowrap;
     transition:background .16s,border-color .16s,transform .12s,box-shadow .16s,opacity .16s}
-  .transport button:hover{background:var(--chip);border-color:#cfcabf}
+  .transport button:hover{background:var(--chip);border-color:#cfcabf;box-shadow:var(--shadow-sm)}
   .transport button:active{transform:scale(.97)}
-  .transport button.primary{background:var(--ink);border-color:var(--ink);color:#fff;min-width:88px;
-    box-shadow:0 6px 14px -8px rgba(23,22,19,.5)}
+  .transport button.primary{background:linear-gradient(180deg,#2b251d,var(--ink));border-color:var(--ink);color:#fff;min-width:88px;
+    box-shadow:0 8px 16px -8px rgba(27,23,18,.55)}
   .transport button.primary:hover{background:#26241f;border-color:#26241f}
   .transport button:disabled{background:var(--chip);color:var(--muted);cursor:wait;transform:none}
   .transport svg{width:11px;height:11px;fill:currentColor;flex:none}

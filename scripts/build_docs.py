@@ -171,21 +171,23 @@ STYLES = """
 :root { color-scheme: light;
   /* Mirrors the simulation page tokens (website/static/css/sim.css);
      --muted darkened so small text passes AA on paper. */
-  --paper:#f5f4ef; --panel:#ffffff; --ink:#171613; --ink-soft:#3c3a35;
-  --muted:#655f55; --line:#e9e6df; --line-2:#dbd7cd; --chip:#f6f5f1;
-  --shadow-sm:0 1px 2px rgba(23,22,19,.06);
+  --paper:#f3efe6; --panel:#fffdf8; --ink:#1b1712; --ink-soft:#45403a;
+  --muted:#655f55; --line:#e7dfd0; --line-2:#d8cdb8; --chip:#f6f1e7;
+  --brick:#b3402a; --river:#0e7490;
+  --shadow-sm:0 1px 2px rgba(60,45,25,.07), 0 4px 14px -6px rgba(60,45,25,.10);
   --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.65;
-       color: var(--ink); background: var(--paper);
+       color: var(--ink); background: linear-gradient(180deg,#f7f3ea 0%,var(--paper) 180px);
        overflow-x: hidden; overflow-x: clip;
        -webkit-font-smoothing: antialiased; }
-a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px;
+::selection { background: rgba(179,64,42,.20); }
+a { color: var(--river); text-decoration: underline; text-underline-offset: 3px;
     text-decoration-color: var(--line-2); }
-a:hover { text-decoration-color: var(--ink); }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+a:hover { color: var(--brick); text-decoration-color: var(--brick); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
 .skip-link { position: absolute; left: -9999px; top: auto; }
 .skip-link:focus { left: 8px; top: 8px; background: var(--ink); color: #fff;
                    padding: 8px 12px; z-index: 10; text-decoration: none;
@@ -196,8 +198,8 @@ header.top { display: flex; flex-wrap: wrap; justify-content: space-between; ali
 .docsNavToggle { display: none; }
 header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 750;
                     letter-spacing: .04em; white-space: nowrap; }
-header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: var(--ink);
-                    box-shadow: 4px 4px 0 -1px rgba(23,22,19,.22); flex: none; }
+header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg,var(--brick),var(--ink));
+                    box-shadow: 4px 4px 0 -1px rgba(179,64,42,.28); flex: none; }
 header.top nav { display: flex; gap: 8px; }
 header.top nav a { font-size: 11px; font-weight: 650; color: var(--ink-soft);
              text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px;
@@ -214,7 +216,7 @@ nav.sidebar li { margin: 2px 0; }
 nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none; color: var(--ink-soft);
                 border-left: 3px solid transparent; border-radius: 0 8px 8px 0; font-size: 13.5px; }
 nav.sidebar a:hover { color: var(--ink); background: var(--chip); }
-nav.sidebar a[aria-current="page"] { border-left-color: var(--ink); color: var(--ink);
+nav.sidebar a[aria-current="page"] { border-left-color: var(--brick); color: var(--ink);
                                     font-weight: 700; background: var(--chip); }
 main { flex: 1 1 auto; min-width: 0; max-width: 46rem; padding: 30px 36px 56px 30px;
        overflow-wrap: anywhere; }
@@ -225,7 +227,7 @@ main h2 { font-family: var(--serif); font-size: clamp(1.2rem, 3vw, 1.4rem); font
 main h3 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
           color: var(--ink-soft); margin: 26px 0 8px; scroll-margin-top: 84px; }
 main p { margin: 0 0 12px; }
-main blockquote { margin: 18px 0; padding: 10px 14px 10px 18px; border-left: 3px solid var(--line-2);
+main blockquote { margin: 18px 0; padding: 10px 14px 10px 18px; border-left: 3px solid var(--brick);
           color: var(--ink-soft); background: var(--chip); border-radius: 0 10px 10px 0; }
 main blockquote p { margin: 0; }
 main code { font-size: .88em; background: var(--chip); border: 1px solid var(--line);
@@ -295,7 +297,7 @@ TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-<meta name="theme-color" content="#f5f4ef">
+<meta name="theme-color" content="#f3efe6">
 <title>__TITLE__ — Kapan Streets in Motion documentation</title>
 <style>__STYLES__</style>
 <script>document.documentElement.classList.add('js');</script>

@@ -228,7 +228,7 @@ def test_build_renders_pages_sidebar_and_copies_figure(tmp_path):
     assert 'rel="icon"' in index_html
     assert "/static/favicon.svg" in index_html
     # Shared design tokens with the simulation page + serif display type.
-    assert "#f5f4ef" in index_html
+    assert "#f3efe6" in index_html
     assert "Georgia" in index_html
 
 
@@ -389,7 +389,7 @@ def test_docs_notice_when_not_built(tmp_path, monkeypatch):
     docs = client.get("/docs")
     assert docs.status_code == 200
     assert "not built" in docs.text
-    assert "#f5f4ef" in docs.text
+    assert "#f3efe6" in docs.text
     assert "/static/favicon.svg" in docs.text
     results = client.get("/docs/results")
     assert results.status_code == 200
