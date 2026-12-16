@@ -1464,6 +1464,11 @@ document.addEventListener("keydown", ev => {
       $("helpBtn")?.setAttribute("aria-expanded", "false");
       return;
     }
+    if (document.body.classList.contains("splitView")) {
+      setSplitView(false);
+      $("miniExpand")?.focus();
+      return;
+    }
     if (lab.open) { labSetOpen(false); return; }
     tooltipPinned = false;
     tooltip.classList.remove("pinned");
@@ -1617,7 +1622,7 @@ function utmToLonLat(x, y){
   const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
   const J1 = 3 * e1 / 2 - 27 * e1 ** 3 / 32, J2 = 21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32;
   const J3 = 151 * e1 ** 3 / 96, J4 = 1097 * e1 ** 4 / 512;
-  const fp = mu + (J1 + J2 + J3 + J4) * Math.sin(2 * mu);
+  const fp = mu + J1 * Math.sin(2 * mu) + J2 * Math.sin(4 * mu) + J3 * Math.sin(6 * mu) + J4 * Math.sin(8 * mu);
   const sinFp = Math.sin(fp), cosFp = Math.cos(fp), tanFp = Math.tan(fp);
   const C1 = ep2 * cosFp * cosFp, T1 = tanFp * tanFp;
   const N1 = a / Math.sqrt(1 - e2 * sinFp * sinFp);
@@ -1635,10 +1640,19 @@ function lonLatToWorldPx(lon, lat, z){
   const s = Math.sin(lat * Math.PI / 180);
   return {x: (lon + 180) / 360 * scale, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * scale};
 }
-function drawMiniMap(){
-  if (!miniCtx || !camera) return;
-  const cssW = miniCanvas.clientWidth || 168;
-  const dpr = miniCanvas.width / cssW;
+// Satellite drawing shared by the mini-map (view-rotated) and the split
+// comparison pane (north-up). Centre/zoom follow the 3D camera; the white
+// polygon is the 3D view's ground footprint on the imagery.
+function fitCanvas(canvas, cssW, cssH){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(cssW * dpr)), h = Math.max(1, Math.round(cssH * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  return dpr;
+}
+function drawSatellite(ctx, canvas, cssW, cssH, rotRad){
+  if (!camera) return null;
+  if (!cssW || !cssH) return null;
+  const dpr = canvas.width / cssW || 1;
   const utmX = centerX + cam.target.x, utmY = centerY - cam.target.z;
   const {lon, lat} = utmToLonLat(utmX, utmY);
   const targetMeters = Math.max(60, cam.radius * 3.2);
@@ -1646,15 +1660,14 @@ function drawMiniMap(){
   const z = Math.min(19, Math.max(11, Math.round(zFrac)));
   const scaleF = Math.pow(2, zFrac - z);
   const cPx = lonLatToWorldPx(lon, lat, z);
-  const ctx = miniCtx;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = "#18222c";
-  ctx.fillRect(0, 0, cssW, cssW);
+  ctx.fillRect(0, 0, cssW, cssH);
   ctx.save();
-  ctx.translate(cssW / 2, cssW / 2);
-  ctx.rotate(cam.theta);
+  ctx.translate(cssW / 2, cssH / 2);
+  ctx.rotate(rotRad);
   ctx.scale(scaleF, scaleF);
-  const half = (cssW / 2) * 1.42 / scaleF + 256;
+  const half = (Math.max(cssW, cssH) / 2) * 1.42 / scaleF + 256;
   const x0 = Math.floor((cPx.x - half) / 256), x1 = Math.floor((cPx.x + half) / 256);
   const y0 = Math.floor((cPx.y - half) / 256), y1 = Math.floor((cPx.y + half) / 256);
   let loaded = 0;
@@ -1670,7 +1683,7 @@ function drawMiniMap(){
       img.onerror = () => { miniNeedsDraw = true; };
       img.src = TILE_URL.replace("{z}", z).replace("{y}", ty).replace("{x}", wrappedX);
       miniTiles.set(key, img);
-      if (miniTiles.size > 160) miniTiles.delete(miniTiles.keys().next().value);
+      if (miniTiles.size > 220) miniTiles.delete(miniTiles.keys().next().value);
     }
     const dx = tx * 256 - cPx.x, dy = ty * 256 - cPx.y;
     if (img.complete && img.naturalWidth) { ctx.drawImage(img, dx, dy); loaded++; }
@@ -1698,21 +1711,66 @@ function drawMiniMap(){
   ctx.lineWidth = 1.5 / scaleF;
   ctx.stroke();
   ctx.restore();
-  miniMapDebug.lon = lon; miniMapDebug.lat = lat; miniMapDebug.z = z;
-  miniMapDebug.tiles = miniTiles.size; miniMapDebug.loaded = loaded;
-  if (!miniAriaPos || Math.hypot(utmX - miniAriaPos.x, utmY - miniAriaPos.y) > 300) {
-    miniAriaPos = {x: utmX, y: utmY};
+  // Centre crosshair: the exact 3D target point on the imagery.
+  ctx.strokeStyle = "rgba(255,255,255,0.95)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cssW / 2 - 7, cssH / 2); ctx.lineTo(cssW / 2 - 2, cssH / 2);
+  ctx.moveTo(cssW / 2 + 2, cssH / 2); ctx.lineTo(cssW / 2 + 7, cssH / 2);
+  ctx.moveTo(cssW / 2, cssH / 2 - 7); ctx.lineTo(cssW / 2, cssH / 2 - 2);
+  ctx.moveTo(cssW / 2, cssH / 2 + 2); ctx.lineTo(cssW / 2, cssH / 2 + 7);
+  ctx.stroke();
+  return {lon, lat, z, loaded, utmX, utmY};
+}
+function drawMiniMap(){
+  if (!miniCtx || !camera) return;
+  const cssW = miniCanvas.clientWidth || 168, cssH = miniCanvas.clientHeight || cssW;
+  fitCanvas(miniCanvas, cssW, cssH);
+  const r = drawSatellite(miniCtx, miniCanvas, cssW, cssH, cam.theta);
+  if (!r) return;
+  miniMapDebug.lon = r.lon; miniMapDebug.lat = r.lat; miniMapDebug.z = r.z;
+  miniMapDebug.tiles = miniTiles.size; miniMapDebug.loaded = r.loaded;
+  if (!miniAriaPos || Math.hypot(r.utmX - miniAriaPos.x, r.utmY - miniAriaPos.y) > 300) {
+    miniAriaPos = {x: r.utmX, y: r.utmY};
     miniCanvas.setAttribute("aria-label",
-      `Satellite mini-map centred near ${lat.toFixed(4)}, ${lon.toFixed(4)}. Imagery: Esri, Maxar, Earthstar Geographics.`);
+      `Satellite mini-map centred near ${r.lat.toFixed(4)}, ${r.lon.toFixed(4)}. Imagery: Esri, Maxar, Earthstar Geographics.`);
   }
 }
+const satCanvas = $("satPaneCanvas");
+const satCtx = satCanvas ? satCanvas.getContext("2d") : null;
+function drawSatPane(){
+  if (!satCtx || !document.body.classList.contains("splitView")) return;
+  const cssW = satCanvas.clientWidth, cssH = satCanvas.clientHeight;
+  if (!cssW || !cssH) return;
+  fitCanvas(satCanvas, cssW, cssH);
+  drawSatellite(satCtx, satCanvas, cssW, cssH, 0); // north-up for comparison
+}
+function setSplitView(on){
+  document.body.classList.toggle("splitView", on);
+  const pane = $("satPane");
+  if (pane) pane.hidden = !on;
+  const b = $("miniExpand");
+  if (b) {
+    b.setAttribute("aria-expanded", String(on));
+    b.setAttribute("aria-label", on ? "Close side-by-side satellite view" : "Open side-by-side satellite view");
+  }
+  miniNeedsDraw = true;
+  markDirty();
+}
+miniCanvas?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
+$("miniExpand")?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
+$("satPaneClose")?.addEventListener("click", () => setSplitView(false));
 function updateMiniMap(){
-  if (!miniCtx) return;
-  const key = [cam.target.x >> 1, cam.target.z >> 1, cam.theta.toFixed(2), Math.round(cam.radius / 4)].join("|");
+  if (!miniCtx && !satCtx) return;
+  const split = document.body.classList.contains("splitView");
+  const pw = split && satCanvas ? satCanvas.clientWidth : 0;
+  const ph = split && satCanvas ? satCanvas.clientHeight : 0;
+  const key = [cam.target.x >> 1, cam.target.z >> 1, cam.theta.toFixed(2), Math.round(cam.radius / 4), split ? 1 : 0, pw >> 4, ph >> 4].join("|");
   if (key === miniLastKey && !miniNeedsDraw) return;
   miniLastKey = key;
   miniNeedsDraw = false;
   drawMiniMap();
+  if (split) drawSatPane();
 }
 const reducedMotionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
 function updateCamera(dt){
