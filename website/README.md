@@ -118,7 +118,10 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
 
 - **The parameter lab** is a hidden sandbox for the six behavioural
   priors, opened with `#lab` in the URL or the **L** key (Esc hides it; L
-  again reopens it). It has one row per character with `w_unlit`,
+  again reopens it). The **Agents** button in the top toolbar opens the
+  same controls as a large pop-up: character list on the left, sliders
+  (night lighting, crowd preference, climbs, descents, stairs, speed) for
+  the selected character on the right. It has one row per character with `w_unlit`,
   `w_crowding`, `step_penalty_m` and `speed_m_per_min`, plus the
   population shares of the running case, normalised to 100 %. **Apply**
   rebuilds the same case at t + 0 with those values; **Priors**
@@ -126,9 +129,10 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   changes mid-tick. Any modified run is labelled: a `modified priors`
   badge in the header, `params.overridden` in every snapshot, a `lab`
   block in the exported `summary.json`, and `-lab` in the ZIP filename.
-  The endpoint is local-only by default (`KAPAN_LAB=1` enables it,
-  `KAPAN_LAB=0` disables it; a Vercel host defaults to off) so a public
-  visitor cannot rewrite the one shared model. Out-of-range values are
+  Enabled by default (including on the public Vercel deployment) — overrides
+  travel with each request and restart only that visitor's replayed run, so
+  the published priors are never rewritten; \`KAPAN_LAB=0\` disables the
+  endpoint entirely. Out-of-range values are
   refused, never clamped.
 
 ## How it works

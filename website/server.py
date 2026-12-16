@@ -100,14 +100,15 @@ OD_SEED = 20261208  # same fixed demand as the headless demonstration
 # Hidden parameter lab
 # ---------------------------------------------------------------------------
 # The page can reveal an override panel (URL hash ``#lab``, or the L key)
-# that changes the six behavioural profiles' weights and the run's population
-# shares. It is a research tool, not part of the published model: overridden
-# runs are labelled everywhere, and the endpoint is off by default on a
-# public deployment so a visitor cannot rewrite the priors of the one shared
-# model. Local runs default it on; KAPAN_LAB=0/1 forces either way.
-LAB_ENABLED = os.environ.get(
-    "KAPAN_LAB", "0" if os.environ.get("VERCEL") else "1"
-) == "1"
+# and the Agents pop-up, which change the six behavioural profiles' weights
+# and the run's population shares. It is a research tool, not part of the
+# published model: overridden runs are labelled everywhere (badge, snapshot
+# ``params.overridden``, export ``lab`` block). Overrides travel with each
+# request and form part of the stateless-replay cache key, so a visitor's
+# tweaks restart only their own replayed run — the published priors are
+# never rewritten. Enabled by default, including on public hosts;
+# ``KAPAN_LAB=0`` disables it entirely.
+LAB_ENABLED = os.environ.get("KAPAN_LAB", "1") == "1"
 
 #: Hard limits for lab overrides. Out-of-range values are rejected rather
 #: than clamped, so a typo cannot quietly produce a plausible-looking run.
