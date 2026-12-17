@@ -919,8 +919,20 @@ function paintHome(junction, label){
   }
   return true;
 }
+// The colour of the largest group; a tie keeps whatever is already shown
+// rather than flapping between two equal groups.
+function majorityLabel(counts, current){
+  let best = current, bestN = -1, tie = false;
+  for (const [label, n] of counts) {
+    if (n > bestN) { best = label; bestN = n; tie = false; }
+    else if (n === bestN) tie = true;
+  }
+  return tie && current ? current : best;
+}
 function clearHomeTints(){
   homeTints.clear();
+  homeCounts.clear();
+  countedArrivals.clear();
   for (const colors of Object.values(buildingColors)) {
     if (!colors.roof) continue;
     colors.roof.array.set(colors.roofBase);
@@ -934,13 +946,21 @@ function syncHomeTints(){
   let changed = false;
   for (const a of agentList) {
     if (a.status !== 1) continue;  // arrived only
+    if (countedArrivals.has(a.id)) continue;  // each walker counts once
     const path = pathsById.get(a.id);
     if (!path || !path.length) continue;
+    countedArrivals.add(a.id);
     const dest = path[path.length - 1];
-    if (homeTints.has(dest)) continue;  // first arrival wins
-    homeTints.set(dest, a.profile);
-    paintHome(dest, a.profile);
-    changed = true;
+    const counts = homeCounts.get(dest) || new Map();
+    counts.set(a.profile, (counts.get(a.profile) || 0) + 1);
+    homeCounts.set(dest, counts);
+    const shown = homeTints.get(dest) || null;
+    const majority = majorityLabel(counts, shown);
+    if (majority !== shown) {
+      homeTints.set(dest, majority);
+      paintHome(dest, majority);
+      changed = true;
+    }
   }
   if (!changed) return;
   for (const colors of Object.values(buildingColors)) {
@@ -4033,11 +4053,13 @@ const flatCtx = flatCanvas ? flatCanvas.getContext("2d") : null;
 // The 2D map's fabric, filled once at boot by the 3D builders (buildings,
 // green space, river polylines, facility points), in local x/z space.
 const flatRings = {buildings: {osm: [], ml: []}, green: [], river: [], facilities: []};
-// Home reached: the FIRST agent to arrive at a junction marks it. Every
-// building attributed to that junction is repainted in the agent's profile
-// colour (roof and walls, through the buildings' own vertex colours); the 2D
-// view draws a ring there. Cleared when a run restarts.
-const homeTints = new Map();               // junction index -> profile label (first arrival)
+// Home reached: the buildings at a junction take the colour of the LARGEST
+// group of walkers that arrived there. Every building attributed to the
+// junction is repainted (roof and walls, through the buildings' own vertex
+// colours); the 2D view draws a ring there. Cleared when a run restarts.
+const homeTints = new Map();               // junction index -> profile label shown
+const homeCounts = new Map();              // junction index -> Map(profile label -> arrivals)
+const countedArrivals = new Set();         // agent ids already counted once
 const buildingPartsByJunction = new Map();  // junction index -> [{bucket, roofStart, ...}]
 const buildingColors = {osm: {}, ml: {}};  // bucket -> {roof, wall, roofBase, wallBase}
 const flatPhoneMQ = window.matchMedia("(max-width: 600px)");

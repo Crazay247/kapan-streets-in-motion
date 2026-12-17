@@ -150,12 +150,13 @@ and a seed — not invented physics. The page opens on case 06, playing.
   on the block's streets, and stays at home once arrived. The run is not
   restarted automatically - Replay starts another one. This is a
   website demand mode; the thesis baseline uses the wider gravity demand.
-- **Homes reached.** The first walker to arrive at a junction paints every
-  building attributed to it (the footprint nearest that junction) in that
-  walker's character colour - roof and walls - and the 2D map shows a ring
-  there. Later arrivals at the same junction do not repaint it, and a new
-  run clears every mark. This is a marker of the model's home area, not a
-  claim that a particular person lives in a particular house.
+- **Homes reached.** Every building attributed to a junction (the footprint
+  nearest it) takes the colour of the largest group of walkers that arrived
+  there - roof and walls - and the 2D map shows a ring in the same colour.
+  The colour follows the majority as more walkers arrive (a tie keeps the
+  current colour rather than flapping), and a new run clears every mark.
+  This is a marker of the model's home area, not a claim that a particular
+  person lives in a particular house.
 - **Path heat.** On the 2D map each lane is tinted warm by how many
   walkers have used it so far (the legend above the agent legend shows
   the ramp). The Charts view adds a grid heat map of the boundary area

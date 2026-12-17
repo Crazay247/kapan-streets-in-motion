@@ -708,18 +708,23 @@ def test_lane_labels_and_character_usage_markers():
     assert "flat.sel" in sim_html
 
 
-def test_home_reached_marks_the_first_arriving_agent():
-    # The first agent to arrive at a junction marks it: a roof-tint overlay in
-    # 3D (the static building geometry is never mutated) and a ring in 2D,
-    # both in the profile's primary colour, cleared when a run restarts.
+def test_home_reached_shows_the_largest_arriving_group():
+    # A junction's buildings take the colour of the LARGEST group of walkers
+    # that arrived there (repainted when the majority changes), and the 2D
+    # view draws a ring in the same colour; cleared when a run restarts.
     sim_html = _sim_sources()
     for token in (
-        "buildingPartsByJunction", "buildingColors", "homeTints", "paintHome",
-        "clearHomeTints", "syncHomeTints", "vertexColors",
+        "buildingPartsByJunction", "buildingColors", "homeTints", "homeCounts",
+        "countedArrivals", "majorityLabel", "paintHome", "clearHomeTints",
+        "syncHomeTints", "vertexColors",
     ):
         assert token in sim_html, token
-    assert "first arrival wins" in sim_html
-    assert "if (homeTints.has(dest)) continue;" in sim_html
+    # Every walker is counted once, and the junction repaints only when the
+    # majority label actually changes.
+    assert "if (countedArrivals.has(a.id)) continue;" in sim_html
+    assert "if (majority !== shown)" in sim_html
+    # A tie keeps the current colour instead of flapping.
+    assert "tie && current ? current : best" in sim_html
     # Marked only on arrival (status 1), never for walkers or stranded agents.
     assert "if (a.status !== 1) continue;  // arrived only" in sim_html
     # The 2D ring is drawn live over the cached fabric.
