@@ -11,7 +11,7 @@ one level up in the thesis folder; nothing here duplicates them.
 assumption.** The pedestrian network is built from a cached OpenStreetMap extract;
 building origins inside the core study block and facility destinations create a
 synthetic one-way demand set (every trip starts in the core; destinations may
-lie outside it); five everyday walking profiles use explicitly labelled expert priors; and
+lie outside it); six everyday walking profiles use explicitly labelled expert priors; and
 seven scenarios produce an ensemble, CSV results, figures and an animation.
 
 The model is not yet calibrated or validated: the vignette survey, lighting audit
@@ -157,10 +157,12 @@ outputs/runs/<timestamp>_<network>_seed<seed>/
 | `src/kapan_abm/__main__.py` | CLI and run-folder writer |
 | `scripts/run_demo.py` | Real-network scenarios, ensembles, sweep, figures and animation |
 | `scripts/build_report.py` | Proposal-formatted report built from run outputs |
-| `tests/` | 26 tests: arithmetic, conservation, determinism, barriers and timing |
+| `tests/` | The test suite: arithmetic, conservation, determinism, barriers, timing, movement geometry, heterogeneity, terrain, calibration, and the website API |
 | `data/raw/`, `data/processed/` | Field data and GIS exports — git-ignored, registered in `data/README.md` |
 | `notes/` | Implementation decisions and the parameter register |
 | `docs/model_description.md` | ODD protocol draft for the thesis method chapter |
+| `docs/evidence_register.md` | Every parameter's value, source, evidence class and confidence |
+| `docs/gis_audit.md` | Spatial data quality: connectivity, widths, missing attributes |
 | `experiments/` | One folder per planned experiment, with its question and metric |
 | `outputs/demo/` | Generated demonstration runs — regenerable from seed + config |
 | `outputs/runs/` | Generated toy runs — regenerable from seed + config, never edited by hand |

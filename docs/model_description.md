@@ -60,7 +60,8 @@ gradient term is inert there (see §7.1).
 
 **Scales.** Spatial: the model runs on the surrounding 89.7-ha neighbourhood
 network because the 15.6-ha core alone is disconnected when clipped. The graph
-has 341 junctions and 397 segments; the core flag marks 54 segments. Temporal:
+has 341 junctions and 397 segments; the core flag marks 66 segments (51
+junctions lie inside the block). Temporal:
 one tick = 60 s. All agents depart at t=0, so the runs are peak snapshots, not
 a simulated full day.
 
