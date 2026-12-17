@@ -777,6 +777,18 @@ def test_charts_pane_intrinsic_layout_markers():
     assert 'id="routeWhy"' not in sim_html
 
 
+def test_chart_card_and_status_markers():
+    # One card anatomy everywhere; the status map can only claim what is true.
+    sim_html = _sim_sources()
+    for token in ("DATA_STATUS", "statusChip", "cardHead", ".chartCard",
+                  "data-status", "Simulated output"):
+        assert token in sim_html, token
+    # The honesty labels exist as vocabulary, but nothing today may show them.
+    assert 'empirical: {label: "EMPIRICAL"' in sim_html
+    assert 'calibrated: {label: "CALIBRATED"' in sim_html
+    assert 'validated: {label: "VALIDATED"' in sim_html
+
+
 def test_analysis_view_markers():
     # The Analysis view reads the server's /api/analysis (the same
     # definitions as the R pipeline), labels itself simulated, and can export

@@ -2794,6 +2794,31 @@ function whySentence(name, w, chosen, alt, info = {}){
   return `${name} walked the shortest path: at their weights no detour was cheaper.${checked}`;
 }
 
+// ---------------------------------------------------------------------------
+// Charts / Analysis UI: one card anatomy and one data-status vocabulary.
+// Every label is earned: SIMULATED is what the page shows today, and the
+// other three have no data behind them yet (docs/evidence_register.md tracks
+// when that could change).
+// ---------------------------------------------------------------------------
+const DATA_STATUS = {
+  simulated: {label: "SIMULATED", hint: "Simulated output from the Mesa model under documented priors - not observed behaviour."},
+  empirical: {label: "EMPIRICAL", hint: "Observed field measurement from Kapan."},
+  calibrated: {label: "CALIBRATED", hint: "Model parameters fitted against observations."},
+  validated: {label: "VALIDATED", hint: "Independently checked against observations."},
+};
+function statusChip(kind = "simulated"){
+  const s = DATA_STATUS[kind] || DATA_STATUS.simulated;
+  return `<span class="statusChip" data-status="${esc(kind)}" title="${esc(s.hint)}">${s.label}</span>`;
+}
+function cardHead({no, title, note, status = "simulated", source = "", unit = ""}){
+  return `<header class="cardHead">
+    <div class="cardTop"><span class="cardCat">${esc(no)}</span>${statusChip(status)}</div>
+    <h3 class="cardTitle">${esc(title)}</h3>
+    ${note ? `<p class="cardNote">${esc(note)}</p>` : ""}
+    ${(source || unit) ? `<p class="cardFoot">${source ? `Source: ${esc(source)}` : ""}` +
+      `${source && unit ? " · " : ""}${unit ? `Unit: ${esc(unit)}` : ""}</p>` : ""}
+  </header>`;
+}
 function renderRouteChoices(force = false){
   const host = $("routeMinis");
   if (!host || !meta || !snapshot) return;

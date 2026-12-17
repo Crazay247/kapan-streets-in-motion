@@ -403,6 +403,20 @@
     font-variant-numeric:tabular-nums}
   .whyRows b{color:var(--ink-soft);font-weight:700}
   .whyText{margin:4px 0 0;font-size:11px;line-height:1.5;color:var(--ink-soft)}
+  /* ---------- Charts / Analysis: one card anatomy, one status vocabulary -- */
+  .chartCard{border:1px solid var(--line);border-radius:14px;background:var(--panel);
+    padding:12px 14px;min-width:0;box-shadow:var(--shadow-sm)}
+  .cardHead{display:flex;flex-direction:column;gap:2px}
+  .cardTop{display:flex;align-items:center;gap:8px}
+  .cardCat{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:750}
+  .cardTitle{margin:0;font-size:12px;font-weight:650;color:var(--ink)}
+  .cardNote{margin:0;font-size:11px;color:var(--muted);line-height:1.45}
+  .cardFoot{margin:2px 0 0;font-size:9.5px;color:var(--faint);line-height:1.5}
+  /* The chip is deliberately quiet, and no status is styled brighter than
+     SIMULATED: the honesty labels can never look more credible than reality. */
+  .statusChip{margin-left:auto;font-size:8.5px;letter-spacing:.1em;font-weight:750;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:2px 7px;white-space:nowrap;background:var(--paper)}
+  .statusChip[data-status="simulated"]{color:var(--ink-soft)}
   /* Analysis: the live run's numbers, the same definitions as the R pipeline. */
   .analysisCards{grid-column:1 / -1;margin:0;padding:12px 14px;border:1px solid var(--line);
     border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
