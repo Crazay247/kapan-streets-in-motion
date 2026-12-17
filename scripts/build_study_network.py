@@ -111,6 +111,20 @@ WIDTH_BY_CLASS = {
     "pedestrian": 4.0, "track": 2.0, "cycleway": 2.0,
 }
 
+def width_for(raw_width, cls: str) -> tuple[float, str]:
+    """``(width_m, source)`` for one way.
+
+    OSM ``width`` where the tag parses, otherwise the class fallback. The
+    source travels with the value into the edge table (``width_m`` +
+    ``width_source``) so a reader can never mistake a fallback for a
+    measured width.
+    """
+    try:
+        return float(raw_width), "osm"
+    except (TypeError, ValueError):
+        return WIDTH_BY_CLASS.get(cls, 4.0), "class_fallback"
+
+
 KIND_BY_CLASS = {
     "primary": "spine", "secondary": "spine", "tertiary": "spine",
     "tertiary_link": "spine",
@@ -173,7 +187,9 @@ ASSUMPTIONS = {
         "is ever mapped, overrides both columns."
     ),
     "width": (
-        "OSM `width` where present, otherwise the class fallback in WIDTH_BY_CLASS."
+        "OSM `width` where present, otherwise the class fallback in WIDTH_BY_CLASS. "
+        "The per-edge `width_source` column (osm | class_fallback) says which, so a "
+        "fallback can never be mistaken for a measured width."
     ),
     "steps": (
         "Taken only from `highway=steps`. OSM maps almost none of Kapan's stepped "
@@ -298,10 +314,7 @@ def build(nodes, ways, transformer, box) -> nx.Graph:
             lit_class = LIT_BY_CLASS.get(cls, True)
             lit_spine = KIND_BY_CLASS.get(cls, "lane") in LIT_SPINE_ONLY
 
-        try:
-            width = float(tags.get("width", ""))
-        except (TypeError, ValueError):
-            width = WIDTH_BY_CLASS.get(cls, 4.0)
+        width, width_source = width_for(tags.get("width", ""), cls)
 
         name = tags.get("name", "")
 
@@ -323,6 +336,7 @@ def build(nodes, ways, transformer, box) -> nx.Graph:
                 a_ref, b_ref,
                 length_m=length,
                 width_m=width,
+                width_source=width_source,
                 lit=lit_class,
                 lit_class=lit_class,
                 lit_spine=lit_spine,
@@ -344,6 +358,7 @@ def _same_link(a: dict, b: dict) -> bool:
         a.get("lit") == b.get("lit")
         and a.get("steps") == b.get("steps")
         and abs(float(a.get("width_m", 0)) - float(b.get("width_m", 0))) < 1e-9
+        and a.get("width_source") == b.get("width_source")
         and a.get("kind") == b.get("kind")
         and a.get("crowding", 0.0) == b.get("crowding", 0.0)
     )
@@ -507,6 +522,8 @@ def main(argv: list[str] | None = None) -> int:
 
     kinds = Counter(d["kind"] for *_, d in graph.edges(data=True))
     print("  by kind:", dict(kinds))
+    width_sources = Counter(d.get("width_source", "") for *_, d in graph.edges(data=True))
+    print("  by width source:", dict(width_sources))
     n_unlit_class = sum(1 for *_, d in graph.edges(data=True) if not d["lit_class"])
     n_unlit_spine = sum(1 for *_, d in graph.edges(data=True) if not d["lit_spine"])
     unlit_len_class = sum(d["length_m"] for *_, d in graph.edges(data=True) if not d["lit_class"])
@@ -562,6 +579,7 @@ def main(argv: list[str] | None = None) -> int:
             "geometry": ";".join(f"{x:.1f} {y:.1f}" for x, y in geometry)
             if len(geometry) > 2 else "",
             "width_m": data["width_m"],
+            "width_source": data.get("width_source", ""),
             "lit": data["lit"],
             "lit_class": data["lit_class"],
             "lit_spine": data["lit_spine"],
@@ -613,6 +631,7 @@ def main(argv: list[str] | None = None) -> int:
                 "u": f"j{u}", "v": f"j{v}",
                 "length_m": round(data["length_m"], 1),
                 "width_m": data["width_m"],
+                "width_source": data.get("width_source", ""),
                 "lit": data["lit"], "steps": data["steps"],
                 "lit_class": data["lit_class"], "lit_spine": data["lit_spine"],
                 "kind": data["kind"], "highway": data.get("highway", ""),
@@ -642,6 +661,7 @@ def main(argv: list[str] | None = None) -> int:
         "core_length_m": round(core_total, 1),
         "gates": [f"j{g}" for g in gates],
         "kinds": dict(kinds),
+        "width_sources": dict(width_sources),
         "unlit_segments": n_unlit_class,
         "unlit_length_m": round(unlit_len_class, 1),
         "unlit_segments_spine_prior": n_unlit_spine,

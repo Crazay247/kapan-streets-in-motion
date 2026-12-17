@@ -93,6 +93,10 @@
     "lane": 297,
     "passage": 54
   },
+  "width_sources": {
+    "osm": 67,
+    "class_fallback": 330
+  },
   "unlit_segments": 54,
   "unlit_length_m": 2132.1,
   "unlit_segments_spine_prior": 351,
@@ -102,7 +106,7 @@
   "pois_snapped": 53,
   "assumptions": {
     "lit": "No `lit` tag exists anywhere in this OSM extract, so lighting is a prior, not data. Two priors are carried: OPTIMISTIC (lit_class: spine and residential lanes lit, footway/path/service passages unlit) and PESSIMISTIC (lit_spine: only the vehicle spine is lit). The night scenario is run under both, and the lighting intervention is evaluated against the pessimistic one. A real `lit` tag, if one is ever mapped, overrides both columns.",
-    "width": "OSM `width` where present, otherwise the class fallback in WIDTH_BY_CLASS.",
+    "width": "OSM `width` where present, otherwise the class fallback in WIDTH_BY_CLASS. The per-edge `width_source` column (osm | class_fallback) says which, so a fallback can never be mistaken for a measured width.",
     "steps": "Taken only from `highway=steps`. OSM maps almost none of Kapan's stepped passages, so the stepped-passage mechanism is exercised as a sensitivity scenario rather than invented in the geometry.",
     "crowding": "Zero in the geometry file. Crowding is a scenario input, set by road class and time of day, because a static value in the geometry file would be indistinguishable from a measured one.",
     "elevation": "Not represented. Kathmandu lanes have real gradients; SRTM 30 m is too coarse for a 3 m lane, and a slope term would need a weight that does not exist yet.",
