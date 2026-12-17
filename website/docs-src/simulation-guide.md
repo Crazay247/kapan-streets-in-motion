@@ -52,11 +52,11 @@ and a seed — not invented physics. The page opens on case 06, playing.
   seconds, so the streets are never left empty. Live stats show clock,
   walking / arrived / stranded counts, mean walk of arrivals, and
   per-character counts.
-- **Mesa live charts.** Under the character ledger, two charts plot the
-  model's own run history as it advances — walking, arrived and stranded
-  people, and the mean walk of arrivals. They redraw on every tick, Step,
-  case switch or Reset; before the first arrival the mean chart waits
-  with a dash.
+- **Run history.** The Charts headline strip shows walking / arrived /
+  stranded counts and the mean walk as they stand, and the per-profile
+  sparklines show walking over time. The full minute-by-minute series
+  (walking, arrived, stranded, mean travel) is in the Download ZIP as
+  `timeseries.csv`.
 - **Parameter lab (hidden).** `#lab` in the URL or the **L** key opens a
   sandbox with the six characters' weights — including uphill/downhill
   gradient weights — stair penalties and speeds, plus the case's
@@ -148,14 +148,13 @@ and a seed — not invented physics. The page opens on case 06, playing.
   busiest 10 % of lanes, and a Gini coefficient (0 = every lane equally
   used, 1 = all walking on one lane). These read the whole run, not the
   current crowd.
-- **Charts view layout.** On a wide screen the two Mesa time series sit
-  side by side, the (near-square) path-heat map takes a narrow card
-  beside the by-profile rows, and Route choices spans the width with
-  large mini-maps (three across, cropped to the study boundary so the
-  routes fill each frame) above two-column explanations. On a phone
-  everything stacks in one column at its own height — headline numbers
-  first, then the time series, the heat map, the profiles, and the
-  route explanations — so no card is stretched to a neighbour's height.
+- **Charts view layout.** On a wide screen the (near-square) path-heat
+  map takes a narrow card beside the by-profile rows, and Route choices
+  spans the width with large mini-maps (three across, cropped to the
+  study boundary so the routes fill each frame) above two-column
+  explanations. On a phone everything stacks in one column at its own
+  height — headline numbers first, then the heat map, the profiles, and
+  the route explanations — so no card is stretched to a neighbour's height.
 - **River and contours.** OSM waterways draw as muted ribbons with
   banks — the Dhobi Khola along the west edge, the Rudramati Khola
   stream — with raised decks where OSM tags bridges. Hairline contours

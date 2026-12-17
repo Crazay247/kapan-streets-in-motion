@@ -707,15 +707,18 @@ def test_path_heat_overlay_and_chart_markers():
 def test_charts_pane_intrinsic_layout_markers():
     # Each Charts category takes only the surface its content needs:
     # a 12-column start-aligned grid (no card stretches to its row-mate),
-    # the heat map as its own near-square card, the two time series
-    # side by side on desktop, route mini-maps large (see below).
+    # the heat map as its own near-square card, route mini-maps large
+    # (see below). The Mesa time-series charts were removed by decision:
+    # the headline strip carries the live numbers, per-profile sparklines
+    # carry walking-over-time, and timeseries.csv rides in the Download ZIP.
     sim_html = _sim_sources()
+    assert "mesaLive" not in sim_html
+    assert "renderCharts" not in sim_html
     for token in (
         'class="heatCard"',
         "grid-template-columns:repeat(12,minmax(0,1fr))",
         "align-items:start",
         ".chartsGrid .heatCard{grid-column:span 3",
-        "grid-template-columns:minmax(0,7fr) minmax(0,5fr)",
         "aspect-ratio:16/15",
         # Route choices are the main comparison: mini-maps are large
         # (three across on desktop) and cropped to the boundary so the

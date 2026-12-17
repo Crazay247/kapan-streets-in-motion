@@ -142,9 +142,9 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   totals — walking, arrived, stranded, mean walk of arrivals — while the left
   ledger breaks the run down per character (now / arrived / avg min) and
   ends with the share of distance walked on unlit streets and the reroute
-  count. Under the ledger, **Mesa live** draws two small charts straight
-  from the model's own run history — walking / arrived / stranded people,
-  and the mean walk of arrivals — redrawn on every tick, Step or reset.
+  count. The Charts headline strip mirrors those live counts and the
+  mean walk, and the full minute-by-minute run history rides in the
+  Download ZIP (`timeseries.csv`).
   A quiet download button beside Reset exports the current run as a
   ZIP (`summary.json`, `trips.csv`, `edges.csv`, `edges_by_profile.csv`,
   `timeseries.csv`) with the same shape as a CLI run folder.

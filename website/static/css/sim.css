@@ -152,36 +152,15 @@
   #agentPanelBody .trait b{color:var(--ink);font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
   .agent[role="button"]{cursor:pointer}
 
-  /* ---------- live Mesa charts ---------- */
-  .mesaLive{margin-top:14px;padding-top:11px;border-top:1px solid var(--line)}
-  .mesaLive h2{margin:0 0 9px;font-size:9.5px;letter-spacing:.16em}
-  .mesaLive h2 .led{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;
-    box-shadow:0 0 0 2px rgba(26,143,76,.13)}
+  /* ---------- chart headings (the run's time series is in the Download ZIP) ---------- */
   .chart{margin-top:12px}
   .chart:first-of-type{margin-top:0}
   .chartTop{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
   .chartName{font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:700}
   .chartNow{font-size:10.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .chart svg{display:block;width:100%;height:auto;overflow:visible}
-  .chart .grid line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
-  .chart .line{fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
-  .chart .line.active,.chart .line.mean{stroke:var(--ink)}
-  .chart .line.arrived{stroke:var(--ok)}
-  .chart .line.stranded{stroke:#b45309}
-  .chart .fill{stroke:none;opacity:.08}
-  .chart .fill.active,.chart .fill.mean{fill:var(--ink)}
-  .chart .dot{stroke:var(--panel);stroke-width:1.4;vector-effect:non-scaling-stroke}
-  .chart .dot.active,.chart .dot.mean{fill:var(--ink)}
-  .chart .dot.arrived{fill:var(--ok)}
-  .chart .dot.stranded{fill:#b45309}
   .chartKey{display:flex;align-items:center;gap:11px;margin-top:5px;font-size:9px;color:var(--muted)}
   .chartKey span{display:inline-flex;align-items:center;gap:4px}
   .chartKey i{width:8px;height:2px;border-radius:1px;background:currentColor;flex:none}
-  .chartKey .kActive{color:var(--ink)}
-  .chartKey .kArrived{color:var(--ok)}
-  .chartKey .kStranded{color:#b45309}
-  .chartAxis{display:flex;justify-content:space-between;margin-top:3px;font-size:9.5px;
-    color:var(--faint);font-variant-numeric:tabular-nums}
   /* Path heat: warm ramp on the 2D map + a grid chart of the boundary area. */
   #heatChart{display:block;width:100%;height:auto;aspect-ratio:16/15;margin-top:6px;
     border-radius:10px;background:#faf7f0;border:1px solid var(--line)}
@@ -352,12 +331,6 @@
      its content needs and only its own height (no card stretches to the
      tallest neighbour, on desktop or any narrower size). */
   .chartsGrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start}
-  .chartsGrid .mesaLive{grid-column:1 / -1;margin:0;padding:12px 16px 14px;border:1px solid var(--line);
-    border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm);
-    display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:18px;row-gap:2px}
-  .chartsGrid .mesaLive h2{grid-column:1 / -1;margin-bottom:4px}
-  .chartsGrid .mesaLive .chart{margin-top:6px}
-  .chartsGrid .chartBig svg{display:block;width:100%;height:auto}
   /* Path heat is near-square (the boundary block), so its card takes a
      quarter of the row and the canvas fills it edge to edge. */
   .chartsGrid .heatCard{grid-column:span 3;margin:0;padding:12px 14px;border:1px solid var(--line);
@@ -366,13 +339,9 @@
   .chartsGrid .heatCard .chartName{font-size:10px}
   .chartsGrid .heatCard .chartNow{font-size:12.5px}
   .chartsGrid .heatCard .heatStats{font-size:10.5px;margin-top:6px}
-  .chart .axes text{font-size:12px;fill:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
   .chartsGrid .chartName{font-size:11.5px}
   .chartsGrid .chartNow{font-size:14px}
   .chartsGrid .chartKey{font-size:11px;gap:16px;margin-top:8px}
-  .chartsGrid .mesaLive h2{font-size:11px}
-  .chartSub{margin-left:8px;font-size:10px;letter-spacing:.08em;color:var(--faint);
-    font-weight:650;text-transform:none}
   /* Per-profile rows: dot, name, sparkline of walking count, live numbers. */
   .profileCharts{grid-column:span 9;margin:0;padding:12px 16px;border:1px solid var(--line);border-radius:16px;
     background:var(--panel);box-shadow:var(--shadow-sm)}
@@ -618,17 +587,14 @@
     .case .no{font-size:10px}
     .case{min-height:var(--tap)}
     .legendHead{font-size:10px}
-    .chartName,.chartAxis{font-size:10px}
+    .chartName{font-size:10px}
     .chartKey{font-size:10.5px}
     .labField em{font-size:9px}
     header .clock{font-size:10.5px}
     .facLegend{font-size:10px}
-    /* Charts at tablet width: the two time series stack again (each keeps
-       a readable width), heat + profiles share one row (4/8, near-equal
-       heights), the route mini-maps run two across (large enough to
-       compare) with explanations two across. */
-    .chartsGrid .mesaLive{display:block}
-    .chartsGrid .mesaLive #chartWalk{margin-top:14px}
+    /* Charts at tablet width: heat + profiles share one row (4/8,
+       near-equal heights), the route mini-maps run two across (large
+       enough to compare) with explanations two across. */
     .chartsGrid .heatCard{grid-column:span 4}
     .profileCharts{grid-column:span 8}
     .routeMinis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -700,7 +666,6 @@
        surface is spent on empty sides. */
     .chartsGrid{grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
     .chartsGrid .heatCard,.profileCharts{grid-column:1 / -1;padding:12px}
-    .chartsGrid .mesaLive{padding:10px 12px}
     #heatChart{max-width:330px;margin:6px auto 0}
     .chartsHead{padding:8px 10px;gap:0}
     .chartStat{min-width:0;padding:2px 7px}

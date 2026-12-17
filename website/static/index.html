@@ -117,34 +117,6 @@
         <div class="chartStat" id="chStrandedBox" hidden><span class="k">Stranded</span><b id="chStranded">–</b></div>
       </div>
       <div class="chartsGrid">
-        <section class="mesaLive" id="mesaLive" aria-labelledby="mesaLiveTitle">
-          <h2 id="mesaLiveTitle"><span class="led" aria-hidden="true"></span>Mesa live <span class="chartSub" id="chartMinute">t + 0 min</span></h2>
-          <div class="chart chartBig" id="chartCrowd">
-            <div class="chartTop"><span class="chartName">In the area</span><span class="chartNow" id="chartCrowdNow">–</span></div>
-            <svg id="chartCrowdSvg" viewBox="0 0 720 220" role="img" aria-label="Live Mesa chart of walking, arrived and stranded people">
-              <g class="grid" id="crowdGrid" aria-hidden="true"></g>
-              <g class="axes" id="crowdAxes" aria-hidden="true"></g>
-              <path class="fill active" id="crowdFill" d=""/>
-              <path class="line active" id="crowdWalk" d=""/>
-              <path class="line arrived" id="crowdArrived" d=""/>
-              <path class="line stranded" id="crowdStranded" d=""/>
-              <circle class="dot active" id="crowdWalkDot" r="3" cx="0" cy="0" opacity="0"/>
-              <circle class="dot arrived" id="crowdArrivedDot" r="3" cx="0" cy="0" opacity="0"/>
-              <circle class="dot stranded" id="crowdStrandedDot" r="3" cx="0" cy="0" opacity="0"/>
-            </svg>
-            <div class="chartKey" aria-hidden="true"><span class="kActive"><i></i>Walking</span><span class="kArrived"><i></i>Arrived</span><span class="kStranded"><i></i>Stranded</span></div>
-          </div>
-          <div class="chart chartBig" id="chartWalk">
-            <div class="chartTop"><span class="chartName">Mean walk</span><span class="chartNow" id="chartWalkNow">–</span></div>
-            <svg id="chartWalkSvg" viewBox="0 0 720 190" role="img" aria-label="Live Mesa chart of mean walk time in minutes">
-              <g class="grid" id="walkGrid" aria-hidden="true"></g>
-              <g class="axes" id="walkAxes" aria-hidden="true"></g>
-              <path class="fill mean" id="walkFill" d=""/>
-              <path class="line mean" id="walkLine" d=""/>
-              <circle class="dot mean" id="walkDot" r="3" cx="0" cy="0" opacity="0"/>
-            </svg>
-          </div>
-        </section>
         <section class="heatCard" aria-label="Path heat in the boundary area">
           <div class="chart chartHeat" id="chartHeat">
             <div class="chartTop"><span class="chartName">Path heat · boundary area</span><span class="chartNow" id="heatNow">–</span></div>

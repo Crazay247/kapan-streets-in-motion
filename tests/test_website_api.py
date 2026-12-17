@@ -371,8 +371,7 @@ def test_sim_page_has_minimal_dashboard_and_export():
     for token in (
         'id="caseBrief"', 'id="legendFoot"', 'id="exportBtn"',
         "AGENT_SCALE_STOPS", "decodeSnapshot", "stats.profiles",
-        'id="mesaLive"', 'id="chartCrowd"', 'id="chartWalk"', "renderCharts",
-        "snap.series",
+        'id="chWalking"', 'id="chArrived"', 'id="chMean"', 'id="heatChart"',
     ):
         assert token in html, token
 

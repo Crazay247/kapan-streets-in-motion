@@ -2264,69 +2264,6 @@ function fmtMinute(m){
   }
   return `t + ${Math.round(m)} min`;
 }
-// ---------------------------------------------------------------------------
-// Live Mesa charts: redrawn from the server's DataCollector timeseries.
-// ---------------------------------------------------------------------------
-const CHART_GEOM = {
-  crowd: {w: 720, h: 220, ml: 48, mr: 14, mt: 14, mb: 28},
-  walk: {w: 720, h: 190, ml: 48, mr: 14, mt: 14, mb: 28},
-};
-function chartXY(values, yMax, g){
-  const n = values.length;
-  const iw = g.w - g.ml - g.mr, ih = g.h - g.mt - g.mb;
-  return values.map((v, i) => [
-    n <= 1 ? g.ml : g.ml + (i / (n - 1)) * iw,
-    g.h - g.mb - (Math.max(0, Number(v)) / yMax) * ih,
-  ]);
-}
-// Round a maximum up to a readable axis top (1/2/2.5/5 x 10^k).
-function niceMax(v){
-  if (!(v > 0)) return 1;
-  const p = Math.pow(10, Math.floor(Math.log10(v)));
-  for (const m of [1, 2, 2.5, 5, 10]) if (v <= m * p) return m * p;
-  return 10 * p;
-}
-function tickText(v){
-  return Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(1);
-}
-// Proper axes: labelled horizontal gridlines plus minute ticks along x.
-function drawChartAxes(gridEl, axesEl, g, yMax, minutes){
-  if (!gridEl || !axesEl) return;
-  const iw = g.w - g.ml - g.mr, ih = g.h - g.mt - g.mb;
-  const n = minutes.length;
-  const ticks = 4;
-  let grid = "", axes = "";
-  for (let i = 0; i <= ticks; i++) {
-    const y = g.h - g.mb - (i / ticks) * ih;
-    grid += `<line x1="${g.ml}" y1="${y.toFixed(1)}" x2="${g.ml + iw}" y2="${y.toFixed(1)}"/>`;
-    axes += `<text x="${g.ml - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${tickText(yMax * i / ticks)}</text>`;
-  }
-  const steps = Math.min(6, Math.max(1, n - 1));
-  for (let i = 0; i <= steps; i++) {
-    const idx = Math.round(i * (n - 1) / steps);
-    const x = n <= 1 ? g.ml : g.ml + (idx / (n - 1)) * iw;
-    const anchor = i === 0 ? "start" : i === steps ? "end" : "middle";
-    axes += `<text x="${x.toFixed(1)}" y="${g.h - 8}" text-anchor="${anchor}">${Math.round(minutes[idx])} min</text>`;
-  }
-  gridEl.innerHTML = grid;
-  axesEl.innerHTML = axes;
-}
-function lineD(points){
-  return points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
-}
-function areaD(points, g){
-  if (points.length < 2) return "";
-  const base = (g.h - g.mb).toFixed(1);
-  return `M${points[0][0].toFixed(1)},${base}` +
-    points.map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join("") +
-    `L${points[points.length - 1][0].toFixed(1)},${base}Z`;
-}
-function setDot(el, point){
-  if (!point) { el.setAttribute("opacity", "0"); return; }
-  el.setAttribute("cx", point[0].toFixed(1));
-  el.setAttribute("cy", point[1].toFixed(1));
-  el.setAttribute("opacity", "1");
-}
 // Per-profile history is accumulated here: every snapshot carries the
 // current profile stats, so the sparklines are built client-side without
 // touching the API.
@@ -2577,63 +2514,6 @@ function renderRouteChoices(force = false){
       <p class="whyText">${esc(whySentence(r.p.name, Number(w.w_unlit ?? 0), chosen || {len: 0, unlit: 0}, alt))}</p>
     </article>`;
   }).join("");
-}
-function renderCharts(series, stats){
-  if (!series || !Array.isArray(series.minutes) || !series.minutes.length) return;
-  const n = series.minutes.length;
-  const lastMinute = Math.round(Number(series.minutes[n - 1]));
-  const total = Math.max(1, Number(stats && stats.total) || 0);
-  const active = (series.active || []).map(Number);
-  const arrived = (series.arrived || []).map(Number);
-  const stranded = (series.stranded || []).map(Number);
-  const g = CHART_GEOM.crowd;
-  const yMax = niceMax(total);
-  drawChartAxes($("crowdGrid"), $("crowdAxes"), g, yMax, series.minutes);
-  const walkPts = chartXY(active, yMax, g);
-  const arrPts = chartXY(arrived, yMax, g);
-  const strPts = chartXY(stranded, yMax, g);
-  $("crowdFill").setAttribute("d", areaD(walkPts, g));
-  $("crowdWalk").setAttribute("d", lineD(walkPts));
-  $("crowdArrived").setAttribute("d", lineD(arrPts));
-  $("crowdStranded").setAttribute("d", lineD(strPts));
-  setDot($("crowdWalkDot"), walkPts[n - 1]);
-  setDot($("crowdArrivedDot"), arrPts[n - 1]);
-  setDot($("crowdStrandedDot"), strPts[n - 1]);
-  $("chartCrowdNow").textContent = String(active[n - 1]);
-  $("chartCrowdSvg").setAttribute("aria-label",
-    `Live Mesa chart: ${active[n - 1]} walking, ${arrived[n - 1]} arrived, ` +
-    `${stranded[n - 1]} stranded at ${lastMinute} simulated minutes.`);
-
-  const gw = CHART_GEOM.walk;
-  const means = series.mean_travel_min || [];
-  const known = means
-    .map((v, i) => [i, v])
-    .filter(([, v]) => v !== null && v !== undefined && !Number.isNaN(Number(v)));
-  const yMaxW = niceMax(Math.max(1, ...known.map(([, v]) => Number(v))) * 1.15);
-  drawChartAxes($("walkGrid"), $("walkAxes"), gw, yMaxW, series.minutes);
-  if (known.length) {
-    const iw = gw.w - gw.ml - gw.mr, ih = gw.h - gw.mt - gw.mb;
-    const pts = known.map(([i, v]) => {
-      const x = n <= 1 ? gw.ml : gw.ml + (i / (n - 1)) * iw;
-      const y = gw.h - gw.mb - (Number(v) / yMaxW) * ih;
-      return [x, y];
-    });
-    const latest = Number(known[known.length - 1][1]);
-    $("walkLine").setAttribute("d", lineD(pts));
-    $("walkFill").setAttribute("d", areaD(pts, gw));
-    setDot($("walkDot"), pts[pts.length - 1]);
-    $("chartWalkNow").textContent = `${latest.toFixed(1)} min`;
-    $("chartWalkSvg").setAttribute("aria-label",
-      `Live Mesa chart: mean walk ${latest.toFixed(1)} minutes at ${lastMinute} simulated minutes.`);
-  } else {
-    $("walkLine").setAttribute("d", "");
-    $("walkFill").setAttribute("d", "");
-    setDot($("walkDot"), null);
-    $("chartWalkNow").textContent = "–";
-    $("chartWalkSvg").setAttribute("aria-label",
-      "Live Mesa chart: mean walk time, waiting for the first arrival.");
-  }
-  $("chartMinute").textContent = `t + ${lastMinute} min`;
 }
 // ---------------------------------------------------------------------------
 // Path heat: where walkers actually went, as a warm ramp on the 2D map and a
@@ -2935,7 +2815,6 @@ function applySnapshot(snap, {freshRun = false} = {}){
   updateLegendFoot();
   refreshModeButtons();
   refreshNightVisual();
-  if (snap.series) renderCharts(snap.series, s);
   renderHeat();
   renderProfileCharts();
   if (document.body.classList.contains("chartsView")) renderRouteChoices();
