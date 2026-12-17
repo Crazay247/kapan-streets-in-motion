@@ -2987,7 +2987,10 @@ function renderAnalysis(force = false) {
   if (anState.busy) return;
   anState.last = now;
   anState.busy = true;
-  api("/api/analysis").then(a => { anState.data = a; anPaint(a); anPaintView("movement", a); })
+  api("/api/analysis").then(a => {
+    anState.data = a; anPaint(a);
+    for (const view of ["movement", "morphology"]) anPaintView(view, a);
+  })
     .catch(e => {
       console.error(e);
       // A failed analysis call never stops the run: its cards say so.
@@ -5152,6 +5155,49 @@ function clearAnalysisViews(){
 }
 function anPaintView(name, payload){
   if (!payload) return;
+  if (name === "morphology") {
+    const mo = payload.morphology || {};
+    const lanes = mo.lanes || [];
+    const scatterCard = (host, {no, title, note, xKey, yKey, unitX, unitY, rho, n, tone}) => {
+      if (!host) return;
+      host.innerHTML = cardHead({
+        no, title, note, source: "Mesa simulation output", unit: `${unitX} × ${unitY}`,
+      }) + (lanes.length
+        ? anSvgScatter(lanes, xKey, yKey, tone)
+        : `<p class="cardNote" data-empty>No lane has carried a walker yet.</p>`) +
+        (rho == null
+          ? `<p class="anLine">Rank correlation unavailable (n = ${n}).</p>`
+          : `<p class="anLine">Spearman rho ${rho} (n = ${n}). The tested p-value is in the R report.</p>`);
+    };
+    const wd = mo.width_vs_density || {}, bc = mo.betweenness_vs_count || {};
+    scatterCard($("moWidth"), {
+      no: "MORPHOLOGY / 01", title: "Lane width vs walker density",
+      note: "Does a wider lane carry walkers more thinly? Each point is one used lane.",
+      xKey: "width", yKey: "density", unitX: "m", unitY: "walkers/m²",
+      rho: wd.rho, n: wd.n, tone: "#0072B2",
+    });
+    scatterCard($("moBetweenness"), {
+      no: "MORPHOLOGY / 02", title: "Betweenness vs walkers",
+      note: "Do lanes that connect more of the network carry more walking?",
+      xKey: "betweenness", yKey: "count", unitX: "centrality", unitY: "walkers",
+      rho: bc.rho, n: bc.n, tone: "#009E73",
+    });
+    const host = $("moLanes");
+    if (host) {
+      const top = [...lanes].sort((a, b) => b.count - a.count).slice(0, 10);
+      host.innerHTML = cardHead({
+        no: "MORPHOLOGY / 03", title: "Busiest lanes",
+        note: "The ten lanes with the most walkers, with their measured width and modelled density.",
+        source: "Mesa simulation output", unit: "walkers · m · walkers/m²",
+      }) + (top.length
+        ? `<table class="anTable"><thead><tr><th>Lane</th><th>width</th><th>walkers</th>` +
+          `<th>density</th><th>betweenness</th></tr></thead><tbody>` +
+          top.map(r => `<tr><td>${esc(r.u)}-${esc(r.v)}</td><td>${r.width}</td>` +
+            `<td>${r.count}</td><td>${r.density}</td><td>${r.betweenness}</td></tr>`).join("") +
+          `</tbody></table>`
+        : `<p class="cardNote" data-empty>No lane has carried a walker yet.</p>`);
+    }
+  }
   if (name === "movement") {
     const m = payload.movement || {};
     anHistCard($("mvTravel"), {

@@ -797,6 +797,13 @@ def test_charts_views_shell_markers():
     assert 'id="tabCharts"' in sim_html and 'id="tabMap"' in sim_html
 
 
+def test_morphology_view_markers():
+    sim_html = _sim_sources()
+    for token in ('id="moWidth"', 'id="moBetweenness"', 'id="moLanes"',
+                  "width_vs_density", "betweenness_vs_count"):
+        assert token in sim_html, token
+
+
 def test_movement_view_markers():
     sim_html = _sim_sources()
     for token in ('id="mvTravel"', 'id="mvSpeed"', 'id="mvProfiles"', "anPaintView"):
