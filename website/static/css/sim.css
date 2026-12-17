@@ -378,6 +378,12 @@
     box-shadow:0 8px 16px -8px rgba(27,23,18,.55)}
   .transport button.primary:hover{background:#26241f;border-color:#26241f}
   .transport button:disabled{background:var(--chip);color:var(--muted);cursor:wait;transform:none}
+  /* On phones the toggles are moved into More (one bar item fewer); they
+     then read as a plain group inside the menu. */
+  #moreMenu #togglesGroup{display:flex;position:static;min-width:0;max-height:none;overflow:visible;
+    gap:4px;padding:0;border:0;background:transparent;box-shadow:none}
+  #layersBtn[hidden]{display:none}
+  #camBtn{display:none}
   .transport svg{width:11px;height:11px;fill:currentColor;flex:none}
   .transport svg.stroke{fill:none}
   .toggles{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -491,6 +497,7 @@
     .chartKey{font-size:10.5px}
     .labField em{font-size:9px}
     header .clock{font-size:10.5px}
+    .stagebar button.viewBtn{min-width:var(--tap)}
     .facLegend{font-size:10px}
   }
   /* Phone portrait: full-screen stage + bottom sheet (peek / half / full). */
@@ -540,6 +547,10 @@
     body.splitView .stageRow{flex-direction:column}
     body.splitView .satPane{padding-bottom:132px}  /* footer clears the floating dock pill */
     #satSourceBtn,#satKeyBtn{min-height:var(--tap)}
+    /* One camera button; the presets appear only after tapping it. */
+    #camBtn{display:inline-flex;align-items:center;justify-content:center}
+    #viewOrbit,#viewTop,#viewStreet,#viewFollow{display:none}
+    body.cam-open #viewOrbit,body.cam-open #viewTop,body.cam-open #viewStreet,body.cam-open #viewFollow{display:block}
     .dock{position:absolute;left:8px;right:8px;bottom:10px;z-index:25;padding:8px 10px;gap:6px;min-width:0;
       border-radius:22px;background:rgba(255,253,248,.94);border:1px solid var(--glass-line);box-shadow:var(--shadow-md);justify-content:center}
     .dock>*{min-width:0}
@@ -563,9 +574,8 @@
     .stats{position:fixed;top:calc(env(safe-area-inset-top,0px) + 72px);left:12px;z-index:24;display:grid;grid-template-columns:repeat(2,auto);gap:4px 10px;margin:0;padding:6px 10px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:12px;width:auto;max-width:calc(100% - 16px)}
     .stat{padding:0 0 0 8px;border-left:1px solid var(--line);min-width:0}
     .stat:first-child{border-left:0;padding-left:0}
-    .stat:nth-child(3){border-left:0;padding-left:0}
-    .stat .k{font-size:8.5px}
-    .stat .v{font-size:13px}
+    .stat .k{font-size:8px;letter-spacing:.08em}
+    .stat .v{font-size:12px;margin-top:0}
     aside{flex:none;height:var(--sheet-h);border-right:none;border-top:1px solid var(--line);overflow:hidden;padding:0;display:flex;flex-direction:column}
     body.sheet-half aside{height:48vh;height:48dvh}
     body.sheet-full aside{flex:1 1 auto;height:auto}
@@ -611,6 +621,9 @@
     .transport{display:contents}
     body.layers-open #togglesGroup,body.more-open #moreMenu{top:auto;bottom:calc(100% + 8px);
       left:0;right:0;z-index:30;gap:6px;padding:10px;border-radius:18px;
+    #camBtn{display:inline-flex;align-items:center;justify-content:center}
+    #viewOrbit,#viewTop,#viewStreet,#viewFollow{display:none}
+    body.cam-open #viewOrbit,body.cam-open #viewTop,body.cam-open #viewStreet,body.cam-open #viewFollow{display:block}
     body.sat-open .miniMapWrap{display:none}
       background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);
       box-shadow:var(--shadow-md);min-width:176px}

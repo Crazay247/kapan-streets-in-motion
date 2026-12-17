@@ -150,13 +150,13 @@ def test_transport_by_tap(browser, server_url):
         page.tap("#playBtn")  # pause
         page.wait_for_function("playing === false", timeout=10000)
         minute0 = page.evaluate("snapshot.minute")
-        page.tap("#moreBtn")  # Step lives in the More menu
+        page.tap("#moreBtn")  # Step and Reset live in the More menu on phones
         page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
         page.tap("#stepBtn")
         page.wait_for_function(f"snapshot.minute > {minute0}", timeout=15000)
-        page.tap("#moreBtn")  # close the menu again
         page.tap("#resetBtn")
         page.wait_for_function("snapshot.minute < 2", timeout=20000)
+        page.tap("#moreBtn")  # close the menu again
     finally:
         context.close()
 
@@ -237,8 +237,6 @@ def test_touch_gestures_move_camera_without_scrolling(browser, server_url):
         assert radius1 < radius0 - 20, (radius0, radius1)
     finally:
         context.close()
-
-
 def test_mobile_app_shell(browser, server_url):
     # Ground-up phone shell: floating header pill, full-bleed stage,
     # floating transport pill, Layers popover, no overlapping chrome.
@@ -273,11 +271,14 @@ def test_mobile_app_shell(browser, server_url):
             )
             assert share >= min_share, (name, share)
             assert page.is_visible(".stats")
-            page.tap("#layersBtn")
-            page.wait_for_function("document.body.classList.contains('layers-open')", timeout=10000)
-            assert page.get_attribute("#layersBtn", "aria-expanded") == "true"
-            page.tap("#layersBtn")
-            page.wait_for_function("!document.body.classList.contains('layers-open')", timeout=10000)
+            # Phone bar: Play, Speed, More - the layers live inside More.
+            assert page.is_visible("#moreBtn") and not page.is_visible("#layersBtn")
+            page.tap("#moreBtn")
+            page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
+            assert page.get_attribute("#moreBtn", "aria-expanded") == "true"
+            assert page.is_visible("#togglesGroup")
+            page.tap("#moreBtn")
+            page.wait_for_function("!document.body.classList.contains('more-open')", timeout=10000)
             assert page.evaluate(overlap_js) == [], (name, page.evaluate(overlap_js))
         finally:
             context.close()
@@ -306,10 +307,10 @@ def test_satellite_split_pane_closes_by_tap(browser, server_url):
             # 3D Earth is the primary mode: the pane always opens in it
             # (the source button cycles alternatives for the session).
             assert page.evaluate("satSource") == "3d", (name, page.evaluate("satSource"))
-            # No inset on phones: Layers carries the only satellite control.
+            # No inset on phones: More carries the only satellite control.
             assert not page.is_visible("#miniMapWrap"), name
-            page.tap("#layersBtn")
-            page.wait_for_function("document.body.classList.contains('layers-open')", timeout=10000)
+            page.tap("#moreBtn")
+            page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
             page.tap("#satToggle")
             page.wait_for_function("document.body.classList.contains('splitView')", timeout=10000)
             page.wait_for_timeout(600)
@@ -330,13 +331,10 @@ def test_layer_and_mode_toggles_by_tap(browser, server_url):
     context, page = make_page(browser, "phone390")
     try:
         load_sim(page, server_url)
-        page.tap("#layersBtn")
-        page.wait_for_function("document.body.classList.contains('layers-open')", timeout=10000)
+        page.tap("#moreBtn")  # layers, Day/Night and the rest in one menu
+        page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
         page.tap("label.tog:has(#showTrees)")
         page.wait_for_function("treesGroup && treesGroup.visible === false", timeout=10000)
-        page.tap("#layersBtn")  # close Layers, open More for Day/Night
-        page.tap("#moreBtn")
-        page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
         page.tap("#nightBtn")
         page.wait_for_function("snapshot.scenario === 'night_spine'", timeout=20000)
         page.wait_for_function("lampsSpine && lampsSpine.visible === true", timeout=10000)

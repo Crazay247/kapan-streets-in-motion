@@ -3656,3 +3656,59 @@ $("satToggle")?.addEventListener("click", () => {
   }
   closeMenus();
 });
+// The phone layout is width <= 600 OR a short landscape screen (the same
+// two queries the CSS uses); width alone misses an 844px-wide phone held sideways.
+function isPhoneLayout(){
+  return window.matchMedia("(max-width: 600px)").matches ||
+    window.matchMedia("(max-height: 500px) and (min-width: 601px)").matches;
+}
+// ---------------------------------------------------------------------------
+// Phone layout: the bottom bar keeps only Play, Speed and More. Reset moves
+// into More, the layer toggles live inside it (so no separate Layers button),
+// and the camera presets collapse behind one View button. Nodes are moved,
+// never duplicated, so every id and listener survives.
+// ---------------------------------------------------------------------------
+const phoneLayoutMQ = window.matchMedia(
+  "(max-width: 600px), (max-height: 500px) and (min-width: 601px)");
+const transportEl = document.querySelector(".transport");
+const dockEl = document.querySelector(".dock");
+function layoutPhoneBar(){
+  const phone = phoneLayoutMQ.matches;
+  const reset = $("resetBtn"), layers = $("layersBtn"), toggles = $("togglesGroup"), more = $("moreMenu");
+  if (!reset || !more || !toggles || !transportEl) return;
+  if (phone) {
+    if (reset.parentElement !== more) more.prepend(reset);
+    if (layers) layers.hidden = true;
+    if (toggles.parentElement !== more) more.appendChild(toggles);
+  } else {
+    const speedWrap = transportEl.querySelector(".simSpeedWrap");
+    if (reset.parentElement !== transportEl) transportEl.insertBefore(reset, speedWrap);
+    if (layers) layers.hidden = false;
+    if (toggles.parentElement === more && dockEl) dockEl.insertBefore(toggles, more);
+  }
+}
+phoneLayoutMQ.addEventListener?.("change", layoutPhoneBar);
+layoutPhoneBar();
+const camBtn = $("camBtn");
+camBtn?.addEventListener("click", () => {
+  const open = document.body.classList.toggle("cam-open");
+  camBtn.setAttribute("aria-expanded", String(open));
+});
+for (const id of ["viewOrbit", "viewTop", "viewStreet", "viewFollow"]) {
+  $(id)?.addEventListener("click", () => {
+    document.body.classList.remove("cam-open");
+    camBtn?.setAttribute("aria-expanded", "false");
+  });
+}
+$("satToggle")?.addEventListener("click", () => {
+  const st = $("satToggle");
+  if (isPhoneLayout()) {
+    setSplitView(!document.body.classList.contains("splitView"));
+  } else {
+    const open = document.body.classList.toggle("sat-open");
+    if (st) st.setAttribute("aria-pressed", String(open));
+    mountCesiumHost();
+    markDirty();
+  }
+  closeMenus();
+});
