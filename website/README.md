@@ -102,6 +102,15 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   Colours, fonts and layout stay monochrome so the six agent colours and the
   map layers carry all the meaning.
 
+- **3D / 2D switch** above the map. 2D draws the same live simulation
+  north-up on a flat light map: thin grey streets (darker and wider inside
+  the study boundary, which is outlined brick red), profile-coloured walker
+  dots, dashed red closed lanes, a compact legend and the scale bar. Drag to
+  pan, wheel or pinch to zoom, double-click to refit; arrow keys pan and
+  `+`/`−` zoom. The case, clock, speed and play state carry across the
+  switch, the 3D scene is kept (rendering pauses, nothing is rebuilt), and
+  the chosen view is remembered in `localStorage["kapanViewMode"]`.
+
 - **Click any lane to close it** (click again to reopen; closed lanes get
   black blocks). Walkers reroute on their next tick; if the lane was their
   only way out they are stranded — the model's real behaviour.
@@ -196,6 +205,19 @@ instanced people, trees and markers.
   tornado CSV/SVG) and `scripts/run_ensemble.py` (median/p10/p90
   intervals). On the current network the step-penalty and gradient sweeps
   return exactly zero effect — there are no mapped steps and no DEM yet.
+
+## Local 2D research dashboard (optional)
+
+`app_2d.py` is a local Solara dashboard over the *same* model: flat street
+network, coloured walkers and live Altair charts, with the seven
+demonstration scenarios, a trip count and a route seed. It is a research
+view only — `solara` and `altair` live in the `research` extra of
+`pyproject.toml`, never in `requirements.txt` or the Vercel build:
+
+```powershell
+uv sync --extra research
+uv run --extra research solara run app_2d.py
+```
 
 ## Data you still need to supply
 

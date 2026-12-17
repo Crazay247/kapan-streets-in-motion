@@ -272,6 +272,19 @@
   .stagebar button.active,.stagebar button.active:hover{background:var(--ink);color:#fff}
   .stagebar button:focus-visible{outline-offset:1px}
   .stagebar .segSep{width:1px;height:14px;background:var(--line-2);margin:0 4px;flex:none}
+  .stagebar button.viewBtn{font-weight:750;letter-spacing:.04em}
+  /* ---------- flat 2D map view ---------- */
+  /* The same live simulation drawn north-up on a canvas: no second model.
+     Opaque, above the WebGL canvas, which stays alive but unrendered. */
+  #flat2d{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;
+    background:#f6f3ec;cursor:grab;touch-action:none}
+  #flat2d[hidden]{display:none}
+  #flat2d:active{cursor:grabbing}
+  #flat2d:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+  body.view2d #gl{display:none}
+  body.view2d #viewOrbit,body.view2d #viewTop,body.view2d #viewStreet,body.view2d #viewFollow,
+  body.view2d #tiltUpBtn,body.view2d #tiltDownBtn,body.view2d .stagebar .segSep{display:none}
+  body.view2d .northArrow,body.view2d .miniMapWrap,body.view2d .orbitHint{display:none}
   .orbitHint{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:4px;
     font-size:10px;color:var(--muted);z-index:6;background:var(--glass);backdrop-filter:blur(12px);
     padding:5px 10px;border:1px solid var(--glass-line);border-radius:999px;box-shadow:var(--shadow-sm);
@@ -292,8 +305,10 @@
     box-shadow:var(--shadow-sm);font-variant-numeric:tabular-nums}
   #scaleBarLine{display:block;width:60px;height:4px;border-left:2px solid var(--ink);
     border-right:2px solid var(--ink);border-bottom:2px solid var(--ink)}
-  .miniMapWrap{position:absolute;right:12px;bottom:12px;z-index:6;width:var(--miniH);border-radius:14px;
+  /* Closed by default - the map is the content; the inset appears from Layers. */
+  .miniMapWrap{display:none;position:absolute;right:12px;bottom:12px;z-index:6;width:var(--miniH);border-radius:14px;
     overflow:hidden;border:1px solid var(--glass-line);box-shadow:var(--shadow-md);background:#141c24}
+  body.sat-open .miniMapWrap{display:block}
   .miniMapWrap canvas{display:block;width:100%;height:var(--miniH)}
   /* The 3D Earth, when it is shown in the inset: it covers the canvas area
      only (the caption stays below) and stays under the expand button. */
@@ -308,7 +323,6 @@
   .stageRow #stage{flex:1;min-width:0}
   .satPane{display:none;flex:1;min-width:0;position:relative;flex-direction:column;border-radius:14px;
     overflow:hidden;border:1px solid var(--glass-line);box-shadow:var(--shadow-sm);background:#141c24}
-  body.sat-open .miniMapWrap{display:block}
   body.splitView .satPane{display:flex}
   .satPaneBody{position:relative;flex:1;min-height:0}
   #satGoogle{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -364,6 +378,12 @@
   #togglesGroup .tog:hover,#moreMenu .tog:hover,#moreMenu > button:hover{background:var(--chip);border-color:var(--line)}
   #moreMenu .modeGroup{display:flex;align-items:center;gap:4px;padding:2px 4px}
   #moreMenu .speed{display:flex}
+  /* On phones the toggles are moved into More (one bar item fewer); they
+     then read as a plain group inside the menu. */
+  #moreMenu #togglesGroup{display:flex;position:static;min-width:0;max-height:none;overflow:visible;
+    gap:4px;padding:0;border:0;background:transparent;box-shadow:none}
+  #layersBtn[hidden]{display:none}
+  #camBtn{display:none}
   #moreMenu .moreLabel{flex:1;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
     color:var(--muted);font-weight:700}
   .simSpeedWrap{display:inline-flex;align-items:center;gap:6px;font-size:0;font-weight:650;color:var(--muted)}
@@ -378,12 +398,6 @@
     box-shadow:0 8px 16px -8px rgba(27,23,18,.55)}
   .transport button.primary:hover{background:#26241f;border-color:#26241f}
   .transport button:disabled{background:var(--chip);color:var(--muted);cursor:wait;transform:none}
-  /* On phones the toggles are moved into More (one bar item fewer); they
-     then read as a plain group inside the menu. */
-  #moreMenu #togglesGroup{display:flex;position:static;min-width:0;max-height:none;overflow:visible;
-    gap:4px;padding:0;border:0;background:transparent;box-shadow:none}
-  #layersBtn[hidden]{display:none}
-  #camBtn{display:none}
   .transport svg{width:11px;height:11px;fill:currentColor;flex:none}
   .transport svg.stroke{fill:none}
   .toggles{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -483,6 +497,7 @@
     .modeGroup button,button.tog{min-width:var(--tap)}
     header .demoBadge{min-height:var(--tap)}
     .stagebar button{padding:8px 13px;font-size:11px}
+    .stagebar button.viewBtn{min-width:var(--tap)}
     .stagebar button#tiltUpBtn,.stagebar button#tiltDownBtn{min-width:var(--tap)}
     .tog input{width:18px;height:18px}
     .transport{flex-wrap:wrap;min-width:0}
@@ -497,7 +512,6 @@
     .chartKey{font-size:10.5px}
     .labField em{font-size:9px}
     header .clock{font-size:10.5px}
-    .stagebar button.viewBtn{min-width:var(--tap)}
     .facLegend{font-size:10px}
   }
   /* Phone portrait: full-screen stage + bottom sheet (peek / half / full). */
@@ -533,10 +547,16 @@
       display:grid;grid-template-columns:repeat(2,var(--tap));gap:4px;padding:5px;border-radius:18px;max-width:none;overflow:visible}
     .stagebar button{min-width:var(--tap);padding:0 2px}
     .stagebar .segSep{display:none}
+    /* One camera button; the presets appear only after tapping it. */
+    #camBtn{display:inline-flex;align-items:center;justify-content:center}
+    #viewOrbit,#viewTop,#viewStreet,#viewFollow{display:none}
+    body.cam-open #viewOrbit,body.cam-open #viewTop,body.cam-open #viewStreet,body.cam-open #viewFollow{display:block}
     #tiltUpBtn,#tiltDownBtn{display:none}
     #figureBtn{display:none}
     .northArrow{top:calc(env(safe-area-inset-top,0px) + 70px);right:8px}
     :root{--miniH:104px}
+    /* No inset on phones: the same control opens the side-by-side view. */
+    body.sat-open .miniMapWrap{display:none}
     .miniMapWrap{bottom:124px;right:8px}
     .scaleBar{top:calc(env(safe-area-inset-top,0px) + 156px);bottom:auto;left:12px;right:auto}
     body.splitView .miniMapWrap{display:none}
@@ -547,16 +567,10 @@
     body.splitView .stageRow{flex-direction:column}
     body.splitView .satPane{padding-bottom:132px}  /* footer clears the floating dock pill */
     #satSourceBtn,#satKeyBtn{min-height:var(--tap)}
-    /* One camera button; the presets appear only after tapping it. */
-    #camBtn{display:inline-flex;align-items:center;justify-content:center}
-    #viewOrbit,#viewTop,#viewStreet,#viewFollow{display:none}
-    body.cam-open #viewOrbit,body.cam-open #viewTop,body.cam-open #viewStreet,body.cam-open #viewFollow{display:block}
     .dock{position:absolute;left:8px;right:8px;bottom:10px;z-index:25;padding:8px 10px;gap:6px;min-width:0;
       border-radius:22px;background:rgba(255,253,248,.94);border:1px solid var(--glass-line);box-shadow:var(--shadow-md);justify-content:center}
     .dock>*{min-width:0}
     .transport{display:contents}
-    /* No inset on phones: the same control opens the side-by-side view. */
-    body.sat-open .miniMapWrap{display:none}
     /* The popovers open upward from the floating bottom bar. */
     body.layers-open #togglesGroup,body.more-open #moreMenu{top:auto;bottom:calc(100% + 8px);
       left:0;right:0;z-index:30;gap:6px;padding:10px;border-radius:18px;
@@ -571,8 +585,10 @@
     .speed{display:none}
     .tog{padding:0 6px;min-width:var(--tap)}
     .simSpeedWrap{min-width:var(--tap)}
-    .stats{position:fixed;top:calc(env(safe-area-inset-top,0px) + 72px);left:12px;z-index:24;display:grid;grid-template-columns:repeat(2,auto);gap:4px 10px;margin:0;padding:6px 10px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:12px;width:auto;max-width:calc(100% - 16px)}
-    .stat{padding:0 0 0 8px;border-left:1px solid var(--line);min-width:0}
+    /* One compact row: the three headline numbers (stranded appears only
+       when it is above zero). */
+    .stats{position:fixed;top:calc(env(safe-area-inset-top,0px) + 72px);left:12px;z-index:24;display:flex;align-items:center;gap:0;margin:0;padding:3px 9px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:999px;width:auto;max-width:calc(100% - 16px)}
+    .stat{padding:0 8px;border-left:1px solid var(--line);min-width:0}
     .stat:first-child{border-left:0;padding-left:0}
     .stat .k{font-size:8px;letter-spacing:.08em}
     .stat .v{font-size:12px;margin-top:0}
@@ -605,8 +621,12 @@
     .stageRow{flex:1;min-height:0}
     #stage{border-radius:0;border:0;box-shadow:none}
     .stagebar{left:8px;bottom:76px}
+    #camBtn{display:inline-flex;align-items:center;justify-content:center}
+    #viewOrbit,#viewTop,#viewStreet,#viewFollow{display:none}
+    body.cam-open #viewOrbit,body.cam-open #viewTop,body.cam-open #viewStreet,body.cam-open #viewFollow{display:block}
     .northArrow{top:calc(env(safe-area-inset-top,0px) + 64px);right:8px}
     :root{--miniH:120px}
+    body.sat-open .miniMapWrap{display:none}
     .miniMapWrap{bottom:76px;right:8px}
     /* Landscape keeps side-by-side panes (each ~half of a wide screen),
        but the close button drops below the floating header pill and the
@@ -621,10 +641,6 @@
     .transport{display:contents}
     body.layers-open #togglesGroup,body.more-open #moreMenu{top:auto;bottom:calc(100% + 8px);
       left:0;right:0;z-index:30;gap:6px;padding:10px;border-radius:18px;
-    #camBtn{display:inline-flex;align-items:center;justify-content:center}
-    #viewOrbit,#viewTop,#viewStreet,#viewFollow{display:none}
-    body.cam-open #viewOrbit,body.cam-open #viewTop,body.cam-open #viewStreet,body.cam-open #viewFollow{display:block}
-    body.sat-open .miniMapWrap{display:none}
       background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);
       box-shadow:var(--shadow-md);min-width:176px}
     body.layers-open .tog,#moreMenu .tog,#moreMenu > button{min-height:var(--tap)}

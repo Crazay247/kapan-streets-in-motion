@@ -76,6 +76,14 @@ and a seed — not invented physics. The page opens on case 06, playing.
   buttons. The opening view settles on the core block. The camera is a
   damped, frame-rate-independent orbit — keyboard input writes to the
   same goal state as the pointer.
+- **3D / 2D switch.** The two buttons above the map toggle between the
+  3D city and a flat, north-up 2D map of the same live run: grey streets
+  (darker and wider inside the brick-red study boundary), walker dots in
+  their character colours, dashed red closed lanes, a small legend and
+  the scale bar. Drag to pan, wheel or pinch to zoom, double-click to
+  refit. The case, clock, speed and play state carry across the switch,
+  3D rendering pauses while 2D is shown, and the chosen view is
+  remembered on the next visit.
 - **Satellite comparison.** The inset at the bottom right mirrors your
   view on real imagery. Click it (or its ⤢ button) for a side-by-side
   comparison: the right pane opens on **Cesium 3D Earth** synced live to
@@ -153,13 +161,16 @@ inside text fields):
 | `Escape` | Hide the hover tooltip |
 
 The canvas itself is focusable (Tab reaches it, with a skip link), and
-focus rings stay visible throughout.
+focus rings stay visible throughout. In the 2D view the arrow keys pan
+the flat map instead, `+` / `-` zoom it, `R` refits it, and the camera
+presets `1` / `2` / `3` do nothing.
 
 ## Touch gestures
 
 On phones and tablets: drag to orbit, pinch to zoom, two fingers to
 pan, tap a person or lane to pin its tooltip, double-tap to reset the
-view. The map chrome stays out of the way on small screens: the phone
+view. In the 2D view one finger pans, two fingers pinch-zoom, and
+double-tap refits the whole network. The map chrome stays out of the way on small screens: the phone
 layout stacks the stage full-bleed with a floating transport pill, the
 view stack on the right edge, and the layers popover behind the
 **Layers** button. The hint text that used to float over the map now

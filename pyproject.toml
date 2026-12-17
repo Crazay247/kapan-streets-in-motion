@@ -36,6 +36,12 @@ web = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
 ]
+research = [
+    # Local 2D Mesa dashboard (app_2d.py). Never installed for the Vercel
+    # build: requirements.txt mirrors only the main deps + the `web` extra.
+    "solara>=1.40",
+    "altair>=5.0",
+]
 
 [build-system]
 requires = ["hatchling"]

@@ -237,6 +237,87 @@ def test_touch_gestures_move_camera_without_scrolling(browser, server_url):
         assert radius1 < radius0 - 20, (radius0, radius1)
     finally:
         context.close()
+
+
+def test_2d_map_view_toggle_touch_and_persist(browser, server_url):
+    # The flat 2D map is the same live simulation drawn on a canvas:
+    # switching keeps the run going, hides the WebGL view, pans/zooms by
+    # touch without scrolling, and the choice survives a reload.
+    context, page = make_page(browser, "phone390")
+    errors = []
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    try:
+        load_sim(page, server_url)
+        minute0 = page.evaluate("snapshot.minute")
+        page.tap("#view2dBtn")
+        page.wait_for_function("viewMode === '2d'", timeout=10000)
+        assert page.evaluate("document.getElementById('flat2d').hidden") is False
+        assert page.evaluate("getComputedStyle(document.getElementById('gl')).display") == "none"
+        assert page.evaluate("localStorage.getItem('kapanViewMode')") == "2d"
+        # The run keeps going in 2D: same clock advancing, still playing.
+        page.wait_for_function(f"snapshot.minute > {minute0}", timeout=20000)
+        assert page.evaluate("playing") is True
+
+        cdp = context.new_cdp_session(page)
+        rect = page.evaluate(
+            "() => { const r = document.getElementById('flat2d').getBoundingClientRect();"
+            " return {x: r.left + r.width / 2, y: r.top + r.height / 2}; }"
+        )
+        cx0, cz0 = page.evaluate("[flat.cx, flat.cz]")
+        cdp.send("Input.dispatchTouchEvent", {
+            "type": "touchStart",
+            "touchPoints": [{"x": rect["x"], "y": rect["y"], "id": 1}],
+        })
+        for i in range(1, 9):
+            cdp.send("Input.dispatchTouchEvent", {
+                "type": "touchMove",
+                "touchPoints": [{"x": rect["x"] - i * 12, "y": rect["y"] - i * 8, "id": 1}],
+            })
+            page.wait_for_timeout(40)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        page.wait_for_timeout(300)
+        cx1, cz1 = page.evaluate("[flat.cx, flat.cz]")
+        assert (cx1, cz1) != (cx0, cz0), ((cx0, cz0), (cx1, cz1))
+        assert page.evaluate("window.scrollY") == 0
+
+        scale0 = page.evaluate("flat.scale")
+        cdp.send("Input.dispatchTouchEvent", {
+            "type": "touchStart",
+            "touchPoints": [
+                {"x": rect["x"] - 30, "y": rect["y"], "id": 1},
+                {"x": rect["x"] + 30, "y": rect["y"], "id": 2},
+            ],
+        })
+        for i in range(1, 7):
+            cdp.send("Input.dispatchTouchEvent", {
+                "type": "touchMove",
+                "touchPoints": [
+                    {"x": rect["x"] - 30 - i * 10, "y": rect["y"], "id": 1},
+                    {"x": rect["x"] + 30 + i * 10, "y": rect["y"], "id": 2},
+                ],
+            })
+            page.wait_for_timeout(50)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        page.wait_for_timeout(300)
+        assert page.evaluate("flat.scale") > scale0 * 1.05
+
+        page.tap("#view3dBtn")
+        page.wait_for_function("viewMode === '3d'", timeout=10000)
+        assert page.evaluate("document.getElementById('flat2d').hidden") is True
+        assert page.evaluate("getComputedStyle(document.getElementById('gl')).display") != "none"
+        assert page.evaluate("localStorage.getItem('kapanViewMode')") == "3d"
+
+        # The saved choice is restored on the next load.
+        page.evaluate("localStorage.setItem('kapanViewMode', '2d')")
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_function("agentList.length > 0 && playing === true", timeout=60000)
+        assert page.evaluate("viewMode") == "2d"
+        assert errors == [], errors
+    finally:
+        context.close()
+
+
 def test_mobile_app_shell(browser, server_url):
     # Ground-up phone shell: floating header pill, full-bleed stage,
     # floating transport pill, Layers popover, no overlapping chrome.

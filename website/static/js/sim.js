@@ -855,9 +855,9 @@ function buildPeople(){
   propMeshes = {
     P0: dyn(new THREE.InstancedMesh(packGeo, flat(), 900)),
     P1: dyn(new THREE.InstancedMesh(hatGeo, flat(), 900)),
-    P2: dyn(new THREE.InstancedMesh(caseGeo, flat(), 900)),
-    P3: dyn(new THREE.InstancedMesh(packGeo.clone(), flat(), 900)),
-    P5: dyn(new THREE.InstancedMesh(helmetGeo, flat(), 900)),
+    P2: dyn(new THREE.InstancedMesh(packGeo.clone(), flat(), 900)),
+    P4: dyn(new THREE.InstancedMesh(helmetGeo, flat(), 900)),
+    P5: dyn(new THREE.InstancedMesh(caseGeo, flat(), 900)),
   };
 
   const childBodyGeo = new THREE.CapsuleGeometry(0.24, 0.50, 3, 8);
@@ -1013,7 +1013,10 @@ function updatePeople(now){
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
   if (childBodyMesh) {
-    childBodyMesh.count = childHeadMesh.count = Math.min(counters.P4 || 0, 900);
+    // Repurposed capsule mesh now renders the elderly walking cane (P3);
+    // the child-head companion mesh stays unused at count 0.
+    childBodyMesh.count = Math.min(counters.P3 || 0, 900);
+    childHeadMesh.count = 0;
     for (const mesh of [childBodyMesh, childHeadMesh]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -1505,6 +1508,13 @@ document.addEventListener("keydown", ev => {
   if (k === "l" || k === "L") { labToggle(); return; }
   if (k === "Shift") { shiftHeld = true; return; }
   shiftHeld = ev.shiftKey;
+  // The flat 2D view freezes the 3D camera: the camera keys drive the 2D map
+  // instead (arrows pan, +/- zoom, R refits) and the 1/2/3 presets don't apply.
+  if (viewMode === "2d") {
+    if (CAMERA_CODES.has(code)) { ev.preventDefault(); flatKey(ev); return; }
+    if (k === "1" || k === "2" || k === "3") return;
+    if (k === "r" || k === "R") { flatFit(); return; }
+  }
   // Space belongs to the focused button or checkbox; P always toggles play.
   if (k === " " && (tag === "button" || tag === "input")) return;
   if (k === " " || k === "p" || k === "P") {
@@ -1529,6 +1539,7 @@ document.addEventListener("keydown", ev => {
       $("miniExpand")?.focus();
       return;
     }
+    if ($("agentPanel") && !$("agentPanel").hidden) { hideAgentPanel(); return; }
     if (lab.open) { labSetOpen(false); return; }
     tooltipPinned = false;
     tooltip.classList.remove("pinned");
@@ -1649,11 +1660,14 @@ function updateNorthArrow(){
 }
 let scaleCache = "";
 const SCALE_STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
-function updateScaleBar(){
+function updateScaleBar(wppOverride){
   const labelEl = $("scaleBarLabel"), lineEl = $("scaleBarLine");
-  if (!labelEl || !lineEl || !camera) return;
+  if (!labelEl || !lineEl) return;
+  if (!wppOverride && !camera) return;
   const h = Math.max(1, wrap.clientHeight);
-  const wpp = 2 * cam.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / h;
+  // The 3D view derives metres-per-pixel from the camera frustum; the flat
+  // 2D view passes its own metres-per-pixel (1 / pixels-per-metre).
+  const wpp = wppOverride || 2 * cam.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / h;
   // Largest round distance that fits the 110 px slot. Start from the
   // smallest step, not from 100 m: at street zoom even 10 m is too wide,
   // and the old default left a 100 m bar metres long on screen.
@@ -1747,13 +1761,13 @@ function drawSatellite(ctx, canvas, cssW, cssH, rotRad, tiles = true){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
   let loaded = 0;
+  ctx.save();
+  ctx.translate(cssW / 2, cssH / 2);
+  ctx.rotate(rotRad);
+  ctx.scale(scaleF, scaleF);
   if (tiles) {
     ctx.fillStyle = "#18222c";
-    ctx.fillRect(0, 0, cssW, cssH);
-    ctx.save();
-    ctx.translate(cssW / 2, cssH / 2);
-    ctx.rotate(rotRad);
-    ctx.scale(scaleF, scaleF);
+    ctx.fillRect(-cssW, -cssH, cssW * 2, cssH * 2);
     const half = (Math.max(cssW, cssH) / 2) * 1.42 / scaleF + 256;
     const x0 = Math.floor((cPx.x - half) / 256), x1 = Math.floor((cPx.x + half) / 256);
     const y0 = Math.floor((cPx.y - half) / 256), y1 = Math.floor((cPx.y + half) / 256);
@@ -1873,6 +1887,7 @@ const miniCesiumMQ = window.matchMedia("(min-width: 601px)");
 let cesiumFailed = false, miniCesiumKick = false;
 function miniWantsCesium(){
   return satSource === "3d" && miniCesiumMQ.matches &&
+    document.body.classList.contains("sat-open") &&
     !document.body.classList.contains("splitView");
 }
 // Move the single Cesium viewer to wherever it is being shown (split pane or
@@ -1887,7 +1902,6 @@ function mountCesiumHost(){
     if (cesiumViewer) { try { cesiumViewer.resize(); } catch (e) {} }
   }
   miniNeedsDraw = true;
-    document.body.classList.contains("sat-open") &&
 }
 miniCesiumMQ.addEventListener?.("change", () => { mountCesiumHost(); markDirty(); });
 const cesiumDebug = {heading: 0, pitch: 0, lon: 0, lat: 0, h: 0};
@@ -2114,6 +2128,10 @@ function setSplitView(on){
     b.setAttribute("aria-expanded", String(on));
     b.setAttribute("aria-label", on ? "Close side-by-side satellite view" : "Open side-by-side satellite view");
   }
+  // On phones the Layers entry is the only satellite control left, so it
+  // mirrors the split state.
+  const st = $("satToggle");
+  if (st && isPhoneLayout()) st.setAttribute("aria-pressed", String(on));
   miniNeedsDraw = true;
   markDirty();
   if (on) {
@@ -2128,10 +2146,6 @@ function setSplitView(on){
 miniCanvas?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
 $("miniCesiumHost")?.addEventListener("click", () => setSplitView(true));
 $("miniExpand")?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
-  // On phones the Layers entry is the only satellite control left, so it
-  // mirrors the split state.
-  const st = $("satToggle");
-  if (st && isPhoneLayout()) st.setAttribute("aria-pressed", String(on));
 $("satPaneClose")?.addEventListener("click", () => setSplitView(false));
 function updateMiniMap(){
   if (!miniCtx && !satCtx) return;
@@ -2369,6 +2383,7 @@ function refreshModeButtons(){
 // draw, and the lane overlay paints where it walks. null = everyone.
 function setIsolateProfile(label){
   isolateProfile = label;
+  flatDirty = true;
   document.querySelectorAll("#legend .agent").forEach(row => {
     const on = !!label && row.dataset.profile === label;
     row.classList.toggle("active", on);
@@ -2418,6 +2433,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   snapshot = snap;
   agentList = snap.agents;
   lastSnapshotAt = performance.now();
+  flatDirty = true;
   targets = new Map(snap.agents.map(a => [a.id, a]));
   reanchorPaths();
   if (freshRun || snap.minute < prevMinute) {
@@ -2436,10 +2452,6 @@ function applySnapshot(snap, {freshRun = false} = {}){
   $("stArrived").textContent = s.arrived;
   $("stStranded").textContent = s.stranded;
   $("stMean").innerHTML = s.mean_travel_min == null ? "–" : `${Number(s.mean_travel_min).toFixed(1)}<small> min</small>`;
-
-  const ps = snap.stats.profiles || {};
-  document.querySelectorAll("#legend .agent").forEach(li => {
-    const p = ps[li.dataset.profile] || {};
   // Results block in the panel mirrors the chip; stranded only when it exists.
   const meanHtml = s.mean_travel_min == null ? "–" : `${Number(s.mean_travel_min).toFixed(1)}<small> min</small>`;
   if ($("resWalk")) $("resWalk").textContent = s.active;
@@ -2449,6 +2461,10 @@ function applySnapshot(snap, {freshRun = false} = {}){
   const stranded = (s.stranded || 0) > 0;
   if ($("resStrandedBox")) $("resStrandedBox").hidden = !stranded;
   if ($("statStranded")) $("statStranded").hidden = !stranded;
+
+  const ps = snap.stats.profiles || {};
+  document.querySelectorAll("#legend .agent").forEach(li => {
+    const p = ps[li.dataset.profile] || {};
     const now = p.active || 0, arrived = p.arrived || 0;
     const mean = p.mean_travel_min;
     li.querySelector(".n").textContent = now;
@@ -3362,6 +3378,296 @@ function polylinePoint(st, f){
   }
   return st.to;
 }
+// ---------------------------------------------------------------------------
+// Flat 2D map view: the same live simulation drawn north-up on a canvas.
+// No second model and no second API: street geometry comes from /api/meta
+// (the same local polylines the 3D streets are built from), walkers from the
+// current snapshot, interpolated by the same `displayed` positions as the
+// pawns. The 3D render is skipped while this view is shown, never destroyed,
+// so switching back restores the exact camera.
+// ---------------------------------------------------------------------------
+const flatCanvas = $("flat2d");
+const flatCtx = flatCanvas ? flatCanvas.getContext("2d") : null;
+const flatPhoneMQ = window.matchMedia("(max-width: 600px)");
+const flat = {
+  w: 0, h: 0, dpr: 1, cx: 0, cz: 0, scale: 1, fit: 1,
+  edges: [], core: [], dockInset: 12,
+  pointers: new Map(), pinch: 0, pinchMid: null,
+  cache: document.createElement("canvas"), cacheKey: "",
+};
+let viewMode = "3d", flatDirty = true;
+
+function flatResize(){
+  if (!flatCtx) return;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (flat.w !== w || flat.h !== h || flat.dpr !== dpr) {
+    flat.w = w; flat.h = h; flat.dpr = dpr;
+    flatCanvas.width = Math.round(w * dpr);
+    flatCanvas.height = Math.round(h * dpr);
+  }
+  // Keep the legend clear of the dock where it floats over the stage
+  // (phones); on desktop the dock sits below the stage and this stays 12.
+  const sr = wrap.getBoundingClientRect();
+  const dr = document.querySelector(".dock")?.getBoundingClientRect();
+  flat.dockInset = dr && dr.top < sr.bottom ? Math.max(12, sr.bottom - dr.top + 10) : 12;
+  flatDirty = true;
+}
+new ResizeObserver(flatResize).observe(wrap);
+window.addEventListener("resize", flatResize);
+flatPhoneMQ.addEventListener?.("change", flatResize);
+
+function flatToScreen(x, z){
+  return [(x - flat.cx) * flat.scale + flat.w / 2,
+          (z - flat.cz) * flat.scale + flat.h / 2];
+}
+function flatBounds(){
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const {pts} of flat.edges) for (const [x, z] of pts) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (z < minZ) minZ = z;
+    if (z > maxZ) maxZ = z;
+  }
+  return [minX, maxX, minZ, maxZ];
+}
+function flatFit(){
+  const [minX, maxX, minZ, maxZ] = flatBounds();
+  if (!isFinite(minX) || !flat.w || !flat.h) return;
+  flat.cx = (minX + maxX) / 2;
+  flat.cz = (minZ + maxZ) / 2;
+  // The whole network stays in view; the study boundary is emphasized in the
+  // drawing, which is what "focus on the marked area" means here.
+  flat.fit = Math.min(flat.w / Math.max(1, maxX - minX),
+                      flat.h / Math.max(1, maxZ - minZ)) * 0.92;
+  flat.scale = flat.fit;
+  flatDirty = true;
+}
+function flatBuild(){
+  if (!flatCtx || !meta) return;
+  flat.edges = edgesLocal.map((pts, i) => ({
+    pts: pts.map(p => [p.x, p.z]),
+    e: meta.edges[i] || {},
+  })).filter(o => o.pts.length);
+  if (meta.core_bounds) {
+    const [cx0, cx1, cy0, cy1] = meta.core_bounds;
+    flat.core = [[cx0, cy0], [cx1, cy0], [cx1, cy1], [cx0, cy1]].map(([x, y]) => {
+      const v = localVec3(x, y, 0);
+      return [v.x, v.z];
+    });
+  }
+  flatResize();
+  flatFit();
+}
+function flatZoomAt(sx, sy, factor){
+  const wx = (sx - flat.w / 2) / flat.scale + flat.cx;
+  const wz = (sy - flat.h / 2) / flat.scale + flat.cz;
+  flat.scale = clamp(flat.scale * factor, flat.fit * 0.25, flat.fit * 14);
+  flat.cx = wx - (sx - flat.w / 2) / flat.scale;
+  flat.cz = wz - (sy - flat.h / 2) / flat.scale;
+  flatDirty = true;
+}
+function flatPan(dx, dy){
+  flat.cx -= dx / flat.scale;
+  flat.cz -= dy / flat.scale;
+  flatDirty = true;
+}
+function flatKey(ev){
+  const step = 64;
+  if (ev.code === "ArrowLeft") flatPan(step, 0);
+  else if (ev.code === "ArrowRight") flatPan(-step, 0);
+  else if (ev.code === "ArrowUp") flatPan(0, step);
+  else if (ev.code === "ArrowDown") flatPan(0, -step);
+  else if (ev.code === "Equal" || ev.code === "NumpadAdd") flatZoomAt(flat.w / 2, flat.h / 2, 1.2);
+  else if (ev.code === "Minus" || ev.code === "NumpadSubtract") flatZoomAt(flat.w / 2, flat.h / 2, 1 / 1.2);
+  else return false;
+  return true;
+}
+function flatLegend(ctx, w, h){
+  const items = personas.map(p => [p.tone, p.name]).concat([["#c8102e", "closed lane"]]);
+  const rowH = 13, cols = 2, pad = 7, colW = 80;
+  const rows = Math.ceil(items.length / cols);
+  const boxW = cols * colW + pad * 2, boxH = rows * rowH + pad * 2;
+  const x = w - boxW - 10, y = h - flat.dockInset - boxH;
+  ctx.fillStyle = "rgba(255,253,248,.92)";
+  ctx.strokeStyle = "rgba(27,23,18,.14)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, boxW, boxH, 8);
+  else ctx.rect(x, y, boxW, boxH);
+  ctx.fill(); ctx.stroke();
+  ctx.font = "600 9.5px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  items.forEach(([tone, name], i) => {
+    const cx = x + pad + (i % cols) * colW;
+    const cy = y + pad + Math.floor(i / cols) * rowH + rowH / 2;
+    if (name === "closed lane") {
+      ctx.strokeStyle = tone; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 10, cy); ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.fillStyle = tone;
+      ctx.beginPath(); ctx.arc(cx + 3, cy, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "#3a352c";
+    ctx.fillText(name, cx + 10, cy + 0.5);
+  });
+}
+function flatDraw(){
+  if (!flatCtx || !flat.w || !flat.h || !meta) return;
+  const ctx = flatCtx, w = flat.w, h = flat.h;
+  ctx.setTransform(flat.dpr, 0, 0, flat.dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#f6f3ec";
+  ctx.fillRect(0, 0, w, h);
+
+  // The marked area: warm tint inside, brick-red boundary (the 3D band colour).
+  if (flat.core.length) {
+    const px = flat.core.map(([x, z]) => flatToScreen(x, z));
+    ctx.beginPath();
+    px.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.fillStyle = "rgba(179,64,42,.055)";
+    ctx.fill();
+    ctx.strokeStyle = "#b3402a";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    ctx.stroke();
+  }
+
+  // Static street layer, cached until the view transform changes.
+  const key = `${w}x${h}@${flat.cx.toFixed(2)},${flat.cz.toFixed(2)}:${flat.scale.toFixed(5)}`;
+  if (flat.cacheKey !== key) {
+    flat.cacheKey = key;
+    flat.cache.width = Math.round(w * flat.dpr);
+    flat.cache.height = Math.round(h * flat.dpr);
+    const g = flat.cache.getContext("2d");
+    g.setTransform(flat.dpr, 0, 0, flat.dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    for (const {pts, e} of flat.edges) {
+      g.beginPath();
+      pts.forEach(([x, z], i) => {
+        const [sx, sy] = flatToScreen(x, z);
+        i ? g.lineTo(sx, sy) : g.moveTo(sx, sy);
+      });
+      // Inside the marked area lanes are darker and wider: that is the focus.
+      g.strokeStyle = e.core ? "#8f8c85" : "#d3cdc0";
+      g.lineWidth = e.core ? 2.1 : 1.3;
+      g.stroke();
+    }
+  }
+  ctx.drawImage(flat.cache, 0, 0, w, h);
+
+  // Closed lanes: dashed red, the same meaning as the 3D closure boxes.
+  const closedSet = new Set((snapshot?.closed || []).map(([u, v]) => u + "|" + v));
+  if (closedSet.size) {
+    ctx.strokeStyle = "#c8102e";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 4]);
+    for (const {pts, e} of flat.edges) {
+      if (!closedSet.has(e.u + "|" + e.v) && !closedSet.has(e.v + "|" + e.u)) continue;
+      ctx.beginPath();
+      pts.forEach(([x, z], i) => {
+        const [sx, sy] = flatToScreen(x, z);
+        i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy);
+      });
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  // Walkers at their interpolated positions, in the existing profile colours.
+  const baseR = flatPhoneMQ.matches ? 2.2 : 2.5;
+  for (const a of agentList) {
+    const d = displayed.get(a.id) || a;
+    const [sx, sy] = flatToScreen(d.x - centerX, -(d.y - centerY));
+    if (sx < -6 || sy < -6 || sx > w + 6 || sy > h + 6) continue;
+    const dimmed = !!isolateProfile && (a.profile || "") !== isolateProfile;
+    ctx.globalAlpha = dimmed ? 0.16 : a.status === 0 ? 1 : a.status === 1 ? 0.45 : 0.8;
+    ctx.fillStyle = "#" + agentHex(a.profile, a.status).toString(16).padStart(6, "0");
+    ctx.beginPath();
+    ctx.arc(sx, sy, a.status === 0 ? baseR : baseR * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  flatLegend(ctx, w, h);
+  updateScaleBar(1 / flat.scale);
+}
+function setViewMode(mode, {persist = true} = {}){
+  viewMode = mode === "2d" ? "2d" : "3d";
+  document.body.classList.toggle("view2d", viewMode === "2d");
+  if (flatCanvas) flatCanvas.hidden = viewMode !== "2d";
+  for (const [id, on] of [["view3dBtn", viewMode === "3d"], ["view2dBtn", viewMode === "2d"]]) {
+    const b = $(id);
+    if (!b) continue;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  if (persist) { try { localStorage.setItem("kapanViewMode", viewMode); } catch (e) {} }
+  clearHeld();
+  if (viewMode === "2d") {
+    flatResize();
+    flatDirty = true;
+    if (persist) flatCanvas?.focus({preventScroll: true});
+  } else {
+    resizeGL();
+    forceRenderFrames = Math.max(forceRenderFrames, 5);
+  }
+}
+$("view3dBtn")?.addEventListener("click", () => setViewMode("3d"));
+$("view2dBtn")?.addEventListener("click", () => setViewMode("2d"));
+
+if (flatCanvas) {
+  flatCanvas.addEventListener("pointerdown", ev => {
+    if (viewMode !== "2d") return;
+    ev.preventDefault();
+    flatCanvas.setPointerCapture(ev.pointerId);
+    flat.pointers.set(ev.pointerId, {x: ev.offsetX, y: ev.offsetY});
+    if (flat.pointers.size === 2) {
+      const [a, b] = [...flat.pointers.values()];
+      flat.pinch = Math.hypot(a.x - b.x, a.y - b.y);
+      flat.pinchMid = {mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2};
+    }
+  });
+  flatCanvas.addEventListener("pointermove", ev => {
+    const p = flat.pointers.get(ev.pointerId);
+    if (!p) return;
+    const nx = ev.offsetX, ny = ev.offsetY;
+    if (flat.pointers.size === 1) {
+      flatPan(nx - p.x, ny - p.y);
+    } else if (flat.pointers.size === 2) {
+      p.x = nx; p.y = ny;
+      const [a, b] = [...flat.pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = {mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2};
+      if (flat.pinch > 0) {
+        flatZoomAt(flat.pinchMid.mx, flat.pinchMid.my, d / flat.pinch);
+        flatPan(mid.mx - flat.pinchMid.mx, mid.my - flat.pinchMid.my);
+      }
+      flat.pinch = d; flat.pinchMid = mid;
+      return;
+    }
+    p.x = nx; p.y = ny;
+  });
+  const flatEnd = ev => {
+    flat.pointers.delete(ev.pointerId);
+    if (flat.pointers.size < 2) { flat.pinch = 0; flat.pinchMid = null; }
+  };
+  flatCanvas.addEventListener("pointerup", flatEnd);
+  flatCanvas.addEventListener("pointercancel", flatEnd);
+  flatCanvas.addEventListener("wheel", ev => {
+    if (viewMode !== "2d") return;
+    ev.preventDefault();
+    flatZoomAt(ev.offsetX, ev.offsetY, Math.exp(-ev.deltaY * 0.0015));
+  }, {passive: false});
+  flatCanvas.addEventListener("dblclick", () => flatFit());
+}
+
 function tick(now){
   windTime.value = now / 1000;
   const dt = clamp((now - (lastFrame || now)) / 1000, 0.001, 0.1);
@@ -3392,7 +3698,19 @@ function tick(now){
       clampTarget();
     } else followId = null;
   }
-  if (renderer) {
+  __kapanPerf.frames++;
+  let interpolating = false;
+  if (!playing) {
+    for (const st of pathState.values()) if (now - st.t0 < st.dur) { interpolating = true; break; }
+  }
+  if (viewMode === "2d") {
+    // The 3D view is paused, not torn down: no camera update, no GL draw.
+    // Redraw the flat map only when something visible changed.
+    if (flatCtx && (playing || interpolating || flatDirty)) {
+      flatDraw();
+      flatDirty = false;
+    }
+  } else if (renderer) {
     const cameraMoving = pointers.size > 0 || cam.vTheta || cam.vPhi ||
       Math.abs(cam.theta - cam.gTheta) > 1e-6 || Math.abs(cam.phi - cam.gPhi) > 1e-6 ||
       Math.abs(cam.radius - cam.gRadius) > 1e-3 ||
@@ -3400,11 +3718,6 @@ function tick(now){
     updateCamera(dt);
     updateMiniMap();
     if (satSource === "3d") syncCesium();
-    __kapanPerf.frames++;
-    let interpolating = false;
-    if (!playing) {
-      for (const st of pathState.values()) if (now - st.t0 < st.dur) { interpolating = true; break; }
-    }
     // Render on demand: skip the GL draw when paused, settled and stale.
     if (cameraMoving || playing || interpolating || followId !== null ||
         now - lastSnapshotAt < 1600 || forceRenderFrames > 0) {
@@ -3519,12 +3832,76 @@ function closeMenus(){
 if (layersBtn || moreBtn) {
   layersBtn?.addEventListener("click", () => {
     const open = document.body.classList.toggle("layers-open");
+    document.body.classList.remove("more-open");
     layersBtn.setAttribute("aria-expanded", String(open));
+    if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
+  });
+  moreBtn?.addEventListener("click", () => {
+    const open = document.body.classList.toggle("more-open");
+    document.body.classList.remove("layers-open");
+    moreBtn.setAttribute("aria-expanded", String(open));
+    if (layersBtn) layersBtn.setAttribute("aria-expanded", "false");
   });
   document.addEventListener("keydown", ev => {
     if (ev.key === "Escape") closeMenus();
   });
 }
+// The phone layout is width <= 600 OR a short landscape screen (the same
+// two queries the CSS uses); width alone misses an 844px-wide phone held sideways.
+function isPhoneLayout(){
+  return window.matchMedia("(max-width: 600px)").matches ||
+    window.matchMedia("(max-height: 500px) and (min-width: 601px)").matches;
+}
+// ---------------------------------------------------------------------------
+// Phone layout: the bottom bar keeps only Play, Speed and More. Reset moves
+// into More, the layer toggles live inside it (so no separate Layers button),
+// and the camera presets collapse behind one View button. Nodes are moved,
+// never duplicated, so every id and listener survives.
+// ---------------------------------------------------------------------------
+const phoneLayoutMQ = window.matchMedia(
+  "(max-width: 600px), (max-height: 500px) and (min-width: 601px)");
+const transportEl = document.querySelector(".transport");
+const dockEl = document.querySelector(".dock");
+function layoutPhoneBar(){
+  const phone = phoneLayoutMQ.matches;
+  const reset = $("resetBtn"), layers = $("layersBtn"), toggles = $("togglesGroup"), more = $("moreMenu");
+  if (!reset || !more || !toggles || !transportEl) return;
+  if (phone) {
+    if (reset.parentElement !== more) more.prepend(reset);
+    if (layers) layers.hidden = true;
+    if (toggles.parentElement !== more) more.appendChild(toggles);
+  } else {
+    const speedWrap = transportEl.querySelector(".simSpeedWrap");
+    if (reset.parentElement !== transportEl) transportEl.insertBefore(reset, speedWrap);
+    if (layers) layers.hidden = false;
+    if (toggles.parentElement === more && dockEl) dockEl.insertBefore(toggles, more);
+  }
+}
+phoneLayoutMQ.addEventListener?.("change", layoutPhoneBar);
+layoutPhoneBar();
+const camBtn = $("camBtn");
+camBtn?.addEventListener("click", () => {
+  const open = document.body.classList.toggle("cam-open");
+  camBtn.setAttribute("aria-expanded", String(open));
+});
+for (const id of ["viewOrbit", "viewTop", "viewStreet", "viewFollow"]) {
+  $(id)?.addEventListener("click", () => {
+    document.body.classList.remove("cam-open");
+    camBtn?.setAttribute("aria-expanded", "false");
+  });
+}
+$("satToggle")?.addEventListener("click", () => {
+  const st = $("satToggle");
+  if (isPhoneLayout()) {
+    setSplitView(!document.body.classList.contains("splitView"));
+  } else {
+    const open = document.body.classList.toggle("sat-open");
+    if (st) st.setAttribute("aria-pressed", String(open));
+    mountCesiumHost();
+    markDirty();
+  }
+  closeMenus();
+});
 function perfAutoDetect(){
   const hc = navigator.hardwareConcurrency || 8;
   return hc <= 4 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
@@ -3590,6 +3967,10 @@ function perfAutoDetect(){
     console.error(e); return;
   }
   buildStreets();
+  flatBuild();
+  try {
+    if (localStorage.getItem("kapanViewMode") === "2d") setViewMode("2d", {persist: false});
+  } catch (e) {}
   buildPeople();
   if (perfAutoDetect()) setPerfMode(true);
   initSlopeToggle();
@@ -3638,77 +4019,3 @@ function perfAutoDetect(){
   requestAnimationFrame(tick);
   setPlaying(true);
 })();
-// The phone layout is width <= 600 OR a short landscape screen (the same
-// two queries the CSS uses); width alone misses an 844px-wide phone held sideways.
-function isPhoneLayout(){
-  return window.matchMedia("(max-width: 600px)").matches ||
-    window.matchMedia("(max-height: 500px) and (min-width: 601px)").matches;
-}
-$("satToggle")?.addEventListener("click", () => {
-  const st = $("satToggle");
-  if (isPhoneLayout()) {
-    setSplitView(!document.body.classList.contains("splitView"));
-  } else {
-    const open = document.body.classList.toggle("sat-open");
-    if (st) st.setAttribute("aria-pressed", String(open));
-    mountCesiumHost();
-    markDirty();
-  }
-  closeMenus();
-});
-// The phone layout is width <= 600 OR a short landscape screen (the same
-// two queries the CSS uses); width alone misses an 844px-wide phone held sideways.
-function isPhoneLayout(){
-  return window.matchMedia("(max-width: 600px)").matches ||
-    window.matchMedia("(max-height: 500px) and (min-width: 601px)").matches;
-}
-// ---------------------------------------------------------------------------
-// Phone layout: the bottom bar keeps only Play, Speed and More. Reset moves
-// into More, the layer toggles live inside it (so no separate Layers button),
-// and the camera presets collapse behind one View button. Nodes are moved,
-// never duplicated, so every id and listener survives.
-// ---------------------------------------------------------------------------
-const phoneLayoutMQ = window.matchMedia(
-  "(max-width: 600px), (max-height: 500px) and (min-width: 601px)");
-const transportEl = document.querySelector(".transport");
-const dockEl = document.querySelector(".dock");
-function layoutPhoneBar(){
-  const phone = phoneLayoutMQ.matches;
-  const reset = $("resetBtn"), layers = $("layersBtn"), toggles = $("togglesGroup"), more = $("moreMenu");
-  if (!reset || !more || !toggles || !transportEl) return;
-  if (phone) {
-    if (reset.parentElement !== more) more.prepend(reset);
-    if (layers) layers.hidden = true;
-    if (toggles.parentElement !== more) more.appendChild(toggles);
-  } else {
-    const speedWrap = transportEl.querySelector(".simSpeedWrap");
-    if (reset.parentElement !== transportEl) transportEl.insertBefore(reset, speedWrap);
-    if (layers) layers.hidden = false;
-    if (toggles.parentElement === more && dockEl) dockEl.insertBefore(toggles, more);
-  }
-}
-phoneLayoutMQ.addEventListener?.("change", layoutPhoneBar);
-layoutPhoneBar();
-const camBtn = $("camBtn");
-camBtn?.addEventListener("click", () => {
-  const open = document.body.classList.toggle("cam-open");
-  camBtn.setAttribute("aria-expanded", String(open));
-});
-for (const id of ["viewOrbit", "viewTop", "viewStreet", "viewFollow"]) {
-  $(id)?.addEventListener("click", () => {
-    document.body.classList.remove("cam-open");
-    camBtn?.setAttribute("aria-expanded", "false");
-  });
-}
-$("satToggle")?.addEventListener("click", () => {
-  const st = $("satToggle");
-  if (isPhoneLayout()) {
-    setSplitView(!document.body.classList.contains("splitView"));
-  } else {
-    const open = document.body.classList.toggle("sat-open");
-    if (st) st.setAttribute("aria-pressed", String(open));
-    mountCesiumHost();
-    markDirty();
-  }
-  closeMenus();
-});

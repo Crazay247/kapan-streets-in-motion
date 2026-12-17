@@ -664,6 +664,44 @@ def test_study_boundary_band_markers():
         assert token in sim_html, token
 
 
+def test_flat_2d_map_view_markers():
+    sim_html = _sim_sources()
+    for token in (
+        'id="flat2d"',
+        'id="view3dBtn"',
+        'id="view2dBtn"',
+        "setViewMode",
+        "kapanViewMode",
+        "flatDraw",
+        "flatFit",
+        "flatZoomAt",
+        "body.view2d",
+    ):
+        assert token in sim_html, token
+    # Closed lanes keep their meaning in 2D: dashed red, like the 3D boxes.
+    assert "setLineDash([6, 4])" in sim_html
+    # The 3D renderer is paused (not torn down) while the flat map shows.
+    assert 'if (viewMode === "2d")' in sim_html
+
+
+def test_research_dashboard_stays_in_research_extra():
+    pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "research = [" in pyproject
+    research_block = pyproject.split("research = [", 1)[1].split("]", 1)[0]
+    assert "solara" in research_block
+    assert "altair" in research_block
+    # Vercel installs requirements.txt only: the dashboard must never ride
+    # into the deployed build.
+    req = REPO_ROOT / "requirements.txt"
+    if req.is_file():
+        body = req.read_text(encoding="utf-8").lower()
+        assert "solara" not in body
+        assert "altair" not in body
+    app = REPO_ROOT / "app_2d.py"
+    assert app.is_file()
+    assert "solara" in app.read_text(encoding="utf-8")
+
+
 def test_agents_travel_along_paths_and_night_looks_dark():
     sim_html = _sim_sources()
     assert "pathState" in sim_html
