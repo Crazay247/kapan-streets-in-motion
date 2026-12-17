@@ -78,6 +78,7 @@ class KapanModel(mesa.Model):
         step_speed_factor: float = 1.0,
         start_minute: float = 0.0,
         heterogeneity: float = 0.0,
+        allowed_edges: Iterable[tuple[str, str]] | None = None,
     ) -> None:
         super().__init__(rng=rng)
 
@@ -167,6 +168,15 @@ class KapanModel(mesa.Model):
             self._profile_choices = [self.prefs]
             self._profile_probs = np.array([1.0])
             self.profile_mix = {self.prefs.label: 1.0}
+
+        #: Optional routing restriction: only these undirected segments may be
+        #: used. The viewer still draws the whole network; walkers are
+        #: confined to the subset (the website uses the marked block's edges
+        #: so agents never leave the red boundary).
+        self.allowed_edges = (
+            None if allowed_edges is None
+            else {frozenset((str(u), str(v))) for u, v in allowed_edges}
+        )
 
         # Per-walker behavioural variation (see kapan_abm.variation and
         # notes/impl_heterogeneity.md). A spread of 0 draws nothing, so the
@@ -319,6 +329,8 @@ class KapanModel(mesa.Model):
             weighted = nx.DiGraph()
             weighted.add_nodes_from(self.route_graph.nodes)
             for u, v, data in self.route_graph.edges(data=True):
+                if self.allowed_edges is not None and frozenset((u, v)) not in self.allowed_edges:
+                    continue
                 for a, b in ((u, v), (v, u)):
                     arc = dict(data)
                     arc["gradient_pct"] = (

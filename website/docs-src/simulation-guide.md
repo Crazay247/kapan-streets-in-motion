@@ -136,6 +136,18 @@ and a seed — not invented physics. The page opens on case 06, playing.
   brick-red band with corner posts and a name tag; the wider
   network around it stays walkable and carries the through-routes. The
   outer dashed rectangle is the navigation bound — movement stops there.
+- **Contained walkers.** Every trip starts and ends inside the marked
+  block: each walker has a home junction (houses-weighted), routes only
+  on the block's streets, and stays at home once arrived. The run is not
+  restarted automatically - Replay starts another one. This is a
+  website demand mode; the thesis baseline uses the wider gravity demand.
+- **Path heat.** On the 2D map each lane is tinted warm by how many
+  walkers have used it so far (the legend above the agent legend shows
+  the ramp). The Charts view adds a grid heat map of the boundary area
+  with two clumping numbers: the share of all walking carried by the
+  busiest 10 % of lanes, and a Gini coefficient (0 = every lane equally
+  used, 1 = all walking on one lane). These read the whole run, not the
+  current crowd.
 - **River and contours.** OSM waterways draw as muted ribbons with
   banks — the Dhobi Khola along the west edge, the Rudramati Khola
   stream — with raised decks where OSM tags bridges. Hairline contours

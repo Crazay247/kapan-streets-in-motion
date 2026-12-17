@@ -127,6 +127,63 @@ def gravity_trips(
     return pairs
 
 
+def home_trips(
+    nodes: pd.DataFrame,
+    rng: np.random.Generator,
+    n: int,
+    *,
+    node_mask: np.ndarray | None = None,
+    core_column: str = "core",
+    home_column: str = "core_buildings",
+    origin_column: str = "core_buildings",
+) -> list[tuple[str, str]]:
+    """Draw ``n`` trips that start and end inside the study boundary.
+
+    Every destination is a walker's *home*: a junction inside the boundary
+    weighted by the houses snapped to it (``core_buildings``), so the end of a
+    run shows where people live. The origin is another allowed junction -
+    never the home itself. ``node_mask`` restricts both ends further; the
+    website uses it to stay inside the main connected piece of the marked
+    block, where routing is also restricted to the block's edges.
+
+    Reproducible by ``rng`` state: the same seed gives every walker the same
+    home across resets.
+    """
+    ids = nodes["node"].to_numpy()
+    allowed = np.ones(len(nodes), dtype=bool)
+    if core_column in nodes.columns:
+        allowed &= nodes[core_column].astype(bool).to_numpy()
+    if node_mask is not None:
+        allowed &= np.asarray(node_mask, dtype=bool)
+    if allowed.sum() < 2:
+        raise ValueError(
+            "home_trips needs at least two allowed (core) junctions; "
+            f"got {int(allowed.sum())}."
+        )
+
+    def _prob(column: str) -> np.ndarray:
+        weight = nodes[column].to_numpy(dtype=float).clip(min=0.0) * allowed
+        if weight.sum() <= 0:
+            weight = allowed.astype(float)
+        return weight / weight.sum()
+
+    home_p = _prob(home_column)
+    origin_p = _prob(origin_column)
+    pairs: list[tuple[str, str]] = []
+    for _ in range(int(n)):
+        home = int(rng.choice(len(ids), p=home_p))
+        p = origin_p.copy()
+        p[home] = 0.0
+        if p.sum() <= 0:
+            p = allowed.astype(float)
+            p[home] = 0.0
+        if p.sum() <= 0:
+            raise ValueError("home_trips found no origin different from the home junction.")
+        origin = int(rng.choice(len(ids), p=p / p.sum()))
+        pairs.append((str(ids[origin]), str(ids[home])))
+    return pairs
+
+
 def evacuation_trips(
     nodes: pd.DataFrame,
     rng: np.random.Generator,

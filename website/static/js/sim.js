@@ -2344,7 +2344,7 @@ function renderProfileCharts(){
       <svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><path style="stroke:${p.tone}" d="${sparkD(profileSeries[p.label] || [], 120, 28)}"/></svg>
       <span class="pNum"><b>${s.active || 0}</b> now</span>
       <span class="pNum"><b>${s.arrived || 0}</b> arrived</span>
-      <span class="pNum"><b>${mean == null ? "\u2013" : Number(mean).toFixed(1)}</b> min</span>
+      <span class="pNum"><b>${mean == null ? "–" : Number(mean).toFixed(1)}</b> min</span>
     </div>`;
   }).join("");
 }
@@ -2608,6 +2608,108 @@ function renderCharts(series, stats){
   }
   $("chartMinute").textContent = `t + ${lastMinute} min`;
 }
+// ---------------------------------------------------------------------------
+// Path heat: where walkers actually went, as a warm ramp on the 2D map and a
+// grid chart of the boundary area. Reads the same cumulative per-lane loads
+// the isolate view uses; the clumping readout makes "how concentrated" a
+// number (top-10% share and Gini) instead of only a picture.
+// ---------------------------------------------------------------------------
+const HEAT_RAMP = ["#f8ead2", "#f2c883", "#e39a4a", "#c25b28", "#7d2412"];
+function heatColor(t){
+  t = Math.max(0, Math.min(1, t));
+  const seg = t * (HEAT_RAMP.length - 1);
+  const i = Math.min(HEAT_RAMP.length - 2, Math.floor(seg));
+  const c = mixHex(HEAT_RAMP[i], HEAT_RAMP[i + 1], seg - i);
+  return "#" + c.toString(16).padStart(6, "0");
+}
+function clumpStats(values){
+  const v = values.map(Number).filter(x => Number.isFinite(x) && x >= 0)
+    .sort((a, b) => a - b);
+  const n = v.length;
+  const total = v.reduce((s, x) => s + x, 0);
+  if (!n || total <= 0) return {top10: 0, gini: 0, total: 0};
+  const k = Math.max(1, Math.ceil(n * 0.1));
+  const top = v.slice(n - k).reduce((s, x) => s + x, 0);
+  let weighted = 0;
+  v.forEach((x, i) => { weighted += (i + 1) * x; });
+  const gini = (2 * weighted) / (n * total) - (n + 1) / n;
+  return {top10: top / total, gini: Math.max(0, gini), total};
+}
+function coreEdgeLoads(){
+  const loads = (snapshot && snapshot.loads) || [];
+  return flat.edges.filter(o => o.e.core).map(o => loads[o.i] || 0);
+}
+function heatMax(){
+  return coreEdgeLoads().reduce((m, v) => Math.max(m, v), 0);
+}
+function renderHeat(){
+  const canvas = $("heatChart");
+  if (!canvas || !meta || !flat.edges.length) return;
+  const values = coreEdgeLoads();
+  const {top10, gini, total} = clumpStats(values);
+  const max = values.reduce((m, v) => Math.max(m, v), 0);
+  if ($("heatNow")) $("heatNow").textContent = total ? `${total} lane-walks` : "–";
+  if ($("heatStats")) {
+    $("heatStats").textContent =
+      `top 10% of lanes carry ${Math.round(top10 * 100)}% of all walking · Gini ${gini.toFixed(2)}`;
+  }
+  window.__heatDebug = {max, total, top10: +top10.toFixed(4), gini: +gini.toFixed(4)};
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = canvas.clientWidth || 320, ch = canvas.clientHeight || 150;
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  const [bx0, bx1, by0, by1] = meta.core_bounds || [0, 1, 0, 1];
+  const span = Math.max(bx1 - bx0, by1 - by0) || 1;
+  const side = Math.max(20, Math.min(cw, ch) - 12);
+  const ox = (cw - side) / 2, oy = (ch - side) / 2;
+  const cells = 26, cell = side / cells;
+  const grid = new Float32Array(cells * cells);
+  const cellOf = (utmX, utmY) => {
+    const gx = Math.floor((utmX - bx0) / span * cells);
+    const gy = Math.floor((by1 - utmY) / span * cells);
+    return gx < 0 || gy < 0 || gx >= cells || gy >= cells ? -1 : gy * cells + gx;
+  };
+  const loads = (snapshot && snapshot.loads) || [];
+  for (const o of flat.edges) {
+    const v = loads[o.i] || 0;
+    if (!v) continue;
+    const hits = new Set();
+    o.pts.forEach(([lx, lz], k) => {
+      const idx = cellOf(centerX + lx, centerY - lz);
+      if (idx >= 0) hits.add(idx);
+      if (k) {
+        const [px, pz] = o.pts[k - 1];
+        const mid = cellOf(centerX + (lx + px) / 2, centerY - (lz + pz) / 2);
+        if (mid >= 0) hits.add(mid);
+      }
+    });
+    for (const idx of hits) grid[idx] += v;
+  }
+  let gmax = 0;
+  for (const v of grid) gmax = Math.max(gmax, v);
+  if (!gmax) {
+    ctx.fillStyle = "rgba(90,84,72,.28)";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("no walks yet", cw / 2, ch / 2);
+    return;
+  }
+  for (let gy = 0; gy < cells; gy++) for (let gx = 0; gx < cells; gx++) {
+    const v = grid[gy * cells + gx];
+    if (!v) continue;
+    ctx.fillStyle = heatColor(Math.sqrt(v / gmax));
+    ctx.fillRect(ox + gx * cell, oy + gy * cell, cell + 0.6, cell + 0.6);
+  }
+  ctx.strokeStyle = "#b3402a";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(ox, oy, side, side);
+}
 function decodeSnapshot(snap){
   // Wire format v2: agents are [id, x, y, profileIndex, status] rows and
   // `profiles` lists the labels once. Rebuild the objects the renderer uses.
@@ -2807,6 +2909,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   refreshModeButtons();
   refreshNightVisual();
   if (snap.series) renderCharts(snap.series, s);
+  renderHeat();
   renderProfileCharts();
   if (document.body.classList.contains("chartsView")) renderRouteChoices();
   const badge = $("labBadge");
@@ -3780,6 +3883,7 @@ function flatBuild(){
   flat.edges = edgesLocal.map((pts, i) => ({
     pts: pts.map(p => [p.x, p.z]),
     e: meta.edges[i] || {},
+    i,
   })).filter(o => o.pts.length);
   if (meta.core_bounds) {
     const [cx0, cx1, cy0, cy1] = meta.core_bounds;
@@ -3836,9 +3940,8 @@ function flatLegend(ctx, w, h){
   const x = w - boxW - 10, y = h - flat.dockInset - boxH;
   flatPill(ctx, x, y, boxW, boxH);
   ctx.font = "600 9.5px system-ui, sans-serif";
-  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  items.forEach(([tone, name], i) => {
+  items.forEach(([tone, name, count], i) => {
     const cx = x + pad + (i % cols) * colW;
     const cy = y + pad + Math.floor(i / cols) * rowH + rowH / 2;
     if (name === "closed lane") {
@@ -3850,14 +3953,59 @@ function flatLegend(ctx, w, h){
       ctx.beginPath(); ctx.arc(cx + 3, cy, 3, 0, Math.PI * 2); ctx.fill();
     }
     ctx.fillStyle = "#3a352c";
+    ctx.textAlign = "left";
     ctx.fillText(name, cx + 10, cy + 0.5);
+    if (count != null) {
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#5b564c";
+      ctx.fillText(String(count), cx + colW - 8, cy + 0.5);
+    }
   });
+  return boxH;
 }
-function flatDraw(){
-  if (!flatCtx || !flat.w || !flat.h || !meta) return;
-  const ctx = flatCtx, w = flat.w, h = flat.h;
-  ctx.setTransform(flat.dpr, 0, 0, flat.dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
+// Warm-ramp legend for the path heat, stacked above the agent legend.
+function flatHeatLegend(ctx, w, h, legendH){
+  if (!heatMax()) return;
+  const bw = 150, bh = 30;
+  const x = w - bw - 10, y = h - flat.dockInset - (legendH || 0) - 6 - bh;
+  flatPill(ctx, x, y, bw, bh);
+  const gx = x + 8, gy = y + 7, gw = bw - 16, gh = 8;
+  const grad = ctx.createLinearGradient(gx, 0, gx + gw, 0);
+  HEAT_RAMP.forEach((c, i) => grad.addColorStop(i / (HEAT_RAMP.length - 1), c));
+  ctx.fillStyle = grad;
+  ctx.fillRect(gx, gy, gw, gh);
+  ctx.fillStyle = "#3a352c";
+  ctx.font = "600 8.5px system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText("path heat", gx, gy + 18);
+  ctx.textAlign = "right";
+  ctx.fillText("few → many", gx + gw, gy + 18);
+}
+// The heat itself: cumulative walker count per lane, drawn under the walkers.
+function drawFlatHeat(ctx){
+  const loads = (snapshot && snapshot.loads) || [];
+  let max = 0;
+  for (const {i, e} of flat.edges) if (e.core) max = Math.max(max, loads[i] || 0);
+  if (!max) return;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.globalAlpha = 0.85;
+  for (const {pts, i} of flat.edges) {
+    const v = loads[i] || 0;
+    if (!v) continue;
+    const t = Math.sqrt(v / max);
+    ctx.strokeStyle = heatColor(t);
+    ctx.lineWidth = 2 + 9 * t;
+    ctx.beginPath();
+    pts.forEach(([x, z], k) => {
+      const [sx, sy] = flatToScreen(x, z);
+      k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy);
+    });
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
 // Model state line, the way a Mesa visualiser carries model metrics.
 function flatReadout(ctx, w, h){
   const s = (snapshot && snapshot.stats) || {};
@@ -3875,6 +4023,11 @@ function flatReadout(ctx, w, h){
   ctx.textBaseline = "middle";
   ctx.fillText(txt, x + 10, y + ph / 2 + 0.5);
 }
+function flatDraw(){
+  if (!flatCtx || !flat.w || !flat.h || !meta) return;
+  const ctx = flatCtx, w = flat.w, h = flat.h;
+  ctx.setTransform(flat.dpr, 0, 0, flat.dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = "#f6f3ec";
   ctx.fillRect(0, 0, w, h);
 
@@ -3917,11 +4070,9 @@ function flatReadout(ctx, w, h){
   }
   ctx.drawImage(flat.cache, 0, 0, w, h);
 
-  // Closed lanes: dashed red, the same meaning as the 3D closure boxes.
-  const closedSet = new Set((snapshot?.closed || []).map(([u, v]) => u + "|" + v));
-  if (closedSet.size) {
-    ctx.strokeStyle = "#c8102e";
-    ctx.lineWidth = 2.5;
+  // Path heat under the junctions and walkers.
+  drawFlatHeat(ctx);
+
   // Junctions: the graph's nodes, so the space reads as a network and not
   // only as ribbons (Mesa draws the space, then the agents on it).
   ctx.fillStyle = "rgba(90,84,72,.55)";
@@ -3931,6 +4082,11 @@ function flatReadout(ctx, w, h){
     ctx.beginPath(); ctx.arc(sx, sy, 1.7, 0, Math.PI * 2); ctx.fill();
   }
 
+  // Closed lanes: dashed red, the same meaning as the 3D closure boxes.
+  const closedSet = new Set((snapshot?.closed || []).map(([u, v]) => u + "|" + v));
+  if (closedSet.size) {
+    ctx.strokeStyle = "#c8102e";
+    ctx.lineWidth = 2.5;
     ctx.setLineDash([6, 4]);
     for (const {pts, e} of flat.edges) {
       if (!closedSet.has(e.u + "|" + e.v) && !closedSet.has(e.v + "|" + e.u)) continue;
@@ -3944,22 +4100,39 @@ function flatReadout(ctx, w, h){
     ctx.setLineDash([]);
   }
 
-  // Walkers at their interpolated positions, in the existing profile colours.
-  const baseR = flatPhoneMQ.matches ? 2.2 : 2.5;
+  // Agents at their interpolated positions, in the existing profile colours:
+  // walking = filled dot with a soft halo, arrived = hollow ring,
+  // stranded = amber dot with a dark ring (the Mesa "class" reading).
+  const baseR = flatPhoneMQ.matches ? 2.4 : 2.8;
   for (const a of agentList) {
     const d = displayed.get(a.id) || a;
     const [sx, sy] = flatToScreen(d.x - centerX, -(d.y - centerY));
     if (sx < -6 || sy < -6 || sx > w + 6 || sy > h + 6) continue;
     const dimmed = !!isolateProfile && (a.profile || "") !== isolateProfile;
-    ctx.globalAlpha = dimmed ? 0.16 : a.status === 0 ? 1 : a.status === 1 ? 0.45 : 0.8;
-    ctx.fillStyle = "#" + agentHex(a.profile, a.status).toString(16).padStart(6, "0");
-    ctx.beginPath();
-    ctx.arc(sx, sy, a.status === 0 ? baseR : baseR * 0.8, 0, Math.PI * 2);
-    ctx.fill();
+    const tone = "#" + agentHex(a.profile, 0).toString(16).padStart(6, "0");
+    if (a.status === 0) {
+      ctx.globalAlpha = dimmed ? 0.05 : 0.16;
+      ctx.fillStyle = tone;
+      ctx.beginPath(); ctx.arc(sx, sy, baseR * 2.3, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = dimmed ? 0.18 : 1;
+      ctx.beginPath(); ctx.arc(sx, sy, baseR, 0, Math.PI * 2); ctx.fill();
+    } else if (a.status === 1) {
+      ctx.globalAlpha = dimmed ? 0.08 : 0.5;
+      ctx.strokeStyle = tone; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(sx, sy, baseR * 0.9, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      ctx.globalAlpha = dimmed ? 0.15 : 1;
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath(); ctx.arc(sx, sy, baseR, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#3a2a12"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(sx, sy, baseR + 1.5, 0, Math.PI * 2); ctx.stroke();
+    }
   }
   ctx.globalAlpha = 1;
 
-  flatLegend(ctx, w, h);
+  flatReadout(ctx, w, h);
+  const legendH = flatLegend(ctx, w, h);
+  flatHeatLegend(ctx, w, h, legendH);
   updateScaleBar(1 / flat.scale);
 }
 function setViewMode(mode, {persist = true} = {}){
@@ -3979,7 +4152,6 @@ function setViewMode(mode, {persist = true} = {}){
     flatDirty = true;
     if (persist) flatCanvas?.focus({preventScroll: true});
   } else {
-  flatReadout(ctx, w, h);
     resizeGL();
     forceRenderFrames = Math.max(forceRenderFrames, 5);
   }
@@ -4226,26 +4398,6 @@ function isPhoneLayout(){
 // and the camera presets collapse behind one View button. Nodes are moved,
 // never duplicated, so every id and listener survives.
 // ---------------------------------------------------------------------------
-const phoneLayoutMQ = window.matchMedia(
-  "(max-width: 600px), (max-height: 500px) and (min-width: 601px)");
-const transportEl = document.querySelector(".transport");
-const dockEl = document.querySelector(".dock");
-function layoutPhoneBar(){
-  const phone = phoneLayoutMQ.matches;
-  const reset = $("resetBtn"), layers = $("layersBtn"), toggles = $("togglesGroup"), more = $("moreMenu");
-  if (!reset || !more || !toggles || !transportEl) return;
-  if (phone) {
-    if (reset.parentElement !== more) more.prepend(reset);
-    if (layers) layers.hidden = true;
-    if (toggles.parentElement !== more) more.appendChild(toggles);
-  } else {
-    const speedWrap = transportEl.querySelector(".simSpeedWrap");
-    if (reset.parentElement !== transportEl) transportEl.insertBefore(reset, speedWrap);
-    if (layers) layers.hidden = false;
-    if (toggles.parentElement === more && dockEl) dockEl.insertBefore(toggles, more);
-  }
-}
-phoneLayoutMQ.addEventListener?.("change", layoutPhoneBar);
 // ---------------------------------------------------------------------------
 // Map | Charts: the stage shows one or the other, crossfading between them.
 // The simulation keeps running in both (the charts are fed by the same
@@ -4269,6 +4421,26 @@ document.querySelector(".viewTabs")?.addEventListener("keydown", ev => {
   setStageView(next);
   $(next === "map" ? "tabMap" : "tabCharts")?.focus();
 });
+const phoneLayoutMQ = window.matchMedia(
+  "(max-width: 600px), (max-height: 500px) and (min-width: 601px)");
+const transportEl = document.querySelector(".transport");
+const dockEl = document.querySelector(".dock");
+function layoutPhoneBar(){
+  const phone = phoneLayoutMQ.matches;
+  const reset = $("resetBtn"), layers = $("layersBtn"), toggles = $("togglesGroup"), more = $("moreMenu");
+  if (!reset || !more || !toggles || !transportEl) return;
+  if (phone) {
+    if (reset.parentElement !== more) more.prepend(reset);
+    if (layers) layers.hidden = true;
+    if (toggles.parentElement !== more) more.appendChild(toggles);
+  } else {
+    const speedWrap = transportEl.querySelector(".simSpeedWrap");
+    if (reset.parentElement !== transportEl) transportEl.insertBefore(reset, speedWrap);
+    if (layers) layers.hidden = false;
+    if (toggles.parentElement === more && dockEl) dockEl.insertBefore(toggles, more);
+  }
+}
+phoneLayoutMQ.addEventListener?.("change", layoutPhoneBar);
 layoutPhoneBar();
 const camBtn = $("camBtn");
 camBtn?.addEventListener("click", () => {

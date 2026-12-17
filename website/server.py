@@ -62,7 +62,7 @@ from pydantic import BaseModel
 from pyproj import Transformer
 from starlette.middleware.gzip import GZipMiddleware
 
-from kapan_abm.demand import gravity_trips, load_node_table
+from kapan_abm.demand import gravity_trips, home_trips, load_node_table
 from kapan_abm.agents import DEFAULT_WALK_SPEED_M_PER_MIN
 from kapan_abm.model import KapanModel
 from kapan_abm.network import attach_node_table, load_from_csv
@@ -140,6 +140,40 @@ def _fresh_network():
     network = load_from_csv(EDGE_CSV)
     attach_node_table(network, NODE_CSV)
     return network
+
+
+def _contained_setup() -> tuple[np.ndarray, list[tuple[str, str]]]:
+    """Walkers confined to the marked block (the red boundary).
+
+    Returns ``(node mask, edge list)``: routing may use only the block's
+    street edges, and origins/homes only its main connected piece - the
+    block's network is split into 46 + 2 + 1 + 1 + 1 junctions, so drawing
+    endpoints from the small pieces would strand walkers.
+    """
+    graph = _fresh_network().graph
+    core_edges = [(u, v) for u, v, d in graph.edges(data=True) if d.get("core")]
+    adjacency: dict[str, set[str]] = {}
+    for u, v in core_edges:
+        adjacency.setdefault(u, set()).add(v)
+        adjacency.setdefault(v, set()).add(u)
+    best: set[str] = set()
+    seen: set[str] = set()
+    for start in adjacency:
+        if start in seen:
+            continue
+        piece, stack = {start}, [start]
+        seen.add(start)
+        while stack:
+            node = stack.pop()
+            for neighbour in adjacency[node]:
+                if neighbour not in seen:
+                    seen.add(neighbour)
+                    piece.add(neighbour)
+                    stack.append(neighbour)
+        if len(piece) > len(best):
+            best = piece
+    mask = NODES_TABLE["node"].isin(best).to_numpy()
+    return mask, core_edges
 
 
 def _build_static_edges(network) -> list[dict]:
@@ -508,21 +542,38 @@ class _State:
         # (minute, u, v, closed) tuples. None = unknown (legacy /api/toggle
         # mutated the model directly), which forces a rebuild on next sync.
         self.events_key: tuple | None = None
-        self._trips_cache: dict[int, list[tuple[str, str]]] = {}
+        #: Every walker is confined to the marked block: routing only on its
+        #: edges, origins and homes only inside it (see _contained_setup).
+        self.contained: bool = True
+        self.allowed_edges: list[tuple[str, str]] | None = None
+        self._contained_mask: np.ndarray | None = None
+        self._trips_cache: dict[tuple[int, bool], list[tuple[str, str]]] = {}
+
+    def containment(self) -> tuple[np.ndarray, list[tuple[str, str]]]:
+        if self.allowed_edges is None:
+            self._contained_mask, self.allowed_edges = _contained_setup()
+        assert self._contained_mask is not None
+        return self._contained_mask, self.allowed_edges
 
     def trips(self, n_trips: int) -> list[tuple[str, str]]:
-        if n_trips not in self._trips_cache:
-            core_mask = NODES_TABLE["core"].astype(bool).to_numpy()
-            # Every trip starts inside the core study block (author decision,
-            # 2026-12-16): agents open the run inside the red boundary and
-            # may walk out to reach gravity-weighted destinations. This
-            # replaces the earlier out-and-back demand, whose return legs
-            # spawned half the population at destinations across the network.
-            self._trips_cache[n_trips] = gravity_trips(
-                NODES_TABLE, np.random.default_rng(OD_SEED),
-                n_trips, origin_mask=core_mask,
-            )
-        return self._trips_cache[n_trips]
+        key = (n_trips, self.contained)
+        if key not in self._trips_cache:
+            if self.contained:
+                # Start and end inside the red boundary, ending at a home
+                # junction weighted by the houses around it; the model gets
+                # the same block's edges as its only routing options.
+                mask, _edges = self.containment()
+                self._trips_cache[key] = home_trips(
+                    NODES_TABLE, np.random.default_rng(OD_SEED), n_trips,
+                    node_mask=mask,
+                )
+            else:
+                core_mask = NODES_TABLE["core"].astype(bool).to_numpy()
+                self._trips_cache[key] = gravity_trips(
+                    NODES_TABLE, np.random.default_rng(OD_SEED),
+                    n_trips, origin_mask=core_mask,
+                )
+        return self._trips_cache[key]
 
 
 STATE = _State()
@@ -567,9 +618,11 @@ def _reset_model(
             dusk_minute=float(DUSK_MINUTE),
         )
 
+    containment_edges = STATE.containment()[1] if STATE.contained else None
     model = KapanModel(
         network=network,
         trips=STATE.trips(int(n_trips)),
+        allowed_edges=containment_edges,
         profile_mix=mix,
         rng=int(seed),
         # Continuous pathway movement with the interaction mechanisms on

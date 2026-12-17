@@ -687,6 +687,23 @@ def test_flat_2d_map_view_markers():
     assert 'document.body.classList.add("sat-open")' in sim_html
 
 
+def test_path_heat_overlay_and_chart_markers():
+    sim_html = _sim_sources()
+    for token in (
+        "HEAT_RAMP",
+        "heatColor",
+        "clumpStats",
+        "drawFlatHeat",
+        "renderHeat",
+        'id="heatChart"',
+        'id="heatStats"',
+        "__heatDebug",
+    ):
+        assert token in sim_html, token
+    # The clumping readout is a number, not only a picture.
+    assert "Gini" in sim_html
+
+
 def test_research_dashboard_stays_in_research_extra():
     pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert "research = [" in pyproject

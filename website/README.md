@@ -110,6 +110,20 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   Colours, fonts and layout stay monochrome so the six agent colours and the
   map layers carry all the meaning.
 
+- **Contained, home-based walkers** - every trip starts and ends inside the
+  study boundary: each walker is given a *home* junction weighted by the
+  houses snapped around it, routes only on the block's own streets, and
+  arrived walkers stay at their homes (nothing auto-restarts; Replay starts
+  another run). Origins, homes and the routing restriction are documented
+  priors (`notes/impl_contained_demand.md`); the thesis baseline keeps the
+  gravity demand.
+
+- **Path heat** - the 2D map tints each lane by how many walkers have used it
+  (warm ramp, legend included), and the Charts pane draws a grid heat map of
+  the boundary area with the clumping readout: the share of all walking
+  carried by the busiest 10 % of lanes and a Gini coefficient. These show
+  where paths concentrate over the run, not who is on a lane right now.
+
 - **3D / 2D switch** above the map. 2D draws the same live simulation
   north-up on a flat light map: thin grey streets (darker and wider inside
   the study boundary, which is outlined brick red), profile-coloured walker

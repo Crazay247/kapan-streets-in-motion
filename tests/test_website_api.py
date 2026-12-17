@@ -540,3 +540,23 @@ def test_sim_page_ships_the_lab_hidden():
         "labIdentity", "snapshot.params", "/api/lab", "labRenderShares",
     ):
         assert token in html, token
+
+def test_contained_walkers_never_leave_the_boundary(client, server):
+    """User requirement: agents stay inside the red boundary for the whole run."""
+    core = server.NODES_TABLE[server.NODES_TABLE["core"].astype(bool)]
+    core_nodes = set(core["node"])
+    pairs = server.STATE.trips(120)
+    assert all(o in core_nodes and d in core_nodes for o, d in pairs)
+    x0, x1 = float(core["x"].min()) - 5, float(core["x"].max()) + 5
+    y0, y1 = float(core["y"].min()) - 5, float(core["y"].max()) + 5
+    snap = client.post("/api/reset", json={"scenario": "day", "seed": 0, "trips": 60}).json()
+    for _ in range(15):
+        res = client.post("/api/step", json={
+            "scenario": "day", "seed": 0, "trips": 60, "w_unlit": None,
+            "minute": snap["minute"], "events": [], "ticks": 1,
+        })
+        assert res.status_code == 200
+        snap = res.json()
+        for row in snap["agents"]:
+            x, y = float(row[1]), float(row[2])
+            assert x0 <= x <= x1 and y0 <= y <= y1, row
