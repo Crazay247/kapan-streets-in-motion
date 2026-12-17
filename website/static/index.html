@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=charts2">
+<link rel="stylesheet" href="/static/css/sim.css?v=route1">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
@@ -144,10 +144,21 @@
               <circle class="dot mean" id="walkDot" r="3" cx="0" cy="0" opacity="0"/>
             </svg>
           </div>
+          <div class="chart chartHeat" id="chartHeat">
+            <div class="chartTop"><span class="chartName">Path heat · boundary area</span><span class="chartNow" id="heatNow">–</span></div>
+            <canvas id="heatChart" width="640" height="300" role="img" aria-label="Grid heat map of lane usage inside the study boundary, from the running simulation"></canvas>
+            <div class="chartKey heatKey" aria-hidden="true"><span class="kHeatFew"><i></i>few walks</span><span class="kHeatMany"><i></i>many walks</span></div>
+            <p class="heatStats" id="heatStats">top 10% of lanes carry 0% of all walking · Gini 0.00</p>
+          </div>
         </section>
         <section class="profileCharts" aria-labelledby="profileChartsTitle">
           <h2 id="profileChartsTitle" class="blockTitle">By profile <span class="foldHint" aria-hidden="true">walking now · sparkline</span></h2>
           <div id="profileCharts"></div>
+        </section>
+        <section class="routeChoices" aria-labelledby="routeChoicesTitle">
+          <h2 id="routeChoicesTitle" class="blockTitle">Route choices <span class="foldHint" aria-hidden="true">who takes which lane</span></h2>
+          <div class="routeMinis" id="routeMinis"></div>
+          <div class="routeWhy" id="routeWhy"></div>
         </section>
       </div>
     </section>
@@ -225,6 +236,6 @@
     </div>
   </div>
 </div>
-<script src="/static/js/sim.js?v=charts2"></script>
+<script src="/static/js/sim.js?v=route1"></script>
 </body>
 </html>

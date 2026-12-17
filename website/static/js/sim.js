@@ -2348,6 +2348,209 @@ function renderProfileCharts(){
     </div>`;
   }).join("");
 }
+// ---------------------------------------------------------------------------
+// Route choices: which agents take which route, and why. Everything is read
+// from the paths the page already receives (pathsById: node-index sequences)
+// and the edge attributes in /api/meta. The page has length, lighting priors
+// and (with a DEM) gradient per lane - not steps or crowding - so the
+// explanation covers the distance-vs-lighting trade-off and says so.
+// ---------------------------------------------------------------------------
+const routeState = { edgeByPair: null, pairToFlat: null, adj: null, spCache: new Map(), lastRender: 0 };
+
+function routeInit(){
+  if (routeState.edgeByPair || !meta) return;
+  const idx = meta.node_index || {};
+  const m = new Map(), pairToPts = new Map();
+  meta.edges.forEach((e, i) => {
+    const a = idx[e.u], b = idx[e.v];
+    if (a == null || b == null) return;
+    const k = Math.min(a, b) + "|" + Math.max(a, b);
+    m.set(k, e);
+    const pts = (edgesLocal[i] || []).map(pt => [pt.x, pt.z]);
+    if (pts.length) pairToPts.set(k, pts);
+  });
+  routeState.edgeByPair = m;
+  routeState.pairToPts = pairToPts;
+  const adj = new Map();
+  const link = (u, v, w) => {
+    if (!adj.has(u)) adj.set(u, []);
+    adj.get(u).push([v, w]);
+  };
+  for (const [k, e] of m) {
+    const [a, b] = k.split("|").map(Number);
+    link(a, b, e.length_m || 0);
+    link(b, a, e.length_m || 0);
+  }
+  routeState.adj = adj;
+}
+
+// Lighting the run actually uses: the scenario's prior mode.
+function lightingMode(sc){
+  if (sc.includes("lighted")) return "all";
+  if (sc === "night_spine") return "spine";
+  return "class";
+}
+function edgeUnlit(e, mode){
+  if (mode === "all") return false;
+  if (mode === "spine") return !(e.lit_class && e.lit_spine);
+  return !e.lit_class;
+}
+function routeMetrics(nodes, mode){
+  routeInit();
+  const m = routeState.edgeByPair;
+  if (!m) return null;
+  let len = 0, unlit = 0, climb = 0, edges = 0;
+  for (let i = 1; i < nodes.length; i++) {
+    const a = nodes[i - 1], b = nodes[i];
+    const e = m.get(Math.min(a, b) + "|" + Math.max(a, b));
+    if (!e) continue;
+    edges++;
+    len += e.length_m || 0;
+    if (edgeUnlit(e, mode)) unlit += e.length_m || 0;
+    if (e.gradient_pct != null) climb += Math.abs(e.gradient_pct) * (e.length_m || 0) / 100;
+  }
+  return {len, unlit, climb, edges};
+}
+// Shortest path by walked length between two junctions (cached per O-D).
+function shortestByLength(origin, dest){
+  routeInit();
+  const key = origin + "|" + dest;
+  if (routeState.spCache.has(key)) return routeState.spCache.get(key);
+  const adj = routeState.adj;
+  const dist = new Map([[origin, 0]]), prev = new Map(), done = new Set();
+  const pq = [[0, origin]];
+  while (pq.length) {
+    pq.sort((x, y) => x[0] - y[0]);
+    const [d, u] = pq.shift();
+    if (done.has(u)) continue;
+    done.add(u);
+    if (u === dest) break;
+    for (const [v, w] of adj.get(u) || []) {
+      const nd = d + w;
+      if (nd < (dist.has(v) ? dist.get(v) : Infinity)) {
+        dist.set(v, nd);
+        prev.set(v, u);
+        pq.push([nd, v]);
+      }
+    }
+  }
+  let out = null;
+  if (dist.has(dest)) {
+    out = [dest];
+    let u = dest;
+    while (u !== origin) {
+      u = prev.get(u);
+      if (u == null) { out = null; break; }
+      out.push(u);
+    }
+    if (out) out.reverse();
+  }
+  routeState.spCache.set(key, out);
+  return out;
+}
+
+function routeAnalysis(){
+  routeInit();
+  const mode = lightingMode(snapshot?.scenario || "");
+  const rows = personas.map(p => ({p, usage: new Map(), count: 0, best: null}));
+  const byLabel = new Map(rows.map(r => [r.p.label, r]));
+  for (const a of agentList) {
+    const nodes = pathsById.get(a.id);
+    if (!Array.isArray(nodes) || nodes.length < 2) continue;
+    const r = byLabel.get(a.profile);
+    if (!r) continue;
+    r.count++;
+    for (let i = 1; i < nodes.length; i++) {
+      const k = Math.min(nodes[i - 1], nodes[i]) + "|" + Math.max(nodes[i - 1], nodes[i]);
+      r.usage.set(k, (r.usage.get(k) || 0) + 1);
+    }
+    const chosen = routeMetrics(nodes, mode);
+    if (!chosen) continue;
+    // The shortest-path alternative needs a Dijkstra per origin-destination
+    // pair: sample one walker in twenty per profile (cached per O-D after
+    // that) so a render stays instant.
+    if (r.count % 20 !== 1) continue;
+    const altNodes = shortestByLength(nodes[0], nodes[nodes.length - 1]);
+    const alt = altNodes ? routeMetrics(altNodes, mode) : null;
+    const gain = alt ? alt.unlit - chosen.unlit : 0;
+    if (!r.best || gain > r.best.gain) r.best = {chosen, alt, gain};
+  }
+  return {mode, rows};
+}
+
+function routeMiniSVG(usage){
+  const W = 220, H = 150, pad = 5;
+  const [minX, maxX, minZ, maxZ] = flatBounds();
+  if (!isFinite(minX)) return "";
+  const sc = Math.min((W - 2 * pad) / Math.max(1, maxX - minX), (H - 2 * pad) / Math.max(1, maxZ - minZ));
+  const ox = (W - (maxX - minX) * sc) / 2 - minX * sc;
+  const oz = (H - (maxZ - minZ) * sc) / 2 - minZ * sc;
+  const X = x => (x * sc + ox).toFixed(1), Y = z => (z * sc + oz).toFixed(1);
+  const poly = pts => pts.map(([x, z], k) => `${k ? "L" : "M"}${X(x)},${Y(z)}`).join("");
+  let base = "";
+  for (const pts of routeState.pairToPts.values()) base += poly(pts);
+  let used = "";
+  for (const [pair] of usage) {
+    const pts = routeState.pairToPts.get(pair);
+    if (pts) used += poly(pts);
+  }
+  let core = "";
+  if (flat.core.length) core = `<polygon points="${flat.core.map(([x, z]) => `${X(x)},${Y(z)}`).join(" ")}" class="rCore"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-hidden="true">` +
+    `<path class="rBase" d="${base}"/>${core}<path class="rUsed" d="${used}"/></svg>`;
+}
+
+function whySentence(name, w, chosen, alt){
+  if (!alt) return "No alternative route exists between this walk's junctions.";
+  const dLen = chosen.len - alt.len;
+  const saved = alt.unlit - chosen.unlit;
+  const pct = alt.len > 0 ? Math.round(100 * dLen / alt.len) : 0;
+  if (saved > 15 && dLen > 5) {
+    return `${name} walked ${Math.round(dLen)} m further (${pct > 0 ? "+" : ""}${pct}%) to spend ` +
+      `${Math.round(saved)} m less in unlit lanes. At a lighting weight of ${w.toFixed(2)} that ` +
+      `trade is worth it: ${Math.round(w * saved)} perceived metres saved for ${Math.round(dLen)} extra.`;
+  }
+  if (saved > 15) {
+    return `${name} took the shorter route and the better-lit one: ${Math.round(saved)} m less in the dark at no extra distance.`;
+  }
+  if (dLen > 5) {
+    return `${name} walked ${Math.round(dLen)} m further (${pct}%) with no lighting gain - the lighting term ` +
+      `does not explain it; crowding or gradient (not in the page data) would.`;
+  }
+  return `${name} walked the shortest path: at their weights no detour was cheaper.`;
+}
+
+function renderRouteChoices(force = false){
+  const host = $("routeMinis"), why = $("routeWhy");
+  if (!host || !why || !meta || !snapshot) return;
+  const now = performance.now();
+  if (!force && now - routeState.lastRender < 3000) return;
+  routeState.lastRender = now;
+  const {rows} = routeAnalysis();
+  const params = (snapshot.params && snapshot.params.profiles) || {};
+  host.innerHTML = rows.map(r => `<figure class="routeMini" style="color:${r.p.tone}">
+      <figcaption><span class="pDot" style="background:${r.p.tone}"></span>
+        <b>${esc(r.p.name)}</b><span class="rCount">${r.count}</span></figcaption>
+      ${routeMiniSVG(r.usage)}
+    </figure>`).join("");
+  why.innerHTML = rows.map(r => {
+    const w = params[r.p.label] || {};
+    const chosen = r.best && r.best.chosen, alt = r.best && r.best.alt;
+    const weights = `lighting ${Number(w.w_unlit ?? 0).toFixed(2)} · crowd ` +
+      `${Number(w.w_crowding ?? 0) >= 0 ? "avoids +" : "seeks "}${Number(w.w_crowding ?? 0).toFixed(2)} · ` +
+      `steps ${Math.round(Number(w.step_penalty_m ?? 0))} m`;
+    const rowsHtml = chosen
+      ? `<span><b>Chosen</b> ${Math.round(chosen.len)} m · ${Math.round(chosen.unlit)} m unlit</span>` +
+        (alt ? `<span><b>Shortest</b> ${Math.round(alt.len)} m · ${Math.round(alt.unlit)} m unlit</span>` : "")
+      : "<span>No route recorded yet.</span>";
+    return `<article class="whyCard" data-profile="${esc(r.p.label)}">
+      <div class="whyHead"><span class="pDot" style="background:${r.p.tone}"></span>
+        <b>${esc(r.p.name)}</b><span class="whyMeta">${weights}</span></div>
+      <div class="whyRows">${rowsHtml}</div>
+      <p class="whyText">${esc(whySentence(r.p.name, Number(w.w_unlit ?? 0), chosen || {len: 0, unlit: 0}, alt))}</p>
+    </article>`;
+  }).join("");
+}
 function renderCharts(series, stats){
   if (!series || !Array.isArray(series.minutes) || !series.minutes.length) return;
   const n = series.minutes.length;
@@ -2605,6 +2808,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   refreshNightVisual();
   if (snap.series) renderCharts(snap.series, s);
   renderProfileCharts();
+  if (document.body.classList.contains("chartsView")) renderRouteChoices();
   const badge = $("labBadge");
   if (badge) badge.hidden = !(snap.params && snap.params.overridden);
   if (lab.open && snap.params) {
@@ -4052,6 +4256,9 @@ function setStageView(name){
   document.body.classList.toggle("chartsView", charts);
   $("tabMap")?.setAttribute("aria-selected", String(!charts));
   $("tabCharts")?.setAttribute("aria-selected", String(charts));
+  // The Map view is the working/analysis space (its side panel); the Charts
+  // view is the clean story, so the panel steps aside for it.
+  if (charts) renderRouteChoices(true);
 }
 $("tabMap")?.addEventListener("click", () => setStageView("map"));
 $("tabCharts")?.addEventListener("click", () => setStageView("charts"));

@@ -182,6 +182,12 @@
   .chartKey .kStranded{color:#b45309}
   .chartAxis{display:flex;justify-content:space-between;margin-top:3px;font-size:9.5px;
     color:var(--faint);font-variant-numeric:tabular-nums}
+  /* Path heat: warm ramp on the 2D map + a grid chart of the boundary area. */
+  #heatChart{display:block;width:100%;height:auto;aspect-ratio:32/15;margin-top:6px;
+    border-radius:10px;background:#faf7f0;border:1px solid var(--line)}
+  .heatStats{margin:5px 0 0;font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .heatKey .kHeatFew i{background:#f2c883}
+  .heatKey .kHeatMany i{background:#a8431f}
   /* ---------- hidden parameter lab (#lab or L) ---------- */
   .lab{margin-top:14px;padding-top:11px;border-top:1px solid var(--line)}
   .lab[hidden]{display:none}
@@ -323,6 +329,10 @@
   .chartsPane{display:none;flex:1;min-height:0;overflow-y:auto;flex-direction:column;gap:12px;
     padding:2px}
   body.chartsView .stageRow{display:none}
+  /* Map = the working view (map + the data/analysis panel); Charts = the
+     story, full width, panel out of the way. */
+  body.chartsView main{grid-template-columns:minmax(0,1fr)}
+  body.chartsView aside{display:none}
   body.chartsView .chartsPane{display:flex;animation:paneIn .3s ease}
   body:not(.chartsView) .stageRow{animation:paneIn .3s ease}
   @keyframes paneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -368,6 +378,31 @@
   .pNum:nth-child(5){grid-area:arr}
   .pNum:nth-child(6){grid-area:min}
   .pNum b{color:var(--ink);font-weight:700}
+  /* Route choices: six mini route maps + one explained walker per profile. */
+  .routeChoices{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;
+    background:var(--panel);box-shadow:var(--shadow-sm)}
+  .routeChoices .blockTitle{margin:0 0 10px}
+  .routeMinis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .routeMini{margin:0;border:1px solid var(--line);border-radius:12px;padding:6px 6px 2px;
+    background:var(--paper);min-width:0}
+  .routeMini figcaption{display:flex;align-items:center;gap:6px;font-size:10px;padding:0 2px 4px;
+    white-space:nowrap;overflow:hidden}
+  .routeMini figcaption b{font-size:10.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+  .routeMini .rCount{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700}
+  .routeMini svg{display:block;width:100%;height:auto}
+  .rBase{fill:none;stroke:#d9d4c8;stroke-width:.6;stroke-linecap:round;stroke-linejoin:round}
+  .rUsed{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+  .routeMini .rCore{fill:none;stroke:#b3402a;stroke-width:.9;stroke-dasharray:3 2}
+  .routeWhy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+  .whyCard{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--paper);min-width:0}
+  .whyHead{display:flex;align-items:center;gap:7px;font-size:11px}
+  .whyHead b{color:var(--ink)}
+  .whyMeta{margin-left:auto;color:var(--faint);font-size:9px;letter-spacing:.04em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .whyRows{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:10px;color:var(--muted);
+    font-variant-numeric:tabular-nums}
+  .whyRows b{color:var(--ink-soft);font-weight:700}
+  .whyText{margin:6px 0 0;font-size:11px;line-height:1.45;color:var(--ink-soft)}
   .stageRow{display:flex;flex:1;min-height:0;gap:8px}
   .stageRow #stage{flex:1;min-width:0}
   .satPane{display:none;flex:1;min-width:0;position:relative;flex-direction:column;border-radius:14px;
@@ -638,6 +673,11 @@
     .pRow{grid-template-columns:10px minmax(0,1fr) auto auto auto;
       grid-template-areas:"dot name now arr min" "spark spark spark spark spark";gap:6px}
     .spark{height:20px}
+    /* Charts view on a phone: the sheet and the stats chip belong to the Map. */
+    body.chartsView aside{display:none}
+    body.chartsView .stats{display:none}
+    .routeMinis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .routeWhy{grid-template-columns:1fr}
     .chartStat .k{font-size:8px}
     .chartStat b{font-size:15px}
     .chartsPane{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
