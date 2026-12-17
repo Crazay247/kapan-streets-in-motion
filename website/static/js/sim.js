@@ -2435,6 +2435,15 @@ function applySnapshot(snap, {freshRun = false} = {}){
   const ps = snap.stats.profiles || {};
   document.querySelectorAll("#legend .agent").forEach(li => {
     const p = ps[li.dataset.profile] || {};
+  // Results block in the panel mirrors the chip; stranded only when it exists.
+  const meanHtml = s.mean_travel_min == null ? "–" : `${Number(s.mean_travel_min).toFixed(1)}<small> min</small>`;
+  if ($("resWalk")) $("resWalk").textContent = s.active;
+  if ($("resArrived")) $("resArrived").textContent = s.arrived;
+  if ($("resMean")) $("resMean").innerHTML = meanHtml;
+  if ($("resStranded")) $("resStranded").textContent = s.stranded;
+  const stranded = (s.stranded || 0) > 0;
+  if ($("resStrandedBox")) $("resStrandedBox").hidden = !stranded;
+  if ($("statStranded")) $("statStranded").hidden = !stranded;
     const now = p.active || 0, arrived = p.arrived || 0;
     const mean = p.mean_travel_min;
     li.querySelector(".n").textContent = now;

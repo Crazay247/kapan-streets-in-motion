@@ -66,7 +66,7 @@
   aside h2:first-child{margin-top:0}
 
   /* ---------- cases ---------- */
-  .cases{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .cases{display:grid;grid-template-columns:1fr;gap:4px}
   .case{display:flex;align-items:center;gap:7px;text-align:left;width:100%;
     border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 9px;cursor:pointer;
     min-height:40px;transition:border-color .16s,background .16s,color .16s,box-shadow .16s,transform .12s}
@@ -81,6 +81,32 @@
   .case.active .no{color:rgba(255,255,255,.55)}
   .case.active:hover{background:#22211d;border-color:var(--ink)}
   .caseLine{margin:7px 2px 0;font-size:11px;line-height:1.45;color:var(--muted)}
+
+  /* ---------- results (shown once: here on desktop, chip on phones) ---------- */
+  .blockTitle{display:flex;align-items:center;gap:10px;font-size:9.5px;letter-spacing:.19em;
+    color:var(--muted);margin:14px 0 6px;font-weight:750;text-transform:uppercase}
+  .blockTitle::after{content:"";height:1px;flex:1;background:var(--line)}
+  .results .blockTitle{margin-top:12px}
+  .resultGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .res{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--panel);min-width:0}
+  .res .k{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .res .v{font-size:15px;font-weight:750;font-variant-numeric:tabular-nums;margin-top:1px;letter-spacing:-.01em}
+  .res .v small{font-size:10px;color:var(--muted);font-weight:550;letter-spacing:0}
+  .res[hidden]{display:none}
+  #resStrandedBox{border-color:var(--line-2);background:var(--chip)}
+
+  /* ---------- foldable blocks (people, charts) ---------- */
+  details.foldable{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}
+  details.foldable > summary{list-style:none;cursor:pointer;margin:0;padding:9px 0 7px}
+  details.foldable > summary::-webkit-details-marker{display:none}
+  details.foldable > summary .foldHint{margin-left:auto;order:2;font-size:9px;letter-spacing:.1em;
+    color:var(--faint);font-weight:650;text-transform:uppercase}
+  details.foldable > summary::after{content:"";order:3;width:0;height:0;flex:none;
+    border-left:4px solid var(--muted);border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;
+    transition:transform .18s ease}
+  details.foldable[open] > summary::after{transform:rotate(90deg)}
+  details.foldable > summary::before{display:none}
 
   /* ---------- agents legend ---------- */
   .legendHead,.agent{display:grid;grid-template-columns:minmax(0,1fr) 34px 46px 48px;column-gap:6px;
@@ -426,8 +452,13 @@
     .agentMenuItem{flex:none}
     .agentMenuBody{padding:12px 14px 16px}
   }
-  @media (max-width:1400px){
-    .stats{margin-left:0;width:100%;justify-content:flex-end}
+  /* The headline numbers are shown once: the results block in the panel on
+     desktop/tablet, the fixed chip on phones. */
+  @media (min-width:601px){
+    .dock .stats{display:none}
+  }
+  @media (max-width:600px){
+    .results{display:none}
   }
   @media (max-width:1100px){
     header .tagline{display:none}

@@ -31,16 +31,31 @@
     <div class="cases" id="caseList" role="group" aria-labelledby="casesTitle"></div>
     <p class="caseLine" id="caseBrief"></p>
 
-    <div class="legendHead" aria-hidden="true"><span></span><span>now</span><span>arrived</span><span>avg min</span></div>
-    <div class="legend" id="legend" role="list" aria-label="Characters: walking now, arrived, average walk in minutes"></div>
-    <div class="legendFoot" id="legendFoot"></div>
-    <section class="agentPanel" id="agentPanel" hidden aria-labelledby="agentPanelTitle">
-      <div class="agentPanelHead"><h2 id="agentPanelTitle">Character</h2>
-      <button type="button" id="agentPanelClose" aria-label="Close character details">×</button></div>
-      <div id="agentPanelBody"></div>
+    <section class="results" id="results" aria-labelledby="resultsTitle">
+      <h2 id="resultsTitle" class="blockTitle">Results</h2>
+      <div class="resultGrid">
+        <div class="res"><div class="k">Walking</div><div class="v" id="resWalk">–</div></div>
+        <div class="res"><div class="k">Arrived</div><div class="v" id="resArrived">–</div></div>
+        <div class="res"><div class="k">Mean walk</div><div class="v" id="resMean">–</div></div>
+        <div class="res" id="resStrandedBox" hidden><div class="k">Stranded</div><div class="v" id="resStranded">–</div></div>
+      </div>
     </section>
+
+    <details class="foldable" id="peopleBlock">
+      <summary class="blockTitle">People <span class="foldHint" aria-hidden="true">6 profiles</span></summary>
+      <div class="legendHead" aria-hidden="true"><span></span><span>now</span><span>arrived</span><span>avg min</span></div>
+      <div class="legend" id="legend" role="list" aria-label="Characters: walking now, arrived, average walk in minutes"></div>
+      <div class="legendFoot" id="legendFoot"></div>
+      <section class="agentPanel" id="agentPanel" hidden aria-labelledby="agentPanelTitle">
+        <div class="agentPanelHead"><h2 id="agentPanelTitle">Character</h2>
+        <button type="button" id="agentPanelClose" aria-label="Close character details">×</button></div>
+        <div id="agentPanelBody"></div>
+      </section>
+    </details>
     <p class="dataNote">Map: OpenStreetMap; lighter buildings ML-inferred (Microsoft, not surveyed). Trees &amp; contours illustrative. Behaviour: expert priors, not measured.</p>
 
+    <details class="foldable" id="chartsBlock">
+      <summary class="blockTitle">Charts <span class="foldHint" aria-hidden="true">live</span></summary>
     <section class="mesaLive" id="mesaLive" aria-labelledby="mesaLiveTitle">
       <h2 id="mesaLiveTitle"><span class="led" aria-hidden="true"></span>Mesa live</h2>
       <div class="chart" id="chartCrowd">
@@ -68,6 +83,7 @@
         <div class="chartAxis" aria-hidden="true"><span>0</span><span id="chartMinute">t + 0 min</span></div>
       </div>
     </section>
+    </details>
 
     <section class="lab" id="labPanel" aria-labelledby="labTitle" hidden>
       <h2 id="labTitle"><span class="led" aria-hidden="true"></span>Parameter lab<span class="labTag">sandbox</span></h2>
