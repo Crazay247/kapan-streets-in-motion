@@ -123,6 +123,23 @@
           <div><dt>Updated</dt><dd id="anUpdated">–</dd></div>
         </dl>
       </div>
+      <div class="analysisControls" id="analysisControls">
+        <label class="ctrl">Scenario
+          <select id="ctrlScenario" aria-label="Scenario"></select>
+        </label>
+        <label class="ctrl">Profile
+          <select id="ctrlProfile" aria-label="Pedestrian profile"></select>
+        </label>
+        <label class="ctrl">Lanes
+          <select id="ctrlTypology" aria-label="Street typology">
+            <option value="all" selected>All lanes</option>
+            <option value="spine">Spine</option>
+            <option value="lane">Lane</option>
+            <option value="passage">Passage</option>
+          </select>
+        </label>
+        <p class="ctrlNote" id="controlsNote">Experiment, run and time-window selectors are not shown: the app keeps one live run per session, with no stored runs or per-minute series to choose from.</p>
+      </div>
       <div class="analysisNav" id="analysisNav" role="tablist" aria-label="Analysis views">
         <button type="button" role="tab" id="navOverview" data-view="overview" aria-selected="true" aria-controls="view-overview">Overview</button>
         <button type="button" role="tab" id="navMovement" data-view="movement" aria-selected="false" aria-controls="view-movement" tabindex="-1">Movement</button>

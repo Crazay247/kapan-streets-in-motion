@@ -794,6 +794,17 @@ def test_charts_views_shell_markers():
     assert 'id="tabCharts"' in sim_html and 'id="tabMap"' in sim_html
 
 
+def test_charts_controls_are_real_only():
+    # Scenario, profile and lane typology are the only controls with data
+    # behind them; experiment / run / time-interval selectors are not shipped.
+    sim_html = _sim_sources()
+    for token in ('id="ctrlScenario"', 'id="ctrlProfile"', 'id="ctrlTypology"',
+                  'id="controlsNote"', "laneTypology", "setLaneTypology"):
+        assert token in sim_html, token
+    for absent in ('id="ctrlExperiment"', 'id="ctrlRun"', 'id="ctrlInterval"'):
+        assert absent not in sim_html, absent
+
+
 def test_chart_card_and_status_markers():
     # One card anatomy everywhere; the status map can only claim what is true.
     sim_html = _sim_sources()

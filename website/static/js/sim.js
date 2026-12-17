@@ -2813,7 +2813,11 @@ function routeMiniSVG(usage){
   const X = x => (x * sc + ox).toFixed(1), Y = z => (z * sc + oz).toFixed(1);
   const poly = pts => pts.map(([x, z], k) => `${k ? "L" : "M"}${X(x)},${Y(z)}`).join("");
   let base = "";
-  for (const pts of routeState.pairToPts.values()) base += poly(pts);
+  for (const [pair, pts] of routeState.pairToPts) {
+    const e = routeState.edgeByPair.get(pair);
+    if (e && !laneMatches(e)) continue;
+    base += poly(pts);
+  }
   let used = "";
   for (const [pair] of usage) {
     const pts = routeState.pairToPts.get(pair);
@@ -2877,6 +2881,40 @@ function cardHead({no, title, note, status = "simulated", source = "", unit = ""
       `${source && unit ? " · " : ""}${unit ? `Unit: ${esc(unit)}` : ""}</p>` : ""}
   </div>`;
 }
+// Lane-typology filter (Charts pane only): "all" is the identity, so the
+// default page is unchanged. It narrows the heat map's lane set and the base
+// lanes of the route mini-maps; used lanes stay visible because a walker
+// really did use them.
+let laneTypology = "all";
+const LANE_TYPES = ["all", "spine", "lane", "passage"];
+function laneMatches(e){
+  return laneTypology === "all" || ((e && e.kind) || "lane") === laneTypology;
+}
+function setLaneTypology(value){
+  laneTypology = LANE_TYPES.includes(value) ? value : "all";
+  const sel = $("ctrlTypology");
+  if (sel && sel.value !== laneTypology) sel.value = laneTypology;
+  renderHeat();
+  renderRouteChoices(true);
+  flatDirty = true;
+}
+function initAnalysisControls(){
+  const scenario = $("ctrlScenario"), profile = $("ctrlProfile"), typology = $("ctrlTypology");
+  if (!scenario || !profile || !typology) return;
+  scenario.innerHTML = (meta?.cases || []).map(c =>
+    `<option value="${esc(c.key)}">${esc(c.no)} · ${esc(c.name)}</option>`).join("");
+  profile.innerHTML = `<option value="">All walkers</option>` + personas.map(p =>
+    `<option value="${esc(p.label)}">${esc(p.name)}</option>`).join("");
+  if (activeCase) scenario.value = activeCase.key;
+  if (isolateProfile) profile.value = isolateProfile;
+  typology.value = laneTypology;
+  scenario.addEventListener("change", () => {
+    const c = (meta?.cases || []).find(x => x.key === scenario.value);
+    if (c) runCase(c);
+  });
+  profile.addEventListener("change", () => setIsolateProfile(profile.value || null));
+  typology.addEventListener("change", () => setLaneTypology(typology.value));
+}
 function renderRouteChoices(force = false){
   const host = $("routeMinis");
   if (!host || !meta || !snapshot) return;
@@ -2897,7 +2935,8 @@ function renderRouteChoices(force = false){
       : "<span>No route recorded yet.</span>";
     // Chart on the left, its reading on the right: one card per profile
     // (the legend used to be a separate block under all six maps).
-    return `<figure class="routeMini" style="color:${r.p.tone}">
+    const dim = isolateProfile && isolateProfile !== r.p.label ? " dim" : "";
+    return `<figure class="routeMini${dim}" style="color:${r.p.tone}">
       ${routeMiniSVG(r.usage)}
       <figcaption class="rLegend">
         <div class="whyHead"><span class="pDot" style="background:${r.p.tone}"></span>
@@ -3060,7 +3099,7 @@ function clumpStats(values){
 }
 function coreEdgeLoads(){
   const loads = (snapshot && snapshot.loads) || [];
-  return flat.edges.filter(o => o.e.core).map(o => loads[o.i] || 0);
+  return flat.edges.filter(o => o.e.core && laneMatches(o.e)).map(o => loads[o.i] || 0);
 }
 function heatMax(){
   return coreEdgeLoads().reduce((m, v) => Math.max(m, v), 0);
@@ -3099,6 +3138,7 @@ function renderHeat(){
   };
   const loads = (snapshot && snapshot.loads) || [];
   for (const o of flat.edges) {
+    if (!laneMatches(o.e)) continue;
     const v = loads[o.i] || 0;
     if (!v) continue;
     const hits = new Set();
@@ -3224,6 +3264,8 @@ function refreshModeButtons(){
 // draw, and the lane overlay paints where it walks. null = everyone.
 function setIsolateProfile(label){
   isolateProfile = label;
+  const profileSel = $("ctrlProfile");
+  if (profileSel) profileSel.value = label || "";
   flatDirty = true;
   document.querySelectorAll("#legend .agent").forEach(row => {
     const on = !!label && row.dataset.profile === label;
@@ -3232,6 +3274,7 @@ function setIsolateProfile(label){
   });
   rebuildRoutes();
   rebuildLaneOverlay();
+  renderRouteChoices(true);  // the Charts cards dim the other profiles
   updateLegendFoot();
   markDirty();
 }
@@ -3389,6 +3432,8 @@ function setCaseUI(c){
     b.classList.toggle("active", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  const scenarioSel = $("ctrlScenario");
+  if (scenarioSel && scenarioSel.value !== c.key) scenarioSel.value = c.key;
   updateAnalysisHeader();
 }
 async function runCase(c){
@@ -5217,6 +5262,7 @@ function perfAutoDetect(){
       `<span class="n">0</span><span class="ar">0</span><span class="av">–</span>`;
     legend.appendChild(div);
   }
+  initAnalysisControls();
 
   try { initGL(); } catch (e) {
     $("loading").textContent = "WebGL / 3D library unavailable in this browser.";
