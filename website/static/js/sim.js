@@ -1916,11 +1916,25 @@ function setSatSource(src){
   const wrap = $("cesiumWrap");
   if (wrap) wrap.hidden = satSource !== "3d";
   const btn = $("satSourceBtn");
-  if (btn) btn.textContent = satSource === "3d" ? "Google 2D" : satSource === "google" ? "Esri tiles" : "3D Earth";
+  if (btn) {
+    // The label names the CURRENT source; the attribution line below spells
+    // it out and clicking cycles 3D Earth -> Google 2D -> Esri tiles.
+    const label = satSource === "3d" ? "3D Earth" : satSource === "google" ? "Google 2D" : "Esri";
+    btn.textContent = label;
+    btn.title = "Satellite source - click to switch";
+    btn.setAttribute("aria-label", `Switch satellite source (currently ${label})`);
+  }
   const keyBtn = $("satKeyBtn");
   if (keyBtn) {
     keyBtn.hidden = satSource !== "3d";
-    keyBtn.textContent = getIonToken() ? "Ion token ✓" : getGoogleKey() ? "Google key ✓" : "Add API key";
+    const hasKey = Boolean(getIonToken() || getGoogleKey());
+    keyBtn.textContent = hasKey ? "Key ✓" : "Key";
+    keyBtn.title = hasKey
+      ? "Cesium ion / Google key saved in this browser - click to replace or remove"
+      : "Add a Cesium ion or Google Maps key for terrain, buildings and photorealistic tiles";
+    keyBtn.setAttribute("aria-label", hasKey
+      ? "Replace or remove the saved map API key"
+      : "Add your Google Maps API key for photorealistic 3D tiles");
   }
   setSatAttrForSource();
   mountCesiumHost();
@@ -2766,7 +2780,10 @@ function initFigureHelpButtons(){
     "1/2/3 — camera presets · R — reset view<br>" +
     "Space/P — play or pause · [ ] — speed · 0 — 1× speed<br>" +
     "L — parameter lab · Esc — close panel/tooltip<br>" +
-    "Click a lane to close/reopen it.";
+    "<b>Touch</b><br>" +
+    "Drag to orbit · pinch to zoom · two fingers to pan · tap a person or lane · double-tap resets<br>" +
+    "<b>Map</b><br>" +
+    "Bottom-left: camera views and tilt. Right: compass, scale, satellite inset (click it for the side-by-side view). Click a lane to close/reopen it. The full guide is under Documentation → Simulation guide.";
   wrap.appendChild(panel);
   helpBtn.addEventListener("click", () => {
     panel.hidden = !panel.hidden;

@@ -514,10 +514,14 @@ def test_touch_controls_pan_select_follow_and_hints():
     src = _sim_sources()
     for token in (
         "pinchMid", "panTargetBy", "tooltipPinned", "lastTap",
-        "viewFollow", "followId", "touchHint", "kbdHint",
-        "reducedMotionMQ",
+        "viewFollow", "followId", "reducedMotionMQ",
     ):
         assert token in src, token
+    # The always-on hint chips were removed from the stage (the map stays
+    # clean); gestures live in the ? help panel and the simulation guide.
+    assert "kbdHint" not in src
+    assert "touchHint" not in src
+    assert "<b>Touch</b>" in src
 
 
 def test_sim_page_links_favicon_and_theme_color():

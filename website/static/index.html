@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=zoom1">
+<link rel="stylesheet" href="/static/css/sim.css?v=mapui1">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
@@ -95,6 +95,7 @@
         <button id="viewTop" type="button" title="Plan view (key 2)">Plan</button>
         <button id="viewStreet" type="button" title="Block view (key 3)">Block</button>
         <button id="viewFollow" type="button" title="Follow a walking agent" aria-pressed="false">Follow</button>
+        <span class="segSep" aria-hidden="true"></span>
         <button id="tiltUpBtn" type="button" title="Look up (Q)" aria-label="Look up (Q)">Q</button>
         <button id="tiltDownBtn" type="button" title="Look down (E)" aria-label="Look down (E)">E</button>
       </div>
@@ -106,8 +107,6 @@
         <button type="button" class="miniExpand" id="miniExpand" aria-expanded="false" aria-controls="satPane" aria-label="Open side-by-side satellite view" title="Side-by-side satellite view">⤢</button>
         <div class="miniMapAttr">Satellite imagery © Esri, Maxar, Earthstar Geographics — as captured, not live</div>
       </div>
-      <div class="kbdHint" aria-hidden="true">Drag to orbit · Scroll to zoom · Shift+drag to pan · 1/2/3 views · WASD/Q/E</div>
-      <div class="touchHint" aria-hidden="true">Drag to orbit · Pinch to zoom · Two fingers to pan · Tap a person or lane · Double-tap resets</div>
     </section>
     <div class="satPane" id="satPane" hidden>
       <div class="satPaneBody">
@@ -116,7 +115,7 @@
         <canvas id="satPaneCanvas" role="img" aria-label="Satellite comparison view centred on the simulation view. Imagery: Google, or Esri/Maxar."></canvas>
         <button type="button" class="satPaneClose" id="satPaneClose" aria-label="Close satellite comparison view">✕</button>
       </div>
-      <div class="miniMapAttr satPaneAttr"><span id="satPaneAttrText">3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics</span><span class="satPaneBtns"><button type="button" id="satKeyBtn" aria-label="Add your Google Maps API key for photorealistic 3D tiles">Google key</button><button type="button" id="satSourceBtn" aria-label="Switch satellite source">Google 2D</button></span></div>
+      <div class="miniMapAttr satPaneAttr"><span id="satPaneAttrText">3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics</span><span class="satPaneBtns"><button type="button" id="satKeyBtn" aria-label="Add your Google Maps API key for photorealistic 3D tiles">Key</button><button type="button" id="satSourceBtn" aria-label="Switch satellite source">3D Earth</button></span></div>
     </div>
     </div>
     <div class="dock" role="group" aria-label="Simulation controls">
@@ -184,6 +183,6 @@
     </div>
   </div>
 </div>
-<script src="/static/js/sim.js?v=zoom1"></script>
+<script src="/static/js/sim.js?v=mapui1"></script>
 </body>
 </html>

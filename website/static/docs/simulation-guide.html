@@ -303,10 +303,22 @@ and a seed — not invented physics. The page opens on case 06, playing.</p>
   300 dpi PNG with scale bar, north arrow, scenario/seed and the
   demonstration disclaimer baked in; <strong>?</strong> lists the keyboard shortcuts.</li>
 <li><strong>Camera.</strong> Drag to look around in place (with inertia), wheel or
-  pinch to zoom, right-drag to pan; presets <strong>Orbit / Plan / Block</strong>.
-  The opening view settles on the core block. The camera is a damped,
-  frame-rate-independent orbit — keyboard input writes to the same
-  goal state as the pointer.</li>
+  pinch to zoom, right-drag to pan; presets <strong>Orbit / Plan / Block</strong>,
+  plus <strong>Follow</strong> (chase one walking agent) and the <strong>Q / E</strong> tilt
+  buttons. The opening view settles on the core block. The camera is a
+  damped, frame-rate-independent orbit — keyboard input writes to the
+  same goal state as the pointer.</li>
+<li><strong>Satellite comparison.</strong> The inset at the bottom right mirrors your
+  view on real imagery. Click it (or its ⤢ button) for a side-by-side
+  comparison: the right pane opens on <strong>Cesium 3D Earth</strong> synced live to
+  the simulation camera (terrain and OSM buildings when a Cesium ion
+  token is saved). The <strong>3D Earth</strong> button cycles the right pane
+  through Google 2D and Esri tiles; <strong>Key</strong> accepts a Cesium ion token
+  (free account, unlocks terrain + buildings) or a Google Maps Platform
+  key (unlocks photorealistic 3D tiles; restrict it to this domain).
+  Keys are stored only in this browser's local storage and are never
+  sent to the server. Esc or ✕ closes the comparison; the inset keeps
+  the Esri credit line required for the imagery.</li>
 <li><strong>Day/Night and isolate view.</strong> The Day/Night pills rerun the midday
   or spine-lit night case (same seed). Clicking any agent in the left
   panel isolates that cohort (the Female profile included — the
@@ -334,9 +346,11 @@ and a seed — not invented physics. The page opens on case 06, playing.</p>
   OSM footways/paths render as narrower, warmer-toned footpaths.
   <strong>Hover a lane</strong> before closing it — class and width explain most
   rerouting you will see.</li>
-<li><strong>Buildings</strong> are the 1,581 QGIS-exported OSM footprints, extruded
-  by derived heights (see Data register for the provenance split —
-  most heights are a 2-storey default, not a survey).</li>
+<li><strong>Buildings</strong> are 2,557 footprints: the 1,581 QGIS-exported OSM
+  footprints plus 976 ML-inferred fill (Microsoft Global Building
+  Footprints, drawn lighter and labelled inferred), extruded by
+  derived heights (see Data register for the provenance split — most
+  heights are a 2-storey default, not a survey).</li>
 <li><strong>Green space</strong> (6 mapped polygons: park, playground, pitch, wood,
   meadow) and <strong>facilities</strong> (28 points: civic, worship, education,
   health, food, safety) are only what OSM maps here.</li>
@@ -404,6 +418,14 @@ inside text fields):</p>
 </table></div>
 <p>The canvas itself is focusable (Tab reaches it, with a skip link), and
 focus rings stay visible throughout.</p>
+<h2>Touch gestures</h2>
+<p>On phones and tablets: drag to orbit, pinch to zoom, two fingers to
+pan, tap a person or lane to pin its tooltip, double-tap to reset the
+view. The map chrome stays out of the way on small screens: the phone
+layout stacks the stage full-bleed with a floating transport pill, the
+view stack on the right edge, and the layers popover behind the
+<strong>Layers</strong> button. The hint text that used to float over the map now
+lives here and in the <strong>?</strong> panel so the map itself stays clean.</p>
 <h2>Honest limits</h2>
 <p>One shared simulation serves every visitor — no sessions, accounts or
 persistence — which is right for a defence or classroom, not a
@@ -421,7 +443,7 @@ model is a demonstration (see Overview).</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/implementation">Implementation &amp; reproducibility</a><a href="/docs/references">References</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-17T01:59:39.732921+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-17T02:22:14.340450+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");

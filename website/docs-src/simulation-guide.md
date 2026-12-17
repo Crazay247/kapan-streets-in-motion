@@ -71,10 +71,22 @@ and a seed — not invented physics. The page opens on case 06, playing.
   300 dpi PNG with scale bar, north arrow, scenario/seed and the
   demonstration disclaimer baked in; **?** lists the keyboard shortcuts.
 - **Camera.** Drag to look around in place (with inertia), wheel or
-  pinch to zoom, right-drag to pan; presets **Orbit / Plan / Block**.
-  The opening view settles on the core block. The camera is a damped,
-  frame-rate-independent orbit — keyboard input writes to the same
-  goal state as the pointer.
+  pinch to zoom, right-drag to pan; presets **Orbit / Plan / Block**,
+  plus **Follow** (chase one walking agent) and the **Q / E** tilt
+  buttons. The opening view settles on the core block. The camera is a
+  damped, frame-rate-independent orbit — keyboard input writes to the
+  same goal state as the pointer.
+- **Satellite comparison.** The inset at the bottom right mirrors your
+  view on real imagery. Click it (or its ⤢ button) for a side-by-side
+  comparison: the right pane opens on **Cesium 3D Earth** synced live to
+  the simulation camera (terrain and OSM buildings when a Cesium ion
+  token is saved). The **3D Earth** button cycles the right pane
+  through Google 2D and Esri tiles; **Key** accepts a Cesium ion token
+  (free account, unlocks terrain + buildings) or a Google Maps Platform
+  key (unlocks photorealistic 3D tiles; restrict it to this domain).
+  Keys are stored only in this browser's local storage and are never
+  sent to the server. Esc or ✕ closes the comparison; the inset keeps
+  the Esri credit line required for the imagery.
 - **Day/Night and isolate view.** The Day/Night pills rerun the midday
   or spine-lit night case (same seed). Clicking any agent in the left
   panel isolates that cohort (the Female profile included — the
@@ -102,9 +114,11 @@ and a seed — not invented physics. The page opens on case 06, playing.
   OSM footways/paths render as narrower, warmer-toned footpaths.
   **Hover a lane** before closing it — class and width explain most
   rerouting you will see.
-- **Buildings** are the 1,581 QGIS-exported OSM footprints, extruded
-  by derived heights (see Data register for the provenance split —
-  most heights are a 2-storey default, not a survey).
+- **Buildings** are 2,557 footprints: the 1,581 QGIS-exported OSM
+  footprints plus 976 ML-inferred fill (Microsoft Global Building
+  Footprints, drawn lighter and labelled inferred), extruded by
+  derived heights (see Data register for the provenance split — most
+  heights are a 2-storey default, not a survey).
 - **Green space** (6 mapped polygons: park, playground, pitch, wood,
   meadow) and **facilities** (28 points: civic, worship, education,
   health, food, safety) are only what OSM maps here.
@@ -140,6 +154,16 @@ inside text fields):
 
 The canvas itself is focusable (Tab reaches it, with a skip link), and
 focus rings stay visible throughout.
+
+## Touch gestures
+
+On phones and tablets: drag to orbit, pinch to zoom, two fingers to
+pan, tap a person or lane to pin its tooltip, double-tap to reset the
+view. The map chrome stays out of the way on small screens: the phone
+layout stacks the stage full-bleed with a floating transport pill, the
+view stack on the right edge, and the layers popover behind the
+**Layers** button. The hint text that used to float over the map now
+lives here and in the **?** panel so the map itself stays clean.
 
 ## Honest limits
 
