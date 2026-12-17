@@ -1,0 +1,20 @@
+{
+  "source": "website/static/data/buildings.geojson (OSM + ML footprints) and data/processed/kapan_block.csv",
+  "method": "Zhang-Suen skeleton of the free corridor between building footprints; clearance band 1.0-4.5 m; 3.0 m mask around the mapped network; chains >= 10.0 m; snapped to junctions within 8.0 m; 1.0 m Douglas-Peucker",
+  "crs_compute": "EPSG:32645",
+  "crs_output": "EPSG:4326",
+  "count": 222,
+  "total_length_m": 3323.3,
+  "width_m": {
+    "median": 4.0,
+    "p10": 2.0,
+    "p90": 6.0
+  },
+  "osm_nearest_share_median": 0.59,
+  "connected_both_ends": 69,
+  "caveats": [
+    "Inferred geometry, not surveyed: every feature is a candidate for review, not an observation.",
+    "Corridors between ML-inferred footprints may be artefacts; check osm_nearest_share and imagery.",
+    "Not loaded by the simulation or the viewer; the model network is unchanged."
+  ]
+}

@@ -1,0 +1,8985 @@
+{
+ "type": "FeatureCollection",
+ "attribution": "(c) OpenStreetMap contributors, ODbL 1.0; ML footprints (c) Microsoft, CDLA Permissive 2.0",
+ "crs": "EPSG:4326",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3558603,
+      27.7380505
+     ],
+     [
+      85.3558619,
+      27.7379422
+     ],
+     [
+      85.3559321,
+      27.7379581
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j6423645637-j1887610953"
+    ],
+    "connect_dist_m": [
+     7.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3551889,
+      27.7379637
+     ],
+     [
+      85.3551919,
+      27.7379793
+     ],
+     [
+      85.3552933,
+      27.7379805
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j12880744089-j12880744095"
+    ],
+    "connect_dist_m": [
+     1.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.355304,
+      27.7379446
+     ],
+     [
+      85.3553047,
+      27.7378994
+     ],
+     [
+      85.3552541,
+      27.7378898
+     ],
+     [
+      85.3552341,
+      27.7378715
+     ],
+     [
+      85.3552352,
+      27.7377993
+     ],
+     [
+      85.3552006,
+      27.737798
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 20.9,
+    "width_m": 5.0,
+    "clearance_med_m": 2.5,
+    "osm_nearest_share": 0.75,
+    "connects": [
+     "j12880744089-j12880744095"
+    ],
+    "connect_dist_m": [
+     3.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3563792,
+      27.7379483
+     ],
+     [
+      85.3563706,
+      27.7378399
+     ],
+     [
+      85.3562896,
+      27.7378299
+     ],
+     [
+      85.3562926,
+      27.7377765
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 20.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887610953-j1887614602"
+    ],
+    "connect_dist_m": [
+     5.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.35282,
+      27.7378608
+     ],
+     [
+      85.35279,
+      27.7378334
+     ],
+     [
+      85.3527494,
+      27.7378329
+     ],
+     [
+      85.3527095,
+      27.7377873
+     ],
+     [
+      85.3527444,
+      27.7377658
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.6,
+    "width_m": 4.2,
+    "clearance_med_m": 2.12,
+    "osm_nearest_share": 0.55,
+    "connects": [
+     "j1880545919-j7132104785"
+    ],
+    "connect_dist_m": [
+     4.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3555335,
+      27.7378657
+     ],
+     [
+      85.3554979,
+      27.7378656
+     ],
+     [
+      85.355488,
+      27.7378475
+     ],
+     [
+      85.3553967,
+      27.7378464
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2910586406-j3529906738"
+    ],
+    "connect_dist_m": [
+     3.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3553767,
+      27.7378281
+     ],
+     [
+      85.3553671,
+      27.7377919
+     ],
+     [
+      85.3552759,
+      27.7377908
+     ],
+     [
+      85.3552011,
+      27.737788
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j12880744089-j12880744095"
+    ],
+    "connect_dist_m": [
+     7.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3550329,
+      27.7377608
+     ],
+     [
+      85.3551444,
+      27.7377622
+     ],
+     [
+      85.3552022,
+      27.7377643
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j12880744089-j12880744095"
+    ],
+    "connect_dist_m": [
+     5.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3541817,
+      27.7376965
+     ],
+     [
+      85.3541323,
+      27.7376147
+     ],
+     [
+      85.3541106,
+      27.73759
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.3,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887807683-j1887807674"
+    ],
+    "connect_dist_m": [
+     3.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3561456,
+      27.7377589
+     ],
+     [
+      85.3561596,
+      27.737711
+     ],
+     [
+      85.3561608,
+      27.7376298
+     ],
+     [
+      85.3560696,
+      27.7376197
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887610953-j1887614602"
+    ],
+    "connect_dist_m": [
+     5.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3559279,
+      27.7376629
+     ],
+     [
+      85.3558664,
+      27.7376444
+     ],
+     [
+      85.355868,
+      27.7375361
+     ],
+     [
+      85.3557566,
+      27.7375257
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 23.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j3529906738-j1887610953"
+    ],
+    "connect_dist_m": [
+     6.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.355217,
+      27.7375401
+     ],
+     [
+      85.3551782,
+      27.7375369
+     ],
+     [
+      85.3551796,
+      27.7374467
+     ],
+     [
+      85.3552262,
+      27.7374505
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j12880744089-j12880744095",
+     "j12880744089-j12880744095"
+    ],
+    "connect_dist_m": [
+     3.8,
+     4.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.353191,
+      27.7374772
+     ],
+     [
+      85.3531605,
+      27.7374768
+     ],
+     [
+      85.3531308,
+      27.7374313
+     ],
+     [
+      85.3530597,
+      27.7374395
+     ],
+     [
+      85.3530467,
+      27.737409
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.9,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1880545919-j1887807663"
+    ],
+    "connect_dist_m": [
+     3.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3552281,
+      27.7374319
+     ],
+     [
+      85.35519,
+      27.7374287
+     ],
+     [
+      85.3551914,
+      27.7373385
+     ],
+     [
+      85.3550901,
+      27.7373283
+     ],
+     [
+      85.3550701,
+      27.73731
+     ],
+     [
+      85.3550705,
+      27.7372829
+     ],
+     [
+      85.3550355,
+      27.73728
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 25.9,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j12880744089-j12880744095",
+     "j1869642794-j12880744089"
+    ],
+    "connect_dist_m": [
+     3.8,
+     3.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3571072,
+      27.7374245
+     ],
+     [
+      85.3570667,
+      27.737424
+     ],
+     [
+      85.3570573,
+      27.7373697
+     ],
+     [
+      85.357022,
+      27.737345
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.1,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j6423645672-j2169427089"
+    ],
+    "connect_dist_m": [
+     4.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.353942,
+      27.7373739
+     ],
+     [
+      85.3538724,
+      27.7373589
+     ],
+     [
+      85.3537923,
+      27.7372858
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.3,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887807677-j1887807651"
+    ],
+    "connect_dist_m": [
+     7.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3555459,
+      27.7373698
+     ],
+     [
+      85.3555477,
+      27.7372525
+     ],
+     [
+      85.3555979,
+      27.7372441
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j3529906738-j11364113207"
+    ],
+    "connect_dist_m": [
+     5.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3552267,
+      27.7373009
+     ],
+     [
+      85.3551919,
+      27.7373024
+     ],
+     [
+      85.355193,
+      27.7372302
+     ],
+     [
+      85.355173,
+      27.7372119
+     ],
+     [
+      85.355221,
+      27.7372099
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.8,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j12880744089-j12880744095",
+     "j12880744089-j12880744095"
+    ],
+    "connect_dist_m": [
+     3.4,
+     4.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.35233,
+      27.7372001
+     ],
+     [
+      85.3522921,
+      27.7372137
+     ],
+     [
+      85.3522827,
+      27.7371685
+     ],
+     [
+      85.3522226,
+      27.7371136
+     ],
+     [
+      85.352223,
+      27.7370866
+     ],
+     [
+      85.3522708,
+      27.7370697
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.6,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j1880545919-j1880545900",
+     "j1880545919-j1880545900"
+    ],
+    "connect_dist_m": [
+     4.0,
+     5.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3562321,
+      27.737203
+     ],
+     [
+      85.3562679,
+      27.737252
+     ],
+     [
+      85.3562684,
+      27.7372159
+     ],
+     [
+      85.3562993,
+      27.7371892
+     ],
+     [
+      85.3563297,
+      27.7371896
+     ],
+     [
+      85.3563234,
+      27.7371603
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.2,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j6423645656-j1887610953",
+     "j6423645656-j1887610953"
+    ],
+    "connect_dist_m": [
+     6.5,
+     3.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3541607,
+      27.7371831
+     ],
+     [
+      85.354129,
+      27.7371544
+     ],
+     [
+      85.3542214,
+      27.7370833
+     ],
+     [
+      85.3542477,
+      27.7371068
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 2.4,
+    "clearance_med_m": 1.21,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j1887807677-j1887807651",
+     "j1887807677-j1887807651"
+    ],
+    "connect_dist_m": [
+     4.5,
+     3.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3550486,
+      27.7371539
+     ],
+     [
+      85.3550825,
+      27.7371567
+     ],
+     [
+      85.355084,
+      27.7370574
+     ],
+     [
+      85.3550589,
+      27.7370554
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1869642794-j12880744089",
+     "j1869642794-j12880744089"
+    ],
+    "connect_dist_m": [
+     3.4,
+     2.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3554679,
+      27.7371613
+     ],
+     [
+      85.3554591,
+      27.7370709
+     ],
+     [
+      85.3552664,
+      27.7370686
+     ],
+     [
+      85.3552138,
+      27.737071
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 29.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j12880744089-j12880744095"
+    ],
+    "connect_dist_m": [
+     5.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3528015,
+      27.7370664
+     ],
+     [
+      85.3528029,
+      27.7369761
+     ],
+     [
+      85.3527921,
+      27.7369241
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887807663-j1880545900"
+    ],
+    "connect_dist_m": [
+     5.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3609708,
+      27.7371577
+     ],
+     [
+      85.3609361,
+      27.7371089
+     ],
+     [
+      85.3609159,
+      27.7371086
+     ],
+     [
+      85.360896,
+      27.7370813
+     ],
+     [
+      85.3607641,
+      27.7370797
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.6,
+    "width_m": 6.3,
+    "clearance_med_m": 3.16,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j3499301400-j3499301405"
+    ],
+    "connect_dist_m": [
+     6.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3609452,
+      27.7370392
+     ],
+     [
+      85.3608864,
+      27.7370451
+     ],
+     [
+      85.3608879,
+      27.7369458
+     ],
+     [
+      85.3609357,
+      27.7369421
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169427037-j3499301400",
+     "j2169427037-j3499301400"
+    ],
+    "connect_dist_m": [
+     5.8,
+     4.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3550747,
+      27.7369017
+     ],
+     [
+      85.3551066,
+      27.7369043
+     ],
+     [
+      85.3551081,
+      27.736805
+     ],
+     [
+      85.3550848,
+      27.7368031
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1869642793-j12880744089",
+     "j1869642793-j12880744089"
+    ],
+    "connect_dist_m": [
+     3.2,
+     2.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3530178,
+      27.7368774
+     ],
+     [
+      85.3530076,
+      27.7368522
+     ],
+     [
+      85.3531096,
+      27.7368173
+     ],
+     [
+      85.3531301,
+      27.7367995
+     ],
+     [
+      85.3531305,
+      27.7367725
+     ],
+     [
+      85.3531355,
+      27.7368399
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.6,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j1887807663-j1880545900",
+     "j1887807663-j1880545900"
+    ],
+    "connect_dist_m": [
+     3.0,
+     7.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3590976,
+      27.7369316
+     ],
+     [
+      85.3591136,
+      27.7368887
+     ],
+     [
+      85.3590937,
+      27.7368614
+     ],
+     [
+      85.359023,
+      27.7368425
+     ],
+     [
+      85.3590454,
+      27.7368001
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.9,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887610201-j6423645616",
+     "j1887610201-j360702773"
+    ],
+    "connect_dist_m": [
+     5.0,
+     5.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3554057,
+      27.7367995
+     ],
+     [
+      85.3553615,
+      27.7368171
+     ],
+     [
+      85.3553416,
+      27.7367897
+     ],
+     [
+      85.3552605,
+      27.7367888
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.6,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j3529906738-j11364113207"
+    ],
+    "connect_dist_m": [
+     4.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3550867,
+      27.7367845
+     ],
+     [
+      85.3551185,
+      27.7367871
+     ],
+     [
+      85.3551116,
+      27.7365704
+     ],
+     [
+      85.3550839,
+      27.7365806
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 24.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1869642793-j12880744089",
+     "j1869642793-j12880744089"
+    ],
+    "connect_dist_m": [
+     3.1,
+     3.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3550748,
+      27.7367785
+     ],
+     [
+      85.3550375,
+      27.7367771
+     ],
+     [
+      85.3550399,
+      27.7366147
+     ],
+     [
+      85.3550099,
+      27.7365872
+     ],
+     [
+      85.3549388,
+      27.7365954
+     ],
+     [
+      85.3549365,
+      27.7367488
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 46.3,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.04,
+    "connects": [
+     "j1869642793-j12880744089"
+    ],
+    "connect_dist_m": [
+     3.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3563949,
+      27.7367258
+     ],
+     [
+      85.356408,
+      27.7367031
+     ],
+     [
+      85.3564487,
+      27.7366946
+     ],
+     [
+      85.3564496,
+      27.7366314
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.1,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j6423645651-j1887840233"
+    ],
+    "connect_dist_m": [
+     2.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3553599,
+      27.7366695
+     ],
+     [
+      85.3553027,
+      27.736681
+     ],
+     [
+      85.3553043,
+      27.7365727
+     ],
+     [
+      85.3553601,
+      27.7365836
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j3529906738-j11364113207",
+     "j3529906738-j11364113207"
+    ],
+    "connect_dist_m": [
+     5.8,
+     5.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3575313,
+      27.7366844
+     ],
+     [
+      85.3575746,
+      27.7366989
+     ],
+     [
+      85.3576456,
+      27.7366998
+     ],
+     [
+      85.3576564,
+      27.7366548
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.1,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169427089-j2169427000"
+    ],
+    "connect_dist_m": [
+     4.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3542393,
+      27.7366132
+     ],
+     [
+      85.3542087,
+      27.7365777
+     ],
+     [
+      85.3541695,
+      27.736487
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.8,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169427049-j1869642794"
+    ],
+    "connect_dist_m": [
+     5.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3575553,
+      27.7366281
+     ],
+     [
+      85.3574948,
+      27.7366077
+     ],
+     [
+      85.3575049,
+      27.7366079
+     ],
+     [
+      85.3574959,
+      27.7365355
+     ],
+     [
+      85.3574757,
+      27.7365263
+     ],
+     [
+      85.3574763,
+      27.7364902
+     ],
+     [
+      85.357446,
+      27.7364808
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.5,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.59,
+    "connects": [
+     "j2169427089-j2169427000"
+    ],
+    "connect_dist_m": [
+     6.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3597041,
+      27.736529
+     ],
+     [
+      85.3597471,
+      27.7365803
+     ],
+     [
+      85.3597489,
+      27.736463
+     ],
+     [
+      85.3598808,
+      27.7364555
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 26.0,
+    "width_m": 5.8,
+    "clearance_med_m": 2.91,
+    "osm_nearest_share": 0.86,
+    "connects": [
+     "j5047266012-j5047266232"
+    ],
+    "connect_dist_m": [
+     7.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3550839,
+      27.7365806
+     ],
+     [
+      85.3550921,
+      27.736516
+     ],
+     [
+      85.3551731,
+      27.736526
+     ],
+     [
+      85.355204,
+      27.7364993
+     ],
+     [
+      85.3552408,
+      27.7364679
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.3,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.69,
+    "connects": [
+     "j1869642793-j12880744089",
+     "j11364113207-j11364113212"
+    ],
+    "connect_dist_m": [
+     7.2,
+     5.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3575961,
+      27.7364901
+     ],
+     [
+      85.3575575,
+      27.7364821
+     ],
+     [
+      85.3575387,
+      27.7363826
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.2,
+    "width_m": 7.6,
+    "clearance_med_m": 3.8,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169427089-j2169427000"
+    ],
+    "connect_dist_m": [
+     3.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3582168,
+      27.73649
+     ],
+     [
+      85.3582177,
+      27.7364268
+     ],
+     [
+      85.3581977,
+      27.7364085
+     ],
+     [
+      85.358137,
+      27.7363987
+     ],
+     [
+      85.3581546,
+      27.7363573
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.9,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 0.79,
+    "connects": [
+     "j1887609374-j1887609391"
+    ],
+    "connect_dist_m": [
+     4.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3563255,
+      27.7364613
+     ],
+     [
+      85.3563001,
+      27.7364582
+     ],
+     [
+      85.3563006,
+      27.7364221
+     ],
+     [
+      85.356271,
+      27.7363676
+     ],
+     [
+      85.356311,
+      27.7363584
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.7,
+    "width_m": 7.6,
+    "clearance_med_m": 3.8,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j6423645651-j1887840233",
+     "j6423645651-j1887840233"
+    ],
+    "connect_dist_m": [
+     2.5,
+     4.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3564221,
+      27.7364416
+     ],
+     [
+      85.3564238,
+      27.7363243
+     ],
+     [
+      85.3564038,
+      27.736306
+     ],
+     [
+      85.356343,
+      27.7363052
+     ],
+     [
+      85.3562985,
+      27.7363155
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 21.8,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j6423645651-j1887840233"
+    ],
+    "connect_dist_m": [
+     4.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.353872,
+      27.7363742
+     ],
+     [
+      85.3538573,
+      27.7363389
+     ],
+     [
+      85.3538168,
+      27.7363294
+     ],
+     [
+      85.3538075,
+      27.7362751
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.2,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169427049-j2591269165"
+    ],
+    "connect_dist_m": [
+     4.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3585939,
+      27.7363681
+     ],
+     [
+      85.3584418,
+      27.7363663
+     ],
+     [
+      85.3584119,
+      27.7363298
+     ],
+     [
+      85.3583713,
+      27.7363293
+     ],
+     [
+      85.3583152,
+      27.736328
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 24.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5106782876-j5106782877"
+    ],
+    "connect_dist_m": [
+     5.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3564545,
+      27.7363066
+     ],
+     [
+      85.3564559,
+      27.7362163
+     ],
+     [
+      85.3563445,
+      27.736206
+     ],
+     [
+      85.3562911,
+      27.7362227
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 21.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j6423645651-j1887840233"
+    ],
+    "connect_dist_m": [
+     5.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3588442,
+      27.736378
+     ],
+     [
+      85.3588277,
+      27.7363347
+     ],
+     [
+      85.358798,
+      27.7362893
+     ],
+     [
+      85.3586054,
+      27.736278
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 24.9,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 0.76,
+    "connects": [
+     "j360702773-j5047266012"
+    ],
+    "connect_dist_m": [
+     5.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3589914,
+      27.7363689
+     ],
+     [
+      85.3589597,
+      27.7363273
+     ],
+     [
+      85.3589608,
+      27.7362551
+     ],
+     [
+      85.3589406,
+      27.7362458
+     ],
+     [
+      85.3589413,
+      27.7362007
+     ],
+     [
+      85.3589213,
+      27.7361824
+     ],
+     [
+      85.3588546,
+      27.7361936
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.1,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j5047266012-j5047266232",
+     "j5047266012-j5107071070"
+    ],
+    "connect_dist_m": [
+     5.6,
+     6.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.357879,
+      27.7362573
+     ],
+     [
+      85.3578648,
+      27.7362872
+     ],
+     [
+      85.3577639,
+      27.7362499
+     ],
+     [
+      85.3577783,
+      27.7362195
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.8,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887609391-j2169427000",
+     "j1887609391-j2169427000"
+    ],
+    "connect_dist_m": [
+     3.6,
+     3.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3598534,
+      27.7362567
+     ],
+     [
+      85.3598641,
+      27.7362207
+     ],
+     [
+      85.3599655,
+      27.7362219
+     ],
+     [
+      85.3600092,
+      27.7362068
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.1,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5107071078-j5047266239"
+    ],
+    "connect_dist_m": [
+     4.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3597612,
+      27.7361839
+     ],
+     [
+      85.3597833,
+      27.7361926
+     ],
+     [
+      85.3596415,
+      27.7361819
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5047266243-j5047266314"
+    ],
+    "connect_dist_m": [
+     2.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3576963,
+      27.7361887
+     ],
+     [
+      85.3577147,
+      27.73615
+     ],
+     [
+      85.3576035,
+      27.7361216
+     ],
+     [
+      85.3576028,
+      27.7360979
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.4,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887609391-j2169427000",
+     "j3529887429-j1523319923"
+    ],
+    "connect_dist_m": [
+     4.7,
+     2.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3614369,
+      27.7361852
+     ],
+     [
+      85.3614776,
+      27.7361766
+     ],
+     [
+      85.3614791,
+      27.7360774
+     ],
+     [
+      85.3614789,
+      27.7360326
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.1,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j11976832407-j2169426978"
+    ],
+    "connect_dist_m": [
+     5.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3573237,
+      27.7360805
+     ],
+     [
+      85.3573094,
+      27.7361182
+     ],
+     [
+      85.3572587,
+      27.7361176
+     ],
+     [
+      85.3572288,
+      27.7360811
+     ],
+     [
+      85.3571781,
+      27.7360805
+     ],
+     [
+      85.357193,
+      27.7360413
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.0,
+    "width_m": 3.0,
+    "clearance_med_m": 1.5,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j3529887429-j2169403490",
+     "j3529887429-j2169403490"
+    ],
+    "connect_dist_m": [
+     4.4,
+     4.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3586076,
+      27.7361336
+     ],
+     [
+      85.3588003,
+      27.7361359
+     ],
+     [
+      85.3588493,
+      27.7361684
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 19.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5047266012-j5107071070"
+    ],
+    "connect_dist_m": [
+     6.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3610226,
+      27.7361033
+     ],
+     [
+      85.360991,
+      27.7361528
+     ],
+     [
+      85.3609302,
+      27.7361521
+     ],
+     [
+      85.3609102,
+      27.7361338
+     ],
+     [
+      85.3609106,
+      27.7361067
+     ],
+     [
+      85.3609426,
+      27.7360625
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.8,
+    "width_m": 4.2,
+    "clearance_med_m": 2.12,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426988-j11976832407",
+     "j2169426988-j11976832407"
+    ],
+    "connect_dist_m": [
+     6.3,
+     5.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3529814,
+      27.7360657
+     ],
+     [
+      85.3529997,
+      27.7360308
+     ],
+     [
+      85.3530404,
+      27.7360223
+     ],
+     [
+      85.3530413,
+      27.7359591
+     ],
+     [
+      85.3530212,
+      27.7359498
+     ],
+     [
+      85.3530115,
+      27.7359226
+     ],
+     [
+      85.3530642,
+      27.7359167
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.5,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1869636343-j2591269164",
+     "j2591269164-j2591274684"
+    ],
+    "connect_dist_m": [
+     4.3,
+     5.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3592166,
+      27.7361047
+     ],
+     [
+      85.3591866,
+      27.7360773
+     ],
+     [
+      85.3591884,
+      27.7359599
+     ],
+     [
+      85.3591938,
+      27.7359043
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 17.2,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1523319923-j5106884554"
+    ],
+    "connect_dist_m": [
+     6.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.358091,
+      27.7360823
+     ],
+     [
+      85.3582533,
+      27.7360842
+     ],
+     [
+      85.3583216,
+      27.7361095
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5106782876-j5106782877"
+    ],
+    "connect_dist_m": [
+     7.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.353792,
+      27.7359524
+     ],
+     [
+      85.3537308,
+      27.7359763
+     ],
+     [
+      85.353721,
+      27.7359582
+     ],
+     [
+      85.3536196,
+      27.735957
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.07,
+    "connects": [
+     "j2169427049-j2591269165"
+    ],
+    "connect_dist_m": [
+     6.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.359568,
+      27.7359994
+     ],
+     [
+      85.359603,
+      27.7360461
+     ],
+     [
+      85.3597145,
+      27.7360474
+     ],
+     [
+      85.3597199,
+      27.7360952
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5047266285-j5047266287",
+     "j5047266243-j5107071075"
+    ],
+    "connect_dist_m": [
+     6.2,
+     5.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3576811,
+      27.7360699
+     ],
+     [
+      85.3576559,
+      27.736014
+     ],
+     [
+      85.3577167,
+      27.7360147
+     ],
+     [
+      85.3577373,
+      27.7359969
+     ],
+     [
+      85.3577378,
+      27.7359608
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.8,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j3529887429-j1523319923"
+    ],
+    "connect_dist_m": [
+     6.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3616111,
+      27.7360324
+     ],
+     [
+      85.3616112,
+      27.7360609
+     ],
+     [
+      85.3617227,
+      27.7360622
+     ],
+     [
+      85.3617227,
+      27.7360322
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j11976832407-j2169426978",
+     "j11976832407-j2169426978"
+    ],
+    "connect_dist_m": [
+     3.2,
+     3.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3565101,
+      27.7359823
+     ],
+     [
+      85.3565116,
+      27.735883
+     ],
+     [
+      85.3564612,
+      27.7358644
+     ],
+     [
+      85.356435,
+      27.7358412
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.4,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887840233-j1887840219"
+    ],
+    "connect_dist_m": [
+     3.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.358934,
+      27.7360111
+     ],
+     [
+      85.3590253,
+      27.7360122
+     ],
+     [
+      85.3590458,
+      27.7359944
+     ],
+     [
+      85.3590464,
+      27.7359583
+     ],
+     [
+      85.3590527,
+      27.7358933
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.8,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j1523319923-j5106884554"
+    ],
+    "connect_dist_m": [
+     7.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3573449,
+      27.735908
+     ],
+     [
+      85.3572818,
+      27.7359283
+     ],
+     [
+      85.3572824,
+      27.7358922
+     ],
+     [
+      85.3572221,
+      27.7358554
+     ],
+     [
+      85.3572057,
+      27.735854
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.2,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j11976832419-j2169403481",
+     "j2169403490-j11976832419"
+    ],
+    "connect_dist_m": [
+     6.6,
+     1.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3613284,
+      27.7359763
+     ],
+     [
+      85.3614501,
+      27.7359777
+     ],
+     [
+      85.3614591,
+      27.7360232
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j11976832407-j2169426978"
+    ],
+    "connect_dist_m": [
+     5.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3566735,
+      27.735912
+     ],
+     [
+      85.3568053,
+      27.7359136
+     ],
+     [
+      85.3568252,
+      27.7359325
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169403490-j1887840219"
+    ],
+    "connect_dist_m": [
+     2.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3592125,
+      27.7359057
+     ],
+     [
+      85.3592089,
+      27.7359421
+     ],
+     [
+      85.3593509,
+      27.7359438
+     ],
+     [
+      85.3593473,
+      27.7359039
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1523319923-j5106884554",
+     "j5106884554-j5047266285"
+    ],
+    "connect_dist_m": [
+     4.1,
+     4.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.360848,
+      27.7360082
+     ],
+     [
+      85.3608519,
+      27.7359616
+     ],
+     [
+      85.3607809,
+      27.7359608
+     ],
+     [
+      85.3607609,
+      27.7359425
+     ],
+     [
+      85.3607613,
+      27.7359154
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.8,
+    "width_m": 5.7,
+    "clearance_med_m": 2.83,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426988-j11976832407"
+    ],
+    "connect_dist_m": [
+     5.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3618932,
+      27.7360272
+     ],
+     [
+      85.3618965,
+      27.735974
+     ],
+     [
+      85.3619073,
+      27.735929
+     ],
+     [
+      85.3619987,
+      27.7359211
+     ],
+     [
+      85.3620003,
+      27.7358128
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 26.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j11976832407-j2169426978"
+    ],
+    "connect_dist_m": [
+     5.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3566534,
+      27.7358938
+     ],
+     [
+      85.3566438,
+      27.7358575
+     ],
+     [
+      85.3565729,
+      27.7358567
+     ],
+     [
+      85.3565703,
+      27.7358158
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887840213-j1887840219"
+    ],
+    "connect_dist_m": [
+     4.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3542604,
+      27.7358382
+     ],
+     [
+      85.3543214,
+      27.7358299
+     ],
+     [
+      85.354323,
+      27.7357216
+     ],
+     [
+      85.3543246,
+      27.7356854
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.05,
+    "connects": [
+     "j2169426900-j2169426937"
+    ],
+    "connect_dist_m": [
+     4.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3562452,
+      27.7358516
+     ],
+     [
+      85.3562387,
+      27.7358166
+     ],
+     [
+      85.35633,
+      27.7358177
+     ],
+     [
+      85.3563505,
+      27.7357999
+     ],
+     [
+      85.3563512,
+      27.7357548
+     ],
+     [
+      85.3564113,
+      27.7357078
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.8,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j1887840233-j1887840219",
+     "j1887840213-j1887840219"
+    ],
+    "connect_dist_m": [
+     3.9,
+     7.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3572057,
+      27.735854
+     ],
+     [
+      85.3571719,
+      27.7358187
+     ],
+     [
+      85.3571622,
+      27.7357915
+     ],
+     [
+      85.3570912,
+      27.7357906
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169403490-j11976832419"
+    ],
+    "connect_dist_m": [
+     5.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3590922,
+      27.7358951
+     ],
+     [
+      85.359099,
+      27.7358325
+     ],
+     [
+      85.3592004,
+      27.7358337
+     ],
+     [
+      85.3592591,
+      27.7358344
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j1523319923-j5106884554",
+     "j5106884554-j5107071089"
+    ],
+    "connect_dist_m": [
+     7.0,
+     5.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3536842,
+      27.7358091
+     ],
+     [
+      85.3536734,
+      27.73575
+     ],
+     [
+      85.3536846,
+      27.7356779
+     ],
+     [
+      85.3537657,
+      27.7356789
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.1,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.5,
+    "connects": [
+     "j2591269165-j2591274684"
+    ],
+    "connect_dist_m": [
+     6.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3539998,
+      27.7357581
+     ],
+     [
+      85.3539575,
+      27.7357444
+     ],
+     [
+      85.3539476,
+      27.7357262
+     ],
+     [
+      85.3538158,
+      27.7357246
+     ],
+     [
+      85.3537958,
+      27.7357063
+     ],
+     [
+      85.3537866,
+      27.7356431
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 25.1,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.97,
+    "connects": [
+     "j1869642792-j2169426941"
+    ],
+    "connect_dist_m": [
+     4.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3541326,
+      27.7356789
+     ],
+     [
+      85.35413,
+      27.7357374
+     ],
+     [
+      85.3541909,
+      27.7357381
+     ],
+     [
+      85.3542016,
+      27.7357021
+     ],
+     [
+      85.3542025,
+      27.7356813
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.1,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.58,
+    "connects": [
+     "j2169426900-j2169426937",
+     "j2169426900-j2169426937"
+    ],
+    "connect_dist_m": [
+     6.5,
+     2.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3541136,
+      27.7356783
+     ],
+     [
+      85.3540796,
+      27.7357187
+     ],
+     [
+      85.354071,
+      27.7356194
+     ],
+     [
+      85.3541251,
+      27.7356295
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.0,
+    "width_m": 8.0,
+    "clearance_med_m": 4.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426900-j2169426937",
+     "j2169426900-j2169426937"
+    ],
+    "connect_dist_m": [
+     5.6,
+     5.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3539998,
+      27.7357581
+     ],
+     [
+      85.3539682,
+      27.7357084
+     ],
+     [
+      85.353961,
+      27.7355097
+     ],
+     [
+      85.353931,
+      27.7354823
+     ],
+     [
+      85.3538904,
+      27.7354818
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 30.3,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.38,
+    "connects": [
+     "j1869642792-j2169426941"
+    ],
+    "connect_dist_m": [
+     6.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3544468,
+      27.7356587
+     ],
+     [
+      85.3545064,
+      27.7356697
+     ],
+     [
+      85.3546079,
+      27.7356618
+     ],
+     [
+      85.3546041,
+      27.7357031
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426920-j2169426937",
+     "j2169426935-j12170671290"
+    ],
+    "connect_dist_m": [
+     6.0,
+     4.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3547299,
+      27.7356452
+     ],
+     [
+      85.3547225,
+      27.7354647
+     ],
+     [
+      85.3547451,
+      27.7354217
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 20.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.59,
+    "connects": [
+     "j2169426935-j2169426920"
+    ],
+    "connect_dist_m": [
+     5.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3601577,
+      27.7356807
+     ],
+     [
+      85.3601568,
+      27.7356375
+     ],
+     [
+      85.3603192,
+      27.7356304
+     ],
+     [
+      85.3603084,
+      27.7356785
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.0,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j1523319889-j5106883813",
+     "j1523319889-j5106883813"
+    ],
+    "connect_dist_m": [
+     4.8,
+     5.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3612218,
+      27.7356411
+     ],
+     [
+      85.3611711,
+      27.7356405
+     ],
+     [
+      85.3611411,
+      27.7356131
+     ],
+     [
+      85.3611414,
+      27.735595
+     ],
+     [
+      85.3611284,
+      27.7355475
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.2,
+    "width_m": 4.2,
+    "clearance_med_m": 2.12,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j5107071079-j2169403475"
+    ],
+    "connect_dist_m": [
+     5.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3604116,
+      27.7356677
+     ],
+     [
+      85.3604005,
+      27.7356223
+     ],
+     [
+      85.3603396,
+      27.7356216
+     ],
+     [
+      85.3603196,
+      27.7356033
+     ],
+     [
+      85.360321,
+      27.7355131
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.8,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5106883813-j5107071079"
+    ],
+    "connect_dist_m": [
+     5.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3553806,
+      27.7355447
+     ],
+     [
+      85.3552793,
+      27.7355345
+     ],
+     [
+      85.355221,
+      27.7355553
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426947-j360702785"
+    ],
+    "connect_dist_m": [
+     6.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3594716,
+      27.7356129
+     ],
+     [
+      85.3594679,
+      27.7355842
+     ],
+     [
+      85.3594595,
+      27.7354668
+     ],
+     [
+      85.3595025,
+      27.7355004
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5106884558-j5106884559",
+     "j5106884558-j5047265786"
+    ],
+    "connect_dist_m": [
+     3.2,
+     5.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3533355,
+      27.7354822
+     ],
+     [
+      85.3533019,
+      27.7354929
+     ],
+     [
+      85.3531905,
+      27.7354825
+     ],
+     [
+      85.3531708,
+      27.7354462
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.5,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2591274684-j2169426887"
+    ],
+    "connect_dist_m": [
+     3.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3577643,
+      27.7355459
+     ],
+     [
+      85.3577444,
+      27.7355186
+     ],
+     [
+      85.3577041,
+      27.7355001
+     ],
+     [
+      85.3577044,
+      27.735482
+     ],
+     [
+      85.3576625,
+      27.7354479
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.1,
+    "width_m": 5.7,
+    "clearance_med_m": 2.83,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j11976832419-j4071276002"
+    ],
+    "connect_dist_m": [
+     5.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3536675,
+      27.7354701
+     ],
+     [
+      85.3536679,
+      27.7354431
+     ],
+     [
+      85.3535875,
+      27.735388
+     ],
+     [
+      85.3536077,
+      27.7353356
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 6.3,
+    "clearance_med_m": 3.16,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426878-j2169426887"
+    ],
+    "connect_dist_m": [
+     6.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3540127,
+      27.7354472
+     ],
+     [
+      85.3540146,
+      27.7353208
+     ],
+     [
+      85.3539032,
+      27.7353105
+     ],
+     [
+      85.3538784,
+      27.7352697
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 25.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426890-j2169426878"
+    ],
+    "connect_dist_m": [
+     5.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3556861,
+      27.7354671
+     ],
+     [
+      85.3557672,
+      27.735468
+     ],
+     [
+      85.355768,
+      27.7354139
+     ],
+     [
+      85.355787,
+      27.7353655
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.0,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j360702785-j3652892995"
+    ],
+    "connect_dist_m": [
+     5.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3555546,
+      27.7354384
+     ],
+     [
+      85.355556,
+      27.7353482
+     ],
+     [
+      85.3556068,
+      27.7353398
+     ],
+     [
+      85.3556174,
+      27.7353129
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.1,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j360702785-j3652892995"
+    ],
+    "connect_dist_m": [
+     3.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3583742,
+      27.7354629
+     ],
+     [
+      85.3583945,
+      27.7354631
+     ],
+     [
+      85.3584254,
+      27.7354274
+     ],
+     [
+      85.3584661,
+      27.7354189
+     ],
+     [
+      85.3585282,
+      27.7353944
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.1,
+    "width_m": 7.2,
+    "clearance_med_m": 3.61,
+    "osm_nearest_share": 0.6,
+    "connects": [
+     "j2169403456-j5106999996"
+    ],
+    "connect_dist_m": [
+     6.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3551219,
+      27.7353356
+     ],
+     [
+      85.3551914,
+      27.7353078
+     ],
+     [
+      85.3553131,
+      27.7353092
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 8.0,
+    "clearance_med_m": 4.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426947-j360702785"
+    ],
+    "connect_dist_m": [
+     7.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3593973,
+      27.7353225
+     ],
+     [
+      85.3593601,
+      27.7353302
+     ],
+     [
+      85.35937,
+      27.7353484
+     ],
+     [
+      85.3594207,
+      27.735349
+     ],
+     [
+      85.3594216,
+      27.7352858
+     ],
+     [
+      85.3593894,
+      27.7352925
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.2,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5106898365-j5106898364",
+     "j5106898365-j5106898364"
+    ],
+    "connect_dist_m": [
+     3.8,
+     3.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3530083,
+      27.7352015
+     ],
+     [
+      85.353063,
+      27.7351922
+     ],
+     [
+      85.3530934,
+      27.7351926
+     ],
+     [
+      85.3531243,
+      27.7351658
+     ],
+     [
+      85.3531248,
+      27.7351297
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426903-j6225651410"
+    ],
+    "connect_dist_m": [
+     5.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3601707,
+      27.7352752
+     ],
+     [
+      85.3601218,
+      27.735267
+     ],
+     [
+      85.3601236,
+      27.7351497
+     ],
+     [
+      85.3601948,
+      27.7351617
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j1523319889-j2169403419",
+     "j1523319889-j2169403419"
+    ],
+    "connect_dist_m": [
+     4.9,
+     7.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3619463,
+      27.7351859
+     ],
+     [
+      85.3618981,
+      27.7351888
+     ],
+     [
+      85.3618896,
+      27.7350804
+     ],
+     [
+      85.3619381,
+      27.7350775
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169403475-j2169403422",
+     "j2169403475-j2169403422"
+    ],
+    "connect_dist_m": [
+     4.8,
+     4.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3528112,
+      27.7350719
+     ],
+     [
+      85.3529127,
+      27.7350731
+     ],
+     [
+      85.3529783,
+      27.7350619
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426903-j6225651410"
+    ],
+    "connect_dist_m": [
+     6.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3590899,
+      27.7350241
+     ],
+     [
+      85.3591213,
+      27.7350205
+     ],
+     [
+      85.3592227,
+      27.7350217
+     ],
+     [
+      85.3592947,
+      27.7350153
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5107026673-j5107026677",
+     "j5107026665-j5107026666"
+    ],
+    "connect_dist_m": [
+     3.1,
+     7.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3529473,
+      27.734918
+     ],
+     [
+      85.3528948,
+      27.7349104
+     ],
+     [
+      85.3528035,
+      27.7349093
+     ],
+     [
+      85.3527835,
+      27.734891
+     ],
+     [
+      85.352785,
+      27.7347918
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 22.8,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.52,
+    "connects": [
+     "j2169426903-j6225651410"
+    ],
+    "connect_dist_m": [
+     5.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3617795,
+      27.7349798
+     ],
+     [
+      85.36177,
+      27.7349346
+     ],
+     [
+      85.36175,
+      27.7349163
+     ],
+     [
+      85.3616992,
+      27.7349247
+     ],
+     [
+      85.3616527,
+      27.7349013
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169403475-j2169403406"
+    ],
+    "connect_dist_m": [
+     5.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3537274,
+      27.7348571
+     ],
+     [
+      85.3536774,
+      27.7348114
+     ],
+     [
+      85.3536266,
+      27.7348108
+     ],
+     [
+      85.353596,
+      27.7348285
+     ],
+     [
+      85.3535356,
+      27.7348591
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.7,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426878-j1887612131"
+    ],
+    "connect_dist_m": [
+     6.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3580349,
+      27.7348214
+     ],
+     [
+      85.358029,
+      27.734809
+     ],
+     [
+      85.3580089,
+      27.7347907
+     ],
+     [
+      85.3580095,
+      27.7347546
+     ],
+     [
+      85.3580402,
+      27.7347369
+     ],
+     [
+      85.3580299,
+      27.7347356
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.4,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169403409-j3482097432",
+     "j2169403409-j2169403343"
+    ],
+    "connect_dist_m": [
+     1.5,
+     1.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3586048,
+      27.734821
+     ],
+     [
+      85.3586477,
+      27.7348073
+     ],
+     [
+      85.358597,
+      27.7348067
+     ],
+     [
+      85.3585876,
+      27.7347614
+     ],
+     [
+      85.3587094,
+      27.7347539
+     ],
+     [
+      85.3587726,
+      27.7347581
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 22.1,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5047801503-j5047801505",
+     "j5107026677-j5107026687"
+    ],
+    "connect_dist_m": [
+     4.5,
+     6.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3519346,
+      27.7346823
+     ],
+     [
+      85.3520666,
+      27.7346749
+     ],
+     [
+      85.3521071,
+      27.7346775
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j1896097597-j1835463071"
+    ],
+    "connect_dist_m": [
+     4.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3593178,
+      27.7347701
+     ],
+     [
+      85.3591859,
+      27.7347685
+     ],
+     [
+      85.3591774,
+      27.7346601
+     ],
+     [
+      85.3592092,
+      27.7346628
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 25.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5106999977-j5106999972"
+    ],
+    "connect_dist_m": [
+     3.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.358025,
+      27.7347236
+     ],
+     [
+      85.3579589,
+      27.734745
+     ],
+     [
+      85.3579183,
+      27.7347445
+     ],
+     [
+      85.3578885,
+      27.734708
+     ],
+     [
+      85.3578377,
+      27.7347074
+     ],
+     [
+      85.3578177,
+      27.7346891
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.8,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169403409-j2169403343"
+    ],
+    "connect_dist_m": [
+     6.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3583765,
+      27.7346919
+     ],
+     [
+      85.3583955,
+      27.734714
+     ],
+     [
+      85.3584064,
+      27.734669
+     ],
+     [
+      85.3584571,
+      27.7346696
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169403409-j3482097432"
+    ],
+    "connect_dist_m": [
+     3.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3589688,
+      27.7347426
+     ],
+     [
+      85.3589639,
+      27.7346937
+     ],
+     [
+      85.3589654,
+      27.7345944
+     ],
+     [
+      85.3589253,
+      27.7345579
+     ],
+     [
+      85.3588542,
+      27.7345661
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 23.7,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.18,
+    "connects": [
+     "j5107026677-j5107026687"
+    ],
+    "connect_dist_m": [
+     5.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3521137,
+      27.7345972
+     ],
+     [
+      85.3520577,
+      27.7345936
+     ],
+     [
+      85.3519463,
+      27.7345832
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.69,
+    "connects": [
+     "j1896097597-j1835463071"
+    ],
+    "connect_dist_m": [
+     5.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3592092,
+      27.7346628
+     ],
+     [
+      85.3591574,
+      27.7346419
+     ],
+     [
+      85.3591578,
+      27.7346148
+     ],
+     [
+      85.3591076,
+      27.7345781
+     ],
+     [
+      85.3591084,
+      27.7345239
+     ],
+     [
+      85.3590799,
+      27.7345223
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.4,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 0.53,
+    "connects": [
+     "j5106999977-j5106999972",
+     "j2169426853-j5107026677"
+    ],
+    "connect_dist_m": [
+     5.6,
+     2.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3605659,
+      27.734609
+     ],
+     [
+      85.3605275,
+      27.7345949
+     ],
+     [
+      85.3605299,
+      27.7344325
+     ],
+     [
+      85.3605854,
+      27.7344337
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.0,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2066262592-j3529887428",
+     "j2066262592-j3529887428"
+    ],
+    "connect_dist_m": [
+     4.1,
+     5.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3606813,
+      27.7344794
+     ],
+     [
+      85.3606408,
+      27.7344789
+     ],
+     [
+      85.3606108,
+      27.7344515
+     ],
+     [
+      85.3606113,
+      27.7344154
+     ],
+     [
+      85.3605855,
+      27.7344167
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.67,
+    "connects": [
+     "j2066262592-j3529887428"
+    ],
+    "connect_dist_m": [
+     2.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.359043,
+      27.7344742
+     ],
+     [
+      85.3590487,
+      27.734451
+     ],
+     [
+      85.3591198,
+      27.7344428
+     ],
+     [
+      85.3591303,
+      27.7344159
+     ],
+     [
+      85.359142,
+      27.7344721
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.2,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426853-j3482097432",
+     "j5106999978-j2169426853"
+    ],
+    "connect_dist_m": [
+     2.6,
+     6.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3589925,
+      27.7344644
+     ],
+     [
+      85.3589981,
+      27.7344414
+     ],
+     [
+      85.3589993,
+      27.7343602
+     ],
+     [
+      85.3590299,
+      27.7343515
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.2,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426853-j3482097432"
+    ],
+    "connect_dist_m": [
+     2.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3587747,
+      27.7344224
+     ],
+     [
+      85.3587861,
+      27.7343757
+     ],
+     [
+      85.3587888,
+      27.7341952
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 20.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426853-j3482097432"
+    ],
+    "connect_dist_m": [
+     5.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3599193,
+      27.7343119
+     ],
+     [
+      85.359892,
+      27.7343527
+     ],
+     [
+      85.3598622,
+      27.7343163
+     ],
+     [
+      85.3598013,
+      27.7343155
+     ],
+     [
+      85.3597806,
+      27.7343424
+     ],
+     [
+      85.3597529,
+      27.7343776
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.6,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.21,
+    "connects": [
+     "j2066262592-j2169426830",
+     "j2169426832-j5106999970"
+    ],
+    "connect_dist_m": [
+     5.3,
+     4.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.353704,
+      27.7342326
+     ],
+     [
+      85.3536652,
+      27.7342697
+     ],
+     [
+      85.3536655,
+      27.7342517
+     ],
+     [
+      85.3536054,
+      27.7341968
+     ],
+     [
+      85.3536311,
+      27.7341723
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.5,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426799-j6225657001",
+     "j2169426799-j6225657001"
+    ],
+    "connect_dist_m": [
+     5.6,
+     3.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3616904,
+      27.7344027
+     ],
+     [
+      85.3617582,
+      27.7343658
+     ],
+     [
+      85.3618397,
+      27.7343487
+     ],
+     [
+      85.3618705,
+      27.734322
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.5,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169403406-j5083293154"
+    ],
+    "connect_dist_m": [
+     7.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3524182,
+      27.7342278
+     ],
+     [
+      85.3523573,
+      27.7342271
+     ],
+     [
+      85.3523373,
+      27.7342088
+     ],
+     [
+      85.3523379,
+      27.7341727
+     ],
+     [
+      85.3522772,
+      27.7341848
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.8,
+    "width_m": 5.7,
+    "clearance_med_m": 2.83,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j14021718060-j10113668086"
+    ],
+    "connect_dist_m": [
+     6.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3604915,
+      27.7342876
+     ],
+     [
+      85.3604926,
+      27.7342154
+     ],
+     [
+      85.360513,
+      27.7342066
+     ],
+     [
+      85.3605826,
+      27.7342091
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2066262592-j3529887428"
+    ],
+    "connect_dist_m": [
+     6.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3535472,
+      27.7341028
+     ],
+     [
+      85.3535254,
+      27.7341237
+     ],
+     [
+      85.3534353,
+      27.7340414
+     ],
+     [
+      85.3534528,
+      27.7340247
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.7,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426799-j6225657001",
+     "j2169426799-j6225657001"
+    ],
+    "connect_dist_m": [
+     3.2,
+     2.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3585355,
+      27.7341742
+     ],
+     [
+      85.3585362,
+      27.7341291
+     ],
+     [
+      85.3585162,
+      27.7341108
+     ],
+     [
+      85.3585193,
+      27.7339032
+     ],
+     [
+      85.3585741,
+      27.7339037
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 30.8,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j6335193731-j6335193728"
+    ],
+    "connect_dist_m": [
+     5.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3605835,
+      27.7341906
+     ],
+     [
+      85.3605335,
+      27.7341888
+     ],
+     [
+      85.3605345,
+      27.7341257
+     ],
+     [
+      85.3604535,
+      27.7341157
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.1,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2066262592-j3529887428"
+    ],
+    "connect_dist_m": [
+     4.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3606758,
+      27.7341725
+     ],
+     [
+      85.3606774,
+      27.7340642
+     ],
+     [
+      85.3606207,
+      27.7340464
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2066262592-j3529887428"
+    ],
+    "connect_dist_m": [
+     5.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3553905,
+      27.7340537
+     ],
+     [
+      85.3553318,
+      27.7340639
+     ],
+     [
+      85.3552304,
+      27.7340627
+     ],
+     [
+      85.3552107,
+      27.7340264
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.5,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j6225657015-j12989071370"
+    ],
+    "connect_dist_m": [
+     5.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3542874,
+      27.7340844
+     ],
+     [
+      85.3542571,
+      27.7340331
+     ],
+     [
+      85.3542179,
+      27.7339424
+     ],
+     [
+      85.3541776,
+      27.7339238
+     ],
+     [
+      85.3541497,
+      27.7338737
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.2,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j6225656988-j11399629551",
+     "j6225656988-j6225656990"
+    ],
+    "connect_dist_m": [
+     6.4,
+     6.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3546834,
+      27.7340111
+     ],
+     [
+      85.3548354,
+      27.7340219
+     ],
+     [
+      85.354856,
+      27.7340041
+     ],
+     [
+      85.3548575,
+      27.7339048
+     ],
+     [
+      85.3546751,
+      27.7338936
+     ],
+     [
+      85.3546646,
+      27.7339116
+     ],
+     [
+      85.3546417,
+      27.7338794
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 49.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j6225656988-j11399629551"
+    ],
+    "connect_dist_m": [
+     4.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3606152,
+      27.7340602
+     ],
+     [
+      85.3605661,
+      27.7340448
+     ],
+     [
+      85.3605567,
+      27.7339996
+     ],
+     [
+      85.3604755,
+      27.7339986
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.1,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2066262592-j3529887428"
+    ],
+    "connect_dist_m": [
+     5.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3604452,
+      27.7339892
+     ],
+     [
+      85.3604474,
+      27.7338449
+     ],
+     [
+      85.3604864,
+      27.7338073
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.65,
+    "connects": [
+     "j3529887428-j2169426758"
+    ],
+    "connect_dist_m": [
+     5.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3589444,
+      27.7339624
+     ],
+     [
+      85.358985,
+      27.7339629
+     ],
+     [
+      85.3589855,
+      27.7339268
+     ],
+     [
+      85.3589555,
+      27.7338994
+     ],
+     [
+      85.3589789,
+      27.7338708
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2910320729-j1523319730"
+    ],
+    "connect_dist_m": [
+     3.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3580833,
+      27.7338878
+     ],
+     [
+      85.3580826,
+      27.7339341
+     ],
+     [
+      85.3580728,
+      27.733916
+     ],
+     [
+      85.3578801,
+      27.7339137
+     ],
+     [
+      85.3578805,
+      27.7338854
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 21.2,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169403343-j6335193731",
+     "j2169403343-j6335193731"
+    ],
+    "connect_dist_m": [
+     5.1,
+     3.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3540573,
+      27.7339144
+     ],
+     [
+      85.3540264,
+      27.7338589
+     ],
+     [
+      85.3539869,
+      27.7337862
+     ],
+     [
+      85.3539873,
+      27.7337591
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.9,
+    "width_m": 7.2,
+    "clearance_med_m": 3.61,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j6225656988-j6225656990"
+    ],
+    "connect_dist_m": [
+     6.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3585743,
+      27.7338856
+     ],
+     [
+      85.3585094,
+      27.733885
+     ],
+     [
+      85.3584587,
+      27.7338844
+     ],
+     [
+      85.3584492,
+      27.7338392
+     ],
+     [
+      85.3584293,
+      27.7338775
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.1,
+    "width_m": 5.2,
+    "clearance_med_m": 2.62,
+    "osm_nearest_share": 0.42,
+    "connects": [
+     "j6335193731-j6335193728",
+     "j2169403343-j6335193731"
+    ],
+    "connect_dist_m": [
+     6.4,
+     4.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3593084,
+      27.7338347
+     ],
+     [
+      85.3593311,
+      27.7338767
+     ],
+     [
+      85.3594231,
+      27.7338327
+     ],
+     [
+      85.3594024,
+      27.7337944
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.3,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426796-j2910320729",
+     "j2169426796-j2910320729"
+    ],
+    "connect_dist_m": [
+     5.2,
+     4.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3584293,
+      27.7338775
+     ],
+     [
+      85.3584394,
+      27.733821
+     ],
+     [
+      85.3584204,
+      27.7337306
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169403343-j6335193731"
+    ],
+    "connect_dist_m": [
+     6.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3557134,
+      27.7337341
+     ],
+     [
+      85.3557215,
+      27.7337797
+     ],
+     [
+      85.3557413,
+      27.7338161
+     ],
+     [
+      85.3557717,
+      27.7338164
+     ],
+     [
+      85.3557824,
+      27.7337805
+     ],
+     [
+      85.3557726,
+      27.7337258
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.6,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j6225657015-j6225657014",
+     "j6225657015-j6225657014"
+    ],
+    "connect_dist_m": [
+     5.1,
+     6.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3528907,
+      27.7337003
+     ],
+     [
+      85.352923,
+      27.7337103
+     ],
+     [
+      85.3529433,
+      27.7337106
+     ],
+     [
+      85.3529537,
+      27.7336927
+     ],
+     [
+      85.3530754,
+      27.7336941
+     ],
+     [
+      85.3531072,
+      27.7337285
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.2,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.72,
+    "connects": [
+     "j360702794-j2169426799",
+     "j2169426799-j2169426733"
+    ],
+    "connect_dist_m": [
+     3.4,
+     4.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3531933,
+      27.7337209
+     ],
+     [
+      85.3531874,
+      27.7336684
+     ],
+     [
+      85.3531889,
+      27.7335691
+     ],
+     [
+      85.35326,
+      27.7335609
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.1,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426799-j2169426733"
+    ],
+    "connect_dist_m": [
+     5.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3559313,
+      27.7337034
+     ],
+     [
+      85.355926,
+      27.7336739
+     ],
+     [
+      85.355855,
+      27.733673
+     ],
+     [
+      85.3558453,
+      27.7336458
+     ],
+     [
+      85.3558574,
+      27.7337138
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j6225657015-j6225657014",
+     "j6225657015-j6225657014"
+    ],
+    "connect_dist_m": [
+     3.3,
+     7.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3550541,
+      27.7336454
+     ],
+     [
+      85.3551758,
+      27.7336469
+     ],
+     [
+      85.3552241,
+      27.7336279
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.92,
+    "connects": [
+     "j6225656990-j6225657015"
+    ],
+    "connect_dist_m": [
+     5.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.353391,
+      27.7336166
+     ],
+     [
+      85.3535229,
+      27.7336182
+     ],
+     [
+      85.3535391,
+      27.7336637
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 5.1,
+    "clearance_med_m": 2.53,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426799-j2169426733"
+    ],
+    "connect_dist_m": [
+     5.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3527519,
+      27.7335447
+     ],
+     [
+      85.3528031,
+      27.7335916
+     ],
+     [
+      85.3529349,
+      27.7335931
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j360702794-j14021718070"
+    ],
+    "connect_dist_m": [
+     7.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3553089,
+      27.7335672
+     ],
+     [
+      85.3553094,
+      27.7335311
+     ],
+     [
+      85.3552894,
+      27.7335129
+     ],
+     [
+      85.3552487,
+      27.7335214
+     ],
+     [
+      85.3551941,
+      27.7335674
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.0,
+    "width_m": 3.4,
+    "clearance_med_m": 1.71,
+    "osm_nearest_share": 0.14,
+    "connects": [
+     "j6225656990-j6225657015"
+    ],
+    "connect_dist_m": [
+     7.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3586397,
+      27.7335033
+     ],
+     [
+      85.3585959,
+      27.7335251
+     ],
+     [
+      85.358546,
+      27.7334703
+     ],
+     [
+      85.3585055,
+      27.7334698
+     ],
+     [
+      85.3584949,
+      27.7334968
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426770-j1523319730"
+    ],
+    "connect_dist_m": [
+     4.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3528672,
+      27.7333757
+     ],
+     [
+      85.3528165,
+      27.7333751
+     ],
+     [
+      85.3527965,
+      27.7333568
+     ],
+     [
+      85.3527969,
+      27.7333298
+     ],
+     [
+      85.3527633,
+      27.7333329
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.8,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j360702794-j14021718070"
+    ],
+    "connect_dist_m": [
+     3.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3557271,
+      27.7334098
+     ],
+     [
+      85.3557184,
+      27.7333104
+     ],
+     [
+      85.3556069,
+      27.733309
+     ],
+     [
+      85.3555548,
+      27.733333
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 22.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j6225656969-j6225657009"
+    ],
+    "connect_dist_m": [
+     5.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3604734,
+      27.7334661
+     ],
+     [
+      85.3604125,
+      27.7334654
+     ],
+     [
+      85.3603925,
+      27.7334471
+     ],
+     [
+      85.360393,
+      27.733411
+     ],
+     [
+      85.3603353,
+      27.7334194
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.8,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 0.2,
+    "connects": [
+     "j7996876357-j7996877194"
+    ],
+    "connect_dist_m": [
+     5.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3605249,
+      27.7334125
+     ],
+     [
+      85.3605257,
+      27.7333584
+     ],
+     [
+      85.3604957,
+      27.733331
+     ],
+     [
+      85.360374,
+      27.7333295
+     ],
+     [
+      85.3603232,
+      27.7333342
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 22.2,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j7996876357-j7996877194"
+    ],
+    "connect_dist_m": [
+     5.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3582839,
+      27.7333679
+     ],
+     [
+      85.3583148,
+      27.7333322
+     ],
+     [
+      85.3583757,
+      27.7333329
+     ],
+     [
+      85.3584056,
+      27.7333694
+     ],
+     [
+      85.3584867,
+      27.7333703
+     ],
+     [
+      85.3585566,
+      27.7333475
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 24.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426699-j2169426770"
+    ],
+    "connect_dist_m": [
+     7.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3562965,
+      27.7333172
+     ],
+     [
+      85.3563374,
+      27.7332997
+     ],
+     [
+      85.3563881,
+      27.7333003
+     ],
+     [
+      85.3564081,
+      27.7333186
+     ],
+     [
+      85.3564066,
+      27.7332722
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.3,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j1887607909-j3652892965"
+    ],
+    "connect_dist_m": [
+     5.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3544077,
+      27.733191
+     ],
+     [
+      85.3544514,
+      27.7332502
+     ],
+     [
+      85.354442,
+      27.7332049
+     ],
+     [
+      85.3544729,
+      27.7331692
+     ],
+     [
+      85.3544454,
+      27.7331516
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.1,
+    "width_m": 2.4,
+    "clearance_med_m": 1.21,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426733-j6225657025",
+     "j2169426733-j6225657025"
+    ],
+    "connect_dist_m": [
+     7.8,
+     3.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3523018,
+      27.7331975
+     ],
+     [
+      85.3523221,
+      27.7331978
+     ],
+     [
+      85.3523529,
+      27.733171
+     ],
+     [
+      85.3523544,
+      27.7330718
+     ],
+     [
+      85.3524056,
+      27.7330453
+     ],
+     [
+      85.3524148,
+      27.7330774
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 23.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j14021718070-j14021718071"
+    ],
+    "connect_dist_m": [
+     3.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3565505,
+      27.7331589
+     ],
+     [
+      85.3565931,
+      27.7331583
+     ],
+     [
+      85.3566039,
+      27.7331133
+     ],
+     [
+      85.3566546,
+      27.7331139
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.1,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j5049940901-j12883089303"
+    ],
+    "connect_dist_m": [
+     4.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3574451,
+      27.733114
+     ],
+     [
+      85.3574563,
+      27.7330873
+     ],
+     [
+      85.3574867,
+      27.7330877
+     ],
+     [
+      85.3575081,
+      27.7330157
+     ],
+     [
+      85.3575392,
+      27.7330235
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.2,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426714-j2169426628",
+     "j2169426714-j2169426620"
+    ],
+    "connect_dist_m": [
+     3.2,
+     3.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3550918,
+      27.7329801
+     ],
+     [
+      85.3550935,
+      27.7330502
+     ],
+     [
+      85.3552152,
+      27.7330517
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j6225657010-j2181442373"
+    ],
+    "connect_dist_m": [
+     7.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3552356,
+      27.7330429
+     ],
+     [
+      85.3552372,
+      27.7329346
+     ],
+     [
+      85.3551359,
+      27.7329244
+     ],
+     [
+      85.3551159,
+      27.7329061
+     ],
+     [
+      85.3551576,
+      27.7328946
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 24.9,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j6225657010-j6225656969"
+    ],
+    "connect_dist_m": [
+     4.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3616083,
+      27.7331147
+     ],
+     [
+      85.3616659,
+      27.7330831
+     ],
+     [
+      85.3616151,
+      27.7330825
+     ],
+     [
+      85.3615951,
+      27.7330642
+     ],
+     [
+      85.3615761,
+      27.7329827
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 17.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.48,
+    "connects": [
+     "j2169403283-j2169403290"
+    ],
+    "connect_dist_m": [
+     6.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.355416,
+      27.7329793
+     ],
+     [
+      85.3553685,
+      27.7329723
+     ],
+     [
+      85.3553692,
+      27.7329271
+     ],
+     [
+      85.3553085,
+      27.7329174
+     ],
+     [
+      85.3552786,
+      27.7328809
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.05,
+    "connects": [
+     "j6225656969-j6225657009"
+    ],
+    "connect_dist_m": [
+     4.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3594774,
+      27.7330478
+     ],
+     [
+      85.3594657,
+      27.7330209
+     ],
+     [
+      85.3593946,
+      27.7330291
+     ],
+     [
+      85.3593547,
+      27.7329835
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.5,
+    "width_m": 4.2,
+    "clearance_med_m": 2.12,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169403278-j2169426770"
+    ],
+    "connect_dist_m": [
+     3.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3615359,
+      27.7329552
+     ],
+     [
+      85.3614345,
+      27.732954
+     ],
+     [
+      85.3614249,
+      27.7329178
+     ],
+     [
+      85.3613554,
+      27.7329448
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.1,
+    "width_m": 3.4,
+    "clearance_med_m": 1.71,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169403290-j2169426611"
+    ],
+    "connect_dist_m": [
+     7.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3597998,
+      27.7328828
+     ],
+     [
+      85.3597615,
+      27.7329071
+     ],
+     [
+      85.3597217,
+      27.7328615
+     ],
+     [
+      85.359681,
+      27.73287
+     ],
+     [
+      85.359741,
+      27.7328221
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.5,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169403278-j7996813408",
+     "j2169403278-j7996813408"
+    ],
+    "connect_dist_m": [
+     4.6,
+     8.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3552018,
+      27.7328354
+     ],
+     [
+      85.3552487,
+      27.7328445
+     ],
+     [
+      85.3552492,
+      27.7328084
+     ],
+     [
+      85.3552698,
+      27.7327906
+     ],
+     [
+      85.3553104,
+      27.7327911
+     ],
+     [
+      85.3553202,
+      27.7328092
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j6225657010-j6225656969"
+    ],
+    "connect_dist_m": [
+     4.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3610744,
+      27.7327598
+     ],
+     [
+      85.3610522,
+      27.7327419
+     ],
+     [
+      85.3610728,
+      27.7327241
+     ],
+     [
+      85.3610836,
+      27.7326791
+     ],
+     [
+      85.3611343,
+      27.7326797
+     ],
+     [
+      85.3611543,
+      27.732698
+     ],
+     [
+      85.3611406,
+      27.7327297
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.8,
+    "width_m": 2.8,
+    "clearance_med_m": 1.41,
+    "osm_nearest_share": 0.8,
+    "connects": [
+     "j2169426611-j7996876357",
+     "j2169403290-j2169426611"
+    ],
+    "connect_dist_m": [
+     3.0,
+     3.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3581125,
+      27.7326168
+     ],
+     [
+      85.3581634,
+      27.7326083
+     ],
+     [
+      85.3581346,
+      27.7324997
+     ],
+     [
+      85.3581654,
+      27.732473
+     ],
+     [
+      85.3581857,
+      27.7324732
+     ],
+     [
+      85.3581269,
+      27.7324641
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 23.7,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.83,
+    "connects": [
+     "j2169426588-j2169426541"
+    ],
+    "connect_dist_m": [
+     5.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3591982,
+      27.7325935
+     ],
+     [
+      85.3591069,
+      27.7325925
+     ],
+     [
+      85.3590871,
+      27.7325651
+     ],
+     [
+      85.3590667,
+      27.7325289
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.6,
+    "width_m": 5.7,
+    "clearance_med_m": 2.83,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169426555-j2169426699"
+    ],
+    "connect_dist_m": [
+     4.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3592879,
+      27.7324919
+     ],
+     [
+      85.3592904,
+      27.7325315
+     ],
+     [
+      85.3591587,
+      27.7325209
+     ],
+     [
+      85.3591531,
+      27.7325008
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.47,
+    "connects": [
+     "j2169426555-j2169426699",
+     "j2169426555-j2169426699"
+    ],
+    "connect_dist_m": [
+     4.4,
+     2.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3592243,
+      27.7324951
+     ],
+     [
+      85.3592208,
+      27.7324404
+     ],
+     [
+      85.3590689,
+      27.7324205
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.1,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.06,
+    "connects": [
+     "j2169426555-j2169426699"
+    ],
+    "connect_dist_m": [
+     6.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3543762,
+      27.732302
+     ],
+     [
+      85.3543336,
+      27.7323191
+     ],
+     [
+      85.3542116,
+      27.7323357
+     ],
+     [
+      85.3541918,
+      27.7322994
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 16.6,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j6225648954-j6225648951"
+    ],
+    "connect_dist_m": [
+     4.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3564166,
+      27.7322836
+     ],
+     [
+      85.3564025,
+      27.7323347
+     ],
+     [
+      85.3563727,
+      27.7322983
+     ],
+     [
+      85.3562713,
+      27.7322971
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5049940899-j12882861154"
+    ],
+    "connect_dist_m": [
+     5.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3568677,
+      27.7322723
+     ],
+     [
+      85.3569309,
+      27.7322778
+     ],
+     [
+      85.3569107,
+      27.7322685
+     ],
+     [
+      85.3569115,
+      27.7322144
+     ],
+     [
+      85.3568918,
+      27.7321781
+     ],
+     [
+      85.3568727,
+      27.7322272
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.7,
+    "width_m": 3.4,
+    "clearance_med_m": 1.71,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426628-j2066262546",
+     "j2169426628-j2066262546"
+    ],
+    "connect_dist_m": [
+     6.3,
+     5.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3573672,
+      27.7322649
+     ],
+     [
+      85.3573676,
+      27.7322379
+     ],
+     [
+      85.3573376,
+      27.7322104
+     ],
+     [
+      85.3573072,
+      27.7322101
+     ],
+     [
+      85.3572485,
+      27.7321831
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.2,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426628-j2169426518"
+    ],
+    "connect_dist_m": [
+     6.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3607344,
+      27.7323072
+     ],
+     [
+      85.3607547,
+      27.7322871
+     ],
+     [
+      85.3606545,
+      27.7322047
+     ],
+     [
+      85.360633,
+      27.7322256
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.5,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169426513-j2169426543",
+     "j2169426513-j2169426543"
+    ],
+    "connect_dist_m": [
+     3.0,
+     3.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3574598,
+      27.7321758
+     ],
+     [
+      85.3575105,
+      27.7321764
+     ],
+     [
+      85.3575215,
+      27.7321224
+     ],
+     [
+      85.3575528,
+      27.7320712
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.1,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.46,
+    "connects": [
+     "j2169300830-j5049941824"
+    ],
+    "connect_dist_m": [
+     6.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3542554,
+      27.7321197
+     ],
+     [
+      85.3542468,
+      27.7320203
+     ],
+     [
+      85.3541149,
+      27.7320187
+     ],
+     [
+      85.3541138,
+      27.7319929
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 24.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5049940893-j6225648954"
+    ],
+    "connect_dist_m": [
+     2.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3568753,
+      27.7319794
+     ],
+     [
+      85.3568856,
+      27.7319163
+     ],
+     [
+      85.3568146,
+      27.7319154
+     ],
+     [
+      85.3568047,
+      27.7318972
+     ],
+     [
+      85.3567337,
+      27.7318964
+     ],
+     [
+      85.3567137,
+      27.7318781
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 19.1,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2066262546-j5049940899"
+    ],
+    "connect_dist_m": [
+     7.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3582344,
+      27.7319323
+     ],
+     [
+      85.3582249,
+      27.731887
+     ],
+     [
+      85.3580424,
+      27.7318849
+     ],
+     [
+      85.3579944,
+      27.7318822
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 23.1,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.8,
+    "connects": [
+     "j2169300778-j2169300830"
+    ],
+    "connect_dist_m": [
+     4.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3575146,
+      27.7319057
+     ],
+     [
+      85.3575157,
+      27.7318335
+     ],
+     [
+      85.3575464,
+      27.7318158
+     ],
+     [
+      85.3575341,
+      27.7317846
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.6,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j12882861117-j5049941826"
+    ],
+    "connect_dist_m": [
+     3.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3578412,
+      27.7317742
+     ],
+     [
+      85.3579426,
+      27.7317754
+     ],
+     [
+      85.3579987,
+      27.7317755
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300778-j2169300830"
+    ],
+    "connect_dist_m": [
+     5.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.355509,
+      27.7317194
+     ],
+     [
+      85.3554789,
+      27.731701
+     ],
+     [
+      85.3554395,
+      27.7316193
+     ],
+     [
+      85.3554156,
+      27.7315844
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.5,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j3652892965-j5047303991"
+    ],
+    "connect_dist_m": [
+     4.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3615552,
+      27.7317734
+     ],
+     [
+      85.3615837,
+      27.7317915
+     ],
+     [
+      85.3616147,
+      27.7317557
+     ],
+     [
+      85.361635,
+      27.731756
+     ],
+     [
+      85.3616455,
+      27.731729
+     ],
+     [
+      85.3616092,
+      27.731706
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.2,
+    "width_m": 2.4,
+    "clearance_med_m": 1.21,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300803-j2169300753",
+     "j2169300803-j2169300753"
+    ],
+    "connect_dist_m": [
+     3.5,
+     4.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3579987,
+      27.7317317
+     ],
+     [
+      85.3580751,
+      27.7317318
+     ],
+     [
+      85.3581765,
+      27.731733
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 8.0,
+    "clearance_med_m": 4.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300778-j2169300830"
+    ],
+    "connect_dist_m": [
+     7.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3619495,
+      27.7317507
+     ],
+     [
+      85.3619295,
+      27.7317324
+     ],
+     [
+      85.3618484,
+      27.7317314
+     ],
+     [
+      85.3618656,
+      27.7316905
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.8,
+    "width_m": 8.0,
+    "clearance_med_m": 4.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300761-j360703413"
+    ],
+    "connect_dist_m": [
+     4.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3524893,
+      27.7316447
+     ],
+     [
+      85.3524881,
+      27.7316022
+     ],
+     [
+      85.3525895,
+      27.7316034
+     ],
+     [
+      85.3525968,
+      27.7316355
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169446715-j2169446698",
+     "j2169446715-j2169446698"
+    ],
+    "connect_dist_m": [
+     4.7,
+     3.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3540027,
+      27.7315711
+     ],
+     [
+      85.35398,
+      27.7315478
+     ],
+     [
+      85.354011,
+      27.731512
+     ],
+     [
+      85.3540518,
+      27.7314945
+     ],
+     [
+      85.3540522,
+      27.7314674
+     ],
+     [
+      85.354002,
+      27.7314307
+     ],
+     [
+      85.3539949,
+      27.7314258
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.9,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j14021718077-j14021718078",
+     "j14021718078-j14021718076"
+    ],
+    "connect_dist_m": [
+     3.4,
+     0.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3592537,
+      27.7315539
+     ],
+     [
+      85.3592848,
+      27.7315566
+     ],
+     [
+      85.3593863,
+      27.7315488
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300738-j2169300795"
+    ],
+    "connect_dist_m": [
+     3.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3590721,
+      27.7315361
+     ],
+     [
+      85.3591937,
+      27.7315375
+     ],
+     [
+      85.3592549,
+      27.7315428
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300738-j2169300795"
+    ],
+    "connect_dist_m": [
+     6.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3585044,
+      27.7315113
+     ],
+     [
+      85.3585062,
+      27.731394
+     ],
+     [
+      85.3585038,
+      27.7313473
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300738-j2169300743"
+    ],
+    "connect_dist_m": [
+     5.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3583931,
+      27.7314919
+     ],
+     [
+      85.3583947,
+      27.7313836
+     ],
+     [
+      85.3583591,
+      27.7313847
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300743-j2169300778"
+    ],
+    "connect_dist_m": [
+     3.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3593671,
+      27.7314764
+     ],
+     [
+      85.3592858,
+      27.7314844
+     ],
+     [
+      85.359276,
+      27.7314663
+     ],
+     [
+      85.3592517,
+      27.7314703
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.3,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300738-j2169300795"
+    ],
+    "connect_dist_m": [
+     2.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3587083,
+      27.7314415
+     ],
+     [
+      85.3587091,
+      27.7313873
+     ],
+     [
+      85.35876,
+      27.7313789
+     ],
+     [
+      85.3587521,
+      27.7313302
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.1,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 0.69,
+    "connects": [
+     "j2169300738-j2169300743"
+    ],
+    "connect_dist_m": [
+     5.5
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3592406,
+      27.7313906
+     ],
+     [
+      85.3592975,
+      27.7313853
+     ],
+     [
+      85.3594398,
+      27.7313599
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.3,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300738-j2169300795"
+    ],
+    "connect_dist_m": [
+     5.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3538924,
+      27.7312988
+     ],
+     [
+      85.353872,
+      27.7313118
+     ],
+     [
+      85.3538415,
+      27.7313115
+     ],
+     [
+      85.3538318,
+      27.7312843
+     ],
+     [
+      85.3537608,
+      27.7312834
+     ],
+     [
+      85.3537412,
+      27.7312381
+     ],
+     [
+      85.3537338,
+      27.7311857
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.5,
+    "width_m": 5.1,
+    "clearance_med_m": 2.53,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j14021718078-j14021718076",
+     "j14021718078-j14021718076"
+    ],
+    "connect_dist_m": [
+     2.5,
+     5.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3562553,
+      27.7313311
+     ],
+     [
+      85.3563059,
+      27.7313408
+     ],
+     [
+      85.3563167,
+      27.7312958
+     ],
+     [
+      85.3563379,
+      27.7312293
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.2,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5047304370-j5052557965"
+    ],
+    "connect_dist_m": [
+     7.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3564598,
+      27.7312965
+     ],
+     [
+      85.3564176,
+      27.7313331
+     ],
+     [
+      85.3563973,
+      27.7313328
+     ],
+     [
+      85.3563877,
+      27.7312966
+     ],
+     [
+      85.3563574,
+      27.7312872
+     ],
+     [
+      85.3563475,
+      27.731269
+     ],
+     [
+      85.3563585,
+      27.7312345
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.5,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j5047304370-j5052557965",
+     "j5047304370-j5052557965"
+    ],
+    "connect_dist_m": [
+     5.8,
+     4.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3544878,
+      27.7313292
+     ],
+     [
+      85.3545418,
+      27.7312837
+     ],
+     [
+      85.3545314,
+      27.7313016
+     ],
+     [
+      85.3545111,
+      27.7313014
+     ],
+     [
+      85.354461,
+      27.7312647
+     ],
+     [
+      85.3544448,
+      27.731294
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.6,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j1523307539-j3652892965",
+     "j1523307539-j3652892965"
+    ],
+    "connect_dist_m": [
+     7.3,
+     3.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3590075,
+      27.7312977
+     ],
+     [
+      85.3590653,
+      27.7313103
+     ],
+     [
+      85.3591667,
+      27.7313115
+     ],
+     [
+      85.3592307,
+      27.7313056
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300738-j2169300743",
+     "j2169300738-j2169300795"
+    ],
+    "connect_dist_m": [
+     5.9,
+     6.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3582038,
+      27.731264
+     ],
+     [
+      85.3582345,
+      27.7312463
+     ],
+     [
+      85.3582452,
+      27.7312104
+     ],
+     [
+      85.3582959,
+      27.731211
+     ],
+     [
+      85.3583063,
+      27.731193
+     ],
+     [
+      85.3583773,
+      27.7311939
+     ],
+     [
+      85.3584235,
+      27.7311472
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 22.0,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.04,
+    "connects": [
+     "j2169300743-j11397267423"
+    ],
+    "connect_dist_m": [
+     6.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3618199,
+      27.7312959
+     ],
+     [
+      85.3618045,
+      27.7312706
+     ],
+     [
+      85.3617436,
+      27.7312789
+     ],
+     [
+      85.3617138,
+      27.7312334
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.9,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300761-j2169300629"
+    ],
+    "connect_dist_m": [
+     3.2
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3529842,
+      27.7310985
+     ],
+     [
+      85.3529628,
+      27.7310663
+     ],
+     [
+      85.3530036,
+      27.7310488
+     ],
+     [
+      85.3529841,
+      27.7309944
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.8,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j3652900880-j2181488531"
+    ],
+    "connect_dist_m": [
+     4.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3530806,
+      27.7310476
+     ],
+     [
+      85.353136,
+      27.7310142
+     ],
+     [
+      85.3530957,
+      27.7309957
+     ],
+     [
+      85.3530762,
+      27.7309413
+     ],
+     [
+      85.3530461,
+      27.7309229
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.4,
+    "width_m": 2.4,
+    "clearance_med_m": 1.21,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j3652900880-j2181488531"
+    ],
+    "connect_dist_m": [
+     6.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3562395,
+      27.7310114
+     ],
+     [
+      85.3562905,
+      27.7310157
+     ],
+     [
+      85.3564325,
+      27.7310173
+     ],
+     [
+      85.3564431,
+      27.7309814
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.1,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300695-j5052557965"
+    ],
+    "connect_dist_m": [
+     5.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3562434,
+      27.7309746
+     ],
+     [
+      85.3561796,
+      27.7309692
+     ],
+     [
+      85.3561701,
+      27.730924
+     ],
+     [
+      85.3561194,
+      27.7309234
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.1,
+    "width_m": 3.4,
+    "clearance_med_m": 1.71,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300695-j5052557965"
+    ],
+    "connect_dist_m": [
+     6.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3565523,
+      27.7307294
+     ],
+     [
+      85.3566191,
+      27.7307488
+     ],
+     [
+      85.3566204,
+      27.7306586
+     ],
+     [
+      85.3565877,
+      27.7306405
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 10.0,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2066262543-j2066262517",
+     "j2066262543-j2066262517"
+    ],
+    "connect_dist_m": [
+     6.9,
+     3.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3592966,
+      27.7307625
+     ],
+     [
+      85.3592459,
+      27.7307619
+     ],
+     [
+      85.3591962,
+      27.7306982
+     ],
+     [
+      85.3591425,
+      27.730704
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 13.6,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169300738-j11397267429"
+    ],
+    "connect_dist_m": [
+     5.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3574719,
+      27.7306957
+     ],
+     [
+      85.3575429,
+      27.7306966
+     ],
+     [
+      85.3575531,
+      27.7306877
+     ],
+     [
+      85.3575435,
+      27.7306515
+     ],
+     [
+      85.3575748,
+      27.7306376
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.5,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169300778-j12882861113"
+    ],
+    "connect_dist_m": [
+     3.4
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3561334,
+      27.7306708
+     ],
+     [
+      85.3561438,
+      27.7306529
+     ],
+     [
+      85.3562149,
+      27.7306447
+     ],
+     [
+      85.3562253,
+      27.7306268
+     ],
+     [
+      85.3562734,
+      27.7306195
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.5,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300695-j5052557965"
+    ],
+    "connect_dist_m": [
+     4.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3575099,
+      27.7305964
+     ],
+     [
+      85.3575042,
+      27.7305698
+     ],
+     [
+      85.3574961,
+      27.7304343
+     ],
+     [
+      85.357533,
+      27.7304325
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.0,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j12882861113-j12882861112",
+     "j12882861113-j2169305440"
+    ],
+    "connect_dist_m": [
+     3.0,
+     3.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3591279,
+      27.7305974
+     ],
+     [
+      85.3591978,
+      27.7305899
+     ],
+     [
+      85.3592282,
+      27.7305902
+     ],
+     [
+      85.359239,
+      27.7305452
+     ],
+     [
+      85.3592797,
+      27.7305367
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.2,
+    "width_m": 4.5,
+    "clearance_med_m": 2.24,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j2169300738-j11397267429"
+    ],
+    "connect_dist_m": [
+     6.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3575373,
+      27.7305022
+     ],
+     [
+      85.3576067,
+      27.7304988
+     ],
+     [
+      85.3576177,
+      27.7304448
+     ],
+     [
+      85.3576685,
+      27.7304363
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.2,
+    "width_m": 5.8,
+    "clearance_med_m": 2.91,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j12882861113-j2169305440"
+    ],
+    "connect_dist_m": [
+     6.8
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3585349,
+      27.7305265
+     ],
+     [
+      85.35853,
+      27.7304827
+     ],
+     [
+      85.3583067,
+      27.730489
+     ],
+     [
+      85.3582867,
+      27.7304708
+     ],
+     [
+      85.3582882,
+      27.7303715
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 35.9,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j11397267429-j11397267430"
+    ],
+    "connect_dist_m": [
+     4.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3585349,
+      27.7305265
+     ],
+     [
+      85.35853,
+      27.7304827
+     ],
+     [
+      85.3585316,
+      27.7303744
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 12.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.0,
+    "connects": [
+     "j11397267429-j11397267430"
+    ],
+    "connect_dist_m": [
+     4.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3588268,
+      27.7305004
+     ],
+     [
+      85.3588242,
+      27.7304771
+     ],
+     [
+      85.3587126,
+      27.7304758
+     ],
+     [
+      85.3587029,
+      27.7304486
+     ],
+     [
+      85.3587099,
+      27.7305108
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 14.2,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j11397267429-j11397267430",
+     "j11397267429-j11397267430"
+    ],
+    "connect_dist_m": [
+     2.6,
+     6.9
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3521848,
+      27.730423
+     ],
+     [
+      85.3521919,
+      27.7303893
+     ],
+     [
+      85.3523745,
+      27.7303914
+     ],
+     [
+      85.3523779,
+      27.730425
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.0,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.74,
+    "connects": [
+     "j3652900870-j3652900872",
+     "j3652900870-j3652900872"
+    ],
+    "connect_dist_m": [
+     3.8,
+     3.7
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3521519,
+      27.7304175
+     ],
+     [
+      85.3521618,
+      27.7303709
+     ],
+     [
+      85.3521522,
+      27.7303346
+     ],
+     [
+      85.3520406,
+      27.7303333
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.1,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j3652900870-j3652900872"
+    ],
+    "connect_dist_m": [
+     5.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3528826,
+      27.7303253
+     ],
+     [
+      85.3528627,
+      27.730298
+     ],
+     [
+      85.3527815,
+      27.730306
+     ],
+     [
+      85.3527563,
+      27.7302892
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 11.7,
+    "width_m": 6.0,
+    "clearance_med_m": 3.0,
+    "osm_nearest_share": 0.2,
+    "connects": [
+     "j3652900870-j2169446503"
+    ],
+    "connect_dist_m": [
+     3.1
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3541303,
+      27.7303221
+     ],
+     [
+      85.3540491,
+      27.7303211
+     ],
+     [
+      85.3540291,
+      27.7303028
+     ],
+     [
+      85.3540298,
+      27.7302577
+     ],
+     [
+      85.3539844,
+      27.7302679
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 15.8,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j2169300678-j12062816251"
+    ],
+    "connect_dist_m": [
+     4.6
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3529236,
+      27.7302051
+     ],
+     [
+      85.3528851,
+      27.7301629
+     ],
+     [
+      85.3527736,
+      27.7301525
+     ],
+     [
+      85.3527645,
+      27.7300892
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 18.1,
+    "width_m": 2.0,
+    "clearance_med_m": 1.0,
+    "osm_nearest_share": 1.0,
+    "connects": [
+     "j3652900870-j2169446503"
+    ],
+    "connect_dist_m": [
+     6.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      85.3539379,
+      27.7301045
+     ],
+     [
+      85.3539815,
+      27.7300947
+     ],
+     [
+      85.3540014,
+      27.730122
+     ],
+     [
+      85.3540927,
+      27.7301231
+     ],
+     [
+      85.3541237,
+      27.7300873
+     ],
+     [
+      85.3541846,
+      27.730079
+     ]
+    ]
+   },
+   "properties": {
+    "inferred": true,
+    "method": "medial axis of building gaps",
+    "length_m": 23.7,
+    "width_m": 4.0,
+    "clearance_med_m": 2.0,
+    "osm_nearest_share": 0.93,
+    "connects": [
+     "j2169300678-j12062816251"
+    ],
+    "connect_dist_m": [
+     4.4
+    ]
+   }
+  }
+ ]
+}
