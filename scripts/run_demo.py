@@ -529,17 +529,16 @@ def main(argv: list[str] | None = None) -> int:
           f"{meta['n_gates']} gates")
 
     # -- demand: same people, same journeys, every scenario -----------------
-    # A journey is walked out and back. One-way-only demand turns every lane
-    # into an egress gradient toward the block edge, which is not what a
-    # street count on a residential lane looks like; the return leg also
-    # doubles the sample the load map is drawn from.
+    # Every trip starts inside the core study block (author decision,
+    # 2026-12-16). The earlier demand walked each journey out and back; its
+    # return legs spawned half the population at destinations across the
+    # network at t=0. One-way demand from the core keeps the whole opening
+    # population inside the boundary; the cost is no paired return legs.
     core = nodes["core"].astype(bool).to_numpy()
-    outbound = gravity_trips(
-        nodes, np.random.default_rng(OD_SEED), max(1, args.trips // 2), origin_mask=core
+    gravity = gravity_trips(
+        nodes, np.random.default_rng(OD_SEED), args.trips, origin_mask=core
     )
-    gravity = outbound + [(d, o) for o, d in outbound]
-    print(f"  demand: {len(gravity)} trips ({len(outbound)} journeys, both legs) "
-          f"from {int(core.sum())} core junctions")
+    print(f"  demand: {len(gravity)} trips from {int(core.sum())} core junctions")
     trips_frame = pd.DataFrame(gravity, columns=["origin", "destination"])
     trips_frame = add_euclid(trips_frame, nodes)
     print(f"          straight-line O-D median "

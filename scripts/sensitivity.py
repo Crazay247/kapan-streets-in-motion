@@ -50,13 +50,16 @@ METRICS = ["mean_travel_min", "share_unlit", "mean_climb_m", "arrived", "strande
 
 
 def paired_trips(nodes: pd.DataFrame, n_trips: int) -> list[tuple[str, str]]:
-    """The demonstration's paired demand: gravity journeys, out and back."""
+    """The demonstration's demand: gravity journeys, all starting in the core.
+
+    Author decision 2026-12-16: the whole opening population starts inside
+    the core study block (the old out-and-back pairing spawned half of it at
+    destinations across the network at t=0).
+    """
     core_mask = nodes["core"].astype(bool).to_numpy() if "core" in nodes else None
-    journeys = gravity_trips(
-        nodes, np.random.default_rng(OD_SEED), max(1, n_trips // 2),
-        origin_mask=core_mask,
+    return gravity_trips(
+        nodes, np.random.default_rng(OD_SEED), n_trips, origin_mask=core_mask,
     )
-    return journeys + [(d, o) for o, d in journeys]
 
 
 def run_sensitivity(

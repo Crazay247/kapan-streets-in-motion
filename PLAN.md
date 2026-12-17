@@ -9,7 +9,8 @@ the code) · **later** (deliberately deferred)
 
 The toy model and the first real-Kapan demonstration are implemented. The
 neighbourhood graph is derived from a cached OpenStreetMap extract; buildings
-and facilities feed a synthetic out-and-back demand matrix; the model runs
+and facilities feed a synthetic one-way demand matrix (all trips originate
+inside the core study block); the model runs
 seven scenarios with explicit expert priors, ensemble seeds and a sensitivity
 sweep. The full demonstration (40 seeds × 1,200 trips across seven scenarios)
 and its proposal-formatted DOCX/PDF report were completed and checked on

@@ -110,9 +110,10 @@ remains a later milestone.
 
 ## 5. Initialisation
 
-At t = 0 a synthetic out-and-back origin–destination set is generated
-from building origins inside the core and weighted facility
-destinations, with an exponential distance decay of 350 m. Every agent
+At t = 0 a synthetic one-way origin–destination set is generated:
+every trip starts at a building origin inside the core study block and
+heads to a weighted facility destination, which may lie outside the
+core, with an exponential distance decay of 350 m. Every agent
 plans its route at departure. There is no warm-up period; the network
 starts empty. Observed OD flows, destination shares and staggered
 departure times remain outstanding fieldwork.

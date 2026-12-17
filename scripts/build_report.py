@@ -54,12 +54,12 @@ SCENARIO_LABEL = {
 }
 
 PROFILE_SHORT = {
-    "P0_shortest_path": "P0 Shortest path",
-    "P1_day_ambient": "P1 Daytime",
-    "P2_evening_cautious": "P2 Cautious",
-    "P3_evening_avoidant": "P3 Avoidant",
-    "P4_mobility_limited": "P4 Mobility-limited",
-    "P5_evacuation": "P5 Evacuation",
+    "P0_male": "P0 Male",
+    "P1_female": "P1 Female",
+    "P2_child": "P2 Child",
+    "P3_elderly": "P3 Elderly",
+    "P4_pwd": "P4 Person with disability",
+    "P5_sexual_minority": "P5 Sexual minority",
 }
 
 MARKUP = re.compile(r"\*\*(?P<bold>.+?)\*\*|`(?P<code>[^`]+)`")
@@ -882,17 +882,16 @@ def model_design(report: Report, run: Run) -> None:
 
     report.h2("3.3 Behavioural profiles")
     report.body(
-        "Six profiles are defined in the parameter register. The current seven-scenario "
-        "run uses P0 as the reference and P1–P4 for everyday walking; P5 is reserved for "
-        "an evacuation extension and is not used in these results. The profiles are not "
-        "demographic categories — the thesis will estimate weights for behavioural "
-        "contrasts — but archetypes that isolate one mechanism at a time, which is what a "
-        "demonstration needs."
+        "Six demographic profiles are defined in the parameter register: an adult male "
+        "baseline (P0), a female walker (P1), an accompanied child (P2), an older person "
+        "(P3), a person with disability (P4) and a sexual-minority walker (P5). The "
+        "reference scenario sets every weight to zero (pure shortest path); the everyday "
+        "scenarios draw walkers from the six profiles in scenario shares. The profiles "
+        "are demographic categories with expert-prior weights — the thesis will replace "
+        "the priors with vignette-survey estimates before any behavioural claim is made."
     )
     rows = []
     for name, profile in run.profiles.items():
-        if name == "P5_evacuation":
-            continue
         rows.append([
             PROFILE_SHORT[name],
             f"{profile['w_unlit']:.2f}",
@@ -909,13 +908,18 @@ def model_design(report: Report, run: Run) -> None:
         align=["left", "center", "center", "center", "center"],
     )
     report.body(
-        "Read the table as a set of contrasts rather than as measurements. P1 is the daytime "
-        "baseline: lighting barely matters, crowding is a mild nuisance. P2 and P3 are the "
-        "same person after dark at two intensities — P2 will walk half as far again to stay "
-        "lit, P3 more than twice as far — and both turn crowding from a cost into a benefit, "
-        "because a busy street is a watched street. P4 is slower (52 m/min, seven tenths of "
-        "the design speed) and treats a stepped passage as effectively impassable. P0 is the "
-        "control and is used only for the reference scenario."
+        "Read the table as a set of contrasts rather than as measurements. P0, the adult "
+        "male baseline, treats lighting as a mild preference (0.20) and crowding as a mild "
+        "nuisance (+0.10). P1, the female walker, has the strongest darkness avoidance in "
+        "the register — she will walk more than twice as far to stay lit (1.10) — and "
+        "actively seeks busy streets (−0.35), because a busy street is a watched street; "
+        "P5, the sexual-minority walker, follows the same lit-and-busy mechanism at lower "
+        "intensity (0.70, −0.20) on an author-defined prior with no published estimate "
+        "behind it. P2, the accompanied child, is slower (60 m/min) with a weak lighting "
+        "preference (0.15). P3, the older person, walks at 52 m/min and treats a stepped "
+        "passage as effectively impassable (220 perceived metres); P4, the person with "
+        "disability, is slowest (45 m/min) and step-free routing dominates everything "
+        "else (300 perceived metres)."
     )
     report.body(
         "Two of these choices are worth defending because they are easy to get wrong. The "
@@ -943,10 +947,10 @@ def model_design(report: Report, run: Run) -> None:
         f"The result is a synthetic origin–destination table with a median crow-flies length "
         f"of {run.meta['demand']['median_euclid_m']:.0f} m and a ninetieth percentile of "
         f"{run.meta['demand']['p90_euclid_m']:.0f} m, which is the scale of a school run or a "
-        f"trip to the shops. Each journey is walked out and back, so the lane loads are not "
-        f"a one-way egress gradient from the block: the same people return. Origins are "
-        f"restricted to buildings inside the core block, so the demonstration asks about the "
-        f"block's residents rather than about through traffic."
+        f"trip to the shops. Journeys are one-way, so lane loads carry an outward "
+        f"gradient from the block by construction. Origins are restricted to buildings "
+        f"inside the core block, so the demonstration asks about the block's residents "
+        f"leaving the core rather than about through traffic."
     )
     report.figure(
         "fig03_demand.png",
@@ -1144,30 +1148,30 @@ def results(report: Report, run: Run) -> None:
     report.figure(
         "fig08_profile_diff.png",
         "Where each group's walking concentrates after dark, as the difference between the "
-        "avoidant profile and the daytime profile in percentage points of each group's "
-        "walking. Blue means the daytime profile uses the segment more; red means the "
-        "avoidant profile does.",
+        "female profile and the male-baseline profile in percentage points of each group's "
+        "walking. Blue means the baseline profile uses the segment more; red means the "
+        "female profile does.",
         width_cm=15.5,
     )
     daytime = run.trip_tables["day"].set_index("profile")
     night = run.trip_tables["night_spine"].set_index("profile")
-    p1_day, p3_day = daytime.loc["P1_day_ambient"], daytime.loc["P3_evening_avoidant"]
-    p1_night, p3_night = night.loc["P1_day_ambient"], night.loc["P3_evening_avoidant"]
+    p0_day, p1_day = daytime.loc["P0_male"], daytime.loc["P1_female"]
+    p0_night, p1_night = night.loc["P0_male"], night.loc["P1_female"]
     report.body(
         f"Two profiles pull in opposite directions on the same street, and the table shows "
-        f"it. At midday the daytime profile (P1), which dislikes crowding, walks a median "
-        f"{f2(p1_day['detour_median'])} times crow-flies; the avoidant profile (P3), which "
-        f"seeks busy streets, walks {f2(p3_day['detour_median'])}. After dark the gap widens: "
-        f"P1 puts {pc(p1_night['unlit_share_of_walking'])} of its walking in the dark, P3 "
-        f"{pc(p3_night['unlit_share_of_walking'])}. The two mechanisms — crowding aversion "
+        f"it. At midday the baseline profile (P0), which treats crowds as a mild nuisance, "
+        f"walks a median {f2(p0_day['detour_median'])} times crow-flies; the female profile "
+        f"(P1), which seeks busy streets, walks {f2(p1_day['detour_median'])}. After dark "
+        f"the gap widens: P0 puts {pc(p0_night['unlit_share_of_walking'])} of its walking "
+        f"in the dark, P1 {pc(p1_night['unlit_share_of_walking'])}. The two mechanisms — crowding aversion "
         f"and lighting aversion — point at the same street from opposite sides, because the "
         f"bazaar spine is simultaneously the busiest and the best-lit place in the "
         f"neighbourhood."
     )
     report.body(
-        f"The mobility-limited profile is a separate story. At 52 m/min its median walk is "
-        f"{f2(night.loc['P4_mobility_limited', 'travel_median_min'])} minutes against "
-        f"{f2(night.loc['P1_day_ambient', 'travel_median_min'])} for the daytime profile — "
+        f"The older-person profile is a separate story. At 52 m/min its median walk is "
+        f"{f2(night.loc['P3_elderly', 'travel_median_min'])} minutes against "
+        f"{f2(night.loc['P0_male', 'travel_median_min'])} for the baseline profile — "
         f"roughly half as fast again for the same journeys. No street design in the model "
         f"changes that; only the distance does. It is the reason a walkability metric that "
         f"counts metres rather than minutes will systematically understate the burden on "
@@ -1178,14 +1182,14 @@ def results(report: Report, run: Run) -> None:
     report.body(
         f"Midday walking times are tightly clustered around a median of "
         f"{f2(run.travel('day'))} minutes, with a long right tail: the ninetieth percentile "
-        f"for P1 is {f1(p1_day['travel_p90_min'])} minutes. The distribution is not normal, "
+        f"for P0 is {f1(p0_day['travel_p90_min'])} minutes. The distribution is not normal, "
         f"and a report of the mean alone would misrepresent it — half the journeys are "
         f"shorter than eight minutes and a tenth are longer than fifteen."
     )
     report.figure(
         "fig09_travel_times.png",
-        "Walking time by profile at midday. The mobility-limited profile is displaced "
-        "upward by its speed, not by its route: its detour is unremarkable.",
+        "Walking time by profile at midday. The slower profiles are displaced "
+        "upward by their speed, not by their routes: their detours are unremarkable.",
         width_cm=14.5,
     )
 
@@ -1386,22 +1390,22 @@ def findings(report: Report, run: Run) -> None:
         (
             "Crowding aversion and lighting aversion pull in opposite directions on the same "
             "street.",
-            f"At midday the crowd-averse profile walks a median detour of "
-            f"{f2(run.trip_tables['day'].set_index('profile').loc['P1_day_ambient', 'detour_median'])}; "
-            f"the crowd-seeking, light-avoidant profile walks "
-            f"{f2(run.trip_tables['day'].set_index('profile').loc['P3_evening_avoidant', 'detour_median'])}. "
+            f"At midday the crowd-averse baseline profile walks a median detour of "
+            f"{f2(run.trip_tables['day'].set_index('profile').loc['P0_male', 'detour_median'])}; "
+            f"the crowd-seeking, darkness-avoidant female profile walks "
+            f"{f2(run.trip_tables['day'].set_index('profile').loc['P1_female', 'detour_median'])}. "
             f"After dark the second profile puts "
-            f"{pc(run.trip_tables['night_spine'].set_index('profile').loc['P3_evening_avoidant', 'unlit_share_of_walking'])} "
+            f"{pc(run.trip_tables['night_spine'].set_index('profile').loc['P1_female', 'unlit_share_of_walking'])} "
             f"of its walking in the dark against "
-            f"{pc(run.trip_tables['night_spine'].set_index('profile').loc['P1_day_ambient', 'unlit_share_of_walking'])} "
+            f"{pc(run.trip_tables['night_spine'].set_index('profile').loc['P0_male', 'unlit_share_of_walking'])} "
             f"for the first. A design that thins the crowd to make a lane feel safer will push "
             f"one group out and the other in; the two effects have to be evaluated together."
         ),
         (
             "The cost of being slow is larger than the cost of being rerouted.",
-            f"The mobility-limited profile takes {f2(run.trip_tables['day'].set_index('profile').loc['P4_mobility_limited', 'travel_median_min'])} "
+            f"The older-person profile takes {f2(run.trip_tables['day'].set_index('profile').loc['P3_elderly', 'travel_median_min'])} "
             f"minutes for the same journeys that take "
-            f"{f2(run.trip_tables['day'].set_index('profile').loc['P1_day_ambient', 'travel_median_min'])} "
+            f"{f2(run.trip_tables['day'].set_index('profile').loc['P0_male', 'travel_median_min'])} "
             f"at design speed — a penalty that comes from pace, not from route. Interventions "
             f"that shorten routes will help this group less than interventions that shorten "
             f"the distance to a crossing, a bench or a destination."
@@ -1534,7 +1538,7 @@ def next_steps(report: Report, run: Run) -> None:
         "the model for the cost of two afternoons.",
         "**Map the steps.** The stepped passages are the mechanism the proposal's inclusive "
         "design argument rests on, and OSM does not carry them. A field pass with a phone GPS "
-        "would fix the geometry that the mobility-limited profile depends on.",
+        "would fix the geometry that the older-person and PWD profiles depend on.",
         "**Choose the count points from the model, not from intuition.** The load maps "
         "already suggest where flows concentrate; three counts on the spine and three in the "
         "lanes would give the calibration targets the proposal asks for, and a held-out band "
@@ -1631,8 +1635,6 @@ def appendix(report: Report, run: Run) -> None:
 
     report.h2("A.1 Why these numbers, in one line each")
     for name, profile in run.profiles.items():
-        if name == "P0_shortest_path":
-            continue
         rationale = " ".join(profile["rationale"].split())
         paragraph = report.doc.add_paragraph()
         fmt = paragraph.paragraph_format

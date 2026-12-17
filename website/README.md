@@ -153,7 +153,7 @@ OSM-derived network with the chosen scenario applied; `POST /api/toggle`
 calls the model's real `close_edges`/`reopen_edges`. `POST /api/export`
 accepts the same run identity the page sends with every step and returns the
 run artefacts as a ZIP. Demand reuses the demonstration's fixed gravity
-trips (OD seed 20261208, out-and-back), so the website and the reports
+trips (OD seed 20261208, all trips originating in the core study block), so the website and the reports
 describe the same people. `/api/meta` carries the personas, cases and edge
 widths/classes the page draws.
 

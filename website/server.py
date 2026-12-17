@@ -513,12 +513,15 @@ class _State:
     def trips(self, n_trips: int) -> list[tuple[str, str]]:
         if n_trips not in self._trips_cache:
             core_mask = NODES_TABLE["core"].astype(bool).to_numpy()
-            journeys = gravity_trips(
+            # Every trip starts inside the core study block (author decision,
+            # 2026-12-16): agents open the run inside the red boundary and
+            # may walk out to reach gravity-weighted destinations. This
+            # replaces the earlier out-and-back demand, whose return legs
+            # spawned half the population at destinations across the network.
+            self._trips_cache[n_trips] = gravity_trips(
                 NODES_TABLE, np.random.default_rng(OD_SEED),
-                max(1, n_trips // 2), origin_mask=core_mask,
+                n_trips, origin_mask=core_mask,
             )
-            # Out and back, exactly as the demonstration demand is built.
-            self._trips_cache[n_trips] = journeys + [(d, o) for o, d in journeys]
         return self._trips_cache[n_trips]
 
 

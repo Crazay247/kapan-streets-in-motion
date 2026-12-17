@@ -9,8 +9,9 @@ one level up in the thesis folder; nothing here duplicates them.
 
 **A working Kapan demonstration model, with a clear boundary between data and
 assumption.** The pedestrian network is built from a cached OpenStreetMap extract;
-building origins and facility destinations create a synthetic out-and-back demand
-set; five everyday walking profiles use explicitly labelled expert priors; and
+building origins inside the core study block and facility destinations create a
+synthetic one-way demand set (every trip starts in the core; destinations may
+lie outside it); five everyday walking profiles use explicitly labelled expert priors; and
 seven scenarios produce an ensemble, CSV results, figures and an animation.
 
 The model is not yet calibrated or validated: the vignette survey, lighting audit

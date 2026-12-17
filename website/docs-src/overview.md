@@ -21,7 +21,8 @@ roadmap.
 
 - The toy-block model and the first real-Kapan demonstration are implemented:
   a 341-junction / 397-segment street graph derived from a cached OSM
-  extract, synthetic out-and-back demand from buildings and facilities, five
+  extract, synthetic one-way demand from buildings and facilities (all trips
+  originate in the core study block), five
   everyday walking profiles plus a shortest-path control, and seven scenarios
   run as seed ensembles (full demonstration: 40 seeds × 1,200 trips,
   completed 2026-12-08).

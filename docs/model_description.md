@@ -98,8 +98,9 @@ queued one-at-a-time) and must be decided explicitly if it is added.
 
 ## 5. Initialisation
 
-At t = 0, a synthetic out-and-back OD set is generated from building origins
-inside the core and weighted facility destinations, with an exponential
+At t = 0, a synthetic one-way OD set is generated from building origins
+inside the core study block (every trip starts in the core; destinations are
+not restricted to it) and weighted facility destinations, with an exponential
 distance decay of 350 m. Every agent plans its route at departure. No warm-up
 period; the network is empty at t = 0.
 

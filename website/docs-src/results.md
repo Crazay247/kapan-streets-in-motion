@@ -85,9 +85,10 @@ both. Nothing here is calibrated, and quoting a demonstration median as
 a measured property of Kapan would be a category error the thesis is
 designed to prevent.
 
-Provenance: full demonstration generated 2026-12-08, seeds 0–39
-(40 seeds), 1,200 trips per run, seven scenarios plus the sensitivity
-sweep. Re-running the demonstration and rebuilding these pages refreshes
+Provenance: full demonstration generated 2026-12-17, seeds 0–39
+(40 seeds), 1,200 trips per run (all trips originate inside the core
+study block; destinations are gravity-weighted across the network),
+seven scenarios plus the sensitivity sweep. Re-running the demonstration and rebuilding these pages refreshes
 every table and figure above from the new run folder.
 
 ## Sources
