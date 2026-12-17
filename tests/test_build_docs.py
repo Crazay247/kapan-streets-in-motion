@@ -797,6 +797,13 @@ def test_charts_views_shell_markers():
     assert 'id="tabCharts"' in sim_html and 'id="tabMap"' in sim_html
 
 
+def test_movement_view_markers():
+    sim_html = _sim_sources()
+    for token in ('id="mvTravel"', 'id="mvSpeed"', 'id="mvProfiles"', "anPaintView"):
+        assert token in sim_html, token
+    assert "mean_travel_min" in sim_html and "p90_travel_min" in sim_html
+
+
 def test_charts_controls_are_real_only():
     # Scenario, profile and lane typology are the only controls with data
     # behind them; experiment / run / time-interval selectors are not shipped.

@@ -451,6 +451,10 @@
   .analysisViews{display:flex;flex-direction:column;gap:12px;min-width:0}
   .analysisViews [role="tabpanel"]{min-width:0}
   .analysisViews [role="tabpanel"][hidden]{display:none}
+  .viewGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .viewGrid > *{min-width:0}
+  .viewGrid .spanAll{grid-column:1 / -1}
+  @media (max-width:900px){ .viewGrid{grid-template-columns:1fr} }
   /* Analysis: the live run's numbers, the same definitions as the R pipeline. */
   .analysisCards{grid-column:1 / -1;margin:0;padding:12px 14px;border:1px solid var(--line);
     border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}

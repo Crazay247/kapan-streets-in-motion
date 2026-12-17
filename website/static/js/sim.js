@@ -2987,8 +2987,19 @@ function renderAnalysis(force = false) {
   if (anState.busy) return;
   anState.last = now;
   anState.busy = true;
-  api("/api/analysis").then(a => { anState.data = a; anPaint(a); })
-    .catch(e => console.error(e))
+  api("/api/analysis").then(a => { anState.data = a; anPaint(a); anPaintView("movement", a); })
+    .catch(e => {
+      console.error(e);
+      // A failed analysis call never stops the run: its cards say so.
+      for (const id of ["mvTravel", "mvSpeed", "mvProfiles"]) {
+        const host = $(id);
+        if (!host) continue;
+        host.innerHTML = cardHead({
+          no: "MOVEMENT", title: "Analysis unavailable",
+          note: "The analysis endpoint did not answer - the simulation keeps running.",
+        });
+      }
+    })
     .finally(() => { anState.busy = false; });
 }
 function anPaint(a) {
@@ -3327,6 +3338,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
     gait.clear();
     profileSeries = {};
     clearHomeTints();  // a new run starts with no houses marked
+    clearAnalysisViews();  // nor with the previous run's analysis cards
   }
   syncHomeTints();
   const activeCaseNow = meta.cases.find(c => c.scenario === snap.scenario && c.trips === snap.trips);
@@ -5117,6 +5129,61 @@ function updateAnalysisHeader(){
   if (up) up.textContent = snapshot
     ? `${fmtMinute(snapshot.minute)} · ${new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`
     : "–";
+}
+// Per-view renderers for the /api/analysis payload: each view owns its
+// containers, so a later view can never overwrite an earlier one's numbers.
+function anHistCard(host, {no, title, note, hist, stats = "", tone = "#0072B2", unit = ""}){
+  if (!host) return;
+  const has = hist && hist.counts && hist.counts.length;
+  host.innerHTML = cardHead({
+    no, title, note, source: "Mesa simulation output", unit,
+  }) + (has
+    ? anSvgHistogram(hist.bins, hist.counts, tone) + (stats ? `<p class="anLine">${stats}</p>` : "")
+    : `<p class="cardNote" data-empty>No arrivals yet - the histograms appear as walkers finish.</p>`);
+}
+// A new run must not inherit the previous run's cards. It is repainted with
+// the empty payload (the same empty states a t=0 analysis render shows) and
+// refilled by the next (throttled) analysis render.
+function clearAnalysisViews(){
+  anPaintView("movement", {
+    movement: {travel: {bins: [], counts: []}, speed: {bins: [], counts: []}},
+    behaviour: {profiles: []},
+  });
+}
+function anPaintView(name, payload){
+  if (!payload) return;
+  if (name === "movement") {
+    const m = payload.movement || {};
+    anHistCard($("mvTravel"), {
+      no: "MOVEMENT / 01", title: "Travel time",
+      note: "Minutes walked per arrived trip.",
+      hist: m.travel, tone: "#0072B2", unit: "minutes",
+      stats: m.mean_travel_min == null ? "" :
+        `mean ${m.mean_travel_min} min · median ${m.median_travel_min} min · p90 ${m.p90_travel_min} min`,
+    });
+    anHistCard($("mvSpeed"), {
+      no: "MOVEMENT / 02", title: "Walking speed",
+      note: "Metres per minute of arrived walkers.",
+      hist: m.speed, tone: "#009E73", unit: "m/min",
+    });
+    const rows = (payload.behaviour && payload.behaviour.profiles) || [];
+    const host = $("mvProfiles");
+    if (host) {
+      host.innerHTML = cardHead({
+        no: "MOVEMENT / 03", title: "By profile",
+        note: "Arrived walkers per profile: sample size, mean travel time with its 95 % half-width, median, speed and unlit share.",
+        source: "Mesa simulation output", unit: "minutes · m/min · share",
+      }) + (rows.length
+        ? `<table class="anTable"><thead><tr><th>Profile</th><th>n</th><th>mean ± 95 %</th>` +
+          `<th>median</th><th>speed</th><th>unlit</th></tr></thead><tbody>` +
+          rows.map(r => `<tr><td>${esc(r.label)}</td><td>${r.n}</td>` +
+            `<td>${r.mean_travel_min}${r.ci95_half == null ? "" : " ± " + r.ci95_half}</td>` +
+            `<td>${r.median_travel_min}</td><td>${r.mean_speed}</td>` +
+            `<td>${(Number(r.unlit_share) * 100).toFixed(1)} %</td></tr>`).join("") +
+          `</tbody></table>`
+        : `<p class="cardNote" data-empty>No profile has arrived yet.</p>`);
+    }
+  }
 }
 $("analysisNav")?.addEventListener("click", ev => {
   const tab = ev.target.closest("[data-view]");
