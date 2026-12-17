@@ -284,11 +284,11 @@ and a seed — not invented physics. The page opens on case 06, playing.</p>
   seconds, so the streets are never left empty. Live stats show clock,
   walking / arrived / stranded counts, mean walk of arrivals, and
   per-character counts.</li>
-<li><strong>Mesa live charts.</strong> Under the character ledger, two charts plot the
-  model's own run history as it advances — walking, arrived and stranded
-  people, and the mean walk of arrivals. They redraw on every tick, Step,
-  case switch or Reset; before the first arrival the mean chart waits
-  with a dash.</li>
+<li><strong>Run history.</strong> The Charts headline strip shows walking / arrived /
+  stranded counts and the mean walk as they stand, and the per-profile
+  sparklines show walking over time. The full minute-by-minute series
+  (walking, arrived, stranded, mean travel) is in the Download ZIP as
+  <code>timeseries.csv</code>.</li>
 <li><strong>Parameter lab (hidden).</strong> <code>#lab</code> in the URL or the <strong>L</strong> key opens a
   sandbox with the six characters' weights — including uphill/downhill
   gradient weights — stair penalties and speeds, plus the case's
@@ -308,6 +308,14 @@ and a seed — not invented physics. The page opens on case 06, playing.</p>
   buttons. The opening view settles on the core block. The camera is a
   damped, frame-rate-independent orbit — keyboard input writes to the
   same goal state as the pointer.</li>
+<li><strong>3D / 2D switch.</strong> The two buttons above the map toggle between the
+  3D city and a flat, north-up 2D map of the same live run: grey streets
+  (darker and wider inside the brick-red study boundary), walker dots in
+  their character colours, dashed red closed lanes, a small legend and
+  the scale bar. Drag to pan, wheel or pinch to zoom, double-click to
+  refit. The case, clock, speed and play state carry across the switch,
+  3D rendering pauses while 2D is shown, and the chosen view is
+  remembered on the next visit.</li>
 <li><strong>Satellite comparison.</strong> The inset at the bottom right mirrors your
   view on real imagery. Click it (or its ⤢ button) for a side-by-side
   comparison: the right pane opens on <strong>Cesium 3D Earth</strong> synced live to
@@ -338,6 +346,15 @@ and a seed — not invented physics. The page opens on case 06, playing.</p>
 <li><strong>Hover picking.</strong> Any street segment shows its name, class, width,
   length, lighting priors and walker count; facility markers show
   name and category; characters introduce themselves (above).</li>
+<li><strong>Lane labels and per-character usage.</strong> A picked lane is titled
+  <code>Point (A) to Point (B)</code> and lists, for each of the six characters,
+  how many walks have used it so far (they sum to the lane total). On
+  the 2D map hover a lane to preview it or tap to pin it (the lane draws
+  in ink with its endpoints dotted, and the label follows it while you
+  pan or zoom; Esc or a tap on empty ground dismisses it). Junction
+  points have no names of their own in OpenStreetMap, so a point is
+  named by the road(s) meeting there, else the nearest mapped landmark
+  (<code>near …</code>, within 80 m), else its real OSM point id.</li>
 <li><strong>Layer toggles.</strong> Toggles hide trees, facilities or contours (C).</li>
 </ul>
 <h2>Reading the map</h2>
@@ -360,6 +377,34 @@ and a seed — not invented physics. The page opens on case 06, playing.</p>
   brick-red band with corner posts and a name tag; the wider
   network around it stays walkable and carries the through-routes. The
   outer dashed rectangle is the navigation bound — movement stops there.</li>
+<li><strong>Contained walkers.</strong> Every trip starts and ends inside the marked
+  block: each walker has a home junction (houses-weighted), routes only
+  on the block's streets, and stays at home once arrived. The run is not
+  restarted automatically - Replay starts another one. This is a
+  website demand mode; the thesis baseline uses the wider gravity demand.</li>
+<li><strong>Path heat.</strong> On the 2D map each lane is tinted warm by how many
+  walkers have used it so far (the legend above the agent legend shows
+  the ramp). The Charts view adds a grid heat map of the boundary area
+  with two clumping numbers: the share of all walking carried by the
+  busiest 10 % of lanes, and a Gini coefficient (0 = every lane equally
+  used, 1 = all walking on one lane). These read the whole run, not the
+  current crowd.</li>
+<li><strong>Route choices.</strong> Each profile's explanation compares the walk it
+  actually made (Chosen) with the shortest path between the same
+  junctions on the same lanes the walker may use (Shortest). The walk
+  shown is the most revealing one of the run, not an arbitrary one:
+  largest lighting saving or detour. When every walk is the only path
+  between its junctions the card says so, and otherwise the sentence
+  names the trade-off in metres (or how many walks found none). Steps
+  and crowding are not in the page's lane data, so a detour they caused
+  is reported as unexplained rather than invented.</li>
+<li><strong>Charts view layout.</strong> On a wide screen the (near-square) path-heat
+  map takes a narrow card beside the by-profile rows, and Route choices
+  spans the width with large mini-maps (three across, cropped to the
+  study boundary so the routes fill each frame) above two-column
+  explanations. On a phone everything stacks in one column at its own
+  height — headline numbers first, then the heat map, the profiles, and
+  the route explanations — so no card is stretched to a neighbour's height.</li>
 <li><strong>River and contours.</strong> OSM waterways draw as muted ribbons with
   banks — the Dhobi Khola along the west edge, the Rudramati Khola
   stream — with raised decks where OSM tags bridges. Hairline contours
@@ -417,11 +462,14 @@ inside text fields):</p>
 </tbody>
 </table></div>
 <p>The canvas itself is focusable (Tab reaches it, with a skip link), and
-focus rings stay visible throughout.</p>
+focus rings stay visible throughout. In the 2D view the arrow keys pan
+the flat map instead, <code>+</code> / <code>-</code> zoom it, <code>R</code> refits it, and the camera
+presets <code>1</code> / <code>2</code> / <code>3</code> do nothing.</p>
 <h2>Touch gestures</h2>
 <p>On phones and tablets: drag to orbit, pinch to zoom, two fingers to
 pan, tap a person or lane to pin its tooltip, double-tap to reset the
-view. The map chrome stays out of the way on small screens: the phone
+view. In the 2D view one finger pans, two fingers pinch-zoom, and
+double-tap refits the whole network. The map chrome stays out of the way on small screens: the phone
 layout stacks the stage full-bleed with a floating transport pill, the
 view stack on the right edge, and the layers popover behind the
 <strong>Layers</strong> button. The hint text that used to float over the map now
@@ -443,7 +491,7 @@ model is a demonstration (see Overview).</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/implementation">Implementation &amp; reproducibility</a><a href="/docs/references">References</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-17T02:22:14.340450+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-17T13:19:30.953549+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");

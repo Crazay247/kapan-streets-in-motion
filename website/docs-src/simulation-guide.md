@@ -114,6 +114,15 @@ and a seed — not invented physics. The page opens on case 06, playing.
 - **Hover picking.** Any street segment shows its name, class, width,
   length, lighting priors and walker count; facility markers show
   name and category; characters introduce themselves (above).
+- **Lane labels and per-character usage.** A picked lane is titled
+  `Point (A) to Point (B)` and lists, for each of the six characters,
+  how many walks have used it so far (they sum to the lane total). On
+  the 2D map hover a lane to preview it or tap to pin it (the lane draws
+  in ink with its endpoints dotted, and the label follows it while you
+  pan or zoom; Esc or a tap on empty ground dismisses it). Junction
+  points have no names of their own in OpenStreetMap, so a point is
+  named by the road(s) meeting there, else the nearest mapped landmark
+  (`near …`, within 80 m), else its real OSM point id.
 - **Layer toggles.** Toggles hide trees, facilities or contours (C).
 
 ## Reading the map

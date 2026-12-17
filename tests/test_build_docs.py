@@ -687,6 +687,27 @@ def test_flat_2d_map_view_markers():
     assert 'document.body.classList.add("sat-open")' in sim_html
 
 
+def test_lane_labels_and_character_usage_markers():
+    # Each lane reads "Point (A) to Point (B)" and shows how much each of the
+    # six characters walked it. Points are named by the road(s) meeting
+    # there, else the nearest mapped landmark, else the real OSM id - never
+    # an invented name - and the per-character counts come from the server's
+    # loadsByProfile (they sum exactly to the lane total).
+    sim_html = _sim_sources()
+    for token in (
+        "pointLabel", "edgeLabel", "usageRows", "edgeTooltipHTML",
+        "flatPickEdge", "flatSelect", "flatClearSelection", "pinnedEdgeIdx",
+        "loadsByProfile",
+    ):
+        assert token in sim_html, token
+    assert "Point (${pointLabel(e.u)}) to Point (${pointLabel(e.v)})" in sim_html
+    assert "near ${best.name}" in sim_html
+    assert "NEAR_PLACE_M" in sim_html
+    # 2D hover + tap wiring and the picked-lane highlight.
+    assert 'flatCanvas.addEventListener("pointermove"' in sim_html
+    assert "flat.sel" in sim_html
+
+
 def test_path_heat_overlay_and_chart_markers():
     sim_html = _sim_sources()
     for token in (

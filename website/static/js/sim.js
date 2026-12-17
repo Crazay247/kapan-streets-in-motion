@@ -502,6 +502,7 @@ function buildGreen(geojson){
     new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}));
   greenGroup.receiveShadow = true;
   scene.add(greenGroup);
+  clearNodeLabels();  // named green places can now name nearby points
   const hb = handballLocalTarget();
   if (hb && activePreset === "orbit" && cam.gTarget.distanceTo(coreLocalTarget()) < 1) cam.gTarget.copy(hb);
   const lineGeom = new THREE.BufferGeometry();
@@ -651,6 +652,7 @@ function buildFacilities(geojson){
     cat: f.properties.cat || "",
     x: f.geometry.coordinates[0], y: f.geometry.coordinates[1],
   }));
+  clearNodeLabels();  // facilities can now name nearby points
 }
 
 // ---------------------------------------------------------------------------
@@ -1197,6 +1199,8 @@ function rebuildClosed(){
 const pointers = new Map();
 let downInfo = null, pinchDist = 0, pinchMid = null, lastPick = 0;
 let tooltipPinned = false, lastTap = null;
+// Lane whose tooltip is pinned (3D tap or 2D tap), so live counts refresh it.
+let pinnedEdgeIdx = -1;
 function screenPt(v3){
   const p = v3.clone().project(camera);
   return [(p.x * 0.5 + 0.5) * wrap.clientWidth, (-p.y * 0.5 + 0.5) * wrap.clientHeight];
@@ -1227,23 +1231,97 @@ function placeTooltip(mx, my){
   tooltip.style.left = clamp(mx + 14, 8, Math.max(8, r.width - tw - 8)) + "px";
   tooltip.style.top = clamp(my + 14, 8, Math.max(8, r.height - th - 8)) + "px";
 }
-function showTooltip(i, mx, my){
+// ---------------------------------------------------------------------------
+// Lane labels: "Point (A) to Point (B)" plus how much each character used it.
+// Junctions carry no names of their own, so a point is named by the road(s)
+// meeting there, else the nearest mapped landmark ("near ..."), else its real
+// OSM id - readable where possible, never an invented name.
+// ---------------------------------------------------------------------------
+const NEAR_PLACE_M = 80;  // a landmark only names a point it is actually near
+let nodeIncidentNames = null;
+const nodeLabelCache = new Map();
+function clearNodeLabels(){ nodeLabelCache.clear(); }
+function namedPlacePoints(){
+  // Mapped landmarks in UTM: facility POIs plus named green places.
+  const out = [];
+  for (const f of facilityItems) if (f.name) out.push({name: f.name, x: f.x, y: f.y});
+  for (const p of placeLabels) {
+    if (!p.name || p.kind === "study-boundary") continue;
+    out.push({name: p.name, x: p.x + centerX, y: centerY - p.y});
+  }
+  return out;
+}
+function pointLabel(nodeId){
+  const hit = nodeLabelCache.get(nodeId);
+  if (hit) return hit;
+  if (!nodeIncidentNames) {
+    nodeIncidentNames = new Map();
+    for (const e of (meta?.edges || [])) {
+      const nm = (e.name || "").trim();
+      if (!nm) continue;
+      for (const n of [e.u, e.v]) {
+        if (!nodeIncidentNames.has(n)) nodeIncidentNames.set(n, new Set());
+        nodeIncidentNames.get(n).add(nm);
+      }
+    }
+  }
+  const roads = [...(nodeIncidentNames.get(nodeId) || [])].sort();
+  let label;
+  if (roads.length) {
+    label = roads.join(" × ");
+  } else {
+    const idx = meta?.node_index?.[nodeId];
+    const xy = idx != null ? meta?.nodes?.[idx] : null;
+    let best = null, bestD = Infinity;
+    if (xy) for (const p of namedPlacePoints()) {
+      const d = Math.hypot(xy[0] - p.x, xy[1] - p.y);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    label = best && bestD <= NEAR_PLACE_M ? `near ${best.name}` : nodeId;
+  }
+  nodeLabelCache.set(nodeId, label);
+  return label;
+}
+function edgeLabel(i){
+  const e = meta?.edges?.[i];
+  if (!e) return "";
+  return `Point (${pointLabel(e.u)}) to Point (${pointLabel(e.v)})`;
+}
+// One row per character: dot, name, walks on this lane so far. The arrays are
+// aligned with meta.edges and sum exactly to the lane total (see server tests).
+function usageRows(i){
+  const by = snapshot?.loadsByProfile || {};
+  return `<span class="uRows">` + personas.map(p => {
+    const n = by[p.label] ? (by[p.label][i] || 0) : 0;
+    const sel = isolateProfile && p.label === isolateProfile;
+    return `<span class="uRow${sel ? " sel" : ""}">` +
+      `<i style="background:${p.tone}"></i>` +
+      `<span class="uName">${esc(p.name)}</span><b>${n}</b></span>`;
+  }).join("") + `</span>`;
+}
+function edgeTooltipHTML(i, {action = false} = {}){
   const e = meta.edges[i];
   const closedSet = new Set((snapshot?.closed || []).map(([u, v]) => u + "|" + v));
   const closed = closedSet.has(e.u + "|" + e.v) || closedSet.has(e.v + "|" + e.u);
   const load = snapshot?.loads?.[i] || 0;
   const roadType = ["footway", "path", "cycleway", "steps"].includes(e.highway)
     ? "footpath" : "road";
-  tooltip.innerHTML =
-    `<b>${e.name || "Unnamed lane"}</b><br>` +
-    `<span class="dim">${roadType} · ${e.highway || e.kind} · ${Math.round(e.length_m)} m · ${e.width_m} m wide${e.core ? " · focus block" : ""}</span><br>` +
-    `Walkers so far: <b>${load}</b><br>` +
-    (isolateProfile ? `${esc(personaByLabel.get(isolateProfile)?.name || isolateProfile)} walkers so far: <b>${selectedLoads()[i] ?? 0}</b><br>` : "") +
+  return (
+    `<b class="eLabel">${esc(edgeLabel(i))}</b><br>` +
+    `<span class="dim">${esc(e.name || "Unnamed lane")} · ${roadType} · ${e.highway || e.kind} · ${Math.round(e.length_m)} m · ${e.width_m} m wide${e.core ? " · focus block" : ""}</span><br>` +
+    `Walkers so far: <b>${load}</b>` +
+    usageRows(i) +
     (e.elev_u != null
       ? `Elevation: ${e.elev_u} m → ${e.elev_v} m · grade ${e.gradient_pct}% (mean ${e.slope_pct}%)<br>`
       : "") +
     `Lighting priors: class ${e.lit_class ? "lit" : "unlit"} · spine ${e.lit_spine ? "lit" : "unlit"}<br>` +
-    `<b>${closed ? "CLOSED — click to reopen" : "Open — click to close"}</b>`;
+    (action
+      ? `<b>${closed ? "CLOSED — click to reopen" : "Open — click to close"}</b>`
+      : `<span class="dim">${closed ? "Lane closed" : "Lane open"}</span>`)
+  );
+}
+function showTooltip(i, mx, my){
+  tooltip.innerHTML = edgeTooltipHTML(i, {action: true});
   tooltip.style.display = "block";
   placeTooltip(mx, my);
 }
@@ -1346,6 +1424,7 @@ function bindPointerControls(){
         cam.vPhi = -dy * 0.0007;
       }
       tooltipPinned = false;
+      pinnedEdgeIdx = -1;
       tooltip.classList.remove("pinned");
       tooltip.style.display = "none";
     } else {
@@ -1388,10 +1467,17 @@ function bindPointerControls(){
         // Tap selects: facility / agent info pinned until dismissed
         // (tap empty ground, drag, or Escape). Mouse keeps hover + lane tap.
         const place = pickFacility(mx, my);
-        if (place) { showFacilityTooltip(place, mx, my); tooltipPinned = true; tooltip.classList.add("pinned"); handled = true; }
-        else {
+        if (place) {
+          showFacilityTooltip(place, mx, my);
+          tooltipPinned = true; pinnedEdgeIdx = -1;
+          tooltip.classList.add("pinned"); handled = true;
+        } else {
           const walker = pickAgent(mx, my);
-          if (walker) { showAgentTooltip(walker, mx, my); tooltipPinned = true; tooltip.classList.add("pinned"); handled = true; }
+          if (walker) {
+            showAgentTooltip(walker, mx, my);
+            tooltipPinned = true; pinnedEdgeIdx = -1;
+            tooltip.classList.add("pinned"); handled = true;
+          }
         }
       }
       if (!handled) {
@@ -1407,9 +1493,15 @@ function bindPointerControls(){
             console.error(err);
             runEvents = runEvents.filter(ev => ev !== event);
           }
-          if (touchLike) { showTooltip(index, mx, my); tooltipPinned = true; tooltip.classList.add("pinned"); }
+          if (touchLike) {
+            showTooltip(index, mx, my);
+            tooltipPinned = true;
+            pinnedEdgeIdx = index;
+            tooltip.classList.add("pinned");
+          }
         } else if (touchLike) {
           tooltipPinned = false;
+          pinnedEdgeIdx = -1;
           tooltip.classList.remove("pinned");
           tooltip.style.display = "none";
         }
@@ -1549,9 +1641,7 @@ document.addEventListener("keydown", ev => {
     }
     if ($("agentPanel") && !$("agentPanel").hidden) { hideAgentPanel(); return; }
     if (lab.open) { labSetOpen(false); return; }
-    tooltipPinned = false;
-    tooltip.classList.remove("pinned");
-    tooltip.style.display = "none";
+    flatClearSelection();
     clearHeld();
     if (renderer) renderer.domElement.blur();
     return;
@@ -2881,6 +2971,13 @@ function applySnapshot(snap, {freshRun = false} = {}){
   refreshNightVisual();
   renderHeat();
   renderProfileCharts();
+  // A pinned lane tooltip tracks the run: its per-character counts grow
+  // live (a hovered lane refreshes too, so the numbers never go stale).
+  if (pinnedEdgeIdx >= 0 && tooltipPinned) {
+    tooltip.innerHTML = edgeTooltipHTML(pinnedEdgeIdx, {action: viewMode === "3d"});
+  } else if (flat.hover >= 0 && flat.sel < 0 && tooltip.style.display !== "none") {
+    tooltip.innerHTML = edgeTooltipHTML(flat.hover);
+  }
   if (document.body.classList.contains("chartsView")) renderRouteChoices();
   const badge = $("labBadge");
   if (badge) badge.hidden = !(snap.params && snap.params.overridden);
@@ -2930,7 +3027,7 @@ async function runCase(c){
   resetting = true;
   $("resetBtn").disabled = true; $("stepBtn").disabled = true;
   setPlaying(false);
-  tooltip.style.display = "none";
+  flatClearSelection();
   runEvents = [];
   runComplete = false;
   const startBanner = $("banner");
@@ -3800,6 +3897,7 @@ const flat = {
   w: 0, h: 0, dpr: 1, cx: 0, cz: 0, scale: 1, fit: 1,
   edges: [], core: [], dockInset: 12,
   pointers: new Map(), pinch: 0, pinchMid: null,
+  sel: -1, hover: -1, down: null,
   cache: document.createElement("canvas"), cacheKey: "",
 };
 let viewMode = "3d", flatDirty = true;
@@ -3828,6 +3926,46 @@ flatPhoneMQ.addEventListener?.("change", flatResize);
 function flatToScreen(x, z){
   return [(x - flat.cx) * flat.scale + flat.w / 2,
           (z - flat.cz) * flat.scale + flat.h / 2];
+}
+// Nearest drawn lane to a screen point, in screen space (the same test the
+// 3D view uses, so picking feels identical in both views).
+function flatPickEdge(sx, sy){
+  let best = -1, bestD = 1e9;
+  for (const {pts, i} of flat.edges) {
+    let prev = null;
+    for (const [x, z] of pts) {
+      const cur = flatToScreen(x, z);
+      if (prev) {
+        const d = distToSegment(sx, sy, prev[0], prev[1], cur[0], cur[1]);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      prev = cur;
+    }
+  }
+  return {index: best, dist: bestD};
+}
+function flatShowTooltip(i, mx, my){
+  const same = flat.hover === i && tooltip.style.display === "block";
+  if (flat.hover !== i) { flat.hover = i; flatDirty = true; }
+  if (!same) tooltip.innerHTML = edgeTooltipHTML(i);
+  tooltip.style.display = "block";
+  placeTooltip(mx, my);
+}
+function flatSelect(i, mx, my){
+  flat.sel = i;
+  tooltipPinned = true;
+  pinnedEdgeIdx = i;
+  tooltip.classList.add("pinned");
+  flatShowTooltip(i, mx, my);
+}
+function flatClearSelection(){
+  const had = flat.sel >= 0 || flat.hover >= 0;
+  flat.sel = -1; flat.hover = -1;
+  tooltipPinned = false;
+  pinnedEdgeIdx = -1;
+  tooltip.classList.remove("pinned");
+  tooltip.style.display = "none";
+  if (had) flatDirty = true;
 }
 function flatBounds(){
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -4111,6 +4249,36 @@ function flatDraw(){
     ctx.setLineDash([]);
   }
 
+  // Picked lane: ink highlight with endpoint dots, so the tooltip's
+  // "Point (A) to Point (B)" can be matched to the drawing. A pinned label
+  // follows its lane while the map pans or zooms.
+  const pickIdx = flat.sel >= 0 ? flat.sel : flat.hover;
+  if (pickIdx >= 0) {
+    const sel = flat.edges.find(o => o.i === pickIdx);
+    if (sel) {
+      ctx.strokeStyle = "#1b1712";
+      ctx.lineWidth = flat.sel >= 0 ? 3.4 : 2.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      sel.pts.forEach(([x, z], k) => {
+        const [sx, sy] = flatToScreen(x, z);
+        k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy);
+      });
+      ctx.stroke();
+      ctx.fillStyle = "#1b1712";
+      for (const [x, z] of [sel.pts[0], sel.pts[sel.pts.length - 1]]) {
+        const [sx, sy] = flatToScreen(x, z);
+        ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+      }
+      if (flat.sel >= 0 && tooltip.style.display !== "none") {
+        const [mx, mz] = sel.pts[Math.floor(sel.pts.length / 2)];
+        const [tx, ty] = flatToScreen(mx, mz);
+        placeTooltip(tx, ty);
+      }
+    }
+  }
+
   // Agents at their interpolated positions, in the existing profile colours:
   // walking = filled dot with a soft halo, arrived = hollow ring,
   // stranded = amber dot with a dark ring (the Mesa "class" reading).
@@ -4157,6 +4325,7 @@ function setViewMode(mode, {persist = true} = {}){
     b.setAttribute("aria-pressed", String(on));
   }
   if (persist) { try { localStorage.setItem("kapanViewMode", viewMode); } catch (e) {} }
+  flatClearSelection();
   clearHeld();
   if (viewMode === "2d") {
     flatResize();
@@ -4176,6 +4345,9 @@ if (flatCanvas) {
     ev.preventDefault();
     flatCanvas.setPointerCapture(ev.pointerId);
     flat.pointers.set(ev.pointerId, {x: ev.offsetX, y: ev.offsetY});
+    flat.down = flat.pointers.size === 1
+      ? {x: ev.offsetX, y: ev.offsetY, moved: 0, t: performance.now()}
+      : null;
     if (flat.pointers.size === 2) {
       const [a, b] = [...flat.pointers.values()];
       flat.pinch = Math.hypot(a.x - b.x, a.y - b.y);
@@ -4184,8 +4356,25 @@ if (flatCanvas) {
   });
   flatCanvas.addEventListener("pointermove", ev => {
     const p = flat.pointers.get(ev.pointerId);
-    if (!p) return;
     const nx = ev.offsetX, ny = ev.offsetY;
+    if (!p) {
+      // Hover (mouse only): preview the lane under the cursor; a pinned
+      // label stays until dismissed, exactly like the 3D view.
+      if (ev.pointerType !== "mouse" || tooltipPinned || viewMode !== "2d") return;
+      const {index, dist} = flatPickEdge(nx, ny);
+      if (dist <= 10 && index >= 0 && snapshot) {
+        flatShowTooltip(index, nx, ny);
+        flatCanvas.style.cursor = "pointer";
+      } else {
+        if (flat.hover >= 0) { flat.hover = -1; flatDirty = true; }
+        tooltip.style.display = "none";
+        flatCanvas.style.cursor = "grab";
+      }
+      return;
+    }
+    if (flat.down && flat.pointers.size === 1) {
+      flat.down.moved += Math.abs(nx - p.x) + Math.abs(ny - p.y);
+    }
     if (flat.pointers.size === 1) {
       flatPan(nx - p.x, ny - p.y);
     } else if (flat.pointers.size === 2) {
@@ -4202,12 +4391,27 @@ if (flatCanvas) {
     }
     p.x = nx; p.y = ny;
   });
-  const flatEnd = ev => {
+  const flatEnd = (ev, allowTap) => {
+    const down = flat.down;
     flat.pointers.delete(ev.pointerId);
     if (flat.pointers.size < 2) { flat.pinch = 0; flat.pinchMid = null; }
+    if (flat.pointers.size || !down) { flat.down = null; return; }
+    flat.down = null;
+    if (!allowTap || down.moved >= 6 || performance.now() - down.t > 600) return;
+    // A tap picks a lane and pins its label + per-character usage;
+    // tapping empty ground dismisses it.
+    const {index, dist} = flatPickEdge(ev.offsetX, ev.offsetY);
+    const thresh = ev.pointerType === "mouse" ? 10 : 18;
+    if (dist <= thresh && index >= 0 && snapshot) flatSelect(index, ev.offsetX, ev.offsetY);
+    else flatClearSelection();
   };
-  flatCanvas.addEventListener("pointerup", flatEnd);
-  flatCanvas.addEventListener("pointercancel", flatEnd);
+  flatCanvas.addEventListener("pointerup", ev => flatEnd(ev, true));
+  flatCanvas.addEventListener("pointercancel", ev => flatEnd(ev, false));
+  flatCanvas.addEventListener("pointerleave", () => {
+    if (tooltipPinned) return;
+    if (flat.hover >= 0) { flat.hover = -1; flatDirty = true; }
+    tooltip.style.display = "none";
+  });
   flatCanvas.addEventListener("wheel", ev => {
     if (viewMode !== "2d") return;
     ev.preventDefault();

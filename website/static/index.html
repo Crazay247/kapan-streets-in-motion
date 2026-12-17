@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=fabric2">
+<link rel="stylesheet" href="/static/css/sim.css?v=labels1">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
@@ -72,7 +72,7 @@
     <div class="stageRow">
     <section id="stage">
       <div id="gl"></div>
-      <canvas id="flat2d" tabindex="0" role="application" aria-label="2D map view of the Kapan street network. Drag to pan, scroll or pinch to zoom, double-click to reset, arrow keys pan, plus and minus zoom." hidden></canvas>
+      <canvas id="flat2d" tabindex="0" role="application" aria-label="2D map view of the Kapan street network. Drag to pan, scroll or pinch to zoom, double-click to reset, arrow keys pan, plus and minus zoom. Hover or tap a lane to read its points and how many of each character used it." hidden></canvas>
       <div id="loading">…</div>
       <div id="tooltip"></div>
       <div id="banner" role="status"></div>
@@ -210,6 +210,6 @@
     </div>
   </div>
 </div>
-<script src="/static/js/sim.js?v=fabric2"></script>
+<script src="/static/js/sim.js?v=labels1"></script>
 </body>
 </html>
