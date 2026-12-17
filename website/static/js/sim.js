@@ -2508,6 +2508,13 @@ function applySnapshot(snap, {freshRun = false} = {}){
   const stranded = (s.stranded || 0) > 0;
   if ($("resStrandedBox")) $("resStrandedBox").hidden = !stranded;
   if ($("statStranded")) $("statStranded").hidden = !stranded;
+  // Charts view headline row (same numbers, the full-size reading).
+  if ($("chMinute")) $("chMinute").textContent = fmtMinute(snap.minute);
+  if ($("chWalking")) $("chWalking").textContent = s.active;
+  if ($("chArrived")) $("chArrived").textContent = s.arrived;
+  if ($("chMean")) $("chMean").innerHTML = meanHtml;
+  if ($("chStranded")) $("chStranded").textContent = s.stranded;
+  if ($("chStrandedBox")) $("chStrandedBox").hidden = !stranded;
 
   const ps = snap.stats.profiles || {};
   document.querySelectorAll("#legend .agent").forEach(li => {
@@ -3962,6 +3969,26 @@ function layoutPhoneBar(){
   }
 }
 phoneLayoutMQ.addEventListener?.("change", layoutPhoneBar);
+// ---------------------------------------------------------------------------
+// Map | Charts: the stage shows one or the other, crossfading between them.
+// The simulation keeps running in both (the charts are fed by the same
+// snapshots), so switching never restarts a run.
+// ---------------------------------------------------------------------------
+function setStageView(name){
+  const charts = name === "charts";
+  document.body.classList.toggle("chartsView", charts);
+  $("tabMap")?.setAttribute("aria-selected", String(!charts));
+  $("tabCharts")?.setAttribute("aria-selected", String(charts));
+}
+$("tabMap")?.addEventListener("click", () => setStageView("map"));
+$("tabCharts")?.addEventListener("click", () => setStageView("charts"));
+document.querySelector(".viewTabs")?.addEventListener("keydown", ev => {
+  if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+  ev.preventDefault();
+  const next = document.body.classList.contains("chartsView") ? "map" : "charts";
+  setStageView(next);
+  $(next === "map" ? "tabMap" : "tabCharts")?.focus();
+});
 layoutPhoneBar();
 const camBtn = $("camBtn");
 camBtn?.addEventListener("click", () => {

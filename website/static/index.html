@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=satback1">
+<link rel="stylesheet" href="/static/css/sim.css?v=charts1">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
@@ -53,37 +53,6 @@
       </section>
     </details>
     <p class="dataNote">Map: OpenStreetMap; lighter buildings ML-inferred (Microsoft, not surveyed). Trees &amp; contours illustrative. Behaviour: expert priors, not measured.</p>
-
-    <details class="foldable" id="chartsBlock">
-      <summary class="blockTitle">Charts <span class="foldHint" aria-hidden="true">live</span></summary>
-    <section class="mesaLive" id="mesaLive" aria-labelledby="mesaLiveTitle">
-      <h2 id="mesaLiveTitle"><span class="led" aria-hidden="true"></span>Mesa live</h2>
-      <div class="chart" id="chartCrowd">
-        <div class="chartTop"><span class="chartName">In the area</span><span class="chartNow" id="chartCrowdNow">–</span></div>
-        <svg id="chartCrowdSvg" viewBox="0 0 260 64" role="img" aria-label="Live Mesa chart of walking, arrived and stranded people">
-          <g class="grid" aria-hidden="true"><line x1="0" y1="16" x2="260" y2="16"/><line x1="0" y1="32" x2="260" y2="32"/><line x1="0" y1="48" x2="260" y2="48"/></g>
-          <path class="fill active" id="crowdFill" d=""/>
-          <path class="line active" id="crowdWalk" d=""/>
-          <path class="line arrived" id="crowdArrived" d=""/>
-          <path class="line stranded" id="crowdStranded" d=""/>
-          <circle class="dot active" id="crowdWalkDot" r="2.4" cx="4" cy="4" opacity="0"/>
-          <circle class="dot arrived" id="crowdArrivedDot" r="2.4" cx="4" cy="4" opacity="0"/>
-          <circle class="dot stranded" id="crowdStrandedDot" r="2.4" cx="4" cy="4" opacity="0"/>
-        </svg>
-        <div class="chartKey" aria-hidden="true"><span class="kActive"><i></i>Walking</span><span class="kArrived"><i></i>Arrived</span><span class="kStranded"><i></i>Stranded</span></div>
-      </div>
-      <div class="chart" id="chartWalk">
-        <div class="chartTop"><span class="chartName">Mean walk</span><span class="chartNow" id="chartWalkNow">–</span></div>
-        <svg id="chartWalkSvg" viewBox="0 0 260 52" role="img" aria-label="Live Mesa chart of mean walk time in minutes">
-          <g class="grid" aria-hidden="true"><line x1="0" y1="13" x2="260" y2="13"/><line x1="0" y1="26" x2="260" y2="26"/><line x1="0" y1="39" x2="260" y2="39"/></g>
-          <path class="fill mean" id="walkFill" d=""/>
-          <path class="line mean" id="walkLine" d=""/>
-          <circle class="dot mean" id="walkDot" r="2.4" cx="4" cy="4" opacity="0"/>
-        </svg>
-        <div class="chartAxis" aria-hidden="true"><span>0</span><span id="chartMinute">t + 0 min</span></div>
-      </div>
-    </section>
-    </details>
 
     <section class="lab" id="labPanel" aria-labelledby="labTitle" hidden>
       <h2 id="labTitle"><span class="led" aria-hidden="true"></span>Parameter lab<span class="labTag">sandbox</span></h2>
@@ -139,6 +108,44 @@
       <div class="miniMapAttr satPaneAttr"><span id="satPaneAttrText">3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics</span><span class="satPaneBtns"><button type="button" id="satKeyBtn" aria-label="Add your Google Maps API key for photorealistic 3D tiles">Key</button><button type="button" id="satSourceBtn" aria-label="Switch satellite source">3D Earth</button></span></div>
     </div>
     </div>
+    <section class="chartsPane" id="chartsPane" aria-label="Live charts">
+      <div class="chartsHead">
+        <div class="chartStat"><span class="k">Minute</span><b id="chMinute">t + 0</b></div>
+        <div class="chartStat"><span class="k">Walking</span><b id="chWalking">–</b></div>
+        <div class="chartStat"><span class="k">Arrived</span><b id="chArrived">–</b></div>
+        <div class="chartStat"><span class="k">Mean walk</span><b id="chMean">–</b></div>
+        <div class="chartStat" id="chStrandedBox" hidden><span class="k">Stranded</span><b id="chStranded">–</b></div>
+      </div>
+      <div class="chartsGrid">
+        <section class="mesaLive" id="mesaLive" aria-labelledby="mesaLiveTitle">
+          <h2 id="mesaLiveTitle"><span class="led" aria-hidden="true"></span>Mesa live</h2>
+          <div class="chart" id="chartCrowd">
+            <div class="chartTop"><span class="chartName">In the area</span><span class="chartNow" id="chartCrowdNow">–</span></div>
+            <svg id="chartCrowdSvg" viewBox="0 0 260 64" role="img" aria-label="Live Mesa chart of walking, arrived and stranded people">
+              <g class="grid" aria-hidden="true"><line x1="0" y1="16" x2="260" y2="16"/><line x1="0" y1="32" x2="260" y2="32"/><line x1="0" y1="48" x2="260" y2="48"/></g>
+              <path class="fill active" id="crowdFill" d=""/>
+              <path class="line active" id="crowdWalk" d=""/>
+              <path class="line arrived" id="crowdArrived" d=""/>
+              <path class="line stranded" id="crowdStranded" d=""/>
+              <circle class="dot active" id="crowdWalkDot" r="2.4" cx="4" cy="4" opacity="0"/>
+              <circle class="dot arrived" id="crowdArrivedDot" r="2.4" cx="4" cy="4" opacity="0"/>
+              <circle class="dot stranded" id="crowdStrandedDot" r="2.4" cx="4" cy="4" opacity="0"/>
+            </svg>
+            <div class="chartKey" aria-hidden="true"><span class="kActive"><i></i>Walking</span><span class="kArrived"><i></i>Arrived</span><span class="kStranded"><i></i>Stranded</span></div>
+          </div>
+          <div class="chart" id="chartWalk">
+            <div class="chartTop"><span class="chartName">Mean walk</span><span class="chartNow" id="chartWalkNow">–</span></div>
+            <svg id="chartWalkSvg" viewBox="0 0 260 52" role="img" aria-label="Live Mesa chart of mean walk time in minutes">
+              <g class="grid" aria-hidden="true"><line x1="0" y1="13" x2="260" y2="13"/><line x1="0" y1="26" x2="260" y2="26"/><line x1="0" y1="39" x2="260" y2="39"/></g>
+              <path class="fill mean" id="walkFill" d=""/>
+              <path class="line mean" id="walkLine" d=""/>
+              <circle class="dot mean" id="walkDot" r="2.4" cx="4" cy="4" opacity="0"/>
+            </svg>
+            <div class="chartAxis" aria-hidden="true"><span>0</span><span id="chartMinute">t + 0 min</span></div>
+          </div>
+        </section>
+      </div>
+    </section>
     <div class="dock" role="group" aria-label="Simulation controls">
       <div class="transport">
         <button class="primary" id="playBtn" type="button" title="Play or pause (Space or P)" aria-label="Play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg></button>
@@ -183,6 +190,10 @@
         <div class="stat" id="statStranded"><div class="k">Stranded</div><div class="v" id="stStranded">–</div></div>
         <div class="stat"><div class="k">Mean walk</div><div class="v" id="stMean">–</div></div>
       </div>
+      <div class="viewTabs" role="tablist" aria-label="Stage view">
+        <button type="button" id="tabMap" role="tab" aria-selected="true" aria-controls="stage">Map</button>
+        <button type="button" id="tabCharts" role="tab" aria-selected="false" aria-controls="chartsPane">Charts</button>
+      </div>
     </div>
   </section>
 </main>
@@ -209,6 +220,6 @@
     </div>
   </div>
 </div>
-<script src="/static/js/sim.js?v=satback1"></script>
+<script src="/static/js/sim.js?v=charts1"></script>
 </body>
 </html>

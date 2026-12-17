@@ -319,6 +319,28 @@
   .miniMapWrap canvas{cursor:pointer}
   .miniExpand{position:absolute;top:6px;left:6px;z-index:2;width:44px;height:44px;border-radius:10px;
     border:1px solid var(--glass-line);background:rgba(16,22,29,.72);color:#fff;font-size:16px;cursor:pointer}
+  /* Charts view: a full-size reading of the same run, crossfaded with the map. */
+  .chartsPane{display:none;flex:1;min-height:0;overflow-y:auto;flex-direction:column;gap:12px;
+    padding:2px}
+  body.chartsView .stageRow{display:none}
+  body.chartsView .chartsPane{display:flex;animation:paneIn .3s ease}
+  body:not(.chartsView) .stageRow{animation:paneIn .3s ease}
+  @keyframes paneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .chartsHead{display:flex;gap:0;flex-wrap:wrap;align-items:center;padding:12px 16px;
+    border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
+  .chartStat{min-width:104px;padding:2px 16px;border-left:1px solid var(--line)}
+  .chartStat:first-child{border-left:0;padding-left:0}
+  .chartStat .k{display:block;font-size:9px;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--muted);font-weight:700}
+  .chartStat b{display:block;font-size:21px;font-weight:750;letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;margin-top:2px}
+  .chartStat b small{font-size:11px;color:var(--muted);font-weight:550;letter-spacing:0}
+  .chartStat[hidden]{display:none}
+  .chartsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+  .chartsGrid .mesaLive{grid-column:1 / -1;margin:0;padding:14px 16px;border:1px solid var(--line);
+    border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
+  .chartsGrid .chart{margin-top:16px}
+  .chartsGrid .chart:first-of-type{margin-top:8px}
   .stageRow{display:flex;flex:1;min-height:0;gap:8px}
   .stageRow #stage{flex:1;min-width:0}
   .satPane{display:none;flex:1;min-width:0;position:relative;flex-direction:column;border-radius:14px;
@@ -363,6 +385,14 @@
     position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;
     box-shadow:var(--shadow-sm)}
   .transport{display:flex;align-items:center;gap:5px;min-width:0}
+  /* Map | Charts: the stage's two views. */
+  .viewTabs{margin-left:auto;display:flex;gap:2px;padding:3px;border:1px solid var(--line);
+    border-radius:999px;background:var(--chip);flex:none}
+  .viewTabs button{border:0;background:transparent;border-radius:999px;padding:5px 12px;
+    font-size:11px;font-weight:650;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .viewTabs button:hover{color:var(--ink)}
+  .viewTabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+  .viewTabs button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
   /* Layers and More are popovers from the one bar (same mechanism at every
      size: the phone layout already worked this way). */
   #togglesGroup,#moreMenu{display:none;position:absolute;top:calc(100% + 6px);z-index:40;
@@ -543,7 +573,7 @@
     .stageCol{order:-1;position:relative;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;padding:0;gap:0}
     .stageRow{flex:1;min-height:0}
     #stage{flex:1 1 auto;height:auto;min-height:0;border-radius:0;border:0;box-shadow:none;touch-action:none}
-    .stagebar{left:auto;right:8px;top:calc(env(safe-area-inset-top,0px) + 118px);bottom:auto;
+    .stagebar{left:auto;right:8px;top:calc(env(safe-area-inset-top,0px) + 132px);bottom:auto;
       display:grid;grid-template-columns:repeat(2,var(--tap));gap:4px;padding:5px;border-radius:18px;max-width:none;overflow:visible}
     .stagebar button{min-width:var(--tap);padding:0 2px}
     .stagebar .segSep{display:none}
@@ -569,6 +599,25 @@
     #satSourceBtn,#satKeyBtn{min-height:var(--tap)}
     .dock{position:absolute;left:8px;right:8px;bottom:10px;z-index:25;padding:8px 10px;gap:6px;min-width:0;
       border-radius:22px;background:rgba(255,253,248,.94);border:1px solid var(--glass-line);box-shadow:var(--shadow-md);justify-content:center}
+    /* The view switch floats at the top right, beside the stats strip. */
+    .viewTabs{position:fixed;top:calc(env(safe-area-inset-top,0px) + 72px);right:12px;z-index:24;
+      margin-left:0;background:var(--glass);backdrop-filter:blur(10px);padding:2px}
+    .viewTabs button{min-height:var(--tap);min-width:var(--tap);padding:0 10px;font-size:10.5px}
+    /* In split view the pane's close button owns that corner. */
+    body.splitView .viewTabs{display:none}
+    .chartsGrid{grid-template-columns:1fr}
+    .chartsHead{padding:8px 10px;gap:0}
+    .chartStat{min-width:0;padding:2px 9px}
+    .chartStat .k{font-size:8px}
+    .chartStat b{font-size:15px}
+    .chartsPane{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+    @media (max-width:380px){
+      /* Keep the stats strip and the view switch on one row at 320. */
+      .stat{padding:0 5px}
+      .stat .v{font-size:11px}
+      .stat .k{font-size:7.5px}
+      .viewTabs button{padding:4px 8px;font-size:10px}
+    }
     .dock>*{min-width:0}
     .transport{display:contents}
     /* The popovers open upward from the floating bottom bar. */
@@ -638,6 +687,12 @@
     .dock{position:absolute;left:8px;right:8px;bottom:10px;z-index:25;gap:6px 8px;padding:8px 10px;
       border-radius:22px;background:rgba(255,253,248,.94);border:1px solid var(--glass-line);
       box-shadow:var(--shadow-md);justify-content:center}
+    .viewTabs{position:fixed;top:calc(env(safe-area-inset-top,0px) + 66px);right:12px;z-index:24;
+      margin-left:0;background:var(--glass);backdrop-filter:blur(10px);padding:2px}
+    .viewTabs button{min-height:var(--tap);min-width:var(--tap);padding:0 10px;font-size:10.5px}
+    body.splitView .viewTabs{display:none}
+    .chartsGrid{grid-template-columns:1fr}
+    .chartsPane{padding-bottom:84px}
     .transport{display:contents}
     body.layers-open #togglesGroup,body.more-open #moreMenu{top:auto;bottom:calc(100% + 8px);
       left:0;right:0;z-index:30;gap:6px;padding:10px;border-radius:18px;
