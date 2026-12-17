@@ -148,6 +148,13 @@ and a seed — not invented physics. The page opens on case 06, playing.
   busiest 10 % of lanes, and a Gini coefficient (0 = every lane equally
   used, 1 = all walking on one lane). These read the whole run, not the
   current crowd.
+- **Charts view layout.** On a wide screen the two Mesa time series sit
+  side by side, the (near-square) path-heat map takes a narrow card
+  beside the by-profile rows, and Route choices spans the width with
+  six mini-maps in one row. On a phone everything stacks in one column
+  at its own height — headline numbers first, then the time series,
+  the heat map, the profiles, and the route explanations — so no card
+  is stretched to a neighbour's height.
 - **River and contours.** OSM waterways draw as muted ribbons with
   banks — the Dhobi Khola along the west edge, the Rudramati Khola
   stream — with raised decks where OSM tags bridges. Hairline contours

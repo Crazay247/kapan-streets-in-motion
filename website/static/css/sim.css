@@ -183,7 +183,7 @@
   .chartAxis{display:flex;justify-content:space-between;margin-top:3px;font-size:9.5px;
     color:var(--faint);font-variant-numeric:tabular-nums}
   /* Path heat: warm ramp on the 2D map + a grid chart of the boundary area. */
-  #heatChart{display:block;width:100%;height:auto;aspect-ratio:32/15;margin-top:6px;
+  #heatChart{display:block;width:100%;height:auto;aspect-ratio:16/15;margin-top:6px;
     border-radius:10px;background:#faf7f0;border:1px solid var(--line)}
   .heatStats{margin:5px 0 0;font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums}
   .heatKey .kHeatFew i{background:#f2c883}
@@ -336,22 +336,36 @@
   body.chartsView .chartsPane{display:flex;animation:paneIn .3s ease}
   body:not(.chartsView) .stageRow{animation:paneIn .3s ease}
   @keyframes paneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .chartsHead{display:flex;gap:0;flex-wrap:wrap;align-items:center;padding:12px 16px;
+  .chartsHead{display:flex;gap:0;flex-wrap:nowrap;align-items:center;padding:10px 16px;
     border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
-  .chartStat{min-width:104px;padding:2px 16px;border-left:1px solid var(--line)}
-  .chartStat:first-child{border-left:0;padding-left:0}
+  /* Each headline takes an equal share of the strip, so the strip is never
+     wider than the numbers it holds (a hidden Stranded simply leaves). */
+  .chartStat{flex:1 1 0;min-width:0;padding:2px 16px;border-left:1px solid var(--line)}
+  .chartStat:first-child{border-left:0;padding-left:2px}
   .chartStat .k{display:block;font-size:9px;letter-spacing:.13em;text-transform:uppercase;
     color:var(--muted);font-weight:700}
   .chartStat b{display:block;font-size:21px;font-weight:750;letter-spacing:-.02em;
     font-variant-numeric:tabular-nums;margin-top:2px}
   .chartStat b small{font-size:11px;color:var(--muted);font-weight:550;letter-spacing:0}
   .chartStat[hidden]{display:none}
-  .chartsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
-  .chartsGrid .mesaLive{grid-column:1 / -1;margin:0;padding:14px 16px;border:1px solid var(--line);
-    border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
-  .chartsGrid .chart{margin-top:16px}
-  .chartsGrid .chart:first-of-type{margin-top:8px}
+  /* 12-column grid, start-aligned: every category occupies only the columns
+     its content needs and only its own height (no card stretches to the
+     tallest neighbour, on desktop or any narrower size). */
+  .chartsGrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start}
+  .chartsGrid .mesaLive{grid-column:1 / -1;margin:0;padding:12px 16px 14px;border:1px solid var(--line);
+    border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm);
+    display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:18px;row-gap:2px}
+  .chartsGrid .mesaLive h2{grid-column:1 / -1;margin-bottom:4px}
+  .chartsGrid .mesaLive .chart{margin-top:6px}
   .chartsGrid .chartBig svg{display:block;width:100%;height:auto}
+  /* Path heat is near-square (the boundary block), so its card takes a
+     quarter of the row and the canvas fills it edge to edge. */
+  .chartsGrid .heatCard{grid-column:span 3;margin:0;padding:12px 14px;border:1px solid var(--line);
+    border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
+  .chartsGrid .heatCard .chart{margin-top:0}
+  .chartsGrid .heatCard .chartName{font-size:10px}
+  .chartsGrid .heatCard .chartNow{font-size:12.5px}
+  .chartsGrid .heatCard .heatStats{font-size:10.5px;margin-top:6px}
   .chart .axes text{font-size:12px;fill:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
   .chartsGrid .chartName{font-size:11.5px}
   .chartsGrid .chartNow{font-size:14px}
@@ -360,7 +374,7 @@
   .chartSub{margin-left:8px;font-size:10px;letter-spacing:.08em;color:var(--faint);
     font-weight:650;text-transform:none}
   /* Per-profile rows: dot, name, sparkline of walking count, live numbers. */
-  .profileCharts{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;
+  .profileCharts{grid-column:span 9;margin:0;padding:12px 16px;border:1px solid var(--line);border-radius:16px;
     background:var(--panel);box-shadow:var(--shadow-sm)}
   .profileCharts .blockTitle{margin:0 0 6px}
   #profileCharts{display:flex;flex-direction:column}
@@ -379,10 +393,12 @@
   .pNum:nth-child(6){grid-area:min}
   .pNum b{color:var(--ink);font-weight:700}
   /* Route choices: six mini route maps + one explained walker per profile. */
-  .routeChoices{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;
+  .routeChoices{grid-column:1 / -1;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:16px;
     background:var(--panel);box-shadow:var(--shadow-sm)}
   .routeChoices .blockTitle{margin:0 0 10px}
-  .routeMinis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  /* Six mini-maps earn one row at full width; the explanations take three
+     roomy columns below them instead of six narrow stacked rows. */
+  .routeMinis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
   .routeMini{margin:0;border:1px solid var(--line);border-radius:12px;padding:6px 6px 2px;
     background:var(--paper);min-width:0}
   .routeMini figcaption{display:flex;align-items:center;gap:6px;font-size:10px;padding:0 2px 4px;
@@ -393,7 +409,7 @@
   .rBase{fill:none;stroke:#d9d4c8;stroke-width:.6;stroke-linecap:round;stroke-linejoin:round}
   .rUsed{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
   .routeMini .rCore{fill:none;stroke:#b3402a;stroke-width:.9;stroke-dasharray:3 2}
-  .routeWhy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+  .routeWhy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
   .whyCard{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--paper);min-width:0}
   .whyHead{display:flex;align-items:center;gap:7px;font-size:11px}
   .whyHead b{color:var(--ink)}
@@ -605,6 +621,16 @@
     .labField em{font-size:9px}
     header .clock{font-size:10.5px}
     .facLegend{font-size:10px}
+    /* Charts at tablet width: the two time series stack again (each keeps
+       a readable width), heat + profiles share one row (4/8, near-equal
+       heights), the six route mini-maps run three across with
+       explanations two across. */
+    .chartsGrid .mesaLive{display:block}
+    .chartsGrid .mesaLive #chartWalk{margin-top:14px}
+    .chartsGrid .heatCard{grid-column:span 4}
+    .profileCharts{grid-column:span 8}
+    .routeMinis{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .routeWhy{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   /* Phone portrait: full-screen stage + bottom sheet (peek / half / full). */
   @media (max-width:600px){
@@ -667,20 +693,31 @@
     .viewTabs button{min-height:var(--tap);min-width:var(--tap);padding:0 10px;font-size:10.5px}
     /* In split view the pane's close button owns that corner. */
     body.splitView .viewTabs{display:none}
-    .chartsGrid{grid-template-columns:1fr}
+    /* Charts on a phone: one column, each category only as tall as its
+       content; the heat canvas is capped to a centred near-square so no
+       surface is spent on empty sides. */
+    .chartsGrid{grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+    .chartsGrid .heatCard,.profileCharts{grid-column:1 / -1;padding:12px}
+    .chartsGrid .mesaLive{padding:10px 12px}
+    #heatChart{max-width:330px;margin:6px auto 0}
     .chartsHead{padding:8px 10px;gap:0}
-    .chartStat{min-width:0;padding:2px 9px}
+    .chartStat{min-width:0;padding:2px 7px}
     .pRow{grid-template-columns:10px minmax(0,1fr) auto auto auto;
-      grid-template-areas:"dot name now arr min" "spark spark spark spark spark";gap:6px}
-    .spark{height:20px}
+      grid-template-areas:"dot name now arr min" "spark spark spark spark spark";gap:5px 6px;padding:6px 0}
+    .spark{height:18px}
     /* Charts view on a phone: the sheet and the stats chip belong to the Map. */
     body.chartsView aside{display:none}
     body.chartsView .stats{display:none}
-    .routeMinis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .routeMinis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .routeWhy{grid-template-columns:1fr}
-    .chartStat .k{font-size:8px}
-    .chartStat b{font-size:15px}
-    .chartsPane{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+    .whyCard{padding:8px 10px}
+    .whyText{font-size:10.5px}
+    .chartStat .k{font-size:7.5px;letter-spacing:.08em}
+    .chartStat b{font-size:14px}
+    /* Clear the floating header pill + Map|Charts pill, which sit over the
+       top of the pane on phones. */
+    .chartsPane{padding-top:calc(126px + env(safe-area-inset-top,0px));
+      padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
     @media (max-width:380px){
       /* Keep the stats strip and the view switch on one row at 320. */
       .stat{padding:0 5px}
@@ -761,8 +798,10 @@
       margin-left:0;background:var(--glass);backdrop-filter:blur(10px);padding:2px}
     .viewTabs button{min-height:var(--tap);min-width:var(--tap);padding:0 10px;font-size:10.5px}
     body.splitView .viewTabs{display:none}
-    .chartsGrid{grid-template-columns:1fr}
-    .chartsPane{padding-bottom:84px}
+    /* Charts in short landscape: same 12-column intrinsic spans as tablet,
+       pane padded clear of the floating header + view pills. */
+    #heatChart{max-width:300px;margin:6px auto 0}
+    .chartsPane{padding-top:calc(120px + env(safe-area-inset-top,0px));padding-bottom:84px}
     .transport{display:contents}
     body.layers-open #togglesGroup,body.more-open #moreMenu{top:auto;bottom:calc(100% + 8px);
       left:0;right:0;z-index:30;gap:6px;padding:10px;border-radius:18px;

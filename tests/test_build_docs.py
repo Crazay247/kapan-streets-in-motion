@@ -704,6 +704,25 @@ def test_path_heat_overlay_and_chart_markers():
     assert "Gini" in sim_html
 
 
+def test_charts_pane_intrinsic_layout_markers():
+    # Each Charts category takes only the surface its content needs:
+    # a 12-column start-aligned grid (no card stretches to its row-mate),
+    # the heat map as its own near-square card, the two time series
+    # side by side on desktop, route mini-maps six across.
+    sim_html = _sim_sources()
+    for token in (
+        'class="heatCard"',
+        "grid-template-columns:repeat(12,minmax(0,1fr))",
+        "align-items:start",
+        ".chartsGrid .heatCard{grid-column:span 3",
+        "grid-template-columns:minmax(0,7fr) minmax(0,5fr)",
+        "aspect-ratio:16/15",
+        ".routeMinis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))",
+        ".routeWhy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))",
+    ):
+        assert token in sim_html, token
+
+
 def test_research_dashboard_stays_in_research_extra():
     pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert "research = [" in pyproject
