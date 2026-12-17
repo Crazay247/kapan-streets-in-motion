@@ -800,29 +800,25 @@ function buildBuildings(geojson){
       .push(contour.map(p => [p.x, p.y]));
     let faces = [];
     try { faces = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) { continue; }
+    const roofStart = bucket.roofs.length;
     for (const f of faces) for (const idx of f) {
       const p = contour[idx];
       bucket.roofs.push(p.x, h, p.y);
     }
-    // Attribute this footprint to its nearest junction, and keep a copy of
-    // its roof triangles for the home-reached tint (a hair above the roof).
-    if (localNodes.length && faces.length) {
+    const roofCount = bucket.roofs.length - roofStart;
+    // Attribute this footprint to its nearest junction, so an arriving agent
+    // can repaint the whole building standing at its home (roof and walls).
+    let nearest = -1;
+    if (localNodes.length && roofCount) {
       const cx = contour.reduce((t, p) => t + p.x, 0) / contour.length;
       const cy = contour.reduce((t, p) => t + p.y, 0) / contour.length;
-      let nearest = -1, bestD = Infinity;
+      let bestD = Infinity;
       localNodes.forEach(([nx, nz], i) => {
         const d = (nx - cx) ** 2 + (nz - cy) ** 2;
         if (d < bestD) { bestD = d; nearest = i; }
       });
-      if (nearest >= 0) {
-        const patch = junctionRoofPatches.get(nearest) || [];
-        for (const f of faces) for (const idx of f) {
-          const p = contour[idx];
-          patch.push(p.x, h + 0.12, p.y);
-        }
-        junctionRoofPatches.set(nearest, patch);
-      }
     }
+    const wallStart = bucket.walls.length;
     for (let k = 0; k < contour.length; k++) {
       const a = contour[k], b = contour[(k + 1) % contour.length];
       bucket.walls.push(a.x, 0, a.y, b.x, 0, b.y, b.x, h, b.y);
@@ -830,10 +826,31 @@ function buildBuildings(geojson){
       bucket.outline.push(a.x, h, a.y, b.x, h, b.y);
       bucket.outline.push(a.x, 0, a.y, a.x, h, a.y);
     }
+    if (nearest >= 0) {
+      const part = {
+        bucket: feature.properties.src === "m" ? "ml" : "osm",
+        roofStart, roofCount,
+        wallStart, wallCount: bucket.walls.length - wallStart,
+      };
+      const list = buildingPartsByJunction.get(nearest) || [];
+      list.push(part);
+      buildingPartsByJunction.set(nearest, list);
+    }
   }
   const tone = {
     osm: {roof: 0xefece5, wall: 0xd6d2c9, line: 0x2a2a2a, lineOpacity: 0.28},
     ml: {roof: 0xf4f2ed, wall: 0xe3dfd6, line: 0x8a857c, lineOpacity: 0.18},
+  };
+  // Base vertex colours: the material is white so a building's tint is
+  // exactly its colour attribute, and an unmarked building looks exactly
+  // as before (the same tones as the old flat material colours).
+  const toneArray = (nVertices, hex) => {
+    const c = new THREE.Color(hex);
+    const arr = new Float32Array(nVertices * 3);
+    for (let i = 0; i < nVertices; i++) {
+      arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b;
+    }
+    return arr;
   };
   buildingsGroup = new THREE.Group();
   for (const [kind, parts] of Object.entries(buckets)) {
@@ -844,10 +861,18 @@ function buildBuildings(geojson){
     const wallGeom = new THREE.BufferGeometry();
     wallGeom.setAttribute("position", new THREE.Float32BufferAttribute(parts.walls, 3));
     wallGeom.computeVertexNormals();
+    const roofArr = toneArray(parts.roofs.length / 3, tone[kind].roof);
+    const wallArr = toneArray(parts.walls.length / 3, tone[kind].wall);
+    roofGeom.setAttribute("color", new THREE.BufferAttribute(roofArr, 3));
+    wallGeom.setAttribute("color", new THREE.BufferAttribute(wallArr, 3));
     const roofMesh = new THREE.Mesh(roofGeom,
-      new THREE.MeshLambertMaterial({color: tone[kind].roof, side: THREE.DoubleSide}));
+      new THREE.MeshLambertMaterial({color: 0xffffff, vertexColors: true, side: THREE.DoubleSide}));
     const wallMesh = new THREE.Mesh(wallGeom,
-      new THREE.MeshLambertMaterial({color: tone[kind].wall, side: THREE.DoubleSide}));
+      new THREE.MeshLambertMaterial({color: 0xffffff, vertexColors: true, side: THREE.DoubleSide}));
+    buildingColors[kind] = {
+      roof: roofGeom.attributes.color, wall: wallGeom.attributes.color,
+      roofBase: roofArr.slice(), wallBase: wallArr.slice(),
+    };
     for (const mesh of [roofMesh, wallMesh]) {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -860,60 +885,48 @@ function buildBuildings(geojson){
     buildingsGroup.add(roofMesh, wallMesh, lines);
   }
   scene.add(buildingsGroup);
-  initRoofTint();
+  // Arrivals recorded before the buildings finished loading still repaint.
+  for (const [junction, label] of homeTints) paintHome(junction, label);
+  for (const colors of Object.values(buildingColors)) {
+    if (!colors.roof) continue;
+    colors.roof.needsUpdate = true;
+    colors.wall.needsUpdate = true;
+  }
 }
 
 // ---------------------------------------------------------------------------
-// Home reached: the first agent to arrive at a junction tints its roofs
+// Home reached: the first agent to arrive at a junction repaints its buildings
 // ---------------------------------------------------------------------------
-function initRoofTint(){
-  let total = 0;
-  for (const patch of junctionRoofPatches.values()) total += patch.length;
-  if (!total) return;
-  roofTintPos = new Float32Array(total);
-  roofTintCol = new Float32Array(total);
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute("position", new THREE.BufferAttribute(roofTintPos, 3));
-  geom.setAttribute("color", new THREE.BufferAttribute(roofTintCol, 3));
-  geom.setDrawRange(0, 0);
-  roofTintMesh = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({
-    vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.9,
-    depthWrite: false,
-  }));
-  roofTintMesh.frustumCulled = false;
-  roofTintMesh.renderOrder = 4;
-  scene.add(roofTintMesh);
-  roofTintCursor = 0;
-  // Arrivals recorded before the buildings finished loading still get drawn.
-  for (const [junction, label] of homeTints) appendRoofTint(junction, label, false);
-  roofTintMesh.geometry.attributes.position.needsUpdate = true;
-  roofTintMesh.geometry.attributes.color.needsUpdate = true;
-  markDirty();
-}
-function appendRoofTint(junction, label, flush = true){
-  const patch = junctionRoofPatches.get(junction);
-  if (!patch || !roofTintPos || roofTintCursor + patch.length > roofTintPos.length) return;
+function paintHome(junction, label){
+  const parts = buildingPartsByJunction.get(junction);
+  if (!parts) return false;
   const tone = new THREE.Color(profileInfo(label).tone);
-  roofTintPos.set(patch, roofTintCursor);
-  for (let k = 0; k < patch.length; k += 3) {
-    roofTintCol[roofTintCursor + k] = tone.r;
-    roofTintCol[roofTintCursor + k + 1] = tone.g;
-    roofTintCol[roofTintCursor + k + 2] = tone.b;
+  // Walls a shade darker so the building still reads as a volume.
+  const wallTone = tone.clone().multiplyScalar(0.8);
+  for (const part of parts) {
+    const colors = buildingColors[part.bucket];
+    if (!colors.roof) continue;
+    for (let k = part.roofStart; k < part.roofStart + part.roofCount; k += 3) {
+      colors.roof.array[k] = tone.r;
+      colors.roof.array[k + 1] = tone.g;
+      colors.roof.array[k + 2] = tone.b;
+    }
+    for (let k = part.wallStart; k < part.wallStart + part.wallCount; k += 3) {
+      colors.wall.array[k] = wallTone.r;
+      colors.wall.array[k + 1] = wallTone.g;
+      colors.wall.array[k + 2] = wallTone.b;
+    }
   }
-  roofTintCursor += patch.length;
-  roofTintMesh.geometry.setDrawRange(0, roofTintCursor);
-  if (flush) {
-    roofTintMesh.geometry.attributes.position.needsUpdate = true;
-    roofTintMesh.geometry.attributes.color.needsUpdate = true;
-  }
+  return true;
 }
 function clearHomeTints(){
   homeTints.clear();
-  roofTintCursor = 0;
-  if (roofTintMesh) {
-    roofTintMesh.geometry.setDrawRange(0, 0);
-    roofTintMesh.geometry.attributes.position.needsUpdate = true;
-    roofTintMesh.geometry.attributes.color.needsUpdate = true;
+  for (const colors of Object.values(buildingColors)) {
+    if (!colors.roof) continue;
+    colors.roof.array.set(colors.roofBase);
+    colors.wall.array.set(colors.wallBase);
+    colors.roof.needsUpdate = true;
+    colors.wall.needsUpdate = true;
   }
   markDirty();
 }
@@ -926,13 +939,14 @@ function syncHomeTints(){
     const dest = path[path.length - 1];
     if (homeTints.has(dest)) continue;  // first arrival wins
     homeTints.set(dest, a.profile);
-    appendRoofTint(dest, a.profile, false);
+    paintHome(dest, a.profile);
     changed = true;
   }
   if (!changed) return;
-  if (roofTintMesh) {
-    roofTintMesh.geometry.attributes.position.needsUpdate = true;
-    roofTintMesh.geometry.attributes.color.needsUpdate = true;
+  for (const colors of Object.values(buildingColors)) {
+    if (!colors.roof) continue;
+    colors.roof.needsUpdate = true;
+    colors.wall.needsUpdate = true;
   }
   flatDirty = true;
   markDirty();
@@ -4019,13 +4033,13 @@ const flatCtx = flatCanvas ? flatCanvas.getContext("2d") : null;
 // The 2D map's fabric, filled once at boot by the 3D builders (buildings,
 // green space, river polylines, facility points), in local x/z space.
 const flatRings = {buildings: {osm: [], ml: []}, green: [], river: [], facilities: []};
-// Home reached: the FIRST agent to arrive at a junction marks it. The 3D view
-// tints that junction's roofs with the agent's profile colour through an
-// overlay mesh (the static building geometry is never mutated); the 2D view
-// draws a ring at the junction. Cleared when a run restarts.
-const junctionRoofPatches = new Map();  // junction index -> roof triangle positions
-const homeTints = new Map();            // junction index -> profile label (first arrival wins)
-let roofTintMesh = null, roofTintPos = null, roofTintCol = null, roofTintCursor = 0;
+// Home reached: the FIRST agent to arrive at a junction marks it. Every
+// building attributed to that junction is repainted in the agent's profile
+// colour (roof and walls, through the buildings' own vertex colours); the 2D
+// view draws a ring there. Cleared when a run restarts.
+const homeTints = new Map();               // junction index -> profile label (first arrival)
+const buildingPartsByJunction = new Map();  // junction index -> [{bucket, roofStart, ...}]
+const buildingColors = {osm: {}, ml: {}};  // bucket -> {roof, wall, roofBase, wallBase}
 const flatPhoneMQ = window.matchMedia("(max-width: 600px)");
 const flat = {
   w: 0, h: 0, dpr: 1, cx: 0, cz: 0, scale: 1, fit: 1,

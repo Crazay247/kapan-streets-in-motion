@@ -714,8 +714,8 @@ def test_home_reached_marks_the_first_arriving_agent():
     # both in the profile's primary colour, cleared when a run restarts.
     sim_html = _sim_sources()
     for token in (
-        "junctionRoofPatches", "homeTints", "initRoofTint", "appendRoofTint",
-        "clearHomeTints", "syncHomeTints",
+        "buildingPartsByJunction", "buildingColors", "homeTints", "paintHome",
+        "clearHomeTints", "syncHomeTints", "vertexColors",
     ):
         assert token in sim_html, token
     assert "first arrival wins" in sim_html
