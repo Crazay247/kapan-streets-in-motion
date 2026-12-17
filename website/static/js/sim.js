@@ -3531,12 +3531,8 @@ function flatKey(ev){
   else return false;
   return true;
 }
-function flatLegend(ctx, w, h){
-  const items = personas.map(p => [p.tone, p.name]).concat([["#c8102e", "closed lane"]]);
-  const rowH = 13, cols = 2, pad = 7, colW = 80;
-  const rows = Math.ceil(items.length / cols);
-  const boxW = cols * colW + pad * 2, boxH = rows * rowH + pad * 2;
-  const x = w - boxW - 10, y = h - flat.dockInset - boxH;
+// Glass pill helper shared by the legend and the model readout.
+function flatPill(ctx, x, y, w, h){
   ctx.fillStyle = "rgba(255,253,248,.92)";
   ctx.strokeStyle = "rgba(27,23,18,.14)";
   ctx.lineWidth = 1;
@@ -3544,6 +3540,17 @@ function flatLegend(ctx, w, h){
   if (ctx.roundRect) ctx.roundRect(x, y, boxW, boxH, 8);
   else ctx.rect(x, y, boxW, boxH);
   ctx.fill(); ctx.stroke();
+}
+function flatLegend(ctx, w, h){
+  // Mesa-style agent legend: each profile with its live walking count.
+  const ps = (snapshot && snapshot.stats && snapshot.stats.profiles) || {};
+  const items = personas.map(p => [p.tone, p.name, ps[p.label] ? (ps[p.label].active || 0) : 0])
+    .concat([["#c8102e", "closed lane", null]]);
+  const rowH = 14, cols = 2, pad = 8, colW = 104;
+  const rows = Math.ceil(items.length / cols);
+  const boxW = cols * colW + pad * 2, boxH = rows * rowH + pad * 2;
+  const x = w - boxW - 10, y = h - flat.dockInset - boxH;
+  flatPill(ctx, x, y, boxW, boxH);
   ctx.font = "600 9.5px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
@@ -3567,6 +3574,23 @@ function flatDraw(){
   const ctx = flatCtx, w = flat.w, h = flat.h;
   ctx.setTransform(flat.dpr, 0, 0, flat.dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+// Model state line, the way a Mesa visualiser carries model metrics.
+function flatReadout(ctx, w, h){
+  const s = (snapshot && snapshot.stats) || {};
+  const minute = snapshot ? Math.round(snapshot.minute) : 0;
+  const stranded = s.stranded || 0;
+  const txt = `t + ${minute} min  ·  ${s.active || 0} walking  ·  ${s.arrived || 0} arrived` +
+    (stranded ? `  ·  ${stranded} stranded` : "");
+  ctx.font = "600 10.5px system-ui, sans-serif";
+  const tw = ctx.measureText(txt).width;
+  const pw = tw + 20, ph = 22;
+  const x = 10, y = h - flat.dockInset - ph;
+  flatPill(ctx, x, y, pw, ph);
+  ctx.fillStyle = "#3a352c";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(txt, x + 10, y + ph / 2 + 0.5);
+}
   ctx.fillStyle = "#f6f3ec";
   ctx.fillRect(0, 0, w, h);
 
@@ -3614,6 +3638,15 @@ function flatDraw(){
   if (closedSet.size) {
     ctx.strokeStyle = "#c8102e";
     ctx.lineWidth = 2.5;
+  // Junctions: the graph's nodes, so the space reads as a network and not
+  // only as ribbons (Mesa draws the space, then the agents on it).
+  ctx.fillStyle = "rgba(90,84,72,.55)";
+  for (const n of nodeUtm) {
+    const [sx, sy] = flatToScreen(n.x - centerX, -(n.y - centerY));
+    if (sx < -4 || sy < -4 || sx > w + 4 || sy > h + 4) continue;
+    ctx.beginPath(); ctx.arc(sx, sy, 1.7, 0, Math.PI * 2); ctx.fill();
+  }
+
     ctx.setLineDash([6, 4]);
     for (const {pts, e} of flat.edges) {
       if (!closedSet.has(e.u + "|" + e.v) && !closedSet.has(e.v + "|" + e.u)) continue;
@@ -3662,6 +3695,7 @@ function setViewMode(mode, {persist = true} = {}){
     flatDirty = true;
     if (persist) flatCanvas?.focus({preventScroll: true});
   } else {
+  flatReadout(ctx, w, h);
     resizeGL();
     forceRenderFrames = Math.max(forceRenderFrames, 5);
   }
