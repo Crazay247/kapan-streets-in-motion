@@ -731,6 +731,27 @@ def test_charts_pane_intrinsic_layout_markers():
         assert token in sim_html, token
 
 
+def test_route_choice_explanation_markers():
+    # The explanation compares like with like and never implies a choice
+    # that did not exist: the alternative is searched on the same lanes the
+    # walker may use (core for contained demand), the most revealing walk is
+    # shown, and a no-trade-off card says whether the path was the only one.
+    sim_html = _sim_sources()
+    for token in (
+        "adjCore",
+        "coreOnly",
+        "dijkstraRoute",
+        "secondBestGap",
+        "gapCache",
+        "Only one path connects this walk's junctions",
+        "walks found a cheaper detour",
+    ):
+        assert token in sim_html, token
+    # Every walk is checked (the O-D cache pays for it), never a silent sample.
+    assert "r.count % 5" not in sim_html
+    assert "r.count % 20" not in sim_html
+
+
 def test_research_dashboard_stays_in_research_extra():
     pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert "research = [" in pyproject

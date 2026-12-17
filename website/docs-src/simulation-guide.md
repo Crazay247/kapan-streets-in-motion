@@ -148,6 +148,15 @@ and a seed — not invented physics. The page opens on case 06, playing.
   busiest 10 % of lanes, and a Gini coefficient (0 = every lane equally
   used, 1 = all walking on one lane). These read the whole run, not the
   current crowd.
+- **Route choices.** Each profile's explanation compares the walk it
+  actually made (Chosen) with the shortest path between the same
+  junctions on the same lanes the walker may use (Shortest). The walk
+  shown is the most revealing one of the run, not an arbitrary one:
+  largest lighting saving or detour. When every walk is the only path
+  between its junctions the card says so, and otherwise the sentence
+  names the trade-off in metres (or how many walks found none). Steps
+  and crowding are not in the page's lane data, so a detour they caused
+  is reported as unexplained rather than invented.
 - **Charts view layout.** On a wide screen the (near-square) path-heat
   map takes a narrow card beside the by-profile rows, and Route choices
   spans the width with large mini-maps (three across, cropped to the

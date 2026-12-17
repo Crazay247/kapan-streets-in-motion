@@ -2300,7 +2300,8 @@ function renderProfileCharts(){
 // and (with a DEM) gradient per lane - not steps or crowding - so the
 // explanation covers the distance-vs-lighting trade-off and says so.
 // ---------------------------------------------------------------------------
-const routeState = { edgeByPair: null, pairToFlat: null, adj: null, spCache: new Map(), lastRender: 0 };
+const routeState = { edgeByPair: null, pairToFlat: null, adj: null, adjCore: null,
+  spCache: new Map(), gapCache: new Map(), lastRender: 0 };
 
 function routeInit(){
   if (routeState.edgeByPair || !meta) return;
@@ -2316,17 +2317,27 @@ function routeInit(){
   });
   routeState.edgeByPair = m;
   routeState.pairToPts = pairToPts;
-  const adj = new Map();
-  const link = (u, v, w) => {
-    if (!adj.has(u)) adj.set(u, []);
-    adj.get(u).push([v, w]);
+  // Two graphs: the whole network, and the study block alone. Walkers under
+  // contained demand can only use the block, so their alternative route must
+  // be searched there too - otherwise the panel compares against lanes the
+  // walker was never allowed to take.
+  const adj = new Map(), adjCore = new Map();
+  const link = (M, u, v, w, k) => {
+    if (!M.has(u)) M.set(u, []);
+    M.get(u).push({v, w, k});
   };
   for (const [k, e] of m) {
     const [a, b] = k.split("|").map(Number);
-    link(a, b, e.length_m || 0);
-    link(b, a, e.length_m || 0);
+    const w = e.length_m || 0;
+    link(adj, a, b, w, k);
+    link(adj, b, a, w, k);
+    if (e.core) {
+      link(adjCore, a, b, w, k);
+      link(adjCore, b, a, w, k);
+    }
   }
   routeState.adj = adj;
+  routeState.adjCore = adjCore;
 }
 
 // Lighting the run actually uses: the scenario's prior mode.
@@ -2356,12 +2367,8 @@ function routeMetrics(nodes, mode){
   }
   return {len, unlit, climb, edges};
 }
-// Shortest path by walked length between two junctions (cached per O-D).
-function shortestByLength(origin, dest){
-  routeInit();
-  const key = origin + "|" + dest;
-  if (routeState.spCache.has(key)) return routeState.spCache.get(key);
-  const adj = routeState.adj;
+// Plain Dijkstra over one adjacency (optionally skipping a single lane).
+function dijkstraRoute(adj, origin, dest, skip){
   const dist = new Map([[origin, 0]]), prev = new Map(), done = new Set();
   const pq = [[0, origin]];
   while (pq.length) {
@@ -2370,34 +2377,67 @@ function shortestByLength(origin, dest){
     if (done.has(u)) continue;
     done.add(u);
     if (u === dest) break;
-    for (const [v, w] of adj.get(u) || []) {
+    for (const {v, w, k} of adj.get(u) || []) {
+      if (k === skip) continue;
       const nd = d + w;
-      if (nd < (dist.has(v) ? dist.get(v) : Infinity)) {
+      if (nd < (dist.has(v) ? dist.get(v) : Infinity) - 1e-9) {
         dist.set(v, nd);
         prev.set(v, u);
         pq.push([nd, v]);
       }
     }
   }
-  let out = null;
-  if (dist.has(dest)) {
-    out = [dest];
-    let u = dest;
-    while (u !== origin) {
-      u = prev.get(u);
-      if (u == null) { out = null; break; }
-      out.push(u);
-    }
-    if (out) out.reverse();
+  if (!dist.has(dest)) return null;
+  const out = [dest];
+  let u = dest;
+  while (u !== origin) {
+    u = prev.get(u);
+    if (u == null) return null;
+    out.push(u);
   }
+  return out.reverse();
+}
+// Shortest path by walked length between two junctions, on the whole
+// network or (`core`) on the study block only; cached per O-D.
+function shortestByLength(origin, dest, core = false){
+  routeInit();
+  const key = (core ? "c" : "f") + origin + "|" + dest;
+  if (routeState.spCache.has(key)) return routeState.spCache.get(key);
+  const out = dijkstraRoute(core ? routeState.adjCore : routeState.adj, origin, dest, null);
   routeState.spCache.set(key, out);
   return out;
+}
+// How much longer the next-best path is, in metres: the shortest path
+// length after removing one lane of the best path, taken over its lanes.
+// Infinity means the best path is the ONLY path between these junctions.
+function secondBestGap(origin, dest, core, path){
+  const key = (core ? "c" : "f") + origin + "|" + dest;
+  if (routeState.gapCache.has(key)) return routeState.gapCache.get(key);
+  const adj = core ? routeState.adjCore : routeState.adj;
+  const pairLen = (a, b) => (routeState.edgeByPair.get(
+    Math.min(a, b) + "|" + Math.max(a, b)) || {}).length_m || 0;
+  let bestLen = 0;
+  const used = new Set();
+  for (let i = 1; i < path.length; i++) {
+    used.add(Math.min(path[i - 1], path[i]) + "|" + Math.max(path[i - 1], path[i]));
+    bestLen += pairLen(path[i - 1], path[i]);
+  }
+  let gap = Infinity;
+  for (const k of used) {
+    const alt = dijkstraRoute(adj, origin, dest, k);
+    if (!alt) continue;
+    let len = 0;
+    for (let i = 1; i < alt.length; i++) len += pairLen(alt[i - 1], alt[i]);
+    gap = Math.min(gap, len - bestLen);
+  }
+  routeState.gapCache.set(key, gap);
+  return gap;
 }
 
 function routeAnalysis(){
   routeInit();
   const mode = lightingMode(snapshot?.scenario || "");
-  const rows = personas.map(p => ({p, usage: new Map(), count: 0, best: null}));
+  const rows = personas.map(p => ({p, usage: new Map(), count: 0, sampled: 0, traded: 0, best: null}));
   const byLabel = new Map(rows.map(r => [r.p.label, r]));
   for (const a of agentList) {
     const nodes = pathsById.get(a.id);
@@ -2412,13 +2452,31 @@ function routeAnalysis(){
     const chosen = routeMetrics(nodes, mode);
     if (!chosen) continue;
     // The shortest-path alternative needs a Dijkstra per origin-destination
-    // pair: sample one walker in twenty per profile (cached per O-D after
-    // that) so a render stays instant.
-    if (r.count % 20 !== 1) continue;
-    const altNodes = shortestByLength(nodes[0], nodes[nodes.length - 1]);
+    // pair; the O-D cache makes every walker affordable after the first
+    // render (pairs repeat), so all walks are checked, not a sample.
+    r.sampled++;
+    // Compare against the shortest path on the same lanes the walker may
+    // use: the study block for contained demand, the whole network otherwise.
+    let coreOnly = true;
+    for (let i = 1; i < nodes.length && coreOnly; i++) {
+      const e = routeState.edgeByPair.get(
+        Math.min(nodes[i - 1], nodes[i]) + "|" + Math.max(nodes[i - 1], nodes[i]));
+      coreOnly = !!(e && e.core);
+    }
+    const altNodes = shortestByLength(nodes[0], nodes[nodes.length - 1], coreOnly);
     const alt = altNodes ? routeMetrics(altNodes, mode) : null;
-    const gain = alt ? alt.unlit - chosen.unlit : 0;
-    if (!r.best || gain > r.best.gain) r.best = {chosen, alt, gain};
+    const dLen = alt ? chosen.len - alt.len : 0;
+    const saved = alt ? alt.unlit - chosen.unlit : 0;
+    if (saved > 15 || dLen > 5) r.traded++;
+    // Rank walks by how much they have to explain (lighting saved plus
+    // distance taken): a profile with no trade-off then shows its most
+    // revealing walk instead of an arbitrary first one. The uniqueness
+    // check is a handful of extra Dijkstras, so it only runs on a new best.
+    const score = Math.abs(saved) + Math.abs(dLen);
+    if (!r.best || score > r.best.score) {
+      const unique = alt ? !isFinite(secondBestGap(nodes[0], nodes[nodes.length - 1], coreOnly, altNodes)) : true;
+      r.best = {chosen, alt, dLen, saved, score, unique};
+    }
   }
   return {mode, rows};
 }
@@ -2464,7 +2522,7 @@ function routeMiniSVG(usage){
     `<path class="rBase" d="${base}"/>${core}<path class="rUsed" d="${used}"/></svg>`;
 }
 
-function whySentence(name, w, chosen, alt){
+function whySentence(name, w, chosen, alt, info = {}){
   if (!alt) return "No alternative route exists between this walk's junctions.";
   const dLen = chosen.len - alt.len;
   const saved = alt.unlit - chosen.unlit;
@@ -2481,7 +2539,12 @@ function whySentence(name, w, chosen, alt){
     return `${name} walked ${Math.round(dLen)} m further (${pct}%) with no lighting gain - the lighting term ` +
       `does not explain it; crowding or gradient (not in the page data) would.`;
   }
-  return `${name} walked the shortest path: at their weights no detour was cheaper.`;
+  if (info.unique) {
+    return `Only one path connects this walk's junctions, so there was nothing for ${name} to choose between.`;
+  }
+  const checked = info.traded === 0 && info.sampled > 1
+    ? ` None of the ${info.sampled} walks found a cheaper detour.` : "";
+  return `${name} walked the shortest path: at their weights no detour was cheaper.${checked}`;
 }
 
 function renderRouteChoices(force = false){
@@ -2511,7 +2574,8 @@ function renderRouteChoices(force = false){
       <div class="whyHead"><span class="pDot" style="background:${r.p.tone}"></span>
         <b>${esc(r.p.name)}</b><span class="whyMeta">${weights}</span></div>
       <div class="whyRows">${rowsHtml}</div>
-      <p class="whyText">${esc(whySentence(r.p.name, Number(w.w_unlit ?? 0), chosen || {len: 0, unlit: 0}, alt))}</p>
+      <p class="whyText">${esc(whySentence(r.p.name, Number(w.w_unlit ?? 0), chosen || {len: 0, unlit: 0}, alt,
+        {unique: !!(r.best && r.best.unique), sampled: r.sampled, traded: r.traded}))}</p>
     </article>`;
   }).join("");
 }
