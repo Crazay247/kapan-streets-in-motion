@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=route1">
+<link rel="stylesheet" href="/static/css/sim.css?v=charts3">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
@@ -41,7 +41,7 @@
       </div>
     </section>
 
-    <details class="foldable" id="peopleBlock">
+    <details class="foldable" id="peopleBlock" open>
       <summary class="blockTitle">People <span class="foldHint" aria-hidden="true">6 profiles</span></summary>
       <div class="legendHead" aria-hidden="true"><span></span><span>now</span><span>arrived</span><span>avg min</span></div>
       <div class="legend" id="legend" role="list" aria-label="Characters: walking now, arrived, average walk in minutes"></div>
@@ -144,9 +144,11 @@
               <circle class="dot mean" id="walkDot" r="3" cx="0" cy="0" opacity="0"/>
             </svg>
           </div>
+        </section>
+        <section class="heatCard" aria-label="Path heat in the boundary area">
           <div class="chart chartHeat" id="chartHeat">
             <div class="chartTop"><span class="chartName">Path heat · boundary area</span><span class="chartNow" id="heatNow">–</span></div>
-            <canvas id="heatChart" width="640" height="300" role="img" aria-label="Grid heat map of lane usage inside the study boundary, from the running simulation"></canvas>
+            <canvas id="heatChart" width="640" height="600" role="img" aria-label="Grid heat map of lane usage inside the study boundary, from the running simulation"></canvas>
             <div class="chartKey heatKey" aria-hidden="true"><span class="kHeatFew"><i></i>few walks</span><span class="kHeatMany"><i></i>many walks</span></div>
             <p class="heatStats" id="heatStats">top 10% of lanes carry 0% of all walking · Gini 0.00</p>
           </div>
