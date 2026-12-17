@@ -708,6 +708,24 @@ def test_lane_labels_and_character_usage_markers():
     assert "flat.sel" in sim_html
 
 
+def test_home_reached_marks_the_first_arriving_agent():
+    # The first agent to arrive at a junction marks it: a roof-tint overlay in
+    # 3D (the static building geometry is never mutated) and a ring in 2D,
+    # both in the profile's primary colour, cleared when a run restarts.
+    sim_html = _sim_sources()
+    for token in (
+        "junctionRoofPatches", "homeTints", "initRoofTint", "appendRoofTint",
+        "clearHomeTints", "syncHomeTints",
+    ):
+        assert token in sim_html, token
+    assert "first arrival wins" in sim_html
+    assert "if (homeTints.has(dest)) continue;" in sim_html
+    # Marked only on arrival (status 1), never for walkers or stranded agents.
+    assert "if (a.status !== 1) continue;  // arrived only" in sim_html
+    # The 2D ring is drawn live over the cached fabric.
+    assert "for (const [junction, label] of homeTints)" in sim_html
+
+
 def test_path_heat_overlay_and_chart_markers():
     sim_html = _sim_sources()
     for token in (

@@ -786,6 +786,7 @@ function buildBuildings(geojson){
     osm: {roofs: [], walls: [], outline: []},
     ml: {roofs: [], walls: [], outline: []},
   };
+  const localNodes = nodeUtm.map(n => [n.x - centerX, -(n.y - centerY)]);
   for (const feature of geojson.features) {
     const bucket = feature.properties.src === "m" ? buckets.ml : buckets.osm;
     const ring = feature.geometry.coordinates[0];
@@ -802,6 +803,25 @@ function buildBuildings(geojson){
     for (const f of faces) for (const idx of f) {
       const p = contour[idx];
       bucket.roofs.push(p.x, h, p.y);
+    }
+    // Attribute this footprint to its nearest junction, and keep a copy of
+    // its roof triangles for the home-reached tint (a hair above the roof).
+    if (localNodes.length && faces.length) {
+      const cx = contour.reduce((t, p) => t + p.x, 0) / contour.length;
+      const cy = contour.reduce((t, p) => t + p.y, 0) / contour.length;
+      let nearest = -1, bestD = Infinity;
+      localNodes.forEach(([nx, nz], i) => {
+        const d = (nx - cx) ** 2 + (nz - cy) ** 2;
+        if (d < bestD) { bestD = d; nearest = i; }
+      });
+      if (nearest >= 0) {
+        const patch = junctionRoofPatches.get(nearest) || [];
+        for (const f of faces) for (const idx of f) {
+          const p = contour[idx];
+          patch.push(p.x, h + 0.12, p.y);
+        }
+        junctionRoofPatches.set(nearest, patch);
+      }
     }
     for (let k = 0; k < contour.length; k++) {
       const a = contour[k], b = contour[(k + 1) % contour.length];
@@ -840,6 +860,82 @@ function buildBuildings(geojson){
     buildingsGroup.add(roofMesh, wallMesh, lines);
   }
   scene.add(buildingsGroup);
+  initRoofTint();
+}
+
+// ---------------------------------------------------------------------------
+// Home reached: the first agent to arrive at a junction tints its roofs
+// ---------------------------------------------------------------------------
+function initRoofTint(){
+  let total = 0;
+  for (const patch of junctionRoofPatches.values()) total += patch.length;
+  if (!total) return;
+  roofTintPos = new Float32Array(total);
+  roofTintCol = new Float32Array(total);
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.BufferAttribute(roofTintPos, 3));
+  geom.setAttribute("color", new THREE.BufferAttribute(roofTintCol, 3));
+  geom.setDrawRange(0, 0);
+  roofTintMesh = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({
+    vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.9,
+    depthWrite: false,
+  }));
+  roofTintMesh.frustumCulled = false;
+  roofTintMesh.renderOrder = 4;
+  scene.add(roofTintMesh);
+  roofTintCursor = 0;
+  // Arrivals recorded before the buildings finished loading still get drawn.
+  for (const [junction, label] of homeTints) appendRoofTint(junction, label, false);
+  roofTintMesh.geometry.attributes.position.needsUpdate = true;
+  roofTintMesh.geometry.attributes.color.needsUpdate = true;
+  markDirty();
+}
+function appendRoofTint(junction, label, flush = true){
+  const patch = junctionRoofPatches.get(junction);
+  if (!patch || !roofTintPos || roofTintCursor + patch.length > roofTintPos.length) return;
+  const tone = new THREE.Color(profileInfo(label).tone);
+  roofTintPos.set(patch, roofTintCursor);
+  for (let k = 0; k < patch.length; k += 3) {
+    roofTintCol[roofTintCursor + k] = tone.r;
+    roofTintCol[roofTintCursor + k + 1] = tone.g;
+    roofTintCol[roofTintCursor + k + 2] = tone.b;
+  }
+  roofTintCursor += patch.length;
+  roofTintMesh.geometry.setDrawRange(0, roofTintCursor);
+  if (flush) {
+    roofTintMesh.geometry.attributes.position.needsUpdate = true;
+    roofTintMesh.geometry.attributes.color.needsUpdate = true;
+  }
+}
+function clearHomeTints(){
+  homeTints.clear();
+  roofTintCursor = 0;
+  if (roofTintMesh) {
+    roofTintMesh.geometry.setDrawRange(0, 0);
+    roofTintMesh.geometry.attributes.position.needsUpdate = true;
+    roofTintMesh.geometry.attributes.color.needsUpdate = true;
+  }
+  markDirty();
+}
+function syncHomeTints(){
+  let changed = false;
+  for (const a of agentList) {
+    if (a.status !== 1) continue;  // arrived only
+    const path = pathsById.get(a.id);
+    if (!path || !path.length) continue;
+    const dest = path[path.length - 1];
+    if (homeTints.has(dest)) continue;  // first arrival wins
+    homeTints.set(dest, a.profile);
+    appendRoofTint(dest, a.profile, false);
+    changed = true;
+  }
+  if (!changed) return;
+  if (roofTintMesh) {
+    roofTintMesh.geometry.attributes.position.needsUpdate = true;
+    roofTintMesh.geometry.attributes.color.needsUpdate = true;
+  }
+  flatDirty = true;
+  markDirty();
 }
 
 // ---------------------------------------------------------------------------
@@ -2948,7 +3044,9 @@ function applySnapshot(snap, {freshRun = false} = {}){
     pathCache.clear();
     gait.clear();
     profileSeries = {};
+    clearHomeTints();  // a new run starts with no houses marked
   }
+  syncHomeTints();
   const activeCaseNow = meta.cases.find(c => c.scenario === snap.scenario && c.trips === snap.trips);
   if (activeCaseNow && (!activeCase || activeCase.key !== activeCaseNow.key)) setCaseUI(activeCaseNow, false);
 
@@ -3921,6 +4019,13 @@ const flatCtx = flatCanvas ? flatCanvas.getContext("2d") : null;
 // The 2D map's fabric, filled once at boot by the 3D builders (buildings,
 // green space, river polylines, facility points), in local x/z space.
 const flatRings = {buildings: {osm: [], ml: []}, green: [], river: [], facilities: []};
+// Home reached: the FIRST agent to arrive at a junction marks it. The 3D view
+// tints that junction's roofs with the agent's profile colour through an
+// overlay mesh (the static building geometry is never mutated); the 2D view
+// draws a ring at the junction. Cleared when a run restarts.
+const junctionRoofPatches = new Map();  // junction index -> roof triangle positions
+const homeTints = new Map();            // junction index -> profile label (first arrival wins)
+let roofTintMesh = null, roofTintPos = null, roofTintCol = null, roofTintCursor = 0;
 const flatPhoneMQ = window.matchMedia("(max-width: 600px)");
 const flat = {
   w: 0, h: 0, dpr: 1, cx: 0, cz: 0, scale: 1, fit: 1,
@@ -4337,6 +4442,22 @@ function flatDraw(){
     }
   }
   ctx.globalAlpha = 1;
+
+  // Homes reached: a ring in the first arriving agent's colour at the
+  // junction (the 3D view tints the roofs there). Drawn live over the
+  // cached fabric, so no cache rebuild per arrival.
+  for (const [junction, label] of homeTints) {
+    const n = nodeUtm[junction];
+    if (!n) continue;
+    const [sx, sy] = flatToScreen(n.x - centerX, -(n.y - centerY));
+    if (sx < -8 || sy < -8 || sx > w + 8 || sy > h + 8) continue;
+    const tone = profileInfo(label).tone;
+    ctx.strokeStyle = tone;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(sx, sy, 5.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = tone;
+    ctx.beginPath(); ctx.arc(sx, sy, 2, 0, Math.PI * 2); ctx.fill();
+  }
 
   flatReadout(ctx, w, h);
   const legendH = flatLegend(ctx, w, h);
