@@ -26,3 +26,6 @@ Thumbs.db
 # from the thesis vault and COMMITTED so the public Vercel deployment can
 # serve /docs (the vault itself is never committed). Rebuild + commit to refresh.
 .vercel
+
+# Local-only QGIS appraisal project (large working data, never deployed)
+kapan-appraisal/
