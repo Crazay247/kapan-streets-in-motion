@@ -379,31 +379,30 @@
   .routeChoices{grid-column:1 / -1;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:16px;
     background:var(--panel);box-shadow:var(--shadow-sm)}
   .routeChoices .blockTitle{margin:0 0 10px}
-  /* Route choices are the main comparison, so the mini-maps are large:
-     three across on desktop (two at tablet/phone widths), cropped to the
-     boundary in routeMiniSVG so the routes fill the frame. Explanations
-     run two across underneath. */
-  .routeMinis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .routeMini{margin:0;border:1px solid var(--line);border-radius:12px;padding:8px 8px 4px;
-    background:var(--paper);min-width:0}
-  .routeMini figcaption{display:flex;align-items:center;gap:6px;font-size:11px;padding:0 2px 6px;
-    white-space:nowrap;overflow:hidden}
-  .routeMini figcaption b{font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
-  .routeMini .rCount{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700;font-size:12px}
-  .routeMini svg{display:block;width:100%;height:auto;max-width:520px;margin:0 auto}
+  /* Route choices are the main comparison: two across on desktop, each
+     card a chart with its reading beside it (weights, chosen vs shortest,
+     the explanation). One across at tablet width; chart above text on
+     phones. The map is cropped to the boundary in routeMiniSVG so the
+     routes fill the frame. */
+  .routeMinis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .routeMini{margin:0;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+    gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;
+    padding:8px;background:var(--paper);min-width:0}
+  .routeMini svg{display:block;width:100%;height:auto;margin:0}
+  .rLegend{display:flex;flex-direction:column;gap:3px;min-width:0;padding:2px 2px 0;font-size:10.5px}
+  .rLegend .whyHead{font-size:11px}
+  .rLegend .pDot{flex:none}
+  .routeMini .rCount{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700;font-size:11px}
+  .rWeights{color:var(--muted);font-size:10px;line-height:1.45}
   .rBase{fill:none;stroke:#d9d4c8;stroke-width:.8;stroke-linecap:round;stroke-linejoin:round}
   .rUsed{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
   .routeMini .rCore{fill:none;stroke:#b3402a;stroke-width:1.1;stroke-dasharray:4 3}
-  .routeWhy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
-  .whyCard{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--paper);min-width:0}
   .whyHead{display:flex;align-items:center;gap:7px;font-size:11px}
   .whyHead b{color:var(--ink)}
-  .whyMeta{margin-left:auto;color:var(--faint);font-size:9px;letter-spacing:.04em;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .whyRows{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:10.5px;color:var(--muted);
+  .whyRows{display:flex;gap:10px;flex-wrap:wrap;margin-top:3px;font-size:10.5px;color:var(--muted);
     font-variant-numeric:tabular-nums}
   .whyRows b{color:var(--ink-soft);font-weight:700}
-  .whyText{margin:6px 0 0;font-size:11.5px;line-height:1.5;color:var(--ink-soft)}
+  .whyText{margin:4px 0 0;font-size:11px;line-height:1.5;color:var(--ink-soft)}
   /* Analysis: the live run's numbers, the same definitions as the R pipeline. */
   .analysisCards{grid-column:1 / -1;margin:0;padding:12px 14px;border:1px solid var(--line);
     border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
@@ -627,12 +626,11 @@
     header .clock{font-size:10.5px}
     .facLegend{font-size:10px}
     /* Charts at tablet width: heat + profiles share one row (4/8,
-       near-equal heights), the route mini-maps run two across (large
-       enough to compare) with explanations two across. */
+       near-equal heights), and each route card runs full width so its
+       chart and its reading both stay readable. */
     .chartsGrid .heatCard{grid-column:span 4}
     .profileCharts{grid-column:span 8}
-    .routeMinis{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .routeWhy{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .routeMinis{grid-template-columns:1fr}
   }
   /* Phone portrait: full-screen stage + bottom sheet (peek / half / full). */
   @media (max-width:600px){
@@ -709,9 +707,10 @@
     /* Charts view on a phone: the sheet and the stats chip belong to the Map. */
     body.chartsView aside{display:none}
     body.chartsView .stats{display:none}
-    .routeMinis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-    .routeWhy{grid-template-columns:1fr}
-    .whyCard{padding:8px 10px}
+    .routeMinis{grid-template-columns:1fr;gap:8px}
+    /* Phone: the reading sits under its chart - a side column would crush
+       the sentence to a few words per line. */
+    .routeMini{grid-template-columns:1fr}
     .whyText{font-size:10.5px}
     .chartStat .k{font-size:7.5px;letter-spacing:.08em}
     .chartStat b{font-size:14px}

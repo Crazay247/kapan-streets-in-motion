@@ -2795,19 +2795,14 @@ function whySentence(name, w, chosen, alt, info = {}){
 }
 
 function renderRouteChoices(force = false){
-  const host = $("routeMinis"), why = $("routeWhy");
-  if (!host || !why || !meta || !snapshot) return;
+  const host = $("routeMinis");
+  if (!host || !meta || !snapshot) return;
   const now = performance.now();
   if (!force && now - routeState.lastRender < 3000) return;
   routeState.lastRender = now;
   const {rows} = routeAnalysis();
   const params = (snapshot.params && snapshot.params.profiles) || {};
-  host.innerHTML = rows.map(r => `<figure class="routeMini" style="color:${r.p.tone}">
-      <figcaption><span class="pDot" style="background:${r.p.tone}"></span>
-        <b>${esc(r.p.name)}</b><span class="rCount">${r.count}</span></figcaption>
-      ${routeMiniSVG(r.usage)}
-    </figure>`).join("");
-  why.innerHTML = rows.map(r => {
+  host.innerHTML = rows.map(r => {
     const w = params[r.p.label] || {};
     const chosen = r.best && r.best.chosen, alt = r.best && r.best.alt;
     const weights = `lighting ${Number(w.w_unlit ?? 0).toFixed(2)} · crowd ` +
@@ -2817,13 +2812,19 @@ function renderRouteChoices(force = false){
       ? `<span><b>Chosen</b> ${Math.round(chosen.len)} m · ${Math.round(chosen.unlit)} m unlit</span>` +
         (alt ? `<span><b>Shortest</b> ${Math.round(alt.len)} m · ${Math.round(alt.unlit)} m unlit</span>` : "")
       : "<span>No route recorded yet.</span>";
-    return `<article class="whyCard" data-profile="${esc(r.p.label)}">
-      <div class="whyHead"><span class="pDot" style="background:${r.p.tone}"></span>
-        <b>${esc(r.p.name)}</b><span class="whyMeta">${weights}</span></div>
-      <div class="whyRows">${rowsHtml}</div>
-      <p class="whyText">${esc(whySentence(r.p.name, Number(w.w_unlit ?? 0), chosen || {len: 0, unlit: 0}, alt,
-        {unique: !!(r.best && r.best.unique), sampled: r.sampled, traded: r.traded}))}</p>
-    </article>`;
+    // Chart on the left, its reading on the right: one card per profile
+    // (the legend used to be a separate block under all six maps).
+    return `<figure class="routeMini" style="color:${r.p.tone}">
+      ${routeMiniSVG(r.usage)}
+      <figcaption class="rLegend">
+        <div class="whyHead"><span class="pDot" style="background:${r.p.tone}"></span>
+          <b>${esc(r.p.name)}</b><span class="rCount">${r.count}</span></div>
+        <div class="rWeights">${weights}</div>
+        <div class="whyRows">${rowsHtml}</div>
+        <p class="whyText">${esc(whySentence(r.p.name, Number(w.w_unlit ?? 0), chosen || {len: 0, unlit: 0}, alt,
+          {unique: !!(r.best && r.best.unique), sampled: r.sampled, traded: r.traded}))}</p>
+      </figcaption>
+    </figure>`;
   }).join("");
 }
 // ---------------------------------------------------------------------------

@@ -147,9 +147,13 @@ and a seed — not invented physics. The page opens on case 06, playing.
   outer dashed rectangle is the navigation bound — movement stops there.
 - **Contained walkers.** Every trip starts and ends inside the marked
   block: each walker has a home junction (houses-weighted), routes only
-  on the block's streets, and stays at home once arrived. The run is not
-  restarted automatically - Replay starts another one. This is a
-  website demand mode; the thesis baseline uses the wider gravity demand.
+  on the block's streets, and stays at home once arrived. Homes fill up
+  to the Kapan average household size (3.93 people, 2011 census) rather
+  than one junction taking hundreds; when a case has more walkers than
+  the block houses, every home's capacity is scaled uniformly and that
+  scale is documented. The run is not restarted automatically - Replay
+  starts another one. This is a website demand mode; the thesis baseline
+  uses the wider gravity demand.
 - **Homes reached.** Every building attributed to a junction (the footprint
   nearest it) takes the colour of the largest group of walkers that arrived
   there - roof and walls - and the 2D map shows a ring in the same colour.
@@ -175,11 +179,13 @@ and a seed — not invented physics. The page opens on case 06, playing.
   is reported as unexplained rather than invented.
 - **Charts view layout.** On a wide screen the (near-square) path-heat
   map takes a narrow card beside the by-profile rows, and Route choices
-  spans the width with large mini-maps (three across, cropped to the
-  study boundary so the routes fill each frame) above two-column
-  explanations. On a phone everything stacks in one column at its own
-  height — headline numbers first, then the heat map, the profiles, and
-  the route explanations — so no card is stretched to a neighbour's height.
+  spans the width two across: each card is a boundary-cropped mini-map
+  with its reading beside it - the character's name and walk count, its
+  weights (`lighting`, `crowd`, `steps`), the chosen versus shortest
+  distance and unlit exposure, and the explanation sentence. At tablet
+  width the cards run full width, and on a phone the reading stacks under
+  its chart. Everything else stacks in one column at its own height, so
+  no card is stretched to a neighbour's height.
 - **River and contours.** OSM waterways draw as muted ribbons with
   banks — the Dhobi Khola along the west edge, the Rudramati Khola
   stream — with raised decks where OSM tags bridges. Hairline contours

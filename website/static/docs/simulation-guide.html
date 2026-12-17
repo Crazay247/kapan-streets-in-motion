@@ -379,9 +379,13 @@ and a seed — not invented physics. The page opens on case 06, playing.</p>
   outer dashed rectangle is the navigation bound — movement stops there.</li>
 <li><strong>Contained walkers.</strong> Every trip starts and ends inside the marked
   block: each walker has a home junction (houses-weighted), routes only
-  on the block's streets, and stays at home once arrived. The run is not
-  restarted automatically - Replay starts another one. This is a
-  website demand mode; the thesis baseline uses the wider gravity demand.</li>
+  on the block's streets, and stays at home once arrived. Homes fill up
+  to the Kapan average household size (3.93 people, 2011 census) rather
+  than one junction taking hundreds; when a case has more walkers than
+  the block houses, every home's capacity is scaled uniformly and that
+  scale is documented. The run is not restarted automatically - Replay
+  starts another one. This is a website demand mode; the thesis baseline
+  uses the wider gravity demand.</li>
 <li><strong>Homes reached.</strong> Every building attributed to a junction (the footprint
   nearest it) takes the colour of the largest group of walkers that arrived
   there - roof and walls - and the 2D map shows a ring in the same colour.
@@ -498,7 +502,7 @@ model is a demonstration (see Overview).</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/implementation">Implementation &amp; reproducibility</a><a href="/docs/references">References</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-17T15:23:22.363410+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-17T15:37:13.517222+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");
