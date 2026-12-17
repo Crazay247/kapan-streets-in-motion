@@ -427,6 +427,25 @@ def test_visitors_get_isolated_simulation_sessions(client):
     assert sb["scenario"] == "day" and sb["minute"] == 0
 
 
+def test_analysis_endpoint_reports_the_live_run(client):
+    _reset(client, scenario="day", trips=40)
+    client.post("/api/step", json={"ticks": 25})
+    client.post("/api/reset", json={"scenario": "night_spine", "seed": 0, "trips": 40})
+    client.post("/api/step", json={"ticks": 25})
+    a = client.get("/api/analysis").json()
+    assert a["labels"]["data"] == "simulated"
+    assert "not observed" in a["labels"]["note"]
+    assert a["behaviour"]["kruskal"]["df"] >= 1
+    rho = a["morphology"]["betweenness_vs_count"]["rho"]
+    assert rho is None or -1 <= rho <= 1
+    assert a["compare"]["previous"]["scenario"] == "day"
+    assert a["spatial"]["lanes_used"] >= 1
+    # Read-only: asking for the analysis never advances the run.
+    before = client.get("/api/state").json()["minute"]
+    client.get("/api/analysis")
+    assert client.get("/api/state").json()["minute"] == before
+
+
 def test_session_store_is_capped(client, server, monkeypatch):
     monkeypatch.setattr(server, "MAX_SESSIONS", 2)
     for name in ("s1", "s2", "s3"):

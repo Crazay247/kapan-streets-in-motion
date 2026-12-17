@@ -2827,6 +2827,127 @@ function renderRouteChoices(force = false){
   }).join("");
 }
 // ---------------------------------------------------------------------------
+// Analysis view: the live run's own numbers from /api/analysis, computed with
+// the same definitions as the R pipeline (analysis/). R stays the
+// authoritative statistics engine; this is the deployed site's live reading.
+// ---------------------------------------------------------------------------
+const anState = { last: 0, data: null, busy: false };
+function anSvgHistogram(bins, counts, tone = "#0072B2") {
+  if (!counts || !counts.length) return "";
+  const w = 220, h = 70, max = Math.max(1, ...counts), bw = w / counts.length;
+  return `<svg viewBox="0 0 ${w} ${h}" class="anChart" role="img" aria-label="Distribution histogram">` +
+    counts.map((c, i) => {
+      const bh = (c / max) * (h - 10);
+      return `<rect x="${(i * bw).toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${bh.toFixed(1)}" fill="${tone}"><title>${bins[i]}–${bins[i + 1]}: ${c}</title></rect>`;
+    }).join("") + `</svg>`;
+}
+function anSvgScatter(rows, xKey, yKey, tone = "#009E73") {
+  if (!rows || !rows.length) return "";
+  const w = 220, h = 90, pad = 5;
+  const xs = rows.map(r => r[xKey]), ys = rows.map(r => r[yKey]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sx = v => pad + ((v - x0) / Math.max(1e-9, x1 - x0)) * (w - 2 * pad);
+  const sy = v => h - pad - ((v - y0) / Math.max(1e-9, y1 - y0)) * (h - 2 * pad);
+  return `<svg viewBox="0 0 ${w} ${h}" class="anChart" role="img" aria-label="Scatter plot">` +
+    rows.map(r => `<circle cx="${sx(r[xKey]).toFixed(1)}" cy="${sy(r[yKey]).toFixed(1)}" r="1.6" fill="${tone}" opacity=".65"><title>${r[xKey]} · ${r[yKey]}</title></circle>`).join("") + `</svg>`;
+}
+function anTable(head, rows) {
+  if (!rows || !rows.length) return "";
+  return `<table class="anTable"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+}
+function shortLabel(label){ return esc(String(label).replace(/^P\d_/, "")); }
+function renderAnalysis(force = false) {
+  if (!$("analysisCards") || !snapshot) return;
+  const now = performance.now();
+  if (!force && now - anState.last < 3000) return;
+  if (anState.busy) return;
+  anState.last = now;
+  anState.busy = true;
+  api("/api/analysis").then(a => { anState.data = a; anPaint(a); })
+    .catch(e => console.error(e))
+    .finally(() => { anState.busy = false; });
+}
+function anPaint(a) {
+  const m = a.movement;
+  $("anMovement").innerHTML =
+    `<p class="anLine"><b>${m.mean_travel_min ?? "–"}</b> min mean · <b>${m.median_travel_min ?? "–"}</b> median · <b>${m.p90_travel_min ?? "–"}</b> p90</p>` +
+    anSvgHistogram(m.travel.bins, m.travel.counts) +
+    `<p class="anSub">Travel time of arrivals · hover a bar for its range</p>`;
+  const b = a.behaviour;
+  $("anBehaviour").innerHTML =
+    `<p class="anLine">Kruskal-Wallis H = <b>${b.kruskal.H ?? "–"}</b> · df ${b.kruskal.df} · n ${b.kruskal.n} <span class="anSub">(tested p in the R report)</span></p>` +
+    anTable(["Profile", "n", "Mean ±95%", "Speed"],
+      b.profiles.map(p => [shortLabel(p.label), p.n, `${p.mean_travel_min} ± ${p.ci95_half ?? "–"}`, p.mean_speed]));
+  const mo = a.morphology;
+  $("anMorphology").innerHTML =
+    `<p class="anLine">width ↔ density ρ = <b>${mo.width_vs_density.rho ?? "–"}</b> · betweenness ↔ flow ρ = <b>${mo.betweenness_vs_count.rho ?? "–"}</b> <span class="anSub">Spearman, n = ${mo.betweenness_vs_count.n}</span></p>` +
+    anSvgScatter(mo.lanes, "width", "density") +
+    `<p class="anSub">Busiest lanes: width vs density - association, not an effect</p>`;
+  const sp = a.spatial;
+  $("anSpatial").innerHTML =
+    anTable(["Lane", "Density", "Peak"],
+      sp.top_density.slice(0, 6).map(r => [esc(r.name || `${r.u}–${r.v}`), r.density, r.peak])) +
+    `<p class="anSub">${sp.lanes_used} of ${sp.lanes} lanes walked · the 2D map carries the full picture</p>`;
+  const c = a.compare;
+  $("anCompare").innerHTML = c
+    ? anTable(["", "Previous", "Now", "Δ"], [
+        ["Scenario", esc(c.previous.scenario), esc(c.current.scenario), ""],
+        ["Minute", c.previous.minute, c.current.minute, c.delta.minute ?? "–"],
+        ["Arrived", c.previous.arrived, c.current.arrived, c.delta.arrived ?? "–"],
+        ["Mean walk", c.previous.mean_travel_min ?? "–", c.current.mean_travel_min ?? "–", c.delta.mean_travel_min ?? "–"],
+      ]) + `<p class="anSub">Paired only when both runs share a seed; switch cases to compare.</p>`
+    : `<p class="anSub">Switch case to keep the previous run here for comparison.</p>`;
+  $("anReliability").innerHTML =
+    `<p class="anSub">${esc(a.reliability.note)}</p>` +
+    anTable(["Profile", "n", "Mean walk", "95% half"],
+      a.reliability.profiles.map(p => [shortLabel(p.label), p.n, p.mean_travel_min, p.ci95_half ?? "–"]));
+  $("anNote").textContent = a.labels.note;
+}
+function anExportCsv() {
+  const a = anState.data;
+  if (!a) return;
+  const rows = [["section", "key", "value"]];
+  const push = (s, k, v) => rows.push([s, k, v]);
+  push("run", "scenario", a.scenario);
+  push("run", "seed", a.seed);
+  push("run", "minute", a.minute);
+  for (const key of ["mean_travel_min", "median_travel_min", "p90_travel_min"]) push("movement", key, a.movement[key]);
+  push("behaviour", "kruskal_H", a.behaviour.kruskal.H);
+  push("behaviour", "kruskal_df", a.behaviour.kruskal.df);
+  for (const p of a.behaviour.profiles) {
+    push("profile", `${p.label}.n`, p.n);
+    push("profile", `${p.label}.mean_travel_min`, p.mean_travel_min);
+    push("profile", `${p.label}.ci95_half`, p.ci95_half);
+    push("profile", `${p.label}.mean_speed`, p.mean_speed);
+    push("profile", `${p.label}.unlit_share`, p.unlit_share);
+  }
+  push("morphology", "width_vs_density_rho", a.morphology.width_vs_density.rho);
+  push("morphology", "betweenness_vs_count_rho", a.morphology.betweenness_vs_count.rho);
+  for (const lane of a.morphology.lanes) {
+    push("lane", `${lane.u}-${lane.v}`,
+      `width=${lane.width};count=${lane.count};density=${lane.density};betweenness=${lane.betweenness}`);
+  }
+  for (const lane of a.spatial.top_density) push("top_density", `${lane.u}-${lane.v}`, lane.density);
+  if (a.compare) {
+    push("compare", "previous_scenario", a.compare.previous.scenario);
+    push("compare", "delta_mean_travel_min", a.compare.delta.mean_travel_min);
+  }
+  push("labels", "data", a.labels.data);
+  push("labels", "note", a.labels.note);
+  const csv = rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `kapan-analysis-${a.scenario}-t${Math.round(a.minute)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$("anExport")?.addEventListener("click", anExportCsv);
+
+// ---------------------------------------------------------------------------
 // Path heat: where walkers actually went, as a warm ramp on the 2D map and a
 // grid chart of the boundary area. Reads the same cumulative per-lane loads
 // the isolate view uses; the clumping readout makes "how concentrated" a
@@ -3137,7 +3258,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   } else if (flat.hover >= 0 && flat.sel < 0 && tooltip.style.display !== "none") {
     tooltip.innerHTML = edgeTooltipHTML(flat.hover);
   }
-  if (document.body.classList.contains("chartsView")) renderRouteChoices();
+  if (document.body.classList.contains("chartsView")) { renderRouteChoices(); renderAnalysis(); }
   const badge = $("labBadge");
   if (badge) badge.hidden = !(snap.params && snap.params.overridden);
   if (lab.open && snap.params) {

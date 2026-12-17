@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import os
 import sys
 import threading
@@ -48,6 +49,8 @@ import zipfile
 from collections import OrderedDict
 from dataclasses import replace
 from pathlib import Path
+
+import networkx as nx
 
 # src layout: make kapan_abm importable when run as `python website/server.py`
 # or imported as website.server:app by Vercel, not only when pip-installed.
@@ -603,6 +606,9 @@ class _State:
         # each other's deltas). Numbers are unaffected by a miss.
         self.sent_paths: dict[int, tuple[int, ...]] = {}
         self.sent_key: tuple | None = None
+        #: Headline of the visitor's previous run, kept when the scenario or
+        #: seed changes so the Analysis view can show what moved.
+        self.previous_run: dict | None = None
 
     def containment(self) -> tuple[np.ndarray, list[tuple[str, str]]]:
         if self.allowed_edges is None:
@@ -687,6 +693,17 @@ def _reset_model(
     profiles: dict[str, dict[str, float]] | None = None,
     shares: dict[str, float] | None = None,
 ) -> KapanModel:
+    # Keep the finished run's headline when the visitor switches scenario or
+    # seed (a replay of the same run is not a new comparison point).
+    if (state.model is not None and round(state.model.clock_min) > 0
+            and (state.scenario != scenario or state.seed != int(seed))):
+        prev = state.model
+        state.previous_run = {
+            "scenario": state.scenario, "seed": state.seed,
+            "minute": round(prev.clock_min, 1),
+            "arrived": len(prev.arrivals),
+            "mean_travel_min": prev.mean_travel_min(),
+        }
     if scenario == "dusk":
         # Evening case: the class lighting prior holds until 18:00, then the
         # model flips to the spine-only prior (see DUSK_MINUTE).
@@ -1361,6 +1378,176 @@ def state(routes: int = 0,
     st = _session_state(x_kapan_session)
     with st.lock:
         return _snapshot(st, _ensure_model(st), routes_sample=max(0, routes))
+
+
+# ---------------------------------------------------------------------------
+# In-page analysis: what the live run can answer without R
+# ---------------------------------------------------------------------------
+# The R pipeline in analysis/ stays the authoritative statistics engine
+# (p-values, intervals, publication figures). This endpoint computes the same
+# descriptives in Python so the deployed site - which runs no R - can show a
+# live reading: distributions, rank correlations and the Kruskal-Wallis H.
+# Every payload is labelled simulated; nothing here is observed data.
+_CENTRALITY: dict = {}
+
+
+def _edge_centrality() -> dict:
+    """Node centrality of the physical network (static, computed once)."""
+    if not _CENTRALITY:
+        graph = _BASE_NETWORK.graph
+        _CENTRALITY["betweenness"] = nx.betweenness_centrality(
+            graph, weight="length_m", normalized=True)
+        _CENTRALITY["closeness"] = nx.closeness_centrality(graph, distance="length_m")
+    return _CENTRALITY
+
+
+def _spearman(x, y) -> dict:
+    """Rank correlation with a Fisher normal-approximation p.
+
+    The R report's cor.test is the authoritative p; this is a quick reading
+    beside a scatter, rounded for display.
+    """
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    ok = np.isfinite(x) & np.isfinite(y)
+    x, y = x[ok], y[ok]
+    n = int(x.size)
+    if n < 4 or np.ptp(x) == 0 or np.ptp(y) == 0:
+        return {"rho": None, "n": n}
+    rx = pd.Series(x).rank().to_numpy()
+    ry = pd.Series(y).rank().to_numpy()
+    rho = float(np.corrcoef(rx, ry)[0, 1])
+    z = math.atanh(max(-0.999999, min(0.999999, rho))) * math.sqrt(n - 3)
+    p = float(2 * (1 - 0.5 * (1 + math.erf(abs(z) / math.sqrt(2)))))
+    return {"rho": round(rho, 4), "p_approx": round(p, 5), "n": n}
+
+
+def _kruskal(groups: list) -> dict:
+    """Kruskal-Wallis H from ranks (the tested p rides in the R report)."""
+    groups = [np.asarray(g, dtype=float) for g in groups if len(g) >= 2]
+    n = int(sum(g.size for g in groups))
+    if len(groups) < 2:
+        return {"H": None, "df": 0, "n": n}
+    ranks = pd.Series(np.concatenate(groups)).rank().to_numpy()
+    h = 12.0 / (n * (n + 1)) * sum(
+        r.sum() ** 2 / g.size
+        for g, r in zip(groups, np.split(ranks, np.cumsum([g.size for g in groups])[:-1]))
+    )
+    return {"H": round(float(h - 3 * (n + 1)), 3), "df": len(groups) - 1, "n": n}
+
+
+def _hist(values, bins: int = 18) -> dict:
+    values = np.asarray(values, dtype=float)
+    values = values[np.isfinite(values)]
+    if not values.size:
+        return {"bins": [], "counts": []}
+    counts, edges = np.histogram(values, bins=bins)
+    return {"bins": [round(float(v), 3) for v in edges],
+            "counts": [int(c) for c in counts]}
+
+
+def _analysis_payload(state: _State, model: KapanModel) -> dict:
+    trips = model.trip_table()
+    arrived = trips[trips["arrived"]].copy()
+    if not arrived.empty:
+        arrived["speed"] = arrived["travelled_m"] / arrived["travel_min"].clip(lower=1e-9)
+        arrived["unlit_share"] = arrived["unlit_m"] / arrived["travelled_m"].clip(lower=1e-9)
+    cent = _edge_centrality()
+    edges = model.edge_counts()
+    if not edges.empty:
+        edges["betweenness"] = [
+            (cent["betweenness"].get(u, 0.0) + cent["betweenness"].get(v, 0.0)) / 2
+            for u, v in zip(edges["u"], edges["v"])
+        ]
+    travel = arrived["travel_min"] if not arrived.empty else pd.Series(dtype=float)
+    profiles = []
+    if not arrived.empty:
+        for label, group in arrived.groupby("profile"):
+            times = group["travel_min"]
+            half = (1.96 * times.std(ddof=1) / math.sqrt(len(times))) if len(times) > 1 else None
+            profiles.append({
+                "label": label, "n": int(len(times)),
+                "mean_travel_min": round(float(times.mean()), 3),
+                "ci95_half": None if half is None else round(float(half), 3),
+                "median_travel_min": round(float(times.median()), 3),
+                "mean_speed": round(float(group["speed"].mean()), 2),
+                "unlit_share": round(float(group["unlit_share"].mean()), 4),
+            })
+    summary_now = {
+        "scenario": state.scenario, "seed": state.seed,
+        "minute": round(model.clock_min, 1), "arrived": len(model.arrivals),
+        "mean_travel_min": model.mean_travel_min(),
+    }
+    compare = None
+    if state.previous_run:
+        prev = state.previous_run
+        compare = {
+            "previous": prev,
+            "current": summary_now,
+            "delta": {
+                key: (None if prev.get(key) is None or summary_now.get(key) is None
+                      else round(float(summary_now[key]) - float(prev[key]), 3))
+                for key in ("arrived", "mean_travel_min", "minute")
+            },
+        }
+    top_density = []
+    if not edges.empty:
+        for _, row in edges.sort_values("mean_density_per_m2", ascending=False).head(8).iterrows():
+            top_density.append({
+                "u": row["u"], "v": row["v"], "name": row["name"],
+                "density": round(float(row["mean_density_per_m2"]), 4),
+                "peak": int(row["peak_pedestrians"]), "count": int(row["count"]),
+            })
+    lanes = []
+    if not edges.empty:
+        for _, row in edges.sort_values("count", ascending=False).head(60).iterrows():
+            lanes.append({
+                "u": row["u"], "v": row["v"], "width": float(row["width_m"]),
+                "count": int(row["count"]),
+                "density": round(float(row["mean_density_per_m2"]), 5),
+                "betweenness": round(float(row["betweenness"]), 5),
+            })
+    return {
+        "scenario": state.scenario, "seed": state.seed,
+        "minute": round(model.clock_min, 2), "n_walkers": len(trips),
+        "movement": {
+            "travel": _hist(travel), "speed": _hist(arrived["speed"] if not arrived.empty else []),
+            "mean_travel_min": None if arrived.empty else round(float(travel.mean()), 3),
+            "median_travel_min": None if arrived.empty else round(float(travel.median()), 3),
+            "p90_travel_min": None if arrived.empty else round(float(travel.quantile(0.9)), 3),
+        },
+        "behaviour": {
+            "profiles": profiles,
+            "kruskal": _kruskal([g["travel_min"].to_numpy()
+                                 for _, g in arrived.groupby("profile")] if not arrived.empty else []),
+        },
+        "morphology": {
+            "width_vs_density": _spearman(edges["width_m"], edges["mean_density_per_m2"]) if not edges.empty else {"rho": None, "n": 0},
+            "betweenness_vs_count": _spearman(edges["betweenness"], edges["count"]) if not edges.empty else {"rho": None, "n": 0},
+            "lanes": lanes,
+        },
+        "spatial": {
+            "top_density": top_density,
+            "lanes_used": int((edges["count"] > 0).sum()) if not edges.empty else 0,
+            "lanes": int(len(edges)),
+        },
+        "compare": compare,
+        "reliability": {
+            "note": "One run per session: seed spread and tested p-values are the R pipeline's job.",
+            "profiles": profiles,
+        },
+        "labels": {
+            "data": "simulated",
+            "note": "Simulated output under documented priors - not observed pedestrian behaviour.",
+        },
+    }
+
+
+@app.get("/api/analysis")
+def analysis(x_kapan_session: str | None = Header(default=None)) -> dict:
+    st = _session_state(x_kapan_session)
+    with st.lock:
+        return _analysis_payload(st, _ensure_model(st))
 
 
 @app.get("/health")

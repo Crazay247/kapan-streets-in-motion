@@ -132,6 +132,19 @@
           <h2 id="profileChartsTitle" class="blockTitle">By profile <span class="foldHint" aria-hidden="true">walking now · sparkline</span></h2>
           <div id="profileCharts"></div>
         </section>
+        <section class="analysisCards" id="analysisCards" aria-labelledby="analysisTitle">
+          <h2 id="analysisTitle" class="blockTitle">Analysis <span class="foldHint" aria-hidden="true">live run · simulated output</span></h2>
+          <div class="anGrid">
+            <div class="anBlock"><h3>Movement</h3><div id="anMovement"></div></div>
+            <div class="anBlock"><h3>Behaviour</h3><div id="anBehaviour"></div></div>
+            <div class="anBlock"><h3>Street morphology</h3><div id="anMorphology"></div></div>
+            <div class="anBlock"><h3>Spatial</h3><div id="anSpatial"></div></div>
+            <div class="anBlock"><h3>Scenario comparison</h3><div id="anCompare"></div></div>
+            <div class="anBlock"><h3>Reliability</h3><div id="anReliability"></div></div>
+          </div>
+          <p class="anNote" id="anNote">Simulated output under documented priors - not observed pedestrian behaviour.</p>
+          <button type="button" id="anExport">Download tables (CSV)</button>
+        </section>
         <section class="routeChoices" aria-labelledby="routeChoicesTitle">
           <h2 id="routeChoicesTitle" class="blockTitle">Route choices <span class="foldHint" aria-hidden="true">who takes which lane</span></h2>
           <div class="routeMinis" id="routeMinis"></div>

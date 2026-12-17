@@ -404,6 +404,26 @@
     font-variant-numeric:tabular-nums}
   .whyRows b{color:var(--ink-soft);font-weight:700}
   .whyText{margin:6px 0 0;font-size:11.5px;line-height:1.5;color:var(--ink-soft)}
+  /* Analysis: the live run's numbers, the same definitions as the R pipeline. */
+  .analysisCards{grid-column:1 / -1;margin:0;padding:12px 14px;border:1px solid var(--line);
+    border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
+  .analysisCards .blockTitle{margin:0 0 8px}
+  .anGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .anBlock{min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--paper)}
+  .anBlock h3{margin:0 0 6px;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:750}
+  .anLine{margin:0 0 2px;font-size:11px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+  .anSub{margin:4px 0 0;font-size:9.5px;line-height:1.4;color:var(--faint)}
+  .anChart{display:block;width:100%;height:auto;margin-top:4px}
+  .anTable{width:100%;border-collapse:collapse;font-size:10px;font-variant-numeric:tabular-nums}
+  .anTable th{text-align:left;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line);padding:2px 4px}
+  .anTable td{padding:2px 4px;border-bottom:1px dashed var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+  .anTable tr:last-child td{border-bottom:0}
+  .anNote{margin:8px 0 6px;font-size:10px;color:var(--muted)}
+  #anExport{min-height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);
+    background:var(--panel);font-size:11px;font-weight:650;cursor:pointer;color:var(--ink)}
+  #anExport:hover{background:var(--chip)}
+  @media (max-width:1100px){ .anGrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:600px){ .anGrid{grid-template-columns:1fr} #anExport{width:100%;min-height:44px} }
   .stageRow{display:flex;flex:1;min-height:0;gap:8px}
   .stageRow #stage{flex:1;min-width:0}
   .satPane{display:none;flex:1;min-width:0;position:relative;flex-direction:column;border-radius:14px;

@@ -764,14 +764,26 @@ def test_charts_pane_intrinsic_layout_markers():
         "align-items:start",
         ".chartsGrid .heatCard{grid-column:span 3",
         "aspect-ratio:16/15",
-        # Route choices are the main comparison: mini-maps are large
-        # (three across on desktop) and cropped to the boundary so the
-        # routes fill the frame instead of bunching in its centre.
-        ".routeMinis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))",
-        ".routeWhy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))",
+        # Route choices are the main comparison: two across on desktop,
+        # each card a boundary-cropped chart with its reading (the legend)
+        # on the right - the separate explanation block is gone.
+        ".routeMinis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))",
+        "grid-template-columns:minmax(0,3fr) minmax(0,2fr)",
+        'class="rLegend"',
         "routeMiniBounds",
         "stroke-width:2.4",
     ):
+        assert token in sim_html, token
+    assert 'id="routeWhy"' not in sim_html
+
+
+def test_analysis_view_markers():
+    # The Analysis view reads the server's /api/analysis (the same
+    # definitions as the R pipeline), labels itself simulated, and can export
+    # its tables - it must never quietly drop one of those parts.
+    sim_html = _sim_sources()
+    for token in ("analysisCards", "renderAnalysis", "anExportCsv",
+                  "/api/analysis", "not observed pedestrian behaviour"):
         assert token in sim_html, token
 
 
