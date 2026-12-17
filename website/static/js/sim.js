@@ -1887,6 +1887,7 @@ function mountCesiumHost(){
     if (cesiumViewer) { try { cesiumViewer.resize(); } catch (e) {} }
   }
   miniNeedsDraw = true;
+    document.body.classList.contains("sat-open") &&
 }
 miniCesiumMQ.addEventListener?.("change", () => { mountCesiumHost(); markDirty(); });
 const cesiumDebug = {heading: 0, pitch: 0, lon: 0, lat: 0, h: 0};
@@ -2127,6 +2128,10 @@ function setSplitView(on){
 miniCanvas?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
 $("miniCesiumHost")?.addEventListener("click", () => setSplitView(true));
 $("miniExpand")?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
+  // On phones the Layers entry is the only satellite control left, so it
+  // mirrors the split state.
+  const st = $("satToggle");
+  if (st && isPhoneLayout()) st.setAttribute("aria-pressed", String(on));
 $("satPaneClose")?.addEventListener("click", () => setSplitView(false));
 function updateMiniMap(){
   if (!miniCtx && !satCtx) return;
@@ -3633,3 +3638,21 @@ function perfAutoDetect(){
   requestAnimationFrame(tick);
   setPlaying(true);
 })();
+// The phone layout is width <= 600 OR a short landscape screen (the same
+// two queries the CSS uses); width alone misses an 844px-wide phone held sideways.
+function isPhoneLayout(){
+  return window.matchMedia("(max-width: 600px)").matches ||
+    window.matchMedia("(max-height: 500px) and (min-width: 601px)").matches;
+}
+$("satToggle")?.addEventListener("click", () => {
+  const st = $("satToggle");
+  if (isPhoneLayout()) {
+    setSplitView(!document.body.classList.contains("splitView"));
+  } else {
+    const open = document.body.classList.toggle("sat-open");
+    if (st) st.setAttribute("aria-pressed", String(open));
+    mountCesiumHost();
+    markDirty();
+  }
+  closeMenus();
+});

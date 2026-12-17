@@ -306,7 +306,11 @@ def test_satellite_split_pane_closes_by_tap(browser, server_url):
             # 3D Earth is the primary mode: the pane always opens in it
             # (the source button cycles alternatives for the session).
             assert page.evaluate("satSource") == "3d", (name, page.evaluate("satSource"))
-            page.tap("#miniExpand")
+            # No inset on phones: Layers carries the only satellite control.
+            assert not page.is_visible("#miniMapWrap"), name
+            page.tap("#layersBtn")
+            page.wait_for_function("document.body.classList.contains('layers-open')", timeout=10000)
+            page.tap("#satToggle")
             page.wait_for_function("document.body.classList.contains('splitView')", timeout=10000)
             page.wait_for_timeout(600)
             assert page.is_visible("#satPane"), name
@@ -316,8 +320,8 @@ def test_satellite_split_pane_closes_by_tap(browser, server_url):
             page.tap("#satPaneClose", timeout=8000)
             page.wait_for_function("!document.body.classList.contains('splitView')", timeout=10000)
             assert not page.is_visible("#satPane"), name
-            assert page.is_visible("#miniMapWrap"), name
-            assert page.get_attribute("#miniExpand", "aria-expanded") == "false", name
+            assert not page.is_visible("#miniMapWrap"), name
+            assert page.get_attribute("#satToggle", "aria-pressed") == "false", name
         finally:
             context.close()
 
