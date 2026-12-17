@@ -1,18 +1,28 @@
-"""One-at-a-time sensitivity analysis for the behavioural weights.
+"""Sensitivity analysis for the behavioural weights.
 
-Each parameter is swept over a documented range while every other weight
-stays at its registered prior, on the *same* paired trips and seeds, so a
-difference between rows is the parameter's effect and nothing else. Output
-is a tidy CSV (one row per parameter × value × seed), a tornado summary
-(range of the per-value medians, per parameter), and a small SVG tornado
-figure. This feeds the proposal's sensitivity-analysis section; it does
-not tune anything.
+Two designs, both paired on the same trips and seeds so a difference
+between rows is the parameters' effect and nothing else:
+
+* **one-at-a-time** (default): each parameter is swept over a documented
+  range while every other weight stays at its registered prior. Output is
+  a tidy CSV (parameter × value × seed), a tornado summary (range of the
+  per-value medians) and a small SVG.
+* **Latin hypercube** (``--design lhs``): the parameters are sampled
+  jointly, each stratified so every interval of every parameter is used
+  once. Effects are read as Spearman rank correlations plus the R² of a
+  rank-linear model - monotone association only, no interaction indices
+  (that would need a Sobol design and many more runs). With few samples
+  this is an exploration, not a variance decomposition.
+
+Neither design tunes anything.
 
 Usage::
 
     uv run python scripts/sensitivity.py --scenario night_spine \
-        --profile P3_evening_avoidant --seeds 10 --trips 1200 \
+        --profile P1_female --seeds 10 --trips 1200 \
         --out-dir outputs/sensitivity/<stamp>
+    uv run python scripts/sensitivity.py --design lhs --samples 24 \
+        --out-dir outputs/sensitivity/lhs
 """
 
 from __future__ import annotations
@@ -92,6 +102,120 @@ def run_sensitivity(
     return pd.DataFrame(rows)
 
 
+def lhs_design(
+    parameters: dict[str, tuple[float, float]],
+    n_samples: int,
+    rng: np.random.Generator,
+) -> pd.DataFrame:
+    """Latin-hypercube sample of ``parameters`` over their (low, high).
+
+    Each parameter's range is split into ``n_samples`` equal strata, one
+    uniform draw is taken per stratum, and the draws are shuffled - so every
+    stratum is used exactly once per parameter while the parameters are
+    combined in random order. The same ``rng`` reproduces the design.
+    """
+    if n_samples < 1:
+        raise ValueError(f"n_samples must be >= 1, got {n_samples}.")
+    columns: dict[str, np.ndarray] = {}
+    for name, (low, high) in parameters.items():
+        if high < low:
+            raise ValueError(f"{name}: high ({high}) is below low ({low}).")
+        strata = (np.arange(n_samples) + rng.random(n_samples)) / n_samples
+        rng.shuffle(strata)
+        columns[name] = low + strata * (high - low)
+    return pd.DataFrame(columns)
+
+
+def run_samples(
+    network,
+    *,
+    base_prefs: RoutePreferences,
+    trips: list[tuple[str, str]],
+    seeds: list[int],
+    samples: pd.DataFrame,
+    max_steps: int = 720,
+) -> pd.DataFrame:
+    """Run every joint sample with the same trips and seeds.
+
+    One row per sample: the sampled parameter values plus the median of each
+    metric across seeds (the median, not the mean, because a closure sample
+    can strand agents and skew a mean).
+    """
+    rows: list[dict] = []
+    for sample_id, sample in samples.iterrows():
+        prefs = replace(base_prefs, **{k: float(v) for k, v in sample.items()})
+        collected: dict[str, list[float]] = {metric: [] for metric in METRICS}
+        for seed in seeds:
+            model = KapanModel(network=network, trips=trips, prefs=prefs, rng=int(seed))
+            model.run_until_clear(max_steps=max_steps)
+            summary = model.summary()
+            for metric in METRICS:
+                value = summary.get(metric)
+                if value is not None:
+                    collected[metric].append(float(value))
+        row = {"sample_id": int(sample_id), **{k: float(v) for k, v in sample.items()}}
+        for metric, values in collected.items():
+            row[metric] = float(np.median(values)) if values else None
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def rank_effects(
+    frame: pd.DataFrame,
+    parameters: list[str],
+    *,
+    metric: str = "share_unlit",
+) -> pd.DataFrame:
+    """Rank-based effect of each parameter on one metric.
+
+    Spearman's rho (correlation of ranks) is the monotone association;
+    ``std_beta`` is each parameter's standardised coefficient in a linear
+    model of the metric's ranks on the parameters' ranks (relative
+    importance, comparable across parameters), and ``r2_rank_linear`` is how
+    much of the metric's rank variation that model explains. Ranks keep the
+    reading robust to the heavy tails of travel time. No interactions are
+    estimated, and R² is refused (missing) when there are barely more
+    samples than parameters - an exact fit there is overfitting, not
+    evidence.
+    """
+    if metric not in frame or frame[metric].isna().any():
+        raise ValueError(f"{metric!r} is missing or has empty values in the frame.")
+    y = frame[metric].rank().to_numpy(dtype=float)
+    sd_y = float(y.std())
+    design = [np.ones(len(y))]
+    rows = []
+    for name in parameters:
+        x = frame[name].rank().to_numpy(dtype=float)
+        sd_x = float(x.std())
+        rho = (
+            float(np.corrcoef(x, y)[0, 1])
+            if sd_x > 0 and sd_y > 0 else 0.0
+        )
+        rows.append({"parameter": name, "spearman": round(rho, 6)})
+        design.append(x)
+    matrix = np.column_stack(design)
+    beta, *_ = np.linalg.lstsq(matrix, y, rcond=None)
+    predicted = matrix @ beta
+    ss_res = float(((y - predicted) ** 2).sum())
+    ss_tot = float(((y - y.mean()) ** 2).sum())
+    r2 = 0.0 if ss_tot == 0 else 1.0 - ss_res / ss_tot
+    out = pd.DataFrame(rows)
+    # Standardised coefficients: beta_j * sd(x_j) / sd(y); skip the intercept.
+    std_beta = []
+    for idx, name in enumerate(parameters, start=1):
+        # Same ddof as sd_y (numpy's population std), so the ratio is exact.
+        sd_x = float(frame[name].rank().to_numpy(dtype=float).std())
+        std_beta.append(
+            0.0 if sd_y == 0 else float(beta[idx]) * sd_x / sd_y
+        )
+    out["std_beta"] = [round(v, 6) for v in std_beta]
+    # With n <= parameters + 2 the linear fit is barely constrained: an R² of
+    # 1 there says nothing, so it is reported as missing instead.
+    identifiable = len(frame) > len(parameters) + 2
+    out["r2_rank_linear"] = round(r2, 6) if identifiable else None
+    return out.sort_values("spearman", key=lambda s: s.abs(), ascending=False).reset_index(drop=True)
+
+
 def tornado_summary(frame: pd.DataFrame, *, metric: str = "share_unlit") -> pd.DataFrame:
     """Per-parameter effect = range of per-value medians for ``metric``."""
     rows = []
@@ -140,11 +264,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--network", type=Path, default=REPO_ROOT / "data/processed/kapan_block.csv")
     parser.add_argument("--nodes", type=Path, default=REPO_ROOT / "data/processed/kapan_nodes.csv")
     parser.add_argument("--scenario", default="night_spine", choices=sorted(SCENARIOS))
-    parser.add_argument("--profile", default="P3_evening_avoidant", choices=sorted(PROFILES))
+    # P1_female is the successor of the old night-avoidant default
+    # (P3_evening_avoidant) after the 2026-12-15 profile redefinition.
+    parser.add_argument("--profile", default="P1_female", choices=sorted(PROFILES))
     parser.add_argument("--seeds", type=int, default=5)
     parser.add_argument("--seed-start", type=int, default=0)
     parser.add_argument("--trips", type=int, default=1200)
     parser.add_argument("--metric", default="share_unlit", choices=METRICS)
+    parser.add_argument("--design", default="oat", choices=("oat", "lhs"),
+                        help="one-at-a-time sweep (default) or joint Latin hypercube")
+    parser.add_argument("--samples", type=int, default=24, help="LHS samples (with --design lhs)")
+    parser.add_argument("--design-seed", type=int, default=0, help="LHS design seed")
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args(argv)
 
@@ -152,12 +282,25 @@ def main(argv: list[str] | None = None) -> int:
     apply_scenario(network, SCENARIOS[args.scenario])
     trips = paired_trips(load_node_table(args.nodes), args.trips)
     seeds = list(range(args.seed_start, args.seed_start + args.seeds))
-    frame = run_sensitivity(
-        network, base_prefs=PROFILES[args.profile].prefs, trips=trips, seeds=seeds,
-    )
-    tornado = tornado_summary(frame, metric=args.metric)
+    prefs = PROFILES[args.profile].prefs
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    if args.design == "lhs":
+        ranges = {name: (min(values), max(values))
+                  for name, values in DEFAULT_PARAMETERS.items()}
+        samples = lhs_design(ranges, args.samples, np.random.default_rng(args.design_seed))
+        frame = run_samples(
+            network, base_prefs=prefs, trips=trips, seeds=seeds, samples=samples,
+        )
+        effects = rank_effects(frame, list(ranges), metric=args.metric)
+        frame.to_csv(args.out_dir / "lhs_samples.csv", index=False)
+        effects.to_csv(args.out_dir / "lhs_effects.csv", index=False)
+        print(effects.to_string(index=False))
+        print(f"wrote {args.out_dir}/lhs_samples.csv, lhs_effects.csv")
+        return 0
+
+    frame = run_sensitivity(network, base_prefs=prefs, trips=trips, seeds=seeds)
+    tornado = tornado_summary(frame, metric=args.metric)
     frame.to_csv(args.out_dir / "sensitivity_rows.csv", index=False)
     tornado.to_csv(args.out_dir / "tornado.csv", index=False)
     write_tornado_svg(tornado, metric=args.metric, path=args.out_dir / "tornado.svg")

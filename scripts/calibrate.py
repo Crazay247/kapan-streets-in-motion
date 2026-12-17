@@ -92,6 +92,58 @@ def pair_metrics(observed_shares: list[float], simulated_shares: list[float]) ->
     }
 
 
+def count_metrics(observed_counts: list[float], simulated_counts: list[float]) -> dict:
+    """Volume metrics in counted pedestrians, plus a total-scaled comparison.
+
+    The simulated pedestrian volume is a model output with its own scale
+    (trip count), so the honest comparison has two readings:
+
+    * **raw** - as produced; MAE/RMSE in counted walkers tell you the volume
+      error a reader would see without any adjustment;
+    * **scaled** - the simulated counts multiplied by one factor
+      ``sum(observed)/sum(simulated)`` so the totals match. This is a volume
+      calibration, not a fitted parameter, and it isolates *where* the
+      walking goes from *how much* there is. It must be reported with the
+      factor.
+
+    MAPE is computed only over segments with a positive observed count (it
+    is undefined at zero and unstable at small counts) and reported with the
+    number of segments it used.
+    """
+    if len(observed_counts) != len(simulated_counts):
+        raise ValueError("Count vectors must align segment for segment.")
+    n = len(observed_counts)
+    if n == 0:
+        return {"n": 0, "total_observed": 0.0, "total_simulated": 0.0, "scale": None,
+                "mae_count": None, "rmse_count": None,
+                "mae_count_scaled": None, "rmse_count_scaled": None,
+                "mape": None, "n_mape": 0, "bias_count": None}
+    obs_total = float(sum(observed_counts))
+    sim_total = float(sum(simulated_counts))
+    scale = (obs_total / sim_total) if sim_total > 0 else None
+    diffs = [o - s for o, s in zip(observed_counts, simulated_counts)]
+    scaled_diffs = (
+        [o - s * scale for o, s in zip(observed_counts, simulated_counts)]
+        if scale is not None else []
+    )
+    ape = [abs(o - s) / o for o, s in zip(observed_counts, simulated_counts) if o > 0]
+    return {
+        "n": n,
+        "total_observed": round(obs_total, 6),
+        "total_simulated": round(sim_total, 6),
+        "scale": None if scale is None else round(scale, 6),
+        "mae_count": round(sum(abs(d) for d in diffs) / n, 6),
+        "rmse_count": round(math.sqrt(sum(d * d for d in diffs) / n), 6),
+        "mae_count_scaled": (round(sum(abs(d) for d in scaled_diffs) / n, 6)
+                             if scaled_diffs else None),
+        "rmse_count_scaled": (round(math.sqrt(sum(d * d for d in scaled_diffs) / n), 6)
+                              if scaled_diffs else None),
+        "mape": round(sum(ape) / len(ape), 6) if ape else None,
+        "n_mape": len(ape),
+        "bias_count": round(sum(diffs) / n, 6),
+    }
+
+
 def normalise_observed(frame: pd.DataFrame) -> pd.DataFrame:
     """Validate + canonicalise an observed-counts table to u/v/count/data_kind."""
     missing = REQUIRED_OBSERVED - set(frame.columns)
@@ -149,15 +201,57 @@ def load_simulated(path: Path) -> dict[tuple[str, str], float]:
 
 def _subset_metrics(keys, obs_counts, sim_counts) -> dict:
     if not keys:
-        return {"n": 0, "rmse_share": None, "mae_share": None, "pearson": None, "spearman": None}
+        return {"n": 0, "rmse_share": None, "mae_share": None, "pearson": None,
+                "spearman": None, "mae_count": None, "rmse_count": None,
+                "mae_count_scaled": None, "rmse_count_scaled": None,
+                "mape": None, "n_mape": 0}
     obs_total = sum(obs_counts[k] for k in keys)
     sim_total = sum(sim_counts[k] for k in keys)
     if obs_total <= 0 or sim_total <= 0:
         raise ValueError("Matched segment counts must sum to a positive total.")
-    return pair_metrics(
+    share = pair_metrics(
         [obs_counts[k] / obs_total for k in keys],
         [sim_counts[k] / sim_total for k in keys],
     )
+    counts = count_metrics(
+        [obs_counts[k] for k in keys],
+        [sim_counts[k] for k in keys],
+    )
+    counts.pop("total_observed"), counts.pop("total_simulated")
+    return share | counts
+
+
+def segment_table(
+    observed: pd.DataFrame,
+    simulated: dict[tuple[str, str], float],
+    *,
+    train: list[tuple[str, str]] = (),
+    holdout: list[tuple[str, str]] = (),
+) -> pd.DataFrame:
+    """Per-segment comparison: one row per observed segment.
+
+    Keyed on the junction ids, so it joins straight onto
+    ``kapan_block.geojson`` in QGIS, or into pandas for residual plots.
+    """
+    split = {tuple(k): "holdout" for k in holdout} | {tuple(k): "train" for k in train}
+    obs = {(r.u, r.v): float(r.count) for r in observed.itertuples(index=False)}
+    sim = {canonical_key(u, v): float(c) for (u, v), c in simulated.items()}
+    obs_total = sum(obs.values())
+    sim_total = sum(sim.values())
+    rows = []
+    for key in sorted(obs):
+        o, s = obs[key], sim.get(key, 0.0)
+        rows.append({
+            "u": key[0], "v": key[1],
+            "observed": o,
+            "simulated": round(s, 6),
+            "observed_share": round(o / obs_total, 8) if obs_total else None,
+            "simulated_share": round(s / sim_total, 8) if sim_total else None,
+            "residual_share": (round(o / obs_total - s / sim_total, 8)
+                               if obs_total and sim_total else None),
+            "split": split.get(key, ""),
+        })
+    return pd.DataFrame(rows)
 
 
 def compare(
@@ -220,6 +314,9 @@ def compare(
 
 
 def _report_md(report: dict) -> str:
+    def fmt(v):  # noqa: B023 - inline formatting helper
+        return "–" if v is None else f"{v:g}"
+
     lines = [
         "# Calibration comparison report",
         "",
@@ -229,12 +326,12 @@ def _report_md(report: dict) -> str:
         f"- Matched segments: {report['n_observed_segments']} "
         f"(train {len(report['train_segments'])}, hold-out {len(report['holdout_segments'])})",
         "",
+        "## Share agreement (where walking goes)",
+        "",
         "| Subset | n | RMSE (share) | MAE (share) | Pearson | Spearman |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     for name, m in report["metrics"].items():
-        def fmt(v):  # noqa: B023 - inline formatting helper
-            return "–" if v is None else f"{v:g}"
         lines.append(
             f"| {name} | {m['n']} | {fmt(m['rmse_share'])} | {fmt(m['mae_share'])} "
             f"| {fmt(m['pearson'])} | {fmt(m['spearman'])} |"
@@ -242,7 +339,27 @@ def _report_md(report: dict) -> str:
     lines += [
         "",
         "Shares are each side's count divided by its own matched-segment total,",
-        "so the comparison is about *where* walking goes, not the counted volume.",
+        "so this reading is about *where* walking goes, not the counted volume.",
+        "",
+        "## Volume error (counted pedestrians)",
+        "",
+        "| Subset | n | MAE | RMSE | scale | MAE (scaled) | RMSE (scaled) | MAPE (n) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for name, m in report["metrics"].items():
+        lines.append(
+            f"| {name} | {m['n']} | {fmt(m.get('mae_count'))} | {fmt(m.get('rmse_count'))} "
+            f"| {fmt(m.get('scale'))} | {fmt(m.get('mae_count_scaled'))} "
+            f"| {fmt(m.get('rmse_count_scaled'))} | {fmt(m.get('mape'))} ({m.get('n_mape', 0)}) |"
+        )
+    lines += [
+        "",
+        "Scaled metrics multiply the simulated counts by one factor",
+        "(`sum(observed)/sum(simulated)`) so the totals match: a volume",
+        "calibration, not a fitted parameter, and the factor is shown. MAPE uses",
+        "only segments with a positive observed count (undefined at zero and",
+        "unstable at small counts). The per-segment table is `segments.csv`.",
+        "",
         "Held-out segments were not available for any judgement made on the train set.",
         "",
         "## Hold-out segments",
@@ -263,17 +380,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--holdout-frac", type=float, default=0.3)
     args = parser.parse_args(argv)
 
-    report = compare(
-        load_observed(args.observed),
-        load_simulated(args.simulated),
-        seed=args.seed,
-        holdout_frac=args.holdout_frac,
-    )
+    observed = load_observed(args.observed)
+    simulated = load_simulated(args.simulated)
+    report = compare(observed, simulated, seed=args.seed, holdout_frac=args.holdout_frac)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (args.out_dir / "report.md").write_text(_report_md(report), encoding="utf-8")
+    segment_table(
+        observed, simulated,
+        train=[tuple(s.split("|")) for s in report["train_segments"]],
+        holdout=[tuple(s.split("|")) for s in report["holdout_segments"]],
+    ).to_csv(args.out_dir / "segments.csv", index=False)
     print(f"status: {report['status']} (calibrated: {report['calibrated']})")
-    print(f"wrote {args.out_dir / 'report.json'} and report.md")
+    print(f"wrote {args.out_dir / 'report.json'}, report.md and segments.csv")
     return 0
 
 

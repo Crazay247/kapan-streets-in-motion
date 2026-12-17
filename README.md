@@ -163,6 +163,7 @@ outputs/runs/<timestamp>_<network>_seed<seed>/
 | `docs/model_description.md` | ODD protocol draft for the thesis method chapter |
 | `docs/evidence_register.md` | Every parameter's value, source, evidence class and confidence |
 | `docs/gis_audit.md` | Spatial data quality: connectivity, widths, missing attributes |
+| `docs/calibration_and_validation.md` | What the harness can claim, the metric rules and the experiment provenance format |
 | `experiments/` | One folder per planned experiment, with its question and metric |
 | `outputs/demo/` | Generated demonstration runs — regenerable from seed + config |
 | `outputs/runs/` | Generated toy runs — regenerable from seed + config, never edited by hand |
