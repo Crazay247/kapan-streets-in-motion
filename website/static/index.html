@@ -121,10 +121,7 @@
     <div class="dock" role="group" aria-label="Simulation controls">
       <div class="transport">
         <button class="primary" id="playBtn" type="button" title="Play or pause (Space or P)" aria-label="Play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg></button>
-        <button id="stepBtn" type="button" title="Advance one tick">Step</button>
         <button id="resetBtn" type="button" title="Restart the selected case">Reset</button>
-        <button id="layersBtn" type="button" aria-expanded="false" aria-controls="togglesGroup" aria-label="Toggle layer options">Layers</button>
-        <button id="exportBtn" type="button" title="Download this run's data (ZIP)" aria-label="Download run data"><svg class="stroke" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.2v6.8M3.7 5.9L6 8.2l2.3-2.3M2 10.5h8"/></svg></button>
         <label class="simSpeedWrap">Speed
           <select id="simSpeedSel" aria-label="Playback speed">
             <option value="0.25">0.25×</option>
@@ -134,27 +131,34 @@
             <option value="4">4×</option>
           </select>
         </label>
+        <button id="layersBtn" type="button" aria-expanded="false" aria-controls="togglesGroup" aria-label="Toggle layer options" aria-haspopup="true">Layers</button>
+        <button id="moreBtn" type="button" aria-expanded="false" aria-controls="moreMenu" aria-haspopup="true">More</button>
       </div>
-      <div class="toggles" id="togglesGroup">
-        <label class="tog" title="Routes"><input type="checkbox" id="showRoutes" aria-label="Routes"> R</label>
-        <label class="tog" title="Trees"><input type="checkbox" id="showTrees" checked aria-label="Trees"> T</label>
-        <label class="tog" title="Facilities"><input type="checkbox" id="showFacilities" checked aria-label="Facilities"> F</label>
-        <label class="tog" title="Contour lines"><input type="checkbox" id="showContours" checked aria-label="Contour lines"> C</label>
-        <button type="button" class="tog" id="perfToggle" aria-pressed="false" title="Performance mode: lower resolution, trees/contours hidden, fewer people drawn. Model numbers unchanged.">Perf</button>
+      <div class="toggles" id="togglesGroup" role="group" aria-label="Layers">
+        <label class="tog" title="Walking routes"><input type="checkbox" id="showRoutes" aria-label="Routes"> Routes</label>
+        <label class="tog" title="Trees (illustrative)"><input type="checkbox" id="showTrees" checked aria-label="Trees"> Trees</label>
+        <label class="tog" title="Facilities and landmarks"><input type="checkbox" id="showFacilities" checked aria-label="Facilities"> Facilities</label>
+        <label class="tog" title="Contour lines (SRTM, illustrative)"><input type="checkbox" id="showContours" checked aria-label="Contour lines"> Contours</label>
       </div>
-      <div class="speed" role="group" aria-label="Camera speed">
-        <button id="speedDownBtn" type="button" title="Slower ([)" aria-label="Slower ([)">−</button>
-        <span id="speedVal" title="Camera speed (0 resets)">1×</span>
-        <button id="speedUpBtn" type="button" title="Faster (])" aria-label="Faster (])">+</button>
-      </div>
-      <div class="modeGroup" role="group" aria-label="Time of day">
-        <button id="dayBtn" type="button" title="Day — midday case" aria-label="Day mode" aria-pressed="true">Day</button>
-        <button id="nightBtn" type="button" title="Night — spine lit case" aria-label="Night mode" aria-pressed="false">Night</button>
+      <div class="moreMenu" id="moreMenu" role="group" aria-label="More controls">
+        <button id="stepBtn" type="button" title="Advance one tick">Step</button>
+        <button id="exportBtn" type="button" title="Download this run's data (ZIP)" aria-label="Download run data"><svg class="stroke" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.2v6.8M3.7 5.9L6 8.2l2.3-2.3M2 10.5h8"/></svg> Download</button>
+        <div class="speed" role="group" aria-label="Camera speed">
+          <button id="speedDownBtn" type="button" title="Slower ([)" aria-label="Slower ([)">−</button>
+          <span id="speedVal" title="Camera speed (0 resets)">1×</span>
+          <button id="speedUpBtn" type="button" title="Faster (])" aria-label="Faster (])">+</button>
+        </div>
+        <div class="modeGroup" role="group" aria-label="Quick view (switches case)">
+          <span class="moreLabel" aria-hidden="true">Quick view</span>
+          <button id="dayBtn" type="button" title="Day case" aria-label="Day case" aria-pressed="true">Day</button>
+          <button id="nightBtn" type="button" title="Night case" aria-label="Night case" aria-pressed="false">Night</button>
+        </div>
+        <button type="button" class="tog" id="perfToggle" aria-pressed="false" title="Performance mode: lower resolution, trees/contours hidden, fewer people drawn. Model numbers unchanged.">Performance mode</button>
       </div>
       <div class="stats" aria-label="Run statistics">
         <div class="stat"><div class="k">Walking</div><div class="v" id="stWalk">–</div></div>
         <div class="stat"><div class="k">Arrived</div><div class="v" id="stArrived">–</div></div>
-        <div class="stat"><div class="k">Stranded</div><div class="v" id="stStranded">–</div></div>
+        <div class="stat" id="statStranded"><div class="k">Stranded</div><div class="v" id="stStranded">–</div></div>
         <div class="stat"><div class="k">Mean walk</div><div class="v" id="stMean">–</div></div>
       </div>
     </div>

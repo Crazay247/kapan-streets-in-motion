@@ -3496,16 +3496,19 @@ function setPerfMode(on){
 }
 $("perfToggle")?.addEventListener("click", () => setPerfMode(!perfMode));
 const layersBtn = $("layersBtn");
-if (layersBtn) {
-  layersBtn.addEventListener("click", () => {
+const moreBtn = $("moreBtn");
+function closeMenus(){
+  document.body.classList.remove("layers-open", "more-open");
+  if (layersBtn) layersBtn.setAttribute("aria-expanded", "false");
+  if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
+}
+if (layersBtn || moreBtn) {
+  layersBtn?.addEventListener("click", () => {
     const open = document.body.classList.toggle("layers-open");
     layersBtn.setAttribute("aria-expanded", String(open));
   });
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape" && document.body.classList.contains("layers-open")) {
-      document.body.classList.remove("layers-open");
-      layersBtn.setAttribute("aria-expanded", "false");
-    }
+    if (ev.key === "Escape") closeMenus();
   });
 }
 function perfAutoDetect(){

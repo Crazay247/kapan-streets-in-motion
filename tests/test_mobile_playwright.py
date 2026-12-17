@@ -150,8 +150,11 @@ def test_transport_by_tap(browser, server_url):
         page.tap("#playBtn")  # pause
         page.wait_for_function("playing === false", timeout=10000)
         minute0 = page.evaluate("snapshot.minute")
+        page.tap("#moreBtn")  # Step lives in the More menu
+        page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
         page.tap("#stepBtn")
         page.wait_for_function(f"snapshot.minute > {minute0}", timeout=15000)
+        page.tap("#moreBtn")  # close the menu again
         page.tap("#resetBtn")
         page.wait_for_function("snapshot.minute < 2", timeout=20000)
     finally:
@@ -327,6 +330,9 @@ def test_layer_and_mode_toggles_by_tap(browser, server_url):
         page.wait_for_function("document.body.classList.contains('layers-open')", timeout=10000)
         page.tap("label.tog:has(#showTrees)")
         page.wait_for_function("treesGroup && treesGroup.visible === false", timeout=10000)
+        page.tap("#layersBtn")  # close Layers, open More for Day/Night
+        page.tap("#moreBtn")
+        page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
         page.tap("#nightBtn")
         page.wait_for_function("snapshot.scenario === 'night_spine'", timeout=20000)
         page.wait_for_function("lampsSpine && lampsSpine.visible === true", timeout=10000)

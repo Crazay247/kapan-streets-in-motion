@@ -318,9 +318,27 @@
   .focusTag b{color:var(--ink);font-weight:750;letter-spacing:.13em}
 
   /* ---------- dock (transport, layers, live stats) ---------- */
-  .dock{flex:none;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:8px 12px;order:-1;
-    background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm)}
-  .transport{display:flex;align-items:center;gap:6px}
+  .dock{flex:none;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;padding:6px 8px;order:-1;
+    position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow-sm)}
+  .transport{display:flex;align-items:center;gap:5px;min-width:0}
+  /* Layers and More are popovers from the one bar (same mechanism at every
+     size: the phone layout already worked this way). */
+  #togglesGroup,#moreMenu{display:none;position:absolute;top:calc(100% + 6px);z-index:40;
+    flex-direction:column;align-items:stretch;gap:4px;min-width:200px;padding:8px;
+    max-height:min(70vh,460px);overflow-y:auto;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-md)}
+  #togglesGroup{left:0}
+  #moreMenu{right:0}
+  body.layers-open #togglesGroup{display:flex}
+  body.more-open #moreMenu{display:flex}
+  #togglesGroup .tog,#moreMenu .tog,#moreMenu > button{justify-content:flex-start;min-height:34px;
+    border-radius:10px;padding:0 10px;font-size:12px;border-color:transparent;background:transparent}
+  #togglesGroup .tog:hover,#moreMenu .tog:hover,#moreMenu > button:hover{background:var(--chip);border-color:var(--line)}
+  #moreMenu .modeGroup{display:flex;align-items:center;gap:4px;padding:2px 4px}
+  #moreMenu .speed{display:flex}
+  #moreMenu .moreLabel{flex:1;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);font-weight:700}
   .simSpeedWrap{display:inline-flex;align-items:center;gap:6px;font-size:0;font-weight:650;color:var(--muted)}
   .simSpeedWrap select{min-height:34px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);padding:0 8px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
   .transport button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;
@@ -343,13 +361,12 @@
   .tog input{accent-color:var(--ink);width:13px;height:13px;margin:0}
   .tog:has(input:checked){color:var(--ink);border-color:var(--line-2);box-shadow:var(--shadow-sm)}
   button.tog.active{background:var(--ink);border-color:var(--ink);color:#fff}
-  .speed{display:none;align-items:center;gap:4px}
+  .speed{display:none;align-items:center;gap:4px;padding:0 4px}
   .speed button{width:28px;height:28px;border-radius:999px;border:1px solid var(--line);
     background:var(--panel);color:var(--ink-soft);font-size:13px;font-weight:700;cursor:pointer;line-height:1}
   .speed button:hover{color:var(--ink);border-color:var(--line-2);background:var(--chip)}
   .speed button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .speed span{font-size:11px;font-weight:700;color:var(--ink-soft);min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
-  #layersBtn{display:none}
   .modeGroup{display:flex;align-items:center;gap:4px}
   .modeGroup button{min-width:34px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);
     background:var(--panel);color:var(--ink-soft);font-size:10.5px;font-weight:700;cursor:pointer}
@@ -476,6 +493,7 @@
     .stagebar{left:auto;right:8px;top:calc(env(safe-area-inset-top,0px) + 118px);bottom:auto;
       display:grid;grid-template-columns:repeat(2,var(--tap));gap:4px;padding:5px;border-radius:18px;max-width:none;overflow:visible}
     .stagebar button{min-width:var(--tap);padding:0 2px}
+    .stagebar .segSep{display:none}
     #tiltUpBtn,#tiltDownBtn{display:none}
     #figureBtn{display:none}
     .northArrow{top:calc(env(safe-area-inset-top,0px) + 70px);right:8px}
@@ -494,13 +512,13 @@
       border-radius:22px;background:rgba(255,253,248,.94);border:1px solid var(--glass-line);box-shadow:var(--shadow-md);justify-content:center}
     .dock>*{min-width:0}
     .transport{display:contents}
-    #layersBtn{display:inline-flex}
-    .toggles{display:none}
-    body.layers-open .toggles{position:absolute;right:0;bottom:calc(100% + 8px);z-index:30;display:flex;
-      flex-direction:column;align-items:stretch;gap:6px;padding:10px;border-radius:18px;
-      background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);box-shadow:var(--shadow-md);min-width:176px}
-    body.layers-open .tog{justify-content:flex-start;min-height:var(--tap)}
-    .modeGroup{display:contents}
+    /* The popovers open upward from the floating bottom bar. */
+    body.layers-open #togglesGroup,body.more-open #moreMenu{top:auto;bottom:calc(100% + 8px);
+      left:0;right:0;z-index:30;gap:6px;padding:10px;border-radius:18px;
+      max-height:calc(100dvh - 210px);overflow-y:auto;
+      background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);
+      box-shadow:var(--shadow-md);min-width:176px}
+    body.layers-open .tog,#moreMenu .tog,#moreMenu > button{min-height:var(--tap)}
     .transport button{min-height:var(--tap);padding:0 7px}
     .transport button.primary{min-width:56px}
     .simSpeedWrap{font-size:0;gap:0}
@@ -556,13 +574,12 @@
     .dock{position:absolute;left:8px;right:8px;bottom:10px;z-index:25;gap:6px 8px;padding:8px 10px;
       border-radius:22px;background:rgba(255,253,248,.94);border:1px solid var(--glass-line);
       box-shadow:var(--shadow-md);justify-content:center}
-    .transport,.modeGroup{display:contents}
-    #layersBtn{display:inline-flex}
-    .toggles{display:none}
-    body.layers-open .toggles{position:absolute;right:0;bottom:calc(100% + 8px);z-index:30;display:flex;
-      flex-direction:column;align-items:stretch;gap:6px;padding:10px;border-radius:18px;
-      background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);box-shadow:var(--shadow-md);min-width:176px}
-    body.layers-open .tog{justify-content:flex-start;min-height:var(--tap)}
+    .transport{display:contents}
+    body.layers-open #togglesGroup,body.more-open #moreMenu{top:auto;bottom:calc(100% + 8px);
+      left:0;right:0;z-index:30;gap:6px;padding:10px;border-radius:18px;
+      background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);
+      box-shadow:var(--shadow-md);min-width:176px}
+    body.layers-open .tog,#moreMenu .tog,#moreMenu > button{min-height:var(--tap)}
     .stats{position:fixed;top:calc(env(safe-area-inset-top,0px) + 66px);left:12px;z-index:24;display:flex;gap:12px;margin:0;padding:5px 10px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:12px;width:auto}
     .transport button{padding:0 8px}
     .transport button.primary{min-width:52px}
