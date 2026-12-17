@@ -115,6 +115,15 @@ model's `RoutePreferences` structure best. Either way, the model must
 never assign a behaviour to an individual because of a demographic
 label.
 
+The simulation side already has a documented per-walker variation layer
+(`notes/impl_heterogeneity.md`): each profile gets three routing variants
+(cautious / typical / bold, weights 0.25/0.5/0.25) whose weighted mean is the
+profile prior, plus per-walker pace, following gap, lane factor and an
+accompanied flag. These are labelled priors too - they must be replaced by the
+survey's estimated distribution (option 1 or 2 above), not kept alongside it.
+The deployed page runs a spread of 0.25; the thesis baseline runs 0 and is
+bit-identical to the published numbers.
+
 ## Recorded during stage 1
 
 - 2026-12-08 — register created (all weights zero); the toy-block test
@@ -125,10 +134,15 @@ label.
   recorded above. Priors are for mechanism and sensitivity tests only;
   no survey estimates or calibration claimed. Exact weights per run are
   stamped into each run folder's provenance.
+- 2026-12-17 — per-walker variation layer implemented (`variation.py`):
+  three variants per profile with the weighted mean preserved, plus
+  micro-variation. Website spread 0.25, baseline 0; every spread is a
+  labelled prior (see `notes/impl_heterogeneity.md`).
 
 ## Sources
 
 - `notes/impl_route_choice.md` — canonical parameter register.
+- `notes/impl_heterogeneity.md` — per-walker variation register and limits.
 - `src/kapan_abm/profiles.py` — profile definitions and rationale text.
 - `src/kapan_abm/route_choice.py` — the cost formula itself.
 - `website/README.md` — persona presentation on the live page.

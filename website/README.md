@@ -46,6 +46,14 @@ Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
   archetype, behaviour line and state. The left panel keeps a minimal live
   ledger: one line per character with walking now, arrived and mean walk.
 
+- **Individual walkers** — no two walkers of a character are identical: each
+  draws one of three documented behaviour variants (cautious / typical /
+  bold around the profile's prior), plus their own pace, following gap,
+  lane position and an accompanied flag. The weighted mean stays at the
+  profile prior; every spread is a labelled expert prior, not a measured
+  distribution (`notes/impl_heterogeneity.md`). The thesis baseline runs
+  with the spread at 0 and is bit-identical to the published numbers.
+
 - **Seven simulation cases**, each mapped to real model levers — a scenario, a
   trip count and a seed, not invented physics:
 

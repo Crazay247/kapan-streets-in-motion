@@ -29,6 +29,7 @@ from kapan_abm.route_choice import (
     directional_ascent_descent,
     directional_gradient_pct,
 )
+from kapan_abm.variation import ACCOMPANIED_SPEED_FACTOR
 
 #: Average Nepali urban walking speed, m/min. 1.2 m/s is the common design
 #: value used in pedestrian planning guides; replace with a measured value
@@ -112,12 +113,22 @@ class Pedestrian(CellAgent):
         prefs: RoutePreferences | None = None,
         speed_m_per_min: float = DEFAULT_WALK_SPEED_M_PER_MIN,
         departure_min: float | None = None,
+        leader_gap_m: float = FOLLOW_GAP_M,
+        lane_factor: float = 1.0,
+        accompanied: bool = False,
+        variant: str = "typical",
     ) -> None:
         super().__init__(model)
         self.origin = origin
         self.destination = destination
         self.prefs = prefs or RoutePreferences()
         self.speed_m_per_min = float(speed_m_per_min)
+        #: Per-walker variation (see kapan_abm.variation). Defaults reproduce
+        #: the published baseline: 3 m lookahead, no lane scaling, unaccompanied.
+        self.leader_gap_m = float(leader_gap_m)
+        self.lane_factor = float(lane_factor)
+        self.accompanied = bool(accompanied)
+        self.variant = variant
 
         self.departure_min = self.model.clock_min if departure_min is None else float(departure_min)
         self.arrival_min: float | None = None
@@ -186,7 +197,7 @@ class Pedestrian(CellAgent):
         (px, py), (hx, hy) = self.model.segment_polyline(u, v).at_fraction(frac)
         offset = 0.0
         if self.model.lane_offset:
-            offset = lane_offset_m(float(data.get("width_m", 3.5)))
+            offset = lane_offset_m(float(data.get("width_m", 3.5))) * self.lane_factor
         # Left of the travel direction is (-hy, hx): opposing flows on one
         # lane land on opposite sides.
         self.x = px - hy * offset
@@ -240,13 +251,15 @@ class Pedestrian(CellAgent):
     def _leader_factor(self, speed: float) -> float:
         """Cap to the walker ahead when it is close and slower."""
         gap = self._leader_gap_m
-        if gap >= FOLLOW_GAP_M or self._leader_speed >= speed:
+        if gap >= self.leader_gap_m or self._leader_speed >= speed:
             return 1.0
-        share = max(FOLLOW_MIN_FACTOR, min(1.0, gap / FOLLOW_GAP_M))
+        share = max(FOLLOW_MIN_FACTOR, min(1.0, gap / self.leader_gap_m))
         return max(FOLLOW_MIN_FACTOR, min(1.0, self._leader_speed * share / speed))
 
     def _effective_speed_m_per_min(self) -> float:
         speed = self.speed_m_per_min * self.speed_factor
+        if self.accompanied:
+            speed *= ACCOMPANIED_SPEED_FACTOR
         if not self.model.pedestrian_interaction:
             return speed
         speed *= self.model.crowd_factor(self)
@@ -397,6 +410,10 @@ class Pedestrian(CellAgent):
             "steps_m": round(self.steps_m, 3),
             "n_segments": len(self.segments_walked),
             "reroutes": self.reroutes,
+            "variant": self.variant,
+            "leader_gap_m": round(self.leader_gap_m, 3),
+            "lane_factor": round(self.lane_factor, 3),
+            "accompanied": self.accompanied,
             "arrived": self.arrived,
             "stranded": self.stranded,
             "route": ">".join(self.path) if self.path else "",

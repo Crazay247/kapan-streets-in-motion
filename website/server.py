@@ -582,6 +582,10 @@ def _reset_model(
         pedestrian_interaction=True,
         substeps=4,
         step_speed_factor=0.6,
+        # Per-walker variation (notes/impl_heterogeneity.md): three documented
+        # variants per profile plus micro-variation. A labelled prior - no
+        # field pedestrian counts exist to calibrate it; 0 is the baseline.
+        heterogeneity=0.25,
         **dusk,
     )
     STATE.model = model

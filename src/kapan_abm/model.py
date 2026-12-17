@@ -44,6 +44,7 @@ from kapan_abm.route_choice import (
     directional_elevations,
     directional_gradient_pct,
 )
+from kapan_abm.variation import build_variants, sample_variation
 
 #: DEM postings at or above this spacing are diagrammatic only (SRTM is
 #: 90 m): the model refuses them as lane-level slope and forces every
@@ -76,6 +77,7 @@ class KapanModel(mesa.Model):
         substeps: int = 1,
         step_speed_factor: float = 1.0,
         start_minute: float = 0.0,
+        heterogeneity: float = 0.0,
     ) -> None:
         super().__init__(rng=rng)
 
@@ -165,6 +167,21 @@ class KapanModel(mesa.Model):
             self._profile_choices = [self.prefs]
             self._profile_probs = np.array([1.0])
             self.profile_mix = {self.prefs.label: 1.0}
+
+        # Per-walker behavioural variation (see kapan_abm.variation and
+        # notes/impl_heterogeneity.md). A spread of 0 draws nothing, so the
+        # published baseline stays bit-identical; when on, each profile gets
+        # three routing variants, which bounds the route-tree cache at
+        # 3 x profiles instead of one entry per walker.
+        self.heterogeneity = float(heterogeneity)
+        if not 0.0 <= self.heterogeneity <= 1.0:
+            raise ValueError(
+                f"heterogeneity must be in [0, 1], got {heterogeneity!r}"
+            )
+        self._variant_cache: dict[RoutePreferences, tuple[RoutePreferences, ...]] = {}
+        if self.heterogeneity > 0:
+            for _prefs in self._profile_choices:
+                self._variant_cache[_prefs] = build_variants(_prefs, self.heterogeneity)
 
         # Mesa space: cells mirror the junctions; the metric positions keep the
         # network spatial so find_nearest_cell() works for point data imported
@@ -403,6 +420,18 @@ class KapanModel(mesa.Model):
             prefs = self._profile_choices[
                 int(self.rng.choice(len(self._profile_choices), p=self._profile_probs))
             ]
+            extra: dict[str, Any] = {}
+            if self.heterogeneity > 0:
+                variation = sample_variation(
+                    prefs.label, self._variant_cache[prefs], self.rng
+                )
+                prefs = variation.prefs
+                extra = dict(
+                    leader_gap_m=variation.leader_gap_m,
+                    lane_factor=variation.lane_factor,
+                    accompanied=variation.accompanied,
+                    variant=variation.variant,
+                )
             agent = Pedestrian(
                 self,
                 origin=origin,
@@ -410,6 +439,7 @@ class KapanModel(mesa.Model):
                 prefs=prefs,
                 speed_m_per_min=prefs.speed_m_per_min or self.walk_speed,
                 departure_min=departure,
+                **extra,
             )
             self._all_pedestrians.append(agent)
 
