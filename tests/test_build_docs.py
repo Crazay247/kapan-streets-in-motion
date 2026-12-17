@@ -708,7 +708,7 @@ def test_charts_pane_intrinsic_layout_markers():
     # Each Charts category takes only the surface its content needs:
     # a 12-column start-aligned grid (no card stretches to its row-mate),
     # the heat map as its own near-square card, the two time series
-    # side by side on desktop, route mini-maps six across.
+    # side by side on desktop, route mini-maps large (see below).
     sim_html = _sim_sources()
     for token in (
         'class="heatCard"',
@@ -717,8 +717,13 @@ def test_charts_pane_intrinsic_layout_markers():
         ".chartsGrid .heatCard{grid-column:span 3",
         "grid-template-columns:minmax(0,7fr) minmax(0,5fr)",
         "aspect-ratio:16/15",
-        ".routeMinis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))",
-        ".routeWhy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))",
+        # Route choices are the main comparison: mini-maps are large
+        # (three across on desktop) and cropped to the boundary so the
+        # routes fill the frame instead of bunching in its centre.
+        ".routeMinis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))",
+        ".routeWhy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))",
+        "routeMiniBounds",
+        "stroke-width:2.4",
     ):
         assert token in sim_html, token
 

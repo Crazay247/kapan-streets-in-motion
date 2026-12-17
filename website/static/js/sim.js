@@ -2486,10 +2486,29 @@ function routeAnalysis(){
   return {mode, rows};
 }
 
+// Mini-maps crop to the study boundary (+12% margin): walkers only route
+// on core lanes, so framing the whole network shrank every profile's
+// routes into a small central box. The boundary is the comparison frame.
+function routeMiniBounds(){
+  if (flat.core && flat.core.length) {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const [x, z] of flat.core) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    const mx = (maxX - minX) * 0.12, mz = (maxZ - minZ) * 0.12;
+    return [minX - mx, maxX + mx, minZ - mz, maxZ + mz];
+  }
+  return flatBounds();
+}
 function routeMiniSVG(usage){
-  const W = 220, H = 150, pad = 5;
-  const [minX, maxX, minZ, maxZ] = flatBounds();
+  const [minX, maxX, minZ, maxZ] = routeMiniBounds();
   if (!isFinite(minX)) return "";
+  const W = 260, pad = 6;
+  const H = Math.max(140, Math.min(300,
+    Math.round(W * (maxZ - minZ) / Math.max(1, maxX - minX))));
   const sc = Math.min((W - 2 * pad) / Math.max(1, maxX - minX), (H - 2 * pad) / Math.max(1, maxZ - minZ));
   const ox = (W - (maxX - minX) * sc) / 2 - minX * sc;
   const oz = (H - (maxZ - minZ) * sc) / 2 - minZ * sc;
