@@ -1,0 +1,2 @@
+date,junction,from_u,from_v,to_u,to_v,count_start,count_end,n_walkers,method,observer,weather,data_kind
+2026-01-01,<junction-id>,<from-u>,<from-v>,<to-u>,<to-v>,2026-01-01T08:00,2026-01-01T08:15,0,manual_tally,XX,clear,template

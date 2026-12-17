@@ -1,0 +1,2 @@
+date,u,v,time,photo_ref,visible_length_m,visible_width_m,visible_area_m2,n_people,density_per_m2,method,observer,weather,data_kind
+2026-01-01,<junction-u-id>,<junction-v-id>,2026-01-01T08:00,<none>,20,3.5,70,4,0.057,photo_count,XX,clear,template

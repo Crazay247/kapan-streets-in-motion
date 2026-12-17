@@ -141,3 +141,6 @@ File: `src/kapan_abm/agents.py`.
    reason, so the thesis can cite the decision history.
 4. Anything labelled A must name the dataset in `data/README.md` that produced
    it.
+5. Field observations follow `docs/field_observation_framework.md`; when a
+   dataset arrives, the affected rows change class in the same commit that
+   registers the data.

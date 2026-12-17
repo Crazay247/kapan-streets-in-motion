@@ -76,6 +76,25 @@ uv run python scripts/calibrate.py --observed <counts.csv> \
     --simulated <edges.csv or ensemble edges.csv> --out-dir outputs/calibration/<stamp>
 ```
 
+## Observation templates (field campaign)
+
+The counts contract above is the calibration target. The other field
+observations have their formats in `data/observation_templates/`; the
+sampling design, ethics and analysis pathway are in
+`docs/field_observation_framework.md`.
+
+| Template | Records | Feeds |
+|---|---|---|
+| `speeds_template.csv` | one row per timed walker over a 10 m stretch | default walk speed (aggregate only; profile speeds are not identifiable in the field) |
+| `density_template.csv` | 5-minute occupancy snapshots with the visible area | the pedestrian-interaction rule |
+| `junction_turns_template.csv` | incoming → outgoing segment pairs at a junction | route-choice analysis |
+| `lighting_template.csv` | dusk transect: lit / partial / unlit per segment | the two lighting priors |
+| `width_steps_template.csv` | tape-measured width, steps, surface | the 330 width fallbacks and the steps flag |
+
+Rules: copy a template, never edit it in place. Every shipped row is
+`data_kind=template`. Collected rows live in `data/raw/field/` (git-ignored)
+with the template's columns and `data_kind=real`.
+
 ## What the model actually needs, in priority order
 
 1. **Junction and segment geometry of the neighbourhood** — a first-pass graph

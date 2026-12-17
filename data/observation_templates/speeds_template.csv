@@ -1,0 +1,2 @@
+date,u,v,direction,start_time,end_time,walker_no,seconds_10m,speed_mps,method,observer,weather,data_kind
+2026-01-01,<junction-u-id>,<junction-v-id>,u_to_v,2026-01-01T08:05,2026-01-01T08:06,1,8.3,1.20,stopwatch_10m,XX,clear,template
