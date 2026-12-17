@@ -476,6 +476,7 @@ function buildGreen(geojson){
       return new THREE.Vector2(v.x, v.z);
     });
     if (contour.length < 3) continue;
+    flatRings.green.push(contour.map(p => [p.x, p.y]));
     let faces = [];
     try { faces = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) { continue; }
     for (const f of faces) for (const idx of f) {
@@ -631,6 +632,7 @@ function buildFacilities(geojson){
   feats.forEach((f, i) => {
     const [x, y] = f.geometry.coordinates;
     const v = localVec3(x, y, 0);
+    flatRings.facilities.push([v.x, v.z]);
     pos.set(v.x, 0, v.z); m.compose(pos, q, one);
     stems.setMatrixAt(i, m); heads.setMatrixAt(i, m);
     col.setHex(FACILITY_TONE[f.properties.cat] || 0x333333);
@@ -661,6 +663,10 @@ function buildRiver(geojson){
   for (const f of geojson.features) {
     const pts = f.geometry.coordinates.map(([x, y]) => localVec3(x, y, 0));
     if (pts.length < 2) continue;
+    flatRings.river.push({
+      pts: pts.map(v => [v.x, v.z]),
+      big: f.properties.kind === "river",
+    });
     const norms = normalsFor(pts);
     const w = f.properties.kind === "river" ? 7 : 3.5;
     strip(banks, pts, norms, 0, w + 5, 0.04, bankCol);
@@ -760,6 +766,8 @@ function buildBuildings(geojson){
       return new THREE.Vector2(v.x, v.z);
     });
     if (contour.length < 3) continue;
+    (feature.properties.src === "m" ? flatRings.buildings.ml : flatRings.buildings.osm)
+      .push(contour.map(p => [p.x, p.y]));
     let faces = [];
     try { faces = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) { continue; }
     for (const f of faces) for (const idx of f) {
@@ -3822,6 +3830,9 @@ function polylinePoint(st, f){
 // ---------------------------------------------------------------------------
 const flatCanvas = $("flat2d");
 const flatCtx = flatCanvas ? flatCanvas.getContext("2d") : null;
+// The 2D map's fabric, filled once at boot by the 3D builders (buildings,
+// green space, river polylines, facility points), in local x/z space.
+const flatRings = {buildings: {osm: [], ml: []}, green: [], river: [], facilities: []};
 const flatPhoneMQ = window.matchMedia("(max-width: 600px)");
 const flat = {
   w: 0, h: 0, dpr: 1, cx: 0, cz: 0, scale: 1, fit: 1,
@@ -4056,6 +4067,38 @@ function flatDraw(){
     g.clearRect(0, 0, w, h);
     g.lineCap = "round";
     g.lineJoin = "round";
+    const poly = ring => {
+      g.beginPath();
+      ring.forEach(([x, z], i) => {
+        const [sx, sy] = flatToScreen(x, z);
+        i ? g.lineTo(sx, sy) : g.moveTo(sx, sy);
+      });
+    };
+    // The fabric under the streets, so the plan is readable at a glance:
+    // green space, rivers, then the building footprints (ML-inferred lighter,
+    // as in 3D).
+    for (const ring of flatRings.green) {
+      poly(ring); g.closePath();
+      g.fillStyle = "#e2ead4"; g.fill();
+    }
+    for (const {pts, big} of flatRings.river) {
+      g.beginPath();
+      pts.forEach(([x, z], i) => {
+        const [sx, sy] = flatToScreen(x, z);
+        i ? g.lineTo(sx, sy) : g.moveTo(sx, sy);
+      });
+      g.strokeStyle = big ? "#a9c0cc" : "#bccdd6";
+      g.lineWidth = big ? 3 : 2;
+      g.stroke();
+    }
+    for (const [kind, rings] of Object.entries(flatRings.buildings)) {
+      g.fillStyle = kind === "ml" ? "#f0eee8" : "#e7e4dc";
+      g.strokeStyle = kind === "ml" ? "#e4e0d7" : "#d1cbbf";
+      g.lineWidth = 0.6;
+      for (const ring of rings) {
+        poly(ring); g.closePath(); g.fill(); g.stroke();
+      }
+    }
     for (const {pts, e} of flat.edges) {
       g.beginPath();
       pts.forEach(([x, z], i) => {
@@ -4066,6 +4109,12 @@ function flatDraw(){
       g.strokeStyle = e.core ? "#8f8c85" : "#d3cdc0";
       g.lineWidth = e.core ? 2.1 : 1.3;
       g.stroke();
+    }
+    // Landmarks last, small dark points over the street layer.
+    g.fillStyle = "#6b6459";
+    for (const [x, z] of flatRings.facilities) {
+      const [sx, sy] = flatToScreen(x, z);
+      g.fillRect(sx - 1.5, sy - 1.5, 3, 3);
     }
   }
   ctx.drawImage(flat.cache, 0, 0, w, h);
