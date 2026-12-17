@@ -20,6 +20,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from kapan_abm import provenance
 from kapan_abm.ensemble import run_ensemble
 from kapan_abm.model import KapanModel
 from kapan_abm.network import build_toy_network, load_from_csv
@@ -101,6 +102,29 @@ def main(argv: list[str] | None = None) -> int:
             "closed_edges": args.close or [],
         }
         (out_dir / "run.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        # Experiment identity beside the numbers: code + data version, the
+        # exact configuration, and the per-metric median (the full spread is
+        # in ensemble_summary.csv).
+        provenance.write_experiment_record(out_dir, provenance.experiment_record(
+            experiment_id=out_dir.name,
+            kind="ensemble",
+            seeds=seeds,
+            parameters={
+                "network": network.name,
+                "n_pedestrians_per_seed": args.pedestrians,
+                "profile": prefs.describe(),
+                "closed_edges": args.close or [],
+            },
+            n_agents=args.pedestrians,
+            max_steps=args.steps,
+            metrics={
+                column: float(result["summary"][column].median())
+                for column in ("arrived", "stranded", "mean_travel_min", "mean_travelled_m")
+                if column in result["summary"]
+            },
+            data_files=[args.csv] if args.csv else [],
+            outputs=["ensemble_summary.csv", "ensemble_edges.csv", "run.json"],
+        ))
         if not args.quiet:
             summary = result["summary"]
             print(f"ensemble: {len(summary)} seeds, {args.pedestrians} trips each")
@@ -127,6 +151,23 @@ def main(argv: list[str] | None = None) -> int:
 
     summary = model.summary() | {"ticks_used": ticks, "closed_edges": args.close or []}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    provenance.write_experiment_record(out_dir, provenance.experiment_record(
+        experiment_id=out_dir.name,
+        kind="single",
+        seed=args.seed,
+        parameters={
+            "network": network.name,
+            "pedestrians": args.pedestrians,
+            "profile": prefs.describe(),
+            "closed_edges": args.close or [],
+        },
+        n_agents=args.pedestrians,
+        max_steps=args.steps,
+        ticks_used=ticks,
+        metrics=summary,
+        data_files=[args.csv] if args.csv else [],
+        outputs=["summary.json", "trips.csv", "edges.csv", "timeseries.csv"],
+    ))
 
     if args.figure:
         from kapan_abm.viz import plot_network_loads

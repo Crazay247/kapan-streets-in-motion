@@ -28,6 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
+from kapan_abm import provenance  # noqa: E402
 from kapan_abm.demand import load_node_table  # noqa: E402
 from kapan_abm.ensemble import run_ensemble  # noqa: E402
 from kapan_abm.network import load_from_csv  # noqa: E402
@@ -96,11 +97,27 @@ def main(argv: list[str] | None = None) -> int:
         }, indent=2),
         encoding="utf-8",
     )
+    provenance.write_experiment_record(args.out_dir, provenance.experiment_record(
+        experiment_id=args.out_dir.name,
+        kind="ensemble",
+        scenario=args.scenario,
+        seeds=seeds,
+        parameters={
+            "trips_per_seed": len(trips),
+            "scenario_applied": applied,
+            "workers": args.workers,
+            "demand": "gravity, origins in the core (OD_SEED fixed)",
+        },
+        n_agents=len(trips),
+        metrics=intervals,
+        data_files=[args.network, args.nodes],
+        outputs=["summary.csv", "edges.csv", "intervals.json"],
+    ))
     for metric in ("mean_travel_min", "share_unlit", "arrived", "stranded"):
         iv = intervals.get(metric)
         if iv:
             print(f"{metric}: median {iv['median']:g} (p10 {iv['p10']:g} - p90 {iv['p90']:g})")
-    print(f"wrote {args.out_dir}/summary.csv, edges.csv, intervals.json")
+    print(f"wrote {args.out_dir}/summary.csv, edges.csv, intervals.json, experiment.json")
     return 0
 
 
