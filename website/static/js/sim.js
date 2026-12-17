@@ -59,11 +59,38 @@ function agentScale(id, label){
 }
 const SKIN_TONES = [0xf6cf9f, 0xe8b07d, 0xc68642, 0x8d5524, 0xffdbac];
 function skinHex(id){ return SKIN_TONES[Math.abs(id * 29) % SKIN_TONES.length]; }
+// ---------------------------------------------------------------------------
+// Backend wiring
+// ---------------------------------------------------------------------------
+// The FastAPI/Mesa backend may live on another host (Vercel page -> Render
+// API). The server injects its origin into the page; "" means same origin.
+// Only /api requests move: the page and its static data stay where served.
+const API_BASE = (() => {
+  const raw = String(window.KAPAN_API_BASE || "").replace(/\/+$/, "");
+  return /^https?:\/\//.test(raw) ? raw : "";
+})();
+// One simulation per visitor: the backend keeps a separate Mesa model per
+// session id, so two people never control the same run. Persisted so a
+// reload resumes the same run instead of starting a new one.
+const SESSION_ID = (() => {
+  try {
+    let id = localStorage.getItem("kapanSession");
+    if (!id) {
+      id = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem("kapanSession", id);
+    }
+    return id;
+  } catch (e) { return ""; }
+})();
 async function api(path, body){
-  const res = await fetch(path, body ? {
-    method: "POST", headers: {"Content-Type": "application/json"},
+  const headers = SESSION_ID ? {"X-Kapan-Session": SESSION_ID} : {};
+  if (body) headers["Content-Type"] = "application/json";
+  const res = await fetch(API_BASE + path, body ? {
+    method: "POST", headers,
     body: JSON.stringify(body),
-  } : {});
+  } : {headers});
   if (!res.ok) {
     // FastAPI puts the readable reason in {"detail": ...}; surface it alone.
     let message = await res.text();
@@ -3163,8 +3190,10 @@ async function exportRun(){
   const btn = $("exportBtn");
   btn.disabled = true;
   try {
-    const res = await fetch("/api/export", {
-      method: "POST", headers: {"Content-Type": "application/json"},
+    const res = await fetch(API_BASE + "/api/export", {
+      method: "POST",
+      headers: Object.assign({"Content-Type": "application/json"},
+        SESSION_ID ? {"X-Kapan-Session": SESSION_ID} : {}),
       body: JSON.stringify(stateParams({})),
     });
     if (!res.ok) throw new Error(await res.text());
@@ -4698,14 +4727,33 @@ function perfAutoDetect(){
 // Boot
 // ---------------------------------------------------------------------------
 (async function init(){
-  try {
-    meta = await api("/api/meta");
-    personas = meta.profiles || [];
-    personaByLabel = new Map(personas.map(p => [p.label, p]));
-  } catch (e) {
-    $("loading").textContent = "Could not reach the simulation server.";
+  // A free Render instance sleeps when idle and takes ~a minute to wake:
+  // say so instead of looking frozen, and retry transient failures.
+  const wakeTimer = setTimeout(() => {
+    const el = $("loading");
+    if (el && el.style.display !== "none") {
+      el.textContent = "Waking the simulation server (it sleeps when idle)…";
+    }
+  }, 4000);
+  let lastError = null;
+  for (let attempt = 0; attempt < 3 && !meta; attempt++) {
+    try {
+      meta = await api("/api/meta");
+    } catch (e) {
+      lastError = e;
+      if (attempt < 2) await new Promise(r => setTimeout(r, 5000));
+    }
+  }
+  clearTimeout(wakeTimer);
+  if (!meta) {
+    console.error(lastError);
+    $("loading").textContent = API_BASE
+      ? `Could not reach the simulation server at ${API_BASE}.`
+      : "Could not reach the simulation server.";
     return;
   }
+  personas = meta.profiles || [];
+  personaByLabel = new Map(personas.map(p => [p.label, p]));
   const [minx, maxx, miny, maxy] = meta.bounds;
   centerX = (minx + maxx) / 2; centerY = (miny + maxy) / 2;
   WORLD_RECT = {

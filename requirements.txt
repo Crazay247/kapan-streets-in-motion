@@ -6,3 +6,5 @@ networkx>=3.3
 numpy>=1.26
 pandas>=2.2
 pyproj>=3.6
+# The ASGI server for long-running hosts (Render); Vercel provides its own.
+uvicorn>=0.30

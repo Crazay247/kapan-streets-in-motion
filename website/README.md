@@ -288,27 +288,41 @@ and the simulation routes are untouched. Design and rationale:
 
 ## Putting it online
 
+Two kinds of host, and the app supports both from one codebase:
+
+**Render** (stateful, the authoritative Mesa backend): `render.yaml` describes
+the service; `uvicorn website.server:app --host 0.0.0.0 --port $PORT` with
+dependencies from `requirements.txt`. The process keeps one Mesa model per
+visitor session (`X-Kapan-Session`, an id the page stores in localStorage)
+in a small LRU, so different people never control the same run and a reload
+resumes it. `GET /health` answers without building a model (Render's health
+check and cold-start probes). The free plan sleeps after 15 minutes idle
+(the page shows a "waking" hint and retries) and does not survive a restart:
+in-memory runs are temporary by design.
+
 **Vercel** (serverless): the repo is configured for it — `[tool.vercel]
 entrypoint = "website.server:app"` in `pyproject.toml`, runtime dependencies
 in `requirements.txt`, and `vercel.json` sets a 60s function duration for
-`website/server.py`. Import the GitHub repo in Vercel and deploy; no build
-command or environment variables are needed. Because serverless instances
-are disposable, `/api/step` is stateless: the page sends its run identity
-(scenario, seed, trips, minute, closure-event log) with every step and the
-server replays deterministically on whichever instance answers (verified
-bit-identical after a cold restart). Expect the first step on a cold
-instance to take a moment while it rebuilds and replays.
+`website/server.py`. Import the GitHub repo in Vercel and deploy. Because
+serverless instances are disposable, `/api/step` is stateless there: the page
+sends its run identity (scenario, seed, trips, minute, closure-event log)
+with every step and the server replays deterministically on whichever
+instance answers (verified bit-identical after a cold restart).
 
-Any host that runs a Python process works too, e.g. Render/Fly/Railway/a VPS:
+**Split deployment (Vercel page → Render API)**: the frontend is plain
+JavaScript with no build step, so an environment variable cannot reach the
+browser by itself. Set `KAPAN_API_BASE` (or `VITE_API_BASE_URL`, the name the
+Vercel project already uses) on the Vercel project to the Render URL; the
+server injects it into the page (`window.KAPAN_API_BASE`) and only `/api`
+requests move cross-origin (the page and its static data stay on Vercel).
+The Render service allows the Vercel origin via CORS
+(`KAPAN_ALLOWED_ORIGINS`, default `https://ai-ioe.vercel.app` plus localhost,
+preview URLs by pattern). With no variable set the app is same-origin, which
+is how Render and local development run. Optional tuning:
+`KAPAN_MAX_SESSIONS` (default 4) and `KAPAN_SESSION_IDLE_S` (default 1800).
 
-```powershell
-uv sync --extra web
-uvicorn website.server:app --host 0.0.0.0 --port $PORT
-```
-
-Honest limits: one shared simulation for all visitors (no sessions, no
-accounts, no persistence) — right for a defence demo or classroom, not a
-public multi-user service. OSM's green and tree coverage here is sparse, so
+Honest limits: no accounts or persistence (a restart drops runs), sessions
+are capped by memory, and OSM's green and tree coverage here is sparse, so
 the trees are explicitly illustrative and the green polygons are the only
 mapped ones; behavioural weights, lighting priors and demand remain the
 demonstration's stated assumptions, nothing here is calibrated against field

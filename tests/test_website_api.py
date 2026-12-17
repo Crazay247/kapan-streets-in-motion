@@ -51,6 +51,7 @@ def client(server):
     from fastapi.testclient import TestClient
 
     server.STATE = server._State()
+    server._SESSION_STATES.clear()
     return TestClient(server.app)
 
 
@@ -364,6 +365,74 @@ def test_closure_case_closes_three_diagnostic_segments_without_outputs(client, s
     assert stats["active"] + stats["arrived"] + stats["stranded"] == 80
     assert sum(p["active"] for p in stats["profiles"].values()) == stats["active"]
     assert sum(p["arrived"] for p in stats["profiles"].values()) == stats["arrived"]
+
+
+def test_health_endpoint_reports_ok(client):
+    res = client.get("/health")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "ok"
+    assert body["service"] == "kapan-streets-in-motion"
+    assert "commit" in body and "sessions" in body
+    assert body["api_base"] is False
+
+
+def test_cors_allows_the_vercel_site_and_preflight(client):
+    origin = "https://ai-ioe.vercel.app"
+    res = client.get("/api/meta", headers={"Origin": origin})
+    assert res.headers.get("access-control-allow-origin") == origin
+    # Preflight for a JSON POST carrying the session header.
+    pre = client.options(
+        "/api/step",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-kapan-session",
+        },
+    )
+    assert pre.status_code == 200
+    assert pre.headers.get("access-control-allow-origin") == origin
+    allow = pre.headers.get("access-control-allow-headers", "").lower()
+    assert "x-kapan-session" in allow and "content-type" in allow
+    # A Vercel preview URL is matched by pattern, a foreign origin is denied.
+    prev = client.get("/api/meta", headers={"Origin": "https://ai-ioe-git-main-team.vercel.app"})
+    assert prev.headers.get("access-control-allow-origin") == "https://ai-ioe-git-main-team.vercel.app"
+    other = client.get("/api/meta", headers={"Origin": "https://example.com"})
+    assert "access-control-allow-origin" not in other.headers
+
+
+def test_api_base_injected_into_the_page(client, monkeypatch):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert 'window.KAPAN_API_BASE = "";' in page.text
+    monkeypatch.setenv("VITE_API_BASE_URL", "https://kapan-streets-in-motion.onrender.com/")
+    page = client.get("/")
+    assert 'window.KAPAN_API_BASE = "https://kapan-streets-in-motion.onrender.com";' in page.text
+    # The native name wins over the legacy Vite-style one.
+    monkeypatch.setenv("KAPAN_API_BASE", "http://127.0.0.1:8018")
+    page = client.get("/")
+    assert 'window.KAPAN_API_BASE = "http://127.0.0.1:8018";' in page.text
+
+
+def test_visitors_get_isolated_simulation_sessions(client):
+    a = {"X-Kapan-Session": "visitor-a"}
+    b = {"X-Kapan-Session": "visitor-b"}
+    client.post("/api/reset", json={"scenario": "night_spine", "seed": 0, "trips": 20}, headers=a)
+    client.post("/api/reset", json={"scenario": "day", "seed": 0, "trips": 20}, headers=b)
+    for _ in range(3):
+        client.post("/api/step", json={"ticks": 1}, headers=a)
+    sa = client.get("/api/state", headers=a).json()
+    sb = client.get("/api/state", headers=b).json()
+    assert sa["scenario"] == "night_spine" and sa["minute"] == 3
+    assert sb["scenario"] == "day" and sb["minute"] == 0
+
+
+def test_session_store_is_capped(client, server, monkeypatch):
+    monkeypatch.setattr(server, "MAX_SESSIONS", 2)
+    for name in ("s1", "s2", "s3"):
+        client.get("/api/state", headers={"X-Kapan-Session": name})
+    assert len(server._SESSION_STATES) == 2
+    assert "s1" not in server._SESSION_STATES  # least recently used evicted
 
 
 def test_sim_page_has_minimal_dashboard_and_export():

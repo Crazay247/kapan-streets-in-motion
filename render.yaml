@@ -1,0 +1,31 @@
+# Render blueprint for the Mesa backend.
+#
+# Render is where the stateful Python process lives: a visitor's simulation
+# stays in memory between requests, which serverless functions cannot do.
+# The Vercel page calls this service through KAPAN_API_BASE (see
+# website/server.py). An existing dashboard-created service can keep its own
+# settings; this file makes the configuration reproducible from git.
+#
+# Free plan notes: the instance sleeps after 15 minutes idle (the page shows
+# a "waking" hint and retries) and has 512 MB, so only a few sessions are kept
+# (KAPAN_MAX_SESSIONS). In-memory state does not survive a restart.
+services:
+  - type: web
+    name: kapan-streets-in-motion
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn website.server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Optional: extra browser origins allowed to call the API
+      # (comma-separated). Defaults to https://ai-ioe.vercel.app plus
+      # localhost, and Vercel preview URLs are matched by pattern.
+      - key: KAPAN_ALLOWED_ORIGINS
+        sync: false
+      # Optional: concurrent visitor sessions held in memory (default 4).
+      - key: KAPAN_MAX_SESSIONS
+        value: "4"

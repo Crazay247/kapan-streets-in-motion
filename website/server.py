@@ -43,7 +43,9 @@ import json
 import os
 import sys
 import threading
+import time
 import zipfile
+from collections import OrderedDict
 from dataclasses import replace
 from pathlib import Path
 
@@ -55,7 +57,8 @@ if _SRC_DIR.is_dir() and str(_SRC_DIR) not in sys.path:
 
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -131,6 +134,51 @@ CORE_BOX_WGS84 = (85.355027, 27.733939, 85.359128, 27.737339)
 # not FastAPI's Swagger UI, which is unused by this demo.
 app = FastAPI(title="Kapan Pedestrian ABM — live Mesa simulation", docs_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+
+# ---------------------------------------------------------------------------
+# Host wiring: split frontend/backend (Vercel page calling the Render API)
+# ---------------------------------------------------------------------------
+def _api_base() -> str:
+    """Absolute API base the page should call, or ``""`` for same-origin.
+
+    The frontend is plain JavaScript with no build step (not a Vite app), so
+    an environment variable cannot reach the browser by itself: the server
+    reads it and injects it into the page. ``KAPAN_API_BASE`` is the native
+    name; ``VITE_API_BASE_URL`` is accepted too because the Vercel project
+    already defines it. Unset = same origin (Render serves page and API, or
+    local development).
+    """
+    base = os.environ.get("KAPAN_API_BASE") or os.environ.get("VITE_API_BASE_URL") or ""
+    return base.strip().rstrip("/")
+
+
+_DEFAULT_ORIGINS = "https://ai-ioe.vercel.app,http://127.0.0.1:8017,http://localhost:8017"
+
+
+def _allowed_origins() -> list[str]:
+    """Browser origins allowed to call the API cross-origin.
+
+    Comma-separated ``KAPAN_ALLOWED_ORIGINS`` overrides the default (the
+    Vercel site plus local development). No wildcard: only named origins,
+    and no credentials are used (the session id is a plain request header),
+    so the list stays explicit.
+    """
+    raw = os.environ.get("KAPAN_ALLOWED_ORIGINS") or _DEFAULT_ORIGINS
+    return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+
+
+# Added after GZip so it is the outermost middleware: preflights and error
+# responses keep their CORS headers. Preview deployments follow the
+# https://ai-ioe-<hash>-<team>.vercel.app pattern.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_origins(),
+    allow_origin_regex=r"https://ai-ioe[a-z0-9-]*\.vercel\.app",
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Kapan-Session"],
+    max_age=600,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -548,6 +596,11 @@ class _State:
         self.allowed_edges: list[tuple[str, str]] | None = None
         self._contained_mask: np.ndarray | None = None
         self._trips_cache: dict[tuple[int, bool], list[tuple[str, str]]] = {}
+        # Last full-paths map sent for this session, for delta-encoded step
+        # snapshots (per session: interleaved visitors must not consume
+        # each other's deltas). Numbers are unaffected by a miss.
+        self.sent_paths: dict[int, tuple[int, ...]] = {}
+        self.sent_key: tuple | None = None
 
     def containment(self) -> tuple[np.ndarray, list[tuple[str, str]]]:
         if self.allowed_edges is None:
@@ -579,7 +632,48 @@ class _State:
 STATE = _State()
 
 
+# ---------------------------------------------------------------------------
+# Sessions: one Mesa model per visitor, so nobody controls anyone else's run
+# ---------------------------------------------------------------------------
+# The module-level STATE stays the default session (no header: tests, curl,
+# docs). Browsers send X-Kapan-Session with an id they keep in localStorage,
+# so a reload resumes the same run; idle sessions expire and the LRU keeps
+# Render's free instance within its memory.
+_DEFAULT_SESSION = "default"
+_SESSION_STATES: "OrderedDict[str, tuple[_State, float]]" = OrderedDict()
+_SESSIONS_LOCK = threading.Lock()
+MAX_SESSIONS = int(os.environ.get("KAPAN_MAX_SESSIONS", "4"))
+SESSION_IDLE_S = float(os.environ.get("KAPAN_SESSION_IDLE_S", "1800"))
+
+
+def _session_state(session_id: str | None) -> _State:
+    """The calling visitor's simulation state (created on first use)."""
+    sid = (session_id or "").strip()[:64] or _DEFAULT_SESSION
+    if sid == _DEFAULT_SESSION:
+        return STATE
+    now = time.monotonic()
+    with _SESSIONS_LOCK:
+        for old in [k for k, (_, seen) in _SESSION_STATES.items()
+                    if now - seen > SESSION_IDLE_S]:
+            _SESSION_STATES.pop(old)
+        if sid in _SESSION_STATES:
+            state, _ = _SESSION_STATES.pop(sid)
+            _SESSION_STATES[sid] = (state, now)
+            return state
+        state = _State()
+        _SESSION_STATES[sid] = (state, now)
+        while len(_SESSION_STATES) > MAX_SESSIONS:
+            _SESSION_STATES.popitem(last=False)  # least recently used
+        return state
+
+
+def _session_count() -> int:
+    with _SESSIONS_LOCK:
+        return 1 + len(_SESSION_STATES)
+
+
 def _reset_model(
+    state: _State,
     scenario: str,
     seed: int,
     n_trips: int,
@@ -618,10 +712,10 @@ def _reset_model(
             dusk_minute=float(DUSK_MINUTE),
         )
 
-    containment_edges = STATE.containment()[1] if STATE.contained else None
+    containment_edges = state.containment()[1] if state.contained else None
     model = KapanModel(
         network=network,
-        trips=STATE.trips(int(n_trips)),
+        trips=state.trips(int(n_trips)),
         allowed_edges=containment_edges,
         profile_mix=mix,
         rng=int(seed),
@@ -641,14 +735,14 @@ def _reset_model(
         heterogeneity=0.25,
         **dusk,
     )
-    STATE.model = model
-    STATE.scenario = scenario
-    STATE.seed = int(seed)
-    STATE.n_trips = int(n_trips)
-    STATE.w_unlit = w_unlit
-    STATE.profiles_override = dict(profiles or {})
-    STATE.shares_override = dict(shares) if shares else None
-    STATE.events_key = ()
+    state.model = model
+    state.scenario = scenario
+    state.seed = int(seed)
+    state.n_trips = int(n_trips)
+    state.w_unlit = w_unlit
+    state.profiles_override = dict(profiles or {})
+    state.shares_override = dict(shares) if shares else None
+    state.events_key = ()
     return model
 
 
@@ -685,7 +779,7 @@ def _series_payload(model: KapanModel) -> dict:
     }
 
 
-def _params_payload(model: KapanModel) -> dict:
+def _params_payload(state: _State, model: KapanModel) -> dict:
     """Effective behavioural parameters of the live run (lab echo).
 
     Read from the profile objects the model is actually using, not from the
@@ -716,21 +810,14 @@ def _params_payload(model: KapanModel) -> dict:
             for label, weight in model.profile_mix.items()
         },
         "overridden": bool(
-            STATE.profiles_override
-            or STATE.shares_override
-            or STATE.w_unlit is not None
+            state.profiles_override
+            or state.shares_override
+            or state.w_unlit is not None
         ),
     }
 
 
-# Last full-paths map sent to a client, for delta-encoded step snapshots.
-# Keyed by run identity; any mismatch (new run, cold instance, rebuilt
-# model) falls back to sending every route once. Numbers are unaffected.
-_SENT_PATHS: dict[int, tuple[int, ...]] = {}
-_SENT_KEY: tuple | None = None
-
-
-def _is_night(model: KapanModel) -> bool:
+def _is_night(state: _State, model: KapanModel) -> bool:
     """Whether the scene should read as night right now.
 
     Night cases are night from the start; the dusk case only once the clock
@@ -738,14 +825,14 @@ def _is_night(model: KapanModel) -> bool:
     prior at. The page grades the scene from this flag, so the switch happens
     mid-run instead of being a case-level choice.
     """
-    sc = STATE.scenario
+    sc = state.scenario
     if not (sc.startswith("night") or sc == "dusk"):
         return False
     return model.dusk_minute is None or model.clock_min >= model.dusk_minute
 
 
-def _snapshot(model: KapanModel, routes_sample: int = 0, full_paths: bool = True) -> dict:
-    global _SENT_PATHS, _SENT_KEY
+def _snapshot(state: _State, model: KapanModel, routes_sample: int = 0,
+              full_paths: bool = True) -> dict:
     """Compact live snapshot (wire format v2).
 
     Agents travel as rows ``[id, x, y, profile_index, status]`` with the
@@ -846,15 +933,15 @@ def _snapshot(model: KapanModel, routes_sample: int = 0, full_paths: bool = True
             closed.append([edge["u"], edge["v"]])
     loads_female = loads_by_profile.get("P1_female", [0] * len(EDGES))
 
-    params = _params_payload(model)
+    params = _params_payload(state, model)
     snap = {
         "v": 2,
-        "scenario": STATE.scenario,
-        "seed": STATE.seed,
-        "trips": STATE.n_trips,
+        "scenario": state.scenario,
+        "seed": state.seed,
+        "trips": state.n_trips,
         "minute": round(model.clock_min, 2),
         "start": round(float(model.start_minute), 1),
-        "night": _is_night(model),
+        "night": _is_night(state, model),
         "steps": int(model.steps),
         "series": _series_payload(model),
         "params": params,
@@ -894,20 +981,20 @@ def _snapshot(model: KapanModel, routes_sample: int = 0, full_paths: bool = True
         },
     }
     key = (
-        STATE.scenario, STATE.seed, STATE.n_trips, STATE.w_unlit,
-        json.dumps(params, sort_keys=True, default=str), STATE.events_key,
+        state.scenario, state.seed, state.n_trips, state.w_unlit,
+        json.dumps(params, sort_keys=True, default=str), state.events_key,
     )
     current = {row[0]: tuple(p) for row, p in zip(agents, paths)}
-    if full_paths or _SENT_KEY != key:
+    if full_paths or state.sent_key != key:
         snap["pathUpdates"] = {}
     else:
         snap["paths"] = []
         snap["pathUpdates"] = {
             str(aid): list(p) for aid, p in current.items()
-            if _SENT_PATHS.get(aid) != p
+            if state.sent_paths.get(aid) != p
         }
-    _SENT_PATHS = current
-    _SENT_KEY = key
+    state.sent_paths = current
+    state.sent_key = key
     return snap
 
 
@@ -944,10 +1031,10 @@ def _export_zip(model: KapanModel, meta: dict) -> bytes:
     return buffer.getvalue()
 
 
-def _ensure_model() -> KapanModel:
-    if STATE.model is None:
-        _reset_model("day", 0, 1200, None)
-    return STATE.model
+def _ensure_model(state: _State) -> KapanModel:
+    if state.model is None:
+        _reset_model(state, "day", 0, 1200, None)
+    return state.model
 
 
 # ---------------------------------------------------------------------------
@@ -987,26 +1074,27 @@ def _advance_to(model: KapanModel, target_minute: int, events) -> None:
         _apply_event(model, event)
 
 
-def _sync_model(scenario: str, seed: int, trips: int, w_unlit: float | None,
+def _sync_model(state: _State,
+                scenario: str, seed: int, trips: int, w_unlit: float | None,
                 minute: float, events,
                 profiles: dict[str, dict[str, float]] | None = None,
                 shares: dict[str, float] | None = None) -> KapanModel:
     target = max(0, int(round(float(minute))))
     key = tuple((int(e.minute), e.u, e.v, bool(e.closed)) for e in events)
-    model = STATE.model
+    model = state.model
     params_match = (
         model is not None
-        and STATE.scenario == scenario
-        and STATE.seed == int(seed)
-        and STATE.n_trips == int(trips)
-        and STATE.w_unlit == w_unlit
-        and STATE.profiles_override == (profiles or {})
-        and STATE.shares_override == (shares or None)
-        and STATE.events_key is not None
+        and state.scenario == scenario
+        and state.seed == int(seed)
+        and state.n_trips == int(trips)
+        and state.w_unlit == w_unlit
+        and state.profiles_override == (profiles or {})
+        and state.shares_override == (shares or None)
+        and state.events_key is not None
         and int(round(model.clock_min)) <= target
     )
     if params_match:
-        old = STATE.events_key
+        old = state.events_key
         assert old is not None and model is not None
         if old == key:
             _advance_to(model, target, [])
@@ -1014,15 +1102,15 @@ def _sync_model(scenario: str, seed: int, trips: int, w_unlit: float | None,
             _advance_to(model, target, events[len(old):])
         else:
             model = _reset_model(
-                scenario, int(seed), int(trips), w_unlit, profiles, shares
+                state, scenario, int(seed), int(trips), w_unlit, profiles, shares
             )
             _advance_to(model, target, events)
     else:
         model = _reset_model(
-            scenario, int(seed), int(trips), w_unlit, profiles, shares
+            state, scenario, int(seed), int(trips), w_unlit, profiles, shares
         )
         _advance_to(model, target, events)
-    STATE.events_key = key
+    state.events_key = key
     return model
 
 
@@ -1132,8 +1220,10 @@ def lab() -> dict:
 
 
 @app.post("/api/reset")
-def reset(request: ResetRequest, routes: int = 0) -> dict:
-    with STATE.lock:
+def reset(request: ResetRequest, routes: int = 0,
+          x_kapan_session: str | None = Header(default=None)) -> dict:
+    state = _session_state(x_kapan_session)
+    with state.lock:
         try:
             profiles, shares = _validate_lab(request.profiles, request.shares)
         except HTTPException:
@@ -1142,21 +1232,24 @@ def reset(request: ResetRequest, routes: int = 0) -> dict:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         try:
             model = _reset_model(
-                request.scenario, request.seed, request.trips, request.w_unlit,
-                profiles, shares,
+                state, request.scenario, request.seed, request.trips,
+                request.w_unlit, profiles, shares,
             )
         except Exception as exc:  # keep the API error readable, not a stack trace
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        return _snapshot(model, routes_sample=routes)
+        return _snapshot(state, model, routes_sample=routes)
 
 
 @app.post("/api/step")
-def step(request: StepRequest) -> dict:
-    with STATE.lock:
+def step(request: StepRequest,
+         x_kapan_session: str | None = Header(default=None)) -> dict:
+    state = _session_state(x_kapan_session)
+    with state.lock:
         try:
             profiles, shares = _validate_lab(request.profiles, request.shares)
             if request.scenario is not None and request.minute is not None:
                 model = _sync_model(
+                    state,
                     request.scenario,
                     0 if request.seed is None else int(request.seed),
                     1200 if request.trips is None else int(request.trips),
@@ -1167,7 +1260,7 @@ def step(request: StepRequest) -> dict:
                     shares,
                 )
             else:
-                model = _ensure_model()
+                model = _ensure_model(state)
         except HTTPException:
             raise
         except ValueError as exc:
@@ -1177,18 +1270,21 @@ def step(request: StepRequest) -> dict:
                 break
             model.step()
         return _snapshot(
-            model, routes_sample=max(0, int(request.routes)),
+            state, model, routes_sample=max(0, int(request.routes)),
             full_paths=bool(request.full_paths),
         )
 
 
 @app.post("/api/export")
-def export_run(request: ExportRequest) -> Response:
-    with STATE.lock:
+def export_run(request: ExportRequest,
+               x_kapan_session: str | None = Header(default=None)) -> Response:
+    state = _session_state(x_kapan_session)
+    with state.lock:
         try:
             profiles, shares = _validate_lab(request.profiles, request.shares)
             if request.scenario is not None and request.minute is not None:
                 model = _sync_model(
+                    state,
                     request.scenario,
                     0 if request.seed is None else int(request.seed),
                     1200 if request.trips is None else int(request.trips),
@@ -1199,32 +1295,32 @@ def export_run(request: ExportRequest) -> Response:
                     shares,
                 )
             else:
-                model = _ensure_model()
+                model = _ensure_model(state)
         except HTTPException:
             raise
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         overridden = bool(
-            STATE.profiles_override
-            or STATE.shares_override
-            or STATE.w_unlit is not None
+            state.profiles_override
+            or state.shares_override
+            or state.w_unlit is not None
         )
         payload = _export_zip(model, {
-            "scenario": STATE.scenario,
-            "trips": STATE.n_trips,
-            "w_unlit": STATE.w_unlit,
+            "scenario": state.scenario,
+            "trips": state.n_trips,
+            "w_unlit": state.w_unlit,
             "events": [event.model_dump() for event in request.events],
             "lab": (
                 {
-                    "profiles": STATE.profiles_override,
-                    "shares": STATE.shares_override,
+                    "profiles": state.profiles_override,
+                    "shares": state.shares_override,
                 }
-                if STATE.profiles_override or STATE.shares_override
+                if state.profiles_override or state.shares_override
                 else None
             ),
         })
         filename = (
-            f"kapan-{STATE.scenario}-seed{STATE.seed}-t{int(round(model.clock_min))}"
+            f"kapan-{state.scenario}-seed{state.seed}-t{int(round(model.clock_min))}"
             f"{'-lab' if overridden else ''}.zip"
         )
     return Response(
@@ -1235,9 +1331,11 @@ def export_run(request: ExportRequest) -> Response:
 
 
 @app.post("/api/toggle")
-def toggle(request: ToggleRequest) -> dict:
-    with STATE.lock:
-        model = _ensure_model()
+def toggle(request: ToggleRequest,
+           x_kapan_session: str | None = Header(default=None)) -> dict:
+    state = _session_state(x_kapan_session)
+    with state.lock:
+        model = _ensure_model(state)
         data = model.edge_data.get((request.u, request.v))
         if data is None:
             raise HTTPException(status_code=400, detail="No such segment.")
@@ -1247,19 +1345,44 @@ def toggle(request: ToggleRequest) -> dict:
             model.reopen_edges([(request.u, request.v)])
         # Direct mutation is outside the closure-event log; the next
         # stateless sync must rebuild rather than trust this cache.
-        STATE.events_key = None
-        return _snapshot(model)
+        state.events_key = None
+        return _snapshot(state, model)
 
 
 @app.get("/api/state")
-def state(routes: int = 0) -> dict:
-    with STATE.lock:
-        return _snapshot(_ensure_model(), routes_sample=max(0, routes))
+def state(routes: int = 0,
+          x_kapan_session: str | None = Header(default=None)) -> dict:
+    st = _session_state(x_kapan_session)
+    with st.lock:
+        return _snapshot(st, _ensure_model(st), routes_sample=max(0, routes))
+
+
+@app.get("/health")
+def health() -> dict:
+    """Liveness for Render's health check and cold-start probes.
+
+    Deliberately does not build a model: it answers in milliseconds even
+    while sessions are heavy, and reports which commit the host runs.
+    """
+    return {
+        "status": "ok",
+        "service": "kapan-streets-in-motion",
+        "commit": (
+            os.environ.get("RENDER_GIT_COMMIT")
+            or os.environ.get("VERCEL_GIT_COMMIT_SHA")
+            or None
+        ),
+        "sessions": _session_count(),
+        "api_base": bool(_api_base()),
+    }
 
 
 @app.get("/")
-def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+def index() -> HTMLResponse:
+    # Inject the API base so a frontend hosted on Vercel can call the Mesa
+    # backend on Render without any build step (see _api_base).
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse(html.replace('"__KAPAN_API_BASE__"', json.dumps(_api_base())))
 
 
 def _docs_notice() -> HTMLResponse:
