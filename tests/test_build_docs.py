@@ -806,6 +806,17 @@ def test_chart_card_and_status_markers():
     assert 'validated: {label: "VALIDATED"' in sim_html
 
 
+def test_failure_guards_markers():
+    # Stability guards: one bad frame, chart or promise must not stop the
+    # simulation, and a hung backend must not freeze the controls.
+    sim_html = _sim_sources()
+    for token in ("reportFailure", 'addEventListener("error"',
+                  "unhandledrejection", "webglcontextlost",
+                  "webglcontextrestored", "AbortController",
+                  'safe("profile charts"'):
+        assert token in sim_html, token
+
+
 def test_analysis_view_markers():
     # The Analysis view reads the server's /api/analysis (the same
     # definitions as the R pipeline), labels itself simulated, and can export
