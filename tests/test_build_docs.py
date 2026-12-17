@@ -676,12 +676,15 @@ def test_flat_2d_map_view_markers():
         "flatFit",
         "flatZoomAt",
         "body.view2d",
+        "sat2dView",
     ):
         assert token in sim_html, token
     # Closed lanes keep their meaning in 2D: dashed red, like the 3D boxes.
     assert "setLineDash([6, 4])" in sim_html
     # The 3D renderer is paused (not torn down) while the flat map shows.
     assert 'if (viewMode === "2d")' in sim_html
+    # The satellite inset is shown by default again on desktop/tablet.
+    assert 'document.body.classList.add("sat-open")' in sim_html
 
 
 def test_research_dashboard_stays_in_research_extra():

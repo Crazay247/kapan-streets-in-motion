@@ -284,7 +284,7 @@
   body.view2d #gl{display:none}
   body.view2d #viewOrbit,body.view2d #viewTop,body.view2d #viewStreet,body.view2d #viewFollow,
   body.view2d #tiltUpBtn,body.view2d #tiltDownBtn,body.view2d .stagebar .segSep{display:none}
-  body.view2d .northArrow,body.view2d .miniMapWrap,body.view2d .orbitHint{display:none}
+  body.view2d .northArrow,body.view2d .orbitHint{display:none}
   .orbitHint{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:4px;
     font-size:10px;color:var(--muted);z-index:6;background:var(--glass);backdrop-filter:blur(12px);
     padding:5px 10px;border:1px solid var(--glass-line);border-radius:999px;box-shadow:var(--shadow-sm);

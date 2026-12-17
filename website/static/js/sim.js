@@ -1732,28 +1732,50 @@ function fitCanvas(canvas, cssW, cssH){
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   return dpr;
 }
+function sat2dView(){
+  // In the flat 2D view the 3D camera is frozen, so the satellite imagery is
+  // driven by the 2D map instead: same centre, same ground width, north-up,
+  // and the study boundary as its outline.
+  if (viewMode !== "2d" || !flat.w || !flat.scale) return null;
+  return {
+    utmX: flat.cx + centerX,
+    utmY: centerY - flat.cz,
+    targetMeters: flat.w / flat.scale,
+    outline: flat.core.map(([x, z]) => ({x, z})),
+  };
+}
 function drawSatellite(ctx, canvas, cssW, cssH, rotRad, tiles = true){
   if (!camera) return null;
   if (!cssW || !cssH) return null;
   const dpr = canvas.width / cssW || 1;
-  const utmX = centerX + cam.target.x, utmY = centerY - cam.target.z;
+  const ov = sat2dView();
+  const utmX = ov ? ov.utmX : centerX + cam.target.x;
+  const utmY = ov ? ov.utmY : centerY - cam.target.z;
   const {lon, lat} = utmToLonLat(utmX, utmY);
-  // Frustum footprint first: satellite zoom derives from its real ground
-  // size (width and depth), so the map always contains the view outline.
-  camera.updateMatrixWorld();
-  const cornerPts = [];
-  for (const [nx, ny] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    const v = new THREE.Vector3(nx, ny, 0.5).unproject(camera);
-    const dir = v.sub(camera.position).normalize();
-    let t = dir.y < -1e-6 ? -camera.position.y / dir.y : 4000;
-    t = Math.min(t, 4000);
-    cornerPts.push(camera.position.clone().addScaledVector(dir, t));
+  let targetMeters, outlinePts;
+  if (ov) {
+    targetMeters = Math.max(60, ov.targetMeters);
+    rotRad = 0;                       // the 2D map is north-up
+    outlinePts = ov.outline;
+  } else {
+    // Frustum footprint first: satellite zoom derives from its real ground
+    // size (width and depth), so the map always contains the view outline.
+    camera.updateMatrixWorld();
+    const cornerPts = [];
+    for (const [nx, ny] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const v = new THREE.Vector3(nx, ny, 0.5).unproject(camera);
+      const dir = v.sub(camera.position).normalize();
+      let t = dir.y < -1e-6 ? -camera.position.y / dir.y : 4000;
+      t = Math.min(t, 4000);
+      cornerPts.push(camera.position.clone().addScaledVector(dir, t));
+    }
+    const widthM = cornerPts[0].distanceTo(cornerPts[1]);
+    const midNear = cornerPts[0].clone().add(cornerPts[1]).multiplyScalar(0.5);
+    const midFar = cornerPts[3].clone().add(cornerPts[2]).multiplyScalar(0.5);
+    const depthM = midNear.distanceTo(midFar);
+    targetMeters = Math.max(60, Math.max(widthM, depthM * (cssW / Math.max(cssH, 1))) * 1.25);
+    outlinePts = cornerPts;
   }
-  const widthM = cornerPts[0].distanceTo(cornerPts[1]);
-  const midNear = cornerPts[0].clone().add(cornerPts[1]).multiplyScalar(0.5);
-  const midFar = cornerPts[3].clone().add(cornerPts[2]).multiplyScalar(0.5);
-  const depthM = midNear.distanceTo(midFar);
-  const targetMeters = Math.max(60, Math.max(widthM, depthM * (cssW / Math.max(cssH, 1))) * 1.25);
   const zFrac = Math.log2(156543.03392 * Math.cos(lat * Math.PI / 180) * cssW / targetMeters);
   const z = Math.min(19, Math.max(11, Math.round(zFrac)));
   const scaleF = Math.pow(2, zFrac - z);
@@ -1790,19 +1812,21 @@ function drawSatellite(ctx, canvas, cssW, cssH, rotRad, tiles = true){
       else { ctx.fillStyle = "#22303d"; ctx.fillRect(dx, dy, 256, 256); }
     }
   }
-  const corners = cornerPts.map(p => {
+  const corners = (outlinePts || []).map(p => {
     const ll = utmToLonLat(centerX + p.x, centerY - p.z);
     const w = lonLatToWorldPx(ll.lon, ll.lat, z);
     return [w.x - cPx.x, w.y - cPx.y];
   });
-  ctx.beginPath();
-  corners.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
-  ctx.closePath();
-  ctx.fillStyle = "rgba(255,255,255,0.10)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.9)";
-  ctx.lineWidth = 1.5 / scaleF;
-  ctx.stroke();
+  if (corners.length >= 3) {
+    ctx.beginPath();
+    corners.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255,255,255,0.10)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.lineWidth = 1.5 / scaleF;
+    ctx.stroke();
+  }
   ctx.restore();
   // Centre crosshair: the exact 3D target point on the imagery.
   ctx.strokeStyle = "rgba(255,255,255,0.95)";
@@ -2087,6 +2111,25 @@ function syncCesium(){
     cesiumSizeKey = sizeKey;
     cesiumViewer.resize();
   }
+  const ov = sat2dView();
+  if (ov) {
+    // 2D: look straight down from the height that shows the same ground
+    // width as the flat map, north-up - the same picture the tiles show.
+    const cl = utmToLonLat(ov.utmX, ov.utmY);
+    const aspect = Math.max(0.2,
+      (wrap ? wrap.clientWidth : 1) / Math.max(1, wrap ? wrap.clientHeight : 1));
+    const fovy = (cesiumViewer.camera.frustum && cesiumViewer.camera.frustum.fovy)
+      || THREE.MathUtils.degToRad(60);
+    const height = Math.max(30, ov.targetMeters / (2 * Math.tan(fovy / 2) * aspect));
+    cesiumViewer.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(cl.lon, cl.lat, height),
+      orientation: {heading: 0, pitch: -Math.PI / 2, roll: 0},
+    });
+    cesiumDebug.heading = 0; cesiumDebug.pitch = -Math.PI / 2;
+    cesiumDebug.lon = cl.lon; cesiumDebug.lat = cl.lat; cesiumDebug.h = height;
+    cesiumViewer.scene.requestRender();
+    return;
+  }
   const cl = utmToLonLat(centerX + camera.position.x, centerY - camera.position.z);
   const heading = -cam.theta;
   const pitch = cam.phi - Math.PI / 2;
@@ -2152,7 +2195,11 @@ function updateMiniMap(){
   const split = document.body.classList.contains("splitView");
   const pw = split && satCanvas ? satCanvas.clientWidth : 0;
   const ph = split && satCanvas ? satCanvas.clientHeight : 0;
-  const key = [cam.target.x >> 1, cam.target.z >> 1, cam.theta.toFixed(2), Math.round(cam.radius / 4), split ? 1 : 0, pw >> 4, ph >> 4].join("|");
+  // In 2D the 3D camera is frozen, so the inset keys off the flat map's
+  // centre and zoom instead - otherwise it would never redraw.
+  const key = viewMode === "2d"
+    ? ["2d", flat.cx.toFixed(1), flat.cz.toFixed(1), flat.scale.toFixed(3), split ? 1 : 0, pw >> 4, ph >> 4].join("|")
+    : [cam.target.x >> 1, cam.target.z >> 1, cam.theta.toFixed(2), Math.round(cam.radius / 4), split ? 1 : 0, pw >> 4, ph >> 4].join("|");
   if (key === miniLastKey && !miniNeedsDraw) return;
   miniLastKey = key;
   miniNeedsDraw = false;
@@ -3710,6 +3757,9 @@ function tick(now){
       flatDraw();
       flatDirty = false;
     }
+    // The satellite inset follows the flat map, so it stays live here too.
+    updateMiniMap();
+    if (satSource === "3d") syncCesium();
   } else if (renderer) {
     const cameraMoving = pointers.size > 0 || cam.vTheta || cam.vPhi ||
       Math.abs(cam.theta - cam.gTheta) > 1e-6 || Math.abs(cam.phi - cam.gPhi) > 1e-6 ||
@@ -3902,6 +3952,15 @@ $("satToggle")?.addEventListener("click", () => {
   }
   closeMenus();
 });
+// The satellite inset is part of the map by default again on desktop and
+// tablet; the Layers entry still hides it. Phones never show the inset -
+// there the same entry opens the side-by-side view instead.
+if (!isPhoneLayout()) {
+  document.body.classList.add("sat-open");
+  $("satToggle")?.setAttribute("aria-pressed", "true");
+  mountCesiumHost();
+  markDirty();
+}
 function perfAutoDetect(){
   const hc = navigator.hardwareConcurrency || 8;
   return hc <= 4 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
