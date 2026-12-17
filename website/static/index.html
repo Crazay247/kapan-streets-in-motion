@@ -151,13 +151,14 @@
       </div>
       <div class="analysisViews" id="analysisViews">
         <section role="tabpanel" id="view-overview" aria-labelledby="navOverview">
-          <div class="chartsHead">
+          <div class="chartsHead" id="ovStats">
             <div class="chartStat"><span class="k">Minute</span><b id="chMinute">t + 0</b></div>
             <div class="chartStat"><span class="k">Walking</span><b id="chWalking">–</b></div>
             <div class="chartStat"><span class="k">Arrived</span><b id="chArrived">–</b></div>
             <div class="chartStat"><span class="k">Mean walk</span><b id="chMean">–</b></div>
             <div class="chartStat" id="chStrandedBox" hidden><span class="k">Stranded</span><b id="chStranded">–</b></div>
           </div>
+          <p class="cardFoot" id="ovSource">Source: Mesa simulation output · Unit: walkers (pedestrians) and minutes · Scenario: the active case · Not calibrated, not validated.</p>
           <div class="chartsGrid">
             <section class="heatCard" aria-label="Path heat in the boundary area">
               <div class="chart chartHeat" id="chartHeat">

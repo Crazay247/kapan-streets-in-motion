@@ -746,6 +746,9 @@ def test_path_heat_overlay_and_chart_markers():
         assert token in sim_html, token
     # The clumping readout is a number, not only a picture.
     assert "Gini" in sim_html
+    # Overview: the headline numbers carry their units and their source.
+    for token in ('id="ovStats"', 'id="ovSource"', "Unit:", "pedestrians"):
+        assert token in sim_html, token
 
 
 def test_charts_pane_intrinsic_layout_markers():
