@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from kapan_abm.demand import home_trips
+from kapan_abm.demand import KAPAN_AVG_HOUSEHOLD_SIZE, home_capacity, home_trips
 
 
 def _nodes() -> pd.DataFrame:
@@ -79,3 +79,51 @@ def test_requires_core_junctions():
     single["core"] = [True, False, False, False]
     with pytest.raises(ValueError):
         home_trips(single, np.random.default_rng(0), 5)
+
+
+def test_home_trips_without_household_size_is_unchanged():
+    """Golden output of the published draw (seed 7), captured before the
+    household-capacity option existed - the default path must stay identical."""
+    nodes = pd.DataFrame({
+        "node": ["a", "b", "c", "d"],
+        "x": [0.0, 100.0, 200.0, 300.0], "y": [0.0, 0.0, 0.0, 0.0],
+        "core": [True, True, True, False],
+        "core_buildings": [10.0, 5.0, 1.0, 8.0],
+    })
+    golden = [
+        ("a", "b"), ("a", "b"), ("c", "a"), ("b", "a"), ("a", "b"), ("b", "a"),
+        ("b", "a"), ("b", "a"), ("b", "c"), ("c", "a"), ("b", "a"), ("b", "a"),
+    ]
+    assert home_trips(nodes, np.random.default_rng(7), 12) == golden
+
+
+def test_home_capacity_is_households_times_size():
+    """Weights (10, 5, 1) at 4 people per household = capacity (40, 20, 4)."""
+    capacity, scale = home_capacity(np.array([10.0, 5.0, 1.0]), 10, 4.0)
+    assert capacity.tolist() == [40.0, 20.0, 4.0]
+    assert scale == 1.0
+    with pytest.raises(ValueError):
+        home_capacity(np.array([1.0]), 5, 0.0)
+
+
+def test_home_capacity_scales_uniformly_above_capacity():
+    """32 walkers against 16 capacity: every home scales by exactly 2."""
+    capacity, scale = home_capacity(np.array([10.0, 5.0, 1.0]), 32, 1.0)
+    assert capacity.tolist() == [20.0, 10.0, 2.0]
+    assert scale == 2.0
+
+
+def test_home_trips_fills_homes_without_exceeding_capacity():
+    """16 walkers, capacity (10, 5, 1): the total equals the capacity sum,
+    so each home must end exactly at its cap - and d (not core) is never a home."""
+    nodes = _nodes()
+    nodes["core_buildings"] = [10.0, 5.0, 1.0, 50.0]
+    pairs = home_trips(nodes, np.random.default_rng(3), 16, household_size=1.0)
+    homes = Counter(d for _, d in pairs)
+    assert homes == Counter({"a": 10, "b": 5, "c": 1})
+    assert all(o != d for o, d in pairs)
+
+
+def test_the_kapan_household_average_is_the_census_ratio():
+    # 48,463 people / 12,324 households (2011 census, CBS 2012).
+    assert KAPAN_AVG_HOUSEHOLD_SIZE == pytest.approx(48463 / 12324)

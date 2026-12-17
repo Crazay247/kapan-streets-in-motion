@@ -65,7 +65,9 @@ from pydantic import BaseModel
 from pyproj import Transformer
 from starlette.middleware.gzip import GZipMiddleware
 
-from kapan_abm.demand import gravity_trips, home_trips, load_node_table
+from kapan_abm.demand import (
+    KAPAN_AVG_HOUSEHOLD_SIZE, gravity_trips, home_trips, load_node_table,
+)
 from kapan_abm.agents import DEFAULT_WALK_SPEED_M_PER_MIN
 from kapan_abm.model import KapanModel
 from kapan_abm.network import attach_node_table, load_from_csv
@@ -616,9 +618,13 @@ class _State:
                 # junction weighted by the houses around it; the model gets
                 # the same block's edges as its only routing options.
                 mask, _edges = self.containment()
+                # Homes fill up to the Kapan average household size (2011
+                # census) instead of one junction taking hundreds of walkers;
+                # above the block's capacity every home is scaled uniformly.
                 self._trips_cache[key] = home_trips(
                     NODES_TABLE, np.random.default_rng(OD_SEED), n_trips,
                     node_mask=mask,
+                    household_size=KAPAN_AVG_HOUSEHOLD_SIZE,
                 )
             else:
                 core_mask = NODES_TABLE["core"].astype(bool).to_numpy()

@@ -74,3 +74,34 @@ crowded at this instant.
   15 live ticks with every agent inside the core bounding box.
 - Browser probe (Edge/CDP, 1440): heat debug populated, chart painted, 2D
   overlay warm pixels, 0 console errors.
+
+## 2026-12-17 - household capacity (the user's "one house gets hundreds")
+
+The house-weighted draw had no capacity: with 1,200 walkers the busiest home
+junction took **83** walkers (median 26.5; the top five homes carried 27 % of
+the population), and 40 of 42 used homes were above what their households
+could hold. Measured against the Kapan-area census average this is
+impossible, so `home_trips` gained an optional `household_size`:
+
+- **Average household size = 3.932** - 48,463 people in 12,324 households
+  (2011 census, CBS 2012), the figure the study-area page already cites.
+  `KAPAN_AVG_HOUSEHOLD_SIZE` in `demand.py`. An average, not a maximum; a
+  newer local household survey replaces it.
+- **Capacity per junction = `core_buildings` x household size** (author
+  decision: the same column the weights use). Free capacity is the draw
+  weight, so homes fill up instead of one taking hundreds.
+- **When the walkers exceed the block's capacity, every capacity is scaled
+  uniformly** by `n / total` (author decision): 1,200 walkers against ~637
+  resident capacity in the core-masked block runs at **1.88x**, and the
+  scale is stated in the code and here rather than hidden. The alternative
+  (shrinking the cases to the capacity) was rejected because every case
+  would collapse to the same size.
+- Result: max 73 (down from 83), median 29, and no home above ceil(capacity).
+  The remaining "over" cases are the documented fractional-average rounding
+  (a capacity of 51.85 admits 52).
+- `household_size=None` keeps the published draw bit-identical (pinned by a
+  golden test); the website passes the census average.
+- Honest limit: 73 walkers at one junction is still far more than 4 per
+  household - the scaling says the case's walker count is ~1.9x what the
+  block houses. Reducing the case size or reclassifying the surplus as
+  visitors are the remaining options if that is too much.

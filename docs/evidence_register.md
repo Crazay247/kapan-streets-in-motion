@@ -57,6 +57,7 @@ File: `src/kapan_abm/demand.py`; inputs `kapan_nodes.csv`.
 | DEM-04 | Trip volume | website 1,200; night-crowd case 2,000; demonstration 1,200 × 40 seeds | D | Configuration, not data | low | Chosen for demonstration |
 | DEM-05 | Demand seed | 20261208 (website/demo) | D | Fixed so runs are reproducible | high (reproducibility) | n/a |
 | DEM-06 | Contained demand (website) | Homes weighted by `core_buildings`; routing restricted to the block's edges | D | `home_trips` + `allowed_edges`; a website demand mode | low | Not the thesis baseline |
+| DEM-08 | Average household size (home capacity) | 3.932 people/household; capacity = `core_buildings` x size, scaled uniformly when walkers exceed it (1.88x at 1,200) | B (external census statistic) | 48,463 people in 12,324 households, 2011 census, CBS 2012 (cited on the study-area page); published statistic, not this project's measurement | medium | The 2011 average is dated and area-wide; a local survey would replace it. Scale factor is an author rule, not data |
 | DEM-07 | Evacuation demand | Nearest **reachable** gate by network distance | C | `evacuation_trips`; a diagnostic, not an evacuation model | low | No evacuation behaviour data |
 
 ## 3. Route choice

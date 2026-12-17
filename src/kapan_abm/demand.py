@@ -35,6 +35,33 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+#: Kapan-area average household size: 48,463 people in 12,324 households
+#: (2011 census, Central Bureau of Statistics 2012) - the figure the project's
+#: study-area page already cites. It is an average, not a maximum, and a newer
+#: local household survey should replace it.
+KAPAN_AVG_HOUSEHOLD_SIZE = 48463 / 12324
+
+
+def home_capacity(weights, n: int, household_size: float) -> tuple[np.ndarray, float]:
+    """Resident capacity per junction for ``n`` walkers, and the scale used.
+
+    ``weights`` are the households (buildings) per junction, so
+    ``capacity_j = households_j * household_size``. When the walkers outnumber
+    what the junctions can house, every capacity is scaled **uniformly** by
+    ``n / total`` - the relative distribution is preserved and the excess is
+    stated rather than hidden (a 1,200-walker case against ~684 residents runs
+    at 1.75x the census-average capacity). A junction with no households has
+    no capacity. The size is an average, so a fractional capacity can admit
+    one walker more than its floor.
+    """
+    if household_size <= 0:
+        raise ValueError(f"household_size must be positive, got {household_size!r}.")
+    w = np.clip(np.asarray(weights, dtype=float), 0.0, None)
+    capacity = w * float(household_size)
+    total = float(capacity.sum())
+    scale = 1.0 if total <= 0 or n <= total else float(n) / total
+    return capacity * scale, scale
+
 
 def load_node_table(path: str | Path) -> pd.DataFrame:
     table = pd.read_csv(path)
@@ -136,6 +163,7 @@ def home_trips(
     core_column: str = "core",
     home_column: str = "core_buildings",
     origin_column: str = "core_buildings",
+    household_size: float | None = None,
 ) -> list[tuple[str, str]]:
     """Draw ``n`` trips that start and end inside the study boundary.
 
@@ -145,6 +173,11 @@ def home_trips(
     never the home itself. ``node_mask`` restricts both ends further; the
     website uses it to stay inside the main connected piece of the marked
     block, where routing is also restricted to the block's edges.
+
+    With ``household_size`` (average people per household), homes fill up to
+    their resident capacity instead of one junction taking hundreds of
+    walkers: each draw is weighted by the capacity still free (see
+    :func:`home_capacity`). ``None`` keeps the published behaviour exactly.
 
     Reproducible by ``rng`` state: the same seed gives every walker the same
     home across resets.
@@ -161,17 +194,31 @@ def home_trips(
             f"got {int(allowed.sum())}."
         )
 
-    def _prob(column: str) -> np.ndarray:
+    def _weight(column: str) -> np.ndarray:
         weight = nodes[column].to_numpy(dtype=float).clip(min=0.0) * allowed
         if weight.sum() <= 0:
             weight = allowed.astype(float)
-        return weight / weight.sum()
+        return weight
 
-    home_p = _prob(home_column)
-    origin_p = _prob(origin_column)
+    home_w = _weight(home_column)
+    home_p = home_w / home_w.sum()
+    origin_w = _weight(origin_column)
+    origin_p = origin_w / origin_w.sum()
+    # Free resident capacity per home (None = the published, uncapped draw).
+    remaining: np.ndarray | None = None
+    if household_size is not None:
+        remaining, _scale = home_capacity(home_w, int(n), household_size)
+
     pairs: list[tuple[str, str]] = []
     for _ in range(int(n)):
-        home = int(rng.choice(len(ids), p=home_p))
+        if remaining is not None:
+            left = float(remaining.sum())
+            draw_p = remaining / left if left > 0 else home_p
+        else:
+            draw_p = home_p
+        home = int(rng.choice(len(ids), p=draw_p))
+        if remaining is not None:
+            remaining[home] = max(0.0, remaining[home] - 1.0)
         p = origin_p.copy()
         p[home] = 0.0
         if p.sum() <= 0:
