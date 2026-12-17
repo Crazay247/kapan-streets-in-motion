@@ -2002,9 +2002,13 @@ function initCesium(){
   });
   // Cesium >=1.107 ignores the legacy imageryProvider Viewer option (the
   // default layer needs an Ion token), so set the satellite layer explicitly.
+  // maximumLevel caps the tile zoom at 19, the deepest level Esri serves real
+  // imagery at here: above it the service returns a grey "Map data not yet
+  // available" placeholder tile, which is exactly what filled the pane at
+  // street zoom. The canvas mini-map already caps itself at z19 the same way.
   viewer.imageryLayers.removeAll();
   viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
-    url: TILE_URL, credit: "Esri, Maxar, Earthstar Geographics",
+    url: TILE_URL, credit: "Esri, Maxar, Earthstar Geographics", maximumLevel: 19,
   }));
   viewer.scene.screenSpaceCameraController.enableInputs = false;
   viewer.scene.globe.enableLighting = false;
