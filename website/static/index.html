@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=charts1">
+<link rel="stylesheet" href="/static/css/sim.css?v=charts2">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
@@ -118,31 +118,36 @@
       </div>
       <div class="chartsGrid">
         <section class="mesaLive" id="mesaLive" aria-labelledby="mesaLiveTitle">
-          <h2 id="mesaLiveTitle"><span class="led" aria-hidden="true"></span>Mesa live</h2>
-          <div class="chart" id="chartCrowd">
+          <h2 id="mesaLiveTitle"><span class="led" aria-hidden="true"></span>Mesa live <span class="chartSub" id="chartMinute">t + 0 min</span></h2>
+          <div class="chart chartBig" id="chartCrowd">
             <div class="chartTop"><span class="chartName">In the area</span><span class="chartNow" id="chartCrowdNow">–</span></div>
-            <svg id="chartCrowdSvg" viewBox="0 0 260 64" role="img" aria-label="Live Mesa chart of walking, arrived and stranded people">
-              <g class="grid" aria-hidden="true"><line x1="0" y1="16" x2="260" y2="16"/><line x1="0" y1="32" x2="260" y2="32"/><line x1="0" y1="48" x2="260" y2="48"/></g>
+            <svg id="chartCrowdSvg" viewBox="0 0 720 220" role="img" aria-label="Live Mesa chart of walking, arrived and stranded people">
+              <g class="grid" id="crowdGrid" aria-hidden="true"></g>
+              <g class="axes" id="crowdAxes" aria-hidden="true"></g>
               <path class="fill active" id="crowdFill" d=""/>
               <path class="line active" id="crowdWalk" d=""/>
               <path class="line arrived" id="crowdArrived" d=""/>
               <path class="line stranded" id="crowdStranded" d=""/>
-              <circle class="dot active" id="crowdWalkDot" r="2.4" cx="4" cy="4" opacity="0"/>
-              <circle class="dot arrived" id="crowdArrivedDot" r="2.4" cx="4" cy="4" opacity="0"/>
-              <circle class="dot stranded" id="crowdStrandedDot" r="2.4" cx="4" cy="4" opacity="0"/>
+              <circle class="dot active" id="crowdWalkDot" r="3" cx="0" cy="0" opacity="0"/>
+              <circle class="dot arrived" id="crowdArrivedDot" r="3" cx="0" cy="0" opacity="0"/>
+              <circle class="dot stranded" id="crowdStrandedDot" r="3" cx="0" cy="0" opacity="0"/>
             </svg>
             <div class="chartKey" aria-hidden="true"><span class="kActive"><i></i>Walking</span><span class="kArrived"><i></i>Arrived</span><span class="kStranded"><i></i>Stranded</span></div>
           </div>
-          <div class="chart" id="chartWalk">
+          <div class="chart chartBig" id="chartWalk">
             <div class="chartTop"><span class="chartName">Mean walk</span><span class="chartNow" id="chartWalkNow">–</span></div>
-            <svg id="chartWalkSvg" viewBox="0 0 260 52" role="img" aria-label="Live Mesa chart of mean walk time in minutes">
-              <g class="grid" aria-hidden="true"><line x1="0" y1="13" x2="260" y2="13"/><line x1="0" y1="26" x2="260" y2="26"/><line x1="0" y1="39" x2="260" y2="39"/></g>
+            <svg id="chartWalkSvg" viewBox="0 0 720 190" role="img" aria-label="Live Mesa chart of mean walk time in minutes">
+              <g class="grid" id="walkGrid" aria-hidden="true"></g>
+              <g class="axes" id="walkAxes" aria-hidden="true"></g>
               <path class="fill mean" id="walkFill" d=""/>
               <path class="line mean" id="walkLine" d=""/>
-              <circle class="dot mean" id="walkDot" r="2.4" cx="4" cy="4" opacity="0"/>
+              <circle class="dot mean" id="walkDot" r="3" cx="0" cy="0" opacity="0"/>
             </svg>
-            <div class="chartAxis" aria-hidden="true"><span>0</span><span id="chartMinute">t + 0 min</span></div>
           </div>
+        </section>
+        <section class="profileCharts" aria-labelledby="profileChartsTitle">
+          <h2 id="profileChartsTitle" class="blockTitle">By profile <span class="foldHint" aria-hidden="true">walking now · sparkline</span></h2>
+          <div id="profileCharts"></div>
         </section>
       </div>
     </section>
@@ -220,6 +225,6 @@
     </div>
   </div>
 </div>
-<script src="/static/js/sim.js?v=charts1"></script>
+<script src="/static/js/sim.js?v=charts2"></script>
 </body>
 </html>

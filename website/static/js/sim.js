@@ -2260,22 +2260,55 @@ function fmtMinute(m){
 // Live Mesa charts: redrawn from the server's DataCollector timeseries.
 // ---------------------------------------------------------------------------
 const CHART_GEOM = {
-  crowd: {w: 260, h: 64, padX: 4, padY: 5},
-  walk: {w: 260, h: 52, padX: 4, padY: 5},
+  crowd: {w: 720, h: 220, ml: 48, mr: 14, mt: 14, mb: 28},
+  walk: {w: 720, h: 190, ml: 48, mr: 14, mt: 14, mb: 28},
 };
 function chartXY(values, yMax, g){
   const n = values.length;
+  const iw = g.w - g.ml - g.mr, ih = g.h - g.mt - g.mb;
   return values.map((v, i) => [
-    n <= 1 ? g.padX : g.padX + (i / (n - 1)) * (g.w - 2 * g.padX),
-    g.h - g.padY - (Math.max(0, Number(v)) / yMax) * (g.h - 2 * g.padY),
+    n <= 1 ? g.ml : g.ml + (i / (n - 1)) * iw,
+    g.h - g.mb - (Math.max(0, Number(v)) / yMax) * ih,
   ]);
+}
+// Round a maximum up to a readable axis top (1/2/2.5/5 x 10^k).
+function niceMax(v){
+  if (!(v > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (v <= m * p) return m * p;
+  return 10 * p;
+}
+function tickText(v){
+  return Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(1);
+}
+// Proper axes: labelled horizontal gridlines plus minute ticks along x.
+function drawChartAxes(gridEl, axesEl, g, yMax, minutes){
+  if (!gridEl || !axesEl) return;
+  const iw = g.w - g.ml - g.mr, ih = g.h - g.mt - g.mb;
+  const n = minutes.length;
+  const ticks = 4;
+  let grid = "", axes = "";
+  for (let i = 0; i <= ticks; i++) {
+    const y = g.h - g.mb - (i / ticks) * ih;
+    grid += `<line x1="${g.ml}" y1="${y.toFixed(1)}" x2="${g.ml + iw}" y2="${y.toFixed(1)}"/>`;
+    axes += `<text x="${g.ml - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${tickText(yMax * i / ticks)}</text>`;
+  }
+  const steps = Math.min(6, Math.max(1, n - 1));
+  for (let i = 0; i <= steps; i++) {
+    const idx = Math.round(i * (n - 1) / steps);
+    const x = n <= 1 ? g.ml : g.ml + (idx / (n - 1)) * iw;
+    const anchor = i === 0 ? "start" : i === steps ? "end" : "middle";
+    axes += `<text x="${x.toFixed(1)}" y="${g.h - 8}" text-anchor="${anchor}">${Math.round(minutes[idx])} min</text>`;
+  }
+  gridEl.innerHTML = grid;
+  axesEl.innerHTML = axes;
 }
 function lineD(points){
   return points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
 }
 function areaD(points, g){
   if (points.length < 2) return "";
-  const base = (g.h - g.padY).toFixed(1);
+  const base = (g.h - g.mb).toFixed(1);
   return `M${points[0][0].toFixed(1)},${base}` +
     points.map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join("") +
     `L${points[points.length - 1][0].toFixed(1)},${base}Z`;
@@ -2286,6 +2319,35 @@ function setDot(el, point){
   el.setAttribute("cy", point[1].toFixed(1));
   el.setAttribute("opacity", "1");
 }
+// Per-profile history is accumulated here: every snapshot carries the
+// current profile stats, so the sparklines are built client-side without
+// touching the API.
+let profileSeries = {};
+function sparkD(values, w, h){
+  const max = Math.max(1, ...values);
+  return values.map((v, i) => {
+    const x = values.length <= 1 ? 0 : (i / (values.length - 1)) * w;
+    const y = h - 1 - (v / max) * (h - 2);
+    return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join("");
+}
+function renderProfileCharts(){
+  const host = $("profileCharts");
+  if (!host) return;
+  const ps = (lastStats && lastStats.profiles) || {};
+  host.innerHTML = personas.map(p => {
+    const s = ps[p.label] || {};
+    const mean = s.mean_travel_min;
+    return `<div class="pRow" data-profile="${esc(p.label)}">
+      <span class="pDot" style="background:${p.tone}"></span>
+      <span class="pName">${esc(p.name)}</span>
+      <svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><path style="stroke:${p.tone}" d="${sparkD(profileSeries[p.label] || [], 120, 28)}"/></svg>
+      <span class="pNum"><b>${s.active || 0}</b> now</span>
+      <span class="pNum"><b>${s.arrived || 0}</b> arrived</span>
+      <span class="pNum"><b>${mean == null ? "\u2013" : Number(mean).toFixed(1)}</b> min</span>
+    </div>`;
+  }).join("");
+}
 function renderCharts(series, stats){
   if (!series || !Array.isArray(series.minutes) || !series.minutes.length) return;
   const n = series.minutes.length;
@@ -2295,9 +2357,11 @@ function renderCharts(series, stats){
   const arrived = (series.arrived || []).map(Number);
   const stranded = (series.stranded || []).map(Number);
   const g = CHART_GEOM.crowd;
-  const walkPts = chartXY(active, total, g);
-  const arrPts = chartXY(arrived, total, g);
-  const strPts = chartXY(stranded, total, g);
+  const yMax = niceMax(total);
+  drawChartAxes($("crowdGrid"), $("crowdAxes"), g, yMax, series.minutes);
+  const walkPts = chartXY(active, yMax, g);
+  const arrPts = chartXY(arrived, yMax, g);
+  const strPts = chartXY(stranded, yMax, g);
   $("crowdFill").setAttribute("d", areaD(walkPts, g));
   $("crowdWalk").setAttribute("d", lineD(walkPts));
   $("crowdArrived").setAttribute("d", lineD(arrPts));
@@ -2315,11 +2379,13 @@ function renderCharts(series, stats){
   const known = means
     .map((v, i) => [i, v])
     .filter(([, v]) => v !== null && v !== undefined && !Number.isNaN(Number(v)));
+  const yMaxW = niceMax(Math.max(1, ...known.map(([, v]) => Number(v))) * 1.15);
+  drawChartAxes($("walkGrid"), $("walkAxes"), gw, yMaxW, series.minutes);
   if (known.length) {
-    const yMax = Math.max(1, ...known.map(([, v]) => Number(v))) * 1.15;
+    const iw = gw.w - gw.ml - gw.mr, ih = gw.h - gw.mt - gw.mb;
     const pts = known.map(([i, v]) => {
-      const x = n <= 1 ? gw.padX : gw.padX + (i / (n - 1)) * (gw.w - 2 * gw.padX);
-      const y = gw.h - gw.padY - (Number(v) / yMax) * (gw.h - 2 * gw.padY);
+      const x = n <= 1 ? gw.ml : gw.ml + (i / (n - 1)) * iw;
+      const y = gw.h - gw.mb - (Number(v) / yMaxW) * ih;
       return [x, y];
     });
     const latest = Number(known[known.length - 1][1]);
@@ -2488,6 +2554,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
     pathState.clear();
     pathCache.clear();
     gait.clear();
+    profileSeries = {};
   }
   const activeCaseNow = meta.cases.find(c => c.scenario === snap.scenario && c.trips === snap.trips);
   if (activeCaseNow && (!activeCase || activeCase.key !== activeCaseNow.key)) setCaseUI(activeCaseNow, false);
@@ -2517,6 +2584,11 @@ function applySnapshot(snap, {freshRun = false} = {}){
   if ($("chStrandedBox")) $("chStrandedBox").hidden = !stranded;
 
   const ps = snap.stats.profiles || {};
+  for (const label of Object.keys(ps)) {
+    const arr = (profileSeries[label] ||= []);
+    arr.push(ps[label].active || 0);
+    if (arr.length > 600) arr.shift();
+  }
   document.querySelectorAll("#legend .agent").forEach(li => {
     const p = ps[li.dataset.profile] || {};
     const now = p.active || 0, arrived = p.arrived || 0;
@@ -2532,6 +2604,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   refreshModeButtons();
   refreshNightVisual();
   if (snap.series) renderCharts(snap.series, s);
+  renderProfileCharts();
   const badge = $("labBadge");
   if (badge) badge.hidden = !(snap.params && snap.params.overridden);
   if (lab.open && snap.params) {
@@ -3544,8 +3617,8 @@ function flatPill(ctx, x, y, w, h){
   ctx.strokeStyle = "rgba(27,23,18,.14)";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x, y, boxW, boxH, 8);
-  else ctx.rect(x, y, boxW, boxH);
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, 8);
+  else ctx.rect(x, y, w, h);
   ctx.fill(); ctx.stroke();
 }
 function flatLegend(ctx, w, h){
