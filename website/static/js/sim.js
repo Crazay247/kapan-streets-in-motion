@@ -87,10 +87,23 @@ const SESSION_ID = (() => {
 async function api(path, body){
   const headers = SESSION_ID ? {"X-Kapan-Session": SESSION_ID} : {};
   if (body) headers["Content-Type"] = "application/json";
-  const res = await fetch(API_BASE + path, body ? {
-    method: "POST", headers,
-    body: JSON.stringify(body),
-  } : {headers});
+  // A hung backend must not freeze the controls: give up after 90 s with a
+  // readable error (the boot retry already handles the waking case).
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 90000);
+  let res;
+  try {
+    res = await fetch(API_BASE + path, body ? {
+      method: "POST", headers, signal: controller.signal,
+      body: JSON.stringify(body),
+    } : {headers, signal: controller.signal});
+  } catch (e) {
+    throw new Error(e && e.name === "AbortError"
+      ? `The simulation server did not answer within 90 s (${API_BASE || "same origin"}).`
+      : String((e && e.message) || e));
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) {
     // FastAPI puts the readable reason in {"detail": ...}; surface it alone.
     let message = await res.text();
@@ -98,6 +111,35 @@ async function api(path, body){
     throw new Error(message);
   }
   return res.json();
+}
+// Failures are reported, never silent: one bad frame, chart or promise must
+// not stop the simulation or blank the page. Kept in a small strip of its own
+// so a run-summary banner is never overwritten.
+let lastFailure = "";
+function reportFailure(where, err){
+  const message = `${where}: ${(err && err.message) || err}`;
+  if (message === lastFailure) return;   // one report per distinct failure
+  lastFailure = message;
+  console.error(where, err);
+  let el = document.getElementById("errorStrip");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "errorStrip";
+    el.setAttribute("role", "alert");
+    el.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:60;max-width:420px;" +
+      "padding:8px 12px;border-radius:10px;background:#fff2d1;border:1px solid #efd39a;" +
+      "color:#6b4a00;font-size:11px;line-height:1.4";
+    document.body.appendChild(el);
+  }
+  el.textContent = `Something failed (${message}). The simulation keeps running.`;
+  clearTimeout(el._hide);
+  el._hide = setTimeout(() => el.remove(), 12000);
+}
+window.addEventListener("error", ev => reportFailure("page error", ev.error || ev.message));
+window.addEventListener("unhandledrejection", ev => reportFailure("request failed", ev.reason));
+// Run one renderer; a failed chart must not abort the rest of the snapshot.
+function safe(name, fn){
+  try { fn(); } catch (e) { reportFailure(name, e); }
 }
 // Requests can overlap (an automatic step while the viewer clicks a case).
 // The server serialises them; this keeps the display ordered: a snapshot is
@@ -170,6 +212,7 @@ const CAM_LIMITS = {minRadius: 90, maxRadius: 1800, minPhi: 0.12, maxPhi: 1.55};
 function localVec3(x, y, h = 0){
   return new THREE.Vector3(x - centerX, h, -(y - centerY));
 }
+let glLost = false;
 function initGL(){
   if (typeof THREE === "undefined") throw new Error("3D library failed to load");
   renderer = new THREE.WebGLRenderer({antialias: true});
@@ -177,6 +220,19 @@ function initGL(){
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   glHost.appendChild(renderer.domElement);
+  // A lost GPU context (driver reset, tab eviction) must not kill the view:
+  // prevent the default so the browser may restore it, and report it once.
+  renderer.domElement.addEventListener("webglcontextlost", ev => {
+    ev.preventDefault();
+    glLost = true;
+    reportFailure("3D view", new Error("graphics context lost - waiting for the browser to restore it"));
+  });
+  renderer.domElement.addEventListener("webglcontextrestored", () => {
+    glLost = false;
+    forceRenderFrames = 3;
+    resizeGL();
+    console.info("3D view restored");
+  });
   // Keyboard access to the 3D view (see the keydown handler below).
   const cnv = renderer.domElement;
   cnv.tabIndex = 0;
@@ -2811,13 +2867,15 @@ function statusChip(kind = "simulated"){
   return `<span class="statusChip" data-status="${esc(kind)}" title="${esc(s.hint)}">${s.label}</span>`;
 }
 function cardHead({no, title, note, status = "simulated", source = "", unit = ""}){
-  return `<header class="cardHead">
+  // A div, not <header>: the page's global header rule (the floating pill)
+  // would otherwise absolutely position every card on phones.
+  return `<div class="cardHead">
     <div class="cardTop"><span class="cardCat">${esc(no)}</span>${statusChip(status)}</div>
     <h3 class="cardTitle">${esc(title)}</h3>
     ${note ? `<p class="cardNote">${esc(note)}</p>` : ""}
     ${(source || unit) ? `<p class="cardFoot">${source ? `Source: ${esc(source)}` : ""}` +
       `${source && unit ? " · " : ""}${unit ? `Unit: ${esc(unit)}` : ""}</p>` : ""}
-  </header>`;
+  </div>`;
 }
 function renderRouteChoices(force = false){
   const host = $("routeMinis");
@@ -3272,11 +3330,12 @@ function applySnapshot(snap, {freshRun = false} = {}){
       `${li.dataset.name}: ${now} walking now, ${arrived} arrived` +
       (mean == null ? "" : `, average ${Number(mean).toFixed(1)} minutes`));
   });
-  updateLegendFoot();
-  refreshModeButtons();
-  refreshNightVisual();
-  renderHeat();
-  renderProfileCharts();
+  safe("legend", updateLegendFoot);
+  safe("controls", refreshModeButtons);
+  safe("analysis header", updateAnalysisHeader);
+  safe("lighting", refreshNightVisual);
+  safe("heat chart", renderHeat);
+  safe("profile charts", renderProfileCharts);
   // A pinned lane tooltip tracks the run: its per-character counts grow
   // live (a hovered lane refreshes too, so the numbers never go stale).
   if (pinnedEdgeIdx >= 0 && tooltipPinned) {
@@ -3284,7 +3343,10 @@ function applySnapshot(snap, {freshRun = false} = {}){
   } else if (flat.hover >= 0 && flat.sel < 0 && tooltip.style.display !== "none") {
     tooltip.innerHTML = edgeTooltipHTML(flat.hover);
   }
-  if (document.body.classList.contains("chartsView")) { renderRouteChoices(); renderAnalysis(); }
+  if (document.body.classList.contains("chartsView")) {
+    safe("route choices", renderRouteChoices);
+    safe("analysis", renderAnalysis);
+  }
   const badge = $("labBadge");
   if (badge) badge.hidden = !(snap.params && snap.params.overridden);
   if (lab.open && snap.params) {
@@ -3327,6 +3389,7 @@ function setCaseUI(c){
     b.classList.toggle("active", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  updateAnalysisHeader();
 }
 async function runCase(c){
   if (resetting) return null;
@@ -3440,6 +3503,7 @@ function setPlaying(on){
     setRunState(runComplete ? "Done"
       : (snapshot && snapshot.minute > 0 ? "Paused" : "Ready"));
   }
+  updateAnalysisHeader();
 }
 function stateParams(extra = {}){
   if (!snapshot) return extra;
@@ -4754,6 +4818,8 @@ if (flatCanvas) {
 }
 
 function tick(now){
+  // One failed frame must not stop the loop (reportFailure says what broke).
+  try {
   windTime.value = now / 1000;
   const dt = clamp((now - (lastFrame || now)) / 1000, 0.001, 0.1);
   lastFrame = now;
@@ -4810,11 +4876,12 @@ function tick(now){
     if (cameraMoving || playing || interpolating || followId !== null ||
         now - lastSnapshotAt < 1600 || forceRenderFrames > 0) {
       updatePeople(now);
-      renderer.render(scene, camera);
+      if (!glLost) renderer.render(scene, camera);
       __kapanPerf.renders++;
     }
     if (forceRenderFrames > 0) forceRenderFrames--;
   }
+  } catch (e) { reportFailure("frame", e); }
   requestAnimationFrame(tick);
 }
 
@@ -4968,6 +5035,56 @@ document.querySelector(".viewTabs")?.addEventListener("keydown", ev => {
   const next = document.body.classList.contains("chartsView") ? "map" : "charts";
   setStageView(next);
   $(next === "map" ? "tabMap" : "tabCharts")?.focus();
+});
+// ---------------------------------------------------------------------------
+// Charts / Analysis: seven views over the live run. The navigation is a
+// tablist; each view is one tabpanel and only one is shown at a time.
+// ---------------------------------------------------------------------------
+const CHARTS_VIEWS = ["overview", "movement", "morphology", "behaviour",
+                      "spatial", "comparison", "reliability"];
+let chartsView = "overview";
+function setChartsView(name){
+  if (!CHARTS_VIEWS.includes(name)) name = "overview";
+  chartsView = name;
+  for (const view of CHARTS_VIEWS) {
+    const panel = $(`view-${view}`);
+    const tab = document.querySelector(`[data-view="${view}"]`);
+    if (panel) panel.hidden = view !== name;
+    if (tab) {
+      tab.setAttribute("aria-selected", String(view === name));
+      tab.tabIndex = view === name ? 0 : -1;
+    }
+  }
+}
+// The header's metadata is read from the same state the rest of the page
+// shows - nothing is invented when a value is missing.
+function updateAnalysisHeader(){
+  const exp = $("anExperiment"), sc = $("anScenario");
+  const st = $("anStatus"), up = $("anUpdated");
+  if (!exp) return;
+  exp.textContent = snapshot
+    ? `${activeCase ? activeCase.name : snapshot.scenario} · seed ${snapshot.seed}`
+    : "–";
+  if (sc) sc.textContent = snapshot
+    ? ((meta?.cases || []).find(c => c.scenario === snapshot.scenario)?.name || snapshot.scenario)
+    : "–";
+  if (st) st.textContent = $("runState")?.textContent || "Ready";
+  if (up) up.textContent = snapshot
+    ? `${fmtMinute(snapshot.minute)} · ${new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`
+    : "–";
+}
+$("analysisNav")?.addEventListener("click", ev => {
+  const tab = ev.target.closest("[data-view]");
+  if (tab) setChartsView(tab.dataset.view);
+});
+$("analysisNav")?.addEventListener("keydown", ev => {
+  if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+  ev.preventDefault();
+  const i = CHARTS_VIEWS.indexOf(chartsView);
+  const next = CHARTS_VIEWS[(i + (ev.key === "ArrowRight" ? 1 : CHARTS_VIEWS.length - 1))
+                            % CHARTS_VIEWS.length];
+  setChartsView(next);
+  document.querySelector(`[data-view="${next}"]`)?.focus();
 });
 const phoneLayoutMQ = window.matchMedia(
   "(max-width: 600px), (max-height: 500px) and (min-width: 601px)");

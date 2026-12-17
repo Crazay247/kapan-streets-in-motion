@@ -111,43 +111,83 @@
       <div class="miniMapAttr satPaneAttr"><span id="satPaneAttrText">3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics</span><span class="satPaneBtns"><button type="button" id="satKeyBtn" aria-label="Add your Google Maps API key for photorealistic 3D tiles">Key</button><button type="button" id="satSourceBtn" aria-label="Switch satellite source">3D Earth</button></span></div>
     </div>
     </div>
-    <section class="chartsPane" id="chartsPane" aria-label="Live charts">
-      <div class="chartsHead">
-        <div class="chartStat"><span class="k">Minute</span><b id="chMinute">t + 0</b></div>
-        <div class="chartStat"><span class="k">Walking</span><b id="chWalking">–</b></div>
-        <div class="chartStat"><span class="k">Arrived</span><b id="chArrived">–</b></div>
-        <div class="chartStat"><span class="k">Mean walk</span><b id="chMean">–</b></div>
-        <div class="chartStat" id="chStrandedBox" hidden><span class="k">Stranded</span><b id="chStranded">–</b></div>
+    <section class="chartsPane" id="chartsPane" aria-label="Pedestrian movement analysis">
+      <div class="analysisHeader" id="analysisHeader">
+        <div class="anKicker">KAPAN / ANALYSIS</div>
+        <h2 class="anTitle">Pedestrian Movement Analysis</h2>
+        <p class="anSub">Spatial patterns, behavioural characteristics and simulation outcomes.</p>
+        <dl class="anMeta">
+          <div><dt>Experiment</dt><dd id="anExperiment">–</dd></div>
+          <div><dt>Scenario</dt><dd id="anScenario">–</dd></div>
+          <div><dt>Status</dt><dd id="anStatus">–</dd></div>
+          <div><dt>Updated</dt><dd id="anUpdated">–</dd></div>
+        </dl>
       </div>
-      <div class="chartsGrid">
-        <section class="heatCard" aria-label="Path heat in the boundary area">
-          <div class="chart chartHeat" id="chartHeat">
-            <div class="chartTop"><span class="chartName">Path heat · boundary area</span><span class="chartNow" id="heatNow">–</span></div>
-            <canvas id="heatChart" width="640" height="600" role="img" aria-label="Grid heat map of lane usage inside the study boundary, from the running simulation"></canvas>
-            <div class="chartKey heatKey" aria-hidden="true"><span class="kHeatFew"><i></i>few walks</span><span class="kHeatMany"><i></i>many walks</span></div>
-            <p class="heatStats" id="heatStats">top 10% of lanes carry 0% of all walking · Gini 0.00</p>
+      <div class="analysisNav" id="analysisNav" role="tablist" aria-label="Analysis views">
+        <button type="button" role="tab" id="navOverview" data-view="overview" aria-selected="true" aria-controls="view-overview">Overview</button>
+        <button type="button" role="tab" id="navMovement" data-view="movement" aria-selected="false" aria-controls="view-movement" tabindex="-1">Movement</button>
+        <button type="button" role="tab" id="navMorphology" data-view="morphology" aria-selected="false" aria-controls="view-morphology" tabindex="-1">Morphology</button>
+        <button type="button" role="tab" id="navBehaviour" data-view="behaviour" aria-selected="false" aria-controls="view-behaviour" tabindex="-1">Behaviour</button>
+        <button type="button" role="tab" id="navSpatial" data-view="spatial" aria-selected="false" aria-controls="view-spatial" tabindex="-1">Spatial</button>
+        <button type="button" role="tab" id="navComparison" data-view="comparison" aria-selected="false" aria-controls="view-comparison" tabindex="-1">Comparison</button>
+        <button type="button" role="tab" id="navReliability" data-view="reliability" aria-selected="false" aria-controls="view-reliability" tabindex="-1">Reliability</button>
+      </div>
+      <div class="analysisViews" id="analysisViews">
+        <section role="tabpanel" id="view-overview" aria-labelledby="navOverview">
+          <div class="chartsHead">
+            <div class="chartStat"><span class="k">Minute</span><b id="chMinute">t + 0</b></div>
+            <div class="chartStat"><span class="k">Walking</span><b id="chWalking">–</b></div>
+            <div class="chartStat"><span class="k">Arrived</span><b id="chArrived">–</b></div>
+            <div class="chartStat"><span class="k">Mean walk</span><b id="chMean">–</b></div>
+            <div class="chartStat" id="chStrandedBox" hidden><span class="k">Stranded</span><b id="chStranded">–</b></div>
+          </div>
+          <div class="chartsGrid">
+            <section class="heatCard" aria-label="Path heat in the boundary area">
+              <div class="chart chartHeat" id="chartHeat">
+                <div class="chartTop"><span class="chartName">Path heat · boundary area</span><span class="chartNow" id="heatNow">–</span></div>
+                <canvas id="heatChart" width="640" height="600" role="img" aria-label="Grid heat map of lane usage inside the study boundary, from the running simulation"></canvas>
+                <div class="chartKey heatKey" aria-hidden="true"><span class="kHeatFew"><i></i>few walks</span><span class="kHeatMany"><i></i>many walks</span></div>
+                <p class="heatStats" id="heatStats">top 10% of lanes carry 0% of all walking · Gini 0.00</p>
+              </div>
+            </section>
+            <section class="profileCharts" aria-labelledby="profileChartsTitle">
+              <h2 id="profileChartsTitle" class="blockTitle">By profile <span class="foldHint" aria-hidden="true">walking now · sparkline</span></h2>
+              <div id="profileCharts"></div>
+            </section>
           </div>
         </section>
-        <section class="profileCharts" aria-labelledby="profileChartsTitle">
-          <h2 id="profileChartsTitle" class="blockTitle">By profile <span class="foldHint" aria-hidden="true">walking now · sparkline</span></h2>
-          <div id="profileCharts"></div>
+        <section role="tabpanel" id="view-movement" aria-labelledby="navMovement" hidden>
+          <p class="cardNote" data-placeholder>Movement distributions arrive with the next stage.</p>
         </section>
-        <section class="analysisCards" id="analysisCards" aria-labelledby="analysisTitle">
-          <h2 id="analysisTitle" class="blockTitle">Analysis <span class="foldHint" aria-hidden="true">live run · simulated output</span></h2>
-          <div class="anGrid">
-            <div class="anBlock"><h3>Movement</h3><div id="anMovement"></div></div>
-            <div class="anBlock"><h3>Behaviour</h3><div id="anBehaviour"></div></div>
-            <div class="anBlock"><h3>Street morphology</h3><div id="anMorphology"></div></div>
-            <div class="anBlock"><h3>Spatial</h3><div id="anSpatial"></div></div>
-            <div class="anBlock"><h3>Scenario comparison</h3><div id="anCompare"></div></div>
-            <div class="anBlock"><h3>Reliability</h3><div id="anReliability"></div></div>
-          </div>
-          <p class="anNote" id="anNote">Simulated output under documented priors - not observed pedestrian behaviour.</p>
-          <button type="button" id="anExport">Download tables (CSV)</button>
+        <section role="tabpanel" id="view-morphology" aria-labelledby="navMorphology" hidden>
+          <p class="cardNote" data-placeholder>Street-morphology analysis arrives with the next stage.</p>
         </section>
-        <section class="routeChoices" aria-labelledby="routeChoicesTitle">
-          <h2 id="routeChoicesTitle" class="blockTitle">Route choices <span class="foldHint" aria-hidden="true">who takes which lane</span></h2>
-          <div class="routeMinis" id="routeMinis"></div>
+        <section role="tabpanel" id="view-behaviour" aria-labelledby="navBehaviour" hidden>
+          <section class="routeChoices" aria-labelledby="routeChoicesTitle">
+            <h2 id="routeChoicesTitle" class="blockTitle">Route choices <span class="foldHint" aria-hidden="true">who takes which lane</span></h2>
+            <div class="routeMinis" id="routeMinis"></div>
+          </section>
+        </section>
+        <section role="tabpanel" id="view-spatial" aria-labelledby="navSpatial" hidden>
+          <p class="cardNote" data-placeholder>Spatial analysis arrives with the next stage.</p>
+        </section>
+        <section role="tabpanel" id="view-comparison" aria-labelledby="navComparison" hidden>
+          <p class="cardNote" data-placeholder>Scenario comparison arrives with the next stage.</p>
+        </section>
+        <section role="tabpanel" id="view-reliability" aria-labelledby="navReliability" hidden>
+          <section class="analysisCards" id="analysisCards" aria-labelledby="analysisTitle">
+            <h2 id="analysisTitle" class="blockTitle">Analysis <span class="foldHint" aria-hidden="true">live run · simulated output</span></h2>
+            <div class="anGrid">
+              <div class="anBlock"><h3>Movement</h3><div id="anMovement"></div></div>
+              <div class="anBlock"><h3>Behaviour</h3><div id="anBehaviour"></div></div>
+              <div class="anBlock"><h3>Street morphology</h3><div id="anMorphology"></div></div>
+              <div class="anBlock"><h3>Spatial</h3><div id="anSpatial"></div></div>
+              <div class="anBlock"><h3>Scenario comparison</h3><div id="anCompare"></div></div>
+              <div class="anBlock"><h3>Reliability</h3><div id="anReliability"></div></div>
+            </div>
+            <p class="anNote" id="anNote">Simulated output under documented priors - not observed pedestrian behaviour.</p>
+            <button type="button" id="anExport">Download tables (CSV)</button>
+          </section>
         </section>
       </div>
     </section>

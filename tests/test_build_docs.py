@@ -777,6 +777,23 @@ def test_charts_pane_intrinsic_layout_markers():
     assert 'id="routeWhy"' not in sim_html
 
 
+def test_charts_views_shell_markers():
+    # Seven analysis views inside the Charts pane, with the Map | Charts
+    # switch untouched and the header naming the live run.
+    sim_html = _sim_sources()
+    for view in ("overview", "movement", "morphology", "behaviour",
+                 "spatial", "comparison", "reliability"):
+        assert f'id="view-{view}"' in sim_html, view
+        assert f'data-view="{view}"' in sim_html, view
+    for token in ('id="analysisHeader"', 'id="analysisNav"', 'id="analysisViews"',
+                  'role="tablist"', "setChartsView", "CHARTS_VIEWS",
+                  "Pedestrian Movement Analysis",
+                  "Spatial patterns, behavioural characteristics and simulation outcomes."):
+        assert token in sim_html, token
+    # The Map | Charts switch survives the redesign.
+    assert 'id="tabCharts"' in sim_html and 'id="tabMap"' in sim_html
+
+
 def test_chart_card_and_status_markers():
     # One card anatomy everywhere; the status map can only claim what is true.
     sim_html = _sim_sources()
