@@ -79,6 +79,8 @@ class KapanModel(mesa.Model):
         start_minute: float = 0.0,
         heterogeneity: float = 0.0,
         allowed_edges: Iterable[tuple[str, str]] | None = None,
+        record_trajectories: bool = False,
+        trajectory_stride: int = 1,
     ) -> None:
         super().__init__(rng=rng)
 
@@ -256,6 +258,20 @@ class KapanModel(mesa.Model):
         self.stranded_agents: list[str] = []
         self.n_reroutes = 0
         self._all_pedestrians: list[Pedestrian] = []
+
+        # -- analysis bookkeeping (observation only) --------------------------
+        # None of this draws a random number or touches a route, so simulated
+        # positions are bit-identical with or without it.
+        #: Pedestrian-minutes on each undirected lane and the peak number of
+        #: walkers seen there at once: traversal entries give flow, but only
+        #: exposure over time gives density.
+        self.pedestrian_minutes: Counter[tuple[str, str]] = Counter()
+        self.peak_pedestrians: dict[tuple[str, str], int] = {}
+        #: Optional per-tick trajectory log (off by default: the online
+        #: snapshot carries no trajectories and stays the same size).
+        self.record_trajectories = bool(record_trajectories)
+        self.trajectory_stride = max(1, int(trajectory_stride))
+        self.trajectories: list[tuple] = []
 
         self.datacollector = mesa.DataCollector(
             model_reporters={
@@ -576,7 +592,37 @@ class KapanModel(mesa.Model):
                 self._refresh_movement_env()
             self.agents.do("advance", dt_min=dt_min)
         self._tick_remaining_min = 0.0
+        self._accumulate_exposure()
         self.datacollector.collect(self)
+
+    def _accumulate_exposure(self) -> None:
+        """Book this tick's lane exposure: pedestrian-minutes and peak occupancy.
+
+        Runs after movement as pure bookkeeping. Density is derived at export
+        time: pedestrian-minutes / (elapsed minutes x length x width).
+        """
+        dt = self.tick_minutes
+        seen: Counter[tuple[str, str]] = Counter()
+        for agent in self._all_pedestrians:
+            if agent.arrived or agent.stranded or agent._seg is None:
+                continue
+            u, v = agent._seg
+            seen[(u, v) if u <= v else (v, u)] += 1
+        for key, n in seen.items():
+            self.pedestrian_minutes[key] += n * dt
+            if n > self.peak_pedestrians.get(key, 0):
+                self.peak_pedestrians[key] = n
+        if self.record_trajectories:
+            minute = round(self.clock_min, 3)
+            for k, agent in enumerate(self._all_pedestrians):
+                if k % self.trajectory_stride:
+                    continue
+                x, y = agent.pos_xy
+                u, v = agent._seg if agent._seg is not None else (None, None)
+                self.trajectories.append((
+                    int(self.steps), minute, agent.unique_id, agent.prefs.label,
+                    round(float(x), 2), round(float(y), 2), u, v,
+                ))
 
     def _update_emergent_crowding(self) -> None:
         """Recompute segment crowding from who is standing on it right now.
@@ -635,7 +681,21 @@ class KapanModel(mesa.Model):
     def timeseries(self) -> pd.DataFrame:
         return self.datacollector.get_model_vars_dataframe()
 
+    def trajectory_table(self) -> pd.DataFrame:
+        """Per-tick positions, empty unless ``record_trajectories=True``.
+
+        One row per sampled agent per tick: the lane being walked and its
+        UTM position. This is the raw material for trajectory analysis and
+        deliberately never rides in the online snapshot.
+        """
+        return pd.DataFrame(self.trajectories, columns=[
+            "tick", "minute", "agent_id", "profile", "x", "y",
+            "segment_u", "segment_v",
+        ])
+
     def _edge_rows(self, traversals: Counter, profile: str | None = None) -> list[dict[str, Any]]:
+        # Exposure is a whole-run quantity: only the aggregate table takes it.
+        elapsed_min = self.steps * self.tick_minutes
         by_segment: dict[tuple[str, str], dict[str, int]] = {}
         for (u, v), count in traversals.items():
             key = (u, v) if u <= v else (v, u)
@@ -670,6 +730,8 @@ class KapanModel(mesa.Model):
                 "elev_to_m": None if ends is None else round(ends[1], 2),
                 "gradient_pct": None if ends is None else round(directional_gradient_pct(data, u, v), 2),
                 "length_m": data["length_m"],
+                "width_m": round(float(data.get("width_m", 6.0)), 2),
+                "width_source": data.get("width_source", ""),
                 "name": data.get("name", ""),
                 "kind": data.get("kind", "street"),
                 "lit": data.get("lit", True),
@@ -679,6 +741,17 @@ class KapanModel(mesa.Model):
             }
             if profile is not None:
                 row["profile"] = profile
+            else:
+                # Exposure turns entries into density: pedestrian-minutes on
+                # the lane over elapsed time and lane area. Peak density is
+                # the busiest instant seen there (a bottleneck indicator).
+                minutes = self.pedestrian_minutes.get((u, v), 0.0)
+                area = max(float(data["length_m"]) * max(float(data.get("width_m", 6.0)), 0.5), 1e-9)
+                elapsed = max(elapsed_min, 1e-9)
+                row["pedestrian_minutes"] = round(minutes, 3)
+                row["peak_pedestrians"] = int(self.peak_pedestrians.get((u, v), 0))
+                row["mean_density_per_m2"] = round(minutes / (elapsed * area), 6)
+                row["peak_density_per_m2"] = round(row["peak_pedestrians"] / area, 6)
             rows.append(row)
         return rows
 
@@ -695,7 +768,10 @@ class KapanModel(mesa.Model):
                 columns=["u", "v", "count", "count_uv", "count_vu",
                          "traversals_uphill", "traversals_downhill",
                          "elev_from_m", "elev_to_m", "gradient_pct", "length_m",
-                         "name", "kind", "lit", "steps", "passable", "core"]
+                         "width_m", "width_source", "name", "kind", "lit",
+                         "steps", "passable", "core", "pedestrian_minutes",
+                         "peak_pedestrians", "mean_density_per_m2",
+                         "peak_density_per_m2"]
             )
         return pd.DataFrame(rows).sort_values("count", ascending=False).reset_index(drop=True)
 

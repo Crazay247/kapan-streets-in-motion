@@ -62,6 +62,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--out", type=Path, default=DEFAULT_OUTPUT_DIR, help="output root")
     parser.add_argument("--figure", action="store_true", help="also write a segment-load PNG")
+    parser.add_argument(
+        "--trajectories",
+        action="store_true",
+        help="also write per-tick agent positions (trajectories.csv); off by default",
+    )
+    parser.add_argument(
+        "--trajectory-stride",
+        type=int,
+        default=1,
+        metavar="N",
+        help="with --trajectories, log every Nth agent (default 1 = all)",
+    )
     parser.add_argument("--quiet", action="store_true", help="suppress the printed table")
     return parser
 
@@ -142,12 +154,18 @@ def main(argv: list[str] | None = None) -> int:
         n_pedestrians=args.pedestrians,
         prefs=prefs,
         rng=args.seed,
+        record_trajectories=args.trajectories,
+        trajectory_stride=args.trajectory_stride,
     )
     ticks = model.run_until_clear(max_steps=args.steps)
 
     model.trip_table().to_csv(out_dir / "trips.csv", index=False)
     model.edge_counts().to_csv(out_dir / "edges.csv", index=False)
     model.timeseries().to_csv(out_dir / "timeseries.csv", index=False)
+    written = ["summary.json", "trips.csv", "edges.csv", "timeseries.csv"]
+    if args.trajectories:
+        model.trajectory_table().to_csv(out_dir / "trajectories.csv", index=False)
+        written.append("trajectories.csv")
 
     summary = model.summary() | {"ticks_used": ticks, "closed_edges": args.close or []}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -166,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
         ticks_used=ticks,
         metrics=summary,
         data_files=[args.csv] if args.csv else [],
-        outputs=["summary.json", "trips.csv", "edges.csv", "timeseries.csv"],
+        outputs=written,
     ))
 
     if args.figure:
