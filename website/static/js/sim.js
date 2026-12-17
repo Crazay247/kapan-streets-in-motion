@@ -38,7 +38,7 @@ function silhouette(label){
 // figures at the opening view, and larger in plan so walkers stay
 // readable from above. Interpolated on log(camera radius) between stops.
 const AGENT_SCALE_STOPS = [
-  [90, 0.65], [150, 1.1], [235, 2.0], [600, 3.1], [1150, 3.7], [1800, 4.2],
+  [90, 0.65], [150, 1.1], [235, 2.0], [600, 3.4], [1150, 4.2], [1800, 5.0],
 ];
 function agentBaseScale(radius){
   const stops = AGENT_SCALE_STOPS;
@@ -160,8 +160,10 @@ function initGL(){
     + "keys 1 2 3 choose camera presets, Space plays or pauses.");
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf4f3ee);
-  scene.fog = new THREE.Fog(0xf4f3ee, 1600, 3600);
+  // Ground mid-tone: buildings are near-white and roads dark, so the
+  // ground has to sit between them for the map to read at a glance.
+  scene.background = new THREE.Color(0xe7e5df);
+  scene.fog = new THREE.Fog(0xe7e5df, 1600, 3600);
   camera = new THREE.PerspectiveCamera(40, 1, 1, 8000);
   cam.target.set(0, 0, 0); cam.gTarget.set(0, 0, 0);
 
@@ -181,7 +183,7 @@ function initGL(){
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(4200, 4200),
-    new THREE.MeshLambertMaterial({color: 0xf4f3ee})
+    new THREE.MeshLambertMaterial({color: 0xe7e5df})
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.08;
@@ -316,9 +318,12 @@ function buildStreets(){
   const asphalt = {pos: [], col: []}, sidewalk = {pos: [], col: []};
   const paths = {pos: [], col: []}, kerbs = {pos: [], col: []};
   const dashes = [], dashCol = [];
-  const inCore = new THREE.Color(0x4f4f4f), outCore = new THREE.Color(0xb3b0a8);
-  const walkIn = new THREE.Color(0xe2ddd2), walkOut = new THREE.Color(0xeeece6);
-  const pathIn = new THREE.Color(0xbdb5a3), pathOut = new THREE.Color(0xd5cfc2);
+  // Three readable planes: dark asphalt, mid sidewalks/footpaths, white kerbs
+  // against the mid ground. The old values were all near-white, which made
+  // the block dissolve into the background at overview zoom.
+  const inCore = new THREE.Color(0x3f3f3f), outCore = new THREE.Color(0x8f8c85);
+  const walkIn = new THREE.Color(0xd3cfc5), walkOut = new THREE.Color(0xdcd8cf);
+  const pathIn = new THREE.Color(0xa9a190), pathOut = new THREE.Color(0xc4bdaf);
   const kerbCol = new THREE.Color(0xfbfaf6);
 
   edgesLocal = meta.edges.map(edgePointsLocal);
@@ -2384,8 +2389,8 @@ function refreshNightVisual(){
   lastScenario = signature;
   const litAll = sc === "night_lighted" || sc === "night_spine_lighted";
   if (scene && scene.background) {
-    scene.background.setHex(night ? 0x1e2735 : 0xf4f3ee);
-    if (scene.fog) scene.fog.color.setHex(night ? 0x1e2735 : 0xf4f3ee);
+    scene.background.setHex(night ? 0x1e2735 : 0xe7e5df);
+    if (scene.fog) scene.fog.color.setHex(night ? 0x1e2735 : 0xe7e5df);
   }
   if (hemiLight) {
     hemiLight.intensity = night ? 0.38 : 0.72;

@@ -624,7 +624,8 @@ def test_world_rect_bounds_navigation_and_muted_contours():
 def test_agent_scale_reduced():
     sim_html = _sim_sources()
     assert "[235, 2.0]" in sim_html
-    assert "[1800, 4.2]" in sim_html
+    # Far-zoom stops raised so people stay visible at overview zoom.
+    assert "[1800, 5.0]" in sim_html
     assert "[235, 3.6]" not in sim_html
 
 
