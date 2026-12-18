@@ -3341,11 +3341,19 @@ $("exportFlowBtn")?.addEventListener("click", () => {
 // number (top-10% share and Gini) instead of only a picture.
 // ---------------------------------------------------------------------------
 const HEAT_RAMP = ["#f8ead2", "#f2c883", "#e39a4a", "#c25b28", "#7d2412"];
-function heatColor(t){
+function heatRampFor(label){
+  // An agent tab's heat map is that agent's walks, so it carries their colour
+  // (light to full); the All page keeps the warm aggregate ramp.
+  const tone = (personas.find(p => p.label === label) || {}).tone;
+  if (!tone) return HEAT_RAMP;
+  return [0.2, 0.45, 0.65, 0.85, 1].map(k =>
+    "#" + mixHex("#f3efe6", tone, k).toString(16).padStart(6, "0"));
+}
+function heatColor(t, ramp = HEAT_RAMP){
   t = Math.max(0, Math.min(1, t));
-  const seg = t * (HEAT_RAMP.length - 1);
-  const i = Math.min(HEAT_RAMP.length - 2, Math.floor(seg));
-  const c = mixHex(HEAT_RAMP[i], HEAT_RAMP[i + 1], seg - i);
+  const seg = t * (ramp.length - 1);
+  const i = Math.min(ramp.length - 2, Math.floor(seg));
+  const c = mixHex(ramp[i], ramp[i + 1], seg - i);
   return "#" + c.toString(16).padStart(6, "0");
 }
 function clumpStats(values){
@@ -3386,7 +3394,7 @@ function renderHeat(){
 }
 // One canvas grid of the boundary area for any per-lane load array (the whole
 // run's or one profile's): the caller decides which loads, this draws them.
-function drawHeatGrid(canvas, loads){
+function drawHeatGrid(canvas, loads, ramp = HEAT_RAMP){
   if (!canvas || !meta || !flat.edges.length) return 0;
   // A hidden canvas measures 0: do not resize its backing store to the
   // fallback, or it comes back stretched. The charts-open repaint redraws it.
@@ -3440,7 +3448,7 @@ function drawHeatGrid(canvas, loads){
   for (let gy = 0; gy < cells; gy++) for (let gx = 0; gx < cells; gx++) {
     const v = grid[gy * cells + gx];
     if (!v) continue;
-    ctx.fillStyle = heatColor(Math.sqrt(v / gmax));
+    ctx.fillStyle = heatColor(Math.sqrt(v / gmax), ramp);
     ctx.fillRect(ox + gx * cell, oy + gy * cell, cell + 0.6, cell + 0.6);
   }
   ctx.strokeStyle = "#b3402a";
@@ -5685,7 +5693,7 @@ function renderAgentPanel(label, force = false){
       `<b>${esc(String(v))}${u ? `<small> ${u}</small>` : ""}</b></div>`).join("");
   }
   const loads = (snapshot.loadsByProfile || {})[label] || [];
-  drawHeatGrid(sec.querySelector(".agHeatCanvas"), loads);
+  drawHeatGrid(sec.querySelector(".agHeatCanvas"), loads, heatRampFor(label));
   const flowHost = sec.querySelector(".agFlow");
   if (flowHost) {
     const f = flowMapSVG(loads);

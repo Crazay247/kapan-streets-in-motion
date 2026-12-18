@@ -809,7 +809,7 @@ def test_profile_tabs_and_agent_panel_markers():
     sim_html = _sim_sources()
     for token in ("renderAgentPanel", "loadsByProfile", 'class="agStats"',
                   'class="agHeatCanvas"', "flowMapSVG", "drawHeatGrid",
-                  "routeCardHTML", "graduatedLegend"):
+                  "routeCardHTML", "graduatedLegend", "heatRampFor"):
         assert token in sim_html, token
     # The seven analysis views are no longer navigation.
     assert "CHARTS_VIEWS" not in sim_html
