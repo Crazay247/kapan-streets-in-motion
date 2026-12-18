@@ -1,10 +1,12 @@
   :root{
-    /* Neutral paper + ink, one accent (brick). Data colours (green arrived,
-       amber stranded, profile tones) are semantic, not chrome accents. */
+    /* Academic paper + ink base; teal is the interface accent. Data colours
+       (agent tones, arrived, stranded, boundary) remain separate semantics. */
     --paper:#f1efea; --panel:#fbfaf7; --ink:#1a1916; --ink-soft:#44413b;
     --muted:#5b564c; --faint:#5d584e; --line:#e4e1d9; --line-2:#d3cfc5;
     --tap:44px; --sheet-h:56px; --miniH:168px;
-    --chip:#f4f2ed; --ok:#1a8f4c; --ring:#b3402a; --brick:#b3402a; --river:#0e7490;
+    --chip:#f4f2ed; --ok:#1a8f4c; --ui-accent:#0f6b63; --ui-accent-hover:#0b544e;
+    --ui-accent-soft:#e7f1ef; --ui-secondary:#68818a; --ring:var(--ui-accent);
+    --boundary:#b3402a; --river:#0e7490;
     --shadow-sm:0 1px 2px rgba(60,45,25,.07), 0 4px 14px -6px rgba(60,45,25,.10);
     --shadow-md:0 12px 32px -12px rgba(60,45,25,.28), 0 2px 6px rgba(60,45,25,.06);
     --glass:rgba(255,253,248,.88); --glass-line:rgba(27,23,18,.10);
@@ -14,7 +16,7 @@
   html,body{margin:0;height:100%}
   body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.45;
     -webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
-  ::selection{background:rgba(179,64,42,.20)}
+  ::selection{background:rgba(15,107,99,.18)}
   button{font:inherit;color:inherit}
 
   /* ---------- header ---------- */
@@ -37,10 +39,10 @@
   body.offlineMode .transport button:disabled,body.offlineMode .case:disabled,
   body.offlineMode #moreMenu button:disabled{opacity:.45;cursor:default}
   .brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
-  .brand .mark{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--brick),var(--ink));
-    box-shadow:4px 4px 0 -1px rgba(179,64,42,.28);flex:none}
+  .brand .mark{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--ui-accent),var(--ink));
+    box-shadow:4px 4px 0 -1px rgba(15,107,99,.24);flex:none}
   header h1{font-size:clamp(12px,1.6vw,14px);letter-spacing:.14em;margin:0;font-weight:800;text-transform:uppercase}
-  header h1 span{color:var(--brick);margin:0 3px;font-weight:600}
+  header h1 span{color:var(--ui-accent);margin:0 3px;font-weight:600}
   header .tagline{color:var(--muted);font-size:11.5px;line-height:1.35;max-width:790px;
     border-left:1px solid var(--line-2);padding-left:14px}
   header .docsLink{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650;
@@ -58,10 +60,27 @@
     padding:2px 7px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted);background:var(--chip)}
   .runState[data-state="running"]{color:#fff;background:var(--ok);border-color:var(--ok)}
   .runState[data-state="paused"]{color:var(--ink);background:var(--chip);border-color:var(--ink-soft)}
-  .runState[data-state="done"]{color:#fff;background:var(--brick);border-color:var(--brick)}
+  .runState[data-state="done"]{color:#fff;background:var(--ui-accent);border-color:var(--ui-accent)}
   #banner button{margin-left:8px;min-height:26px;padding:2px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.35);
     background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
   #banner button:hover{background:rgba(255,255,255,.24)}
+  #banner.runSummary{align-items:center;justify-content:center;gap:7px;width:max-content;
+    max-width:calc(100vw - 24px);padding:6px 8px;border:1px solid var(--line-2);
+    border-radius:12px;background:var(--panel);color:var(--ink);font-size:10.5px;
+    line-height:1.2;white-space:nowrap;text-align:left;box-shadow:var(--shadow-md);
+    touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  #banner.runSummary .summaryState{color:var(--ui-accent);font-size:9px;font-weight:800;
+    letter-spacing:.08em;text-transform:uppercase}
+  #banner.runSummary .summaryMinute,#banner.runSummary .summaryArrived{color:var(--muted)}
+  #banner.runSummary .summaryStranded{color:#80551b}
+  #banner.runSummary .summaryMean b{color:var(--ui-accent);font-size:12px;font-weight:800;
+    font-variant-numeric:tabular-nums}
+  #banner.runSummary button{margin:0;min-height:30px;padding:0 9px;border:1px solid var(--line-2);
+    border-radius:8px;background:transparent;color:var(--ink);font-size:10px;font-weight:750}
+  #banner.runSummary .summaryReplay{border-color:var(--ui-accent);background:var(--ui-accent);color:#fff}
+  #banner.runSummary .summaryReplay:hover{background:var(--ui-accent-hover)}
+  #banner.runSummary .summaryDismiss{width:28px;padding:0;font-size:16px;line-height:1}
+  #banner.runSummary .summaryDismiss:hover{background:var(--ui-accent-soft)}
   header .clock b{color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.03em;font-weight:750;
     min-width:62px;text-align:right}
   @keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(26,143,76,.14)}50%{box-shadow:0 0 0 5px rgba(26,143,76,.05)}}
@@ -170,11 +189,11 @@
     margin:0 0 10px;padding:4px 0 2px;min-height:var(--tap);
     border:0;background:none;font:inherit;cursor:pointer;text-align:left}
   #agentsBtn .agBig{font-size:26px;font-weight:850;letter-spacing:.01em;line-height:1;
-    text-transform:uppercase;color:var(--ink);border-bottom:3px solid var(--brick);
+    text-transform:uppercase;color:var(--ink);border-bottom:3px solid var(--ui-accent);
     padding-bottom:3px;transition:color .16s}
   #agentsBtn .agSub{font-size:8.5px;font-weight:750;letter-spacing:.2em;
     text-transform:uppercase;color:var(--muted)}
-  #agentsBtn:hover .agBig{color:var(--brick)}
+  #agentsBtn:hover .agBig{color:var(--ui-accent)}
   #peopleBlock .legendHead{margin-top:6px}
   .agentPanel{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);
     box-shadow:var(--shadow-sm);padding:10px 12px}
@@ -442,7 +461,7 @@
   .rWeights{color:var(--muted);font-size:10px;line-height:1.45}
   .rBase{fill:none;stroke:#d9d4c8;stroke-width:.8;stroke-linecap:round;stroke-linejoin:round}
   .rUsed{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
-  .routeMini .rCore{fill:none;stroke:#b3402a;stroke-width:1.1;stroke-dasharray:4 3}
+  .routeMini .rCore{fill:none;stroke:var(--boundary);stroke-width:1.1;stroke-dasharray:4 3}
   .whyHead{display:flex;align-items:center;gap:7px;font-size:11px}
   .whyHead b{color:var(--ink)}
   .whyRows{display:flex;gap:10px;flex-wrap:wrap;margin-top:3px;font-size:10.5px;color:var(--muted);
@@ -476,7 +495,7 @@
   .ctrl select:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
   .ctrlNote{flex:1 1 240px;margin:0;font-size:9.5px;color:var(--faint);line-height:1.45;max-width:560px}
   .analysisHeader{display:flex;flex-direction:column;gap:2px;padding:2px 2px 8px}
-  .anKicker{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--brick);font-weight:750}
+  .anKicker{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ui-accent);font-weight:750}
   .anTitle{margin:0;font-size:18px;font-weight:650;color:var(--ink);letter-spacing:-.01em}
   .anSub{margin:0;font-size:11.5px;color:var(--muted)}
   .anMeta{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 0;font-size:9.5px;color:var(--faint)}
@@ -491,7 +510,7 @@
     color:var(--muted);padding:8px 12px 7px;border-bottom:2px solid transparent;cursor:pointer;
     white-space:nowrap}
   .analysisNav button:hover{color:var(--ink)}
-  .analysisNav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brick)}
+  .analysisNav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ui-accent)}
   .analysisNav button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   /* Phones show the short label; desktop keeps the full name. */
   .tabShort{display:none}
@@ -767,12 +786,12 @@
     box-shadow:var(--shadow-sm)}
   .transport{display:flex;align-items:center;gap:5px;min-width:0}
   /* Map | Charts: the stage's two views. */
-  .viewTabs{margin-left:auto;display:flex;gap:2px;padding:3px;border:1px solid var(--line);
+  .viewTabs{margin-left:auto;display:flex;gap:2px;padding:3px;border:1px solid var(--ui-secondary);
     border-radius:999px;background:var(--chip);flex:none}
   .viewTabs button{border:0;background:transparent;border-radius:999px;padding:5px 12px;
     font-size:11px;font-weight:650;color:var(--muted);cursor:pointer;white-space:nowrap}
   .viewTabs button:hover{color:var(--ink)}
-  .viewTabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+  .viewTabs button[aria-selected="true"]{background:var(--ui-accent);color:#fff}
   .viewTabs button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
   /* Run-complete strip: the end-of-run numbers and the two actions, centred
      in the bar between the controls and the view switch - apparent, but out
@@ -891,7 +910,7 @@
   .sliderHead label{font-weight:650;font-size:13px}
   .sliderHint{color:var(--faint);font-weight:550;font-size:11px;margin-left:6px}
   .sliderHead b{font-variant-numeric:tabular-nums;white-space:nowrap}
-  .sliderRow input[type="range"]{width:100%;min-height:44px;accent-color:var(--brick);cursor:pointer}
+  .sliderRow input[type="range"]{width:100%;min-height:44px;accent-color:var(--ui-accent);cursor:pointer}
   .agentMenuTabs{display:flex;gap:4px;margin:6px 0 2px}
   .agentMenuTabs button{flex:1;border:1px solid var(--line);background:var(--paper);color:var(--muted);
     font:inherit;font-size:10px;font-weight:700;padding:5px 8px;border-radius:999px;cursor:pointer}
@@ -976,7 +995,7 @@
     /* Phone title: a big two-tone wordmark - Kapan in ink, ABM in brick. */
     header h1{font-size:0;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     header h1::before{content:"Kapan";font-size:21px;font-weight:850;letter-spacing:-.03em;line-height:1;color:var(--ink)}
-    header h1::after{content:"ABM";font-size:21px;font-weight:850;letter-spacing:-.02em;line-height:1;color:var(--brick);margin-left:5px}
+    header h1::after{content:"ABM";font-size:21px;font-weight:850;letter-spacing:-.02em;line-height:1;color:var(--ui-accent);margin-left:5px}
     /* One family of quiet pills: a ghost docs icon and a chip clock. The
        demonstration label lives in the sheet's data note on phones. */
     header .docsLink{flex:none;font-size:0;padding:0;min-width:var(--tap);min-height:var(--tap);
@@ -1154,6 +1173,8 @@
     /* Wider numeric columns so the header words never collide on a phone. */
     .legendHead,.agent{grid-template-columns:minmax(0,1fr) 30px 50px 50px;column-gap:5px}
     #banner{top:calc(env(safe-area-inset-top,0px) + 112px);white-space:normal;text-align:center;max-width:88%}
+    #banner.runSummary{top:calc(env(safe-area-inset-top,0px) + 112px);max-width:calc(100vw - 20px);
+      white-space:nowrap;text-align:left}
     .agent{padding:9px 2px}
     .labRow{grid-template-columns:44px minmax(0,1fr)}
     .labFields{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1213,6 +1234,14 @@
     .simSpeedWrap select{min-width:48px}
     .stat{min-width:0;padding:0 8px}
     .stat .v{font-size:14px}
+  }
+  @media (max-width:360px){
+    #banner.runSummary{gap:5px;padding:5px 6px}
+    #banner.runSummary .summaryMinute{display:none}
+  }
+  /* Phones use the satellite pane from More instead of a floating inset. */
+  @media (max-width:600px), (max-height:500px) and (min-width:601px){
+    .miniMapWrap{display:none!important}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;

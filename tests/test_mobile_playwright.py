@@ -375,10 +375,8 @@ def test_mobile_app_shell(browser, server_url):
 
 
 def test_satellite_split_pane_closes_by_tap(browser, server_url):
-    # Regression: on phones the split satellite pane could not be closed --
-    # the floating header pill covered its close button, the dock pill
-    # covered its footer buttons, and the mini-map toggle hid itself in
-    # split view, leaving Esc (no keyboard on a phone) as the only exit.
+    # Phones omit the inset; the satellite action is available from More and
+    # opens the existing split pane, which remains closable by touch.
     hit_js = """(sel) => {
       const el = document.querySelector(sel);
       if (!el) return 'missing';
@@ -397,10 +395,14 @@ def test_satellite_split_pane_closes_by_tap(browser, server_url):
             # 3D Earth is the primary mode: the pane always opens in it
             # (the source button cycles alternatives for the session).
             assert page.evaluate("satSource") == "3d", (name, page.evaluate("satSource"))
-            # The satellite inset is on from the start at every size; the
-            # inset's expand control opens the side-by-side view.
-            assert page.is_visible("#miniMapWrap"), name
-            page.tap("#miniExpand")
+            assert not page.is_visible("#miniMapWrap"), name
+            page.tap("#moreBtn")
+            page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
+            assert page.locator("#satToggle").evaluate(
+                "el => el.parentElement.id"
+            ) == "moreMenu", name
+            assert page.is_visible("#satToggle"), name
+            page.tap("#satToggle")
             page.wait_for_function("document.body.classList.contains('splitView')", timeout=10000)
             page.wait_for_timeout(600)
             assert page.is_visible("#satPane"), name
@@ -410,17 +412,96 @@ def test_satellite_split_pane_closes_by_tap(browser, server_url):
             page.tap("#satPaneClose", timeout=8000)
             page.wait_for_function("!document.body.classList.contains('splitView')", timeout=10000)
             assert not page.is_visible("#satPane"), name
-            assert page.is_visible("#miniMapWrap"), name
-            # The Layers entry is what hides the inset now.
-            page.evaluate("document.getElementById('satToggle').click()")
-            page.wait_for_function("!document.body.classList.contains('sat-open')", timeout=10000)
             assert not page.is_visible("#miniMapWrap"), name
-            assert page.get_attribute("#satToggle", "aria-pressed") == "false", name
-            page.evaluate("document.getElementById('satToggle').click()")
-            page.wait_for_function("document.body.classList.contains('sat-open')", timeout=10000)
-            assert page.is_visible("#miniMapWrap"), name
         finally:
             context.close()
+
+    context, page = make_page(browser, "desktop1440")
+    try:
+        load_sim(page, server_url)
+        assert page.is_visible("#miniMapWrap")
+        assert page.locator("#satToggle").evaluate(
+            "el => el.parentElement.id"
+        ) == "togglesGroup"
+        page.click("#layersBtn")
+        page.click("#satToggle")
+        page.wait_for_function("!document.body.classList.contains('sat-open')", timeout=10000)
+        assert not page.is_visible("#miniMapWrap")
+    finally:
+        context.close()
+
+
+def test_personal_accent_recolors_title_without_changing_agent_palette(browser, server_url):
+    context, page = make_page(browser, "phone390")
+    try:
+        load_sim(page, server_url)
+        palette = page.evaluate("""() => ({
+          accent: getComputedStyle(document.documentElement).getPropertyValue('--ui-accent').trim(),
+          titleAccent: getComputedStyle(document.querySelector('header h1'), '::after').color,
+          agents: personas.map(p => p.tone)
+        })""")
+        assert palette["accent"] == "#0f6b63"
+        assert palette["titleAccent"] == "rgb(15, 107, 99)"
+        assert palette["agents"] == [
+            "#0072B2", "#009E73", "#E69F00", "#D55E00", "#CC79A7", "#56B4E9"
+        ]
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize("viewport", ["phone390", "small320"])
+def test_mobile_run_summary_is_compact_swipe_dismissible_and_download_lives_in_more(browser, server_url, viewport):
+    context, page = make_page(browser, viewport)
+    try:
+        load_sim(page, server_url)
+        page.evaluate("""() => {
+          snapshot.minute = 17;
+          Object.assign(snapshot.stats, {
+            total: 1200, arrived: 1200, stranded: 0, mean_travel_min: 4.3
+          });
+          runComplete = true;
+          showRunSummary();
+        }""")
+        page.wait_for_selector("#banner", state="visible")
+        summary = page.evaluate("""() => {
+          const banner = document.getElementById('banner');
+          const r = banner.getBoundingClientRect();
+          return {
+            text: banner.innerText,
+            height: r.height,
+            width: r.width,
+            downloadInSummary: [...banner.querySelectorAll('button')].some(b => /download/i.test(b.innerText)),
+            dismiss: !!banner.querySelector('[aria-label="Dismiss run summary"]')
+          };
+        }""")
+        assert summary["height"] <= 64
+        max_width = VIEWPORTS[viewport]["viewport"]["width"] - 24
+        assert summary["width"] <= max_width
+        assert "4.3" in summary["text"] and "1200/1200" in summary["text"]
+        assert not summary["downloadInSummary"]
+        assert summary["dismiss"]
+        page.tap('#moreBtn')
+        assert page.locator("#exportBtn").is_visible()
+        page.tap('#moreBtn')
+
+        # Swipe left across the strip, as a touch user would.
+        page.evaluate("""() => {
+          const el = document.getElementById('banner');
+          const r = el.getBoundingClientRect();
+          const y = r.top + r.height / 2;
+          const common = {bubbles:true, pointerId:41, pointerType:'touch', isPrimary:true,
+            clientY:y, button:0, buttons:1};
+          el.dispatchEvent(new PointerEvent('pointerdown', {...common, clientX:r.right - 8}));
+          el.dispatchEvent(new PointerEvent('pointermove', {...common, clientX:r.left + 8}));
+          el.dispatchEvent(new PointerEvent('pointerup', {...common, clientX:r.left + 8, buttons:0}));
+        }""")
+        page.wait_for_function("document.getElementById('banner').style.display === 'none'")
+
+        page.evaluate("runCase(activeCase)")
+        page.wait_for_function("document.getElementById('banner').dataset.cue === 'start'")
+        assert page.get_attribute("#banner", "aria-hidden") == "false"
+    finally:
+        context.close()
 
 
 def test_layer_and_mode_toggles_by_tap(browser, server_url):

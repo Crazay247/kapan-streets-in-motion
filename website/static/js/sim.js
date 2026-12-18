@@ -2662,8 +2662,7 @@ function setSplitView(on){
     b.setAttribute("aria-expanded", String(on));
     b.setAttribute("aria-label", on ? "Close side-by-side satellite view" : "Open side-by-side satellite view");
   }
-  // On phones the Layers entry is the only satellite control left, so it
-  // mirrors the split state.
+  // On phones the More-menu satellite action mirrors the split state.
   const st = $("satToggle");
   if (st && isPhoneLayout()) st.setAttribute("aria-pressed", String(on));
   miniNeedsDraw = true;
@@ -3805,7 +3804,11 @@ function applySnapshot(snap, {freshRun = false} = {}){
     if (runComplete) { runComplete = false; paintPlayBtn(); }
     const done = $("runDone");
     if (done && !done.hidden) done.hidden = true;
-    if (banner.dataset.cue !== "start") banner.style.display = "none";
+    if (banner.dataset.cue !== "start") {
+      banner.style.display = "none";
+      banner.classList.remove("runSummary");
+      banner.setAttribute("aria-hidden", "true");
+    }
   }
 
   rebuildClosed();
@@ -3838,7 +3841,11 @@ async function runCase(c){
   quakeUntil = 0;
   runComplete = false;
   const startBanner = $("banner");
-  if (startBanner) startBanner.style.display = "none";
+  if (startBanner) {
+    startBanner.style.display = "none";
+    startBanner.classList.remove("runSummary");
+    startBanner.setAttribute("aria-hidden", "true");
+  }
   // Shares belong to one case's population; a weight is per character and
   // travels with you between cases.
   if (lab.active && lab.caseKey && lab.caseKey !== c.key) {
@@ -3862,9 +3869,13 @@ async function runCase(c){
     startBanner.textContent = `Run started · ${c.name || c.key} · t+0`;
     startBanner.dataset.cue = "start";
     startBanner.style.display = "block";
+    startBanner.setAttribute("aria-hidden", "false");
     setTimeout(() => {
       delete startBanner.dataset.cue;
-      if (!runComplete) startBanner.style.display = "none";
+      if (!runComplete) {
+        startBanner.style.display = "none";
+        startBanner.setAttribute("aria-hidden", "true");
+      }
     }, 2200);
   }
   return snap;
@@ -3902,7 +3913,7 @@ function setRunState(label){
   const led = $("runLed");
   if (led) {
     led.style.background = label === "Running" ? "" :
-      label === "Done" ? "var(--brick)" : "var(--line-2)";
+      label === "Done" ? "var(--ui-accent)" : "var(--line-2)";
   }
 }
 function showRunSummary(){
@@ -3932,21 +3943,60 @@ function showRunSummary(){
   if (!banner) return;
   banner.textContent = "";
   delete banner.dataset.cue;
-  const text = document.createElement("span");
-  text.textContent = `Run complete · t+${minute} min · ${arrived}/${total} arrived` +
-    (stranded ? ` · ${stranded} stranded` : "") +
-    (mean != null ? ` · mean walk ${mean.toFixed(1)} min` : "");
+  banner.classList.add("runSummary");
+  banner.setAttribute("aria-hidden", "false");
+  const item = (className, content) => {
+    const el = document.createElement("span");
+    el.className = className;
+    el.textContent = content;
+    return el;
+  };
+  banner.append(item("summaryState", "Done"));
+  banner.append(item("summaryMinute", `t+${minute}`));
+  if (mean != null) {
+    const meanItem = item("summaryMean", "");
+    const value = document.createElement("b");
+    value.textContent = Number(mean).toFixed(1);
+    meanItem.append(value, document.createTextNode(" min mean"));
+    banner.append(meanItem);
+  }
+  banner.append(item("summaryArrived", `${arrived}/${total} arrived`));
+  if (stranded) banner.append(item("summaryStranded", `${stranded} stranded`));
   const replay = document.createElement("button");
   replay.type = "button";
+  replay.className = "summaryReplay";
   replay.textContent = "Replay";
   replay.addEventListener("click", () => { if (activeCase) runCase(activeCase); });
-  const download = document.createElement("button");
-  download.type = "button";
-  download.textContent = "Download data";
-  download.addEventListener("click", () => exportRun());
-  banner.append(text, replay, download);
-  banner.style.display = "block";
+  const dismiss = document.createElement("button");
+  dismiss.type = "button";
+  dismiss.className = "summaryDismiss";
+  dismiss.setAttribute("aria-label", "Dismiss run summary");
+  dismiss.textContent = "×";
+  dismiss.addEventListener("click", dismissRunSummary);
+  banner.append(replay, dismiss);
+  banner.style.display = "flex";
 }
+function dismissRunSummary(){
+  const banner = $("banner");
+  if (!banner || !banner.classList.contains("runSummary")) return;
+  banner.style.display = "none";
+  banner.setAttribute("aria-hidden", "true");
+}
+let summarySwipeStart = null;
+const summaryBanner = $("banner");
+summaryBanner?.addEventListener("pointerdown", ev => {
+  if (!summaryBanner.classList.contains("runSummary") || ev.pointerType !== "touch" ||
+      ev.target.closest("button")) return;
+  summarySwipeStart = {id: ev.pointerId, x: ev.clientX, y: ev.clientY};
+});
+window.addEventListener("pointerup", ev => {
+  const start = summarySwipeStart;
+  summarySwipeStart = null;
+  if (!start || ev.pointerId !== start.id) return;
+  const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+  if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.25) dismissRunSummary();
+});
+window.addEventListener("pointercancel", () => { summarySwipeStart = null; });
 const ICON_REPLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.1a3.9 3.9 0 1 1-3.7 2.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2 1.1v3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // A finished run turns Play into Replay: one tap restarts the case, which is
 // the reset people actually reach for at the end.
@@ -5496,6 +5546,8 @@ function quakeOffset(now){
       quakeUntil = now + 3400;
       const banner = $("banner");
       if (banner) {
+        banner.classList.remove("runSummary");
+        banner.setAttribute("aria-hidden", "false");
         banner.textContent = `Aftershock · t + ${e.minute} min`;
         banner.style.display = "block";
         setTimeout(() => {
@@ -6096,7 +6148,7 @@ function anPaintView(name, payload){
       const pct = r.base ? (100 * diff / Math.abs(r.base)) : null;
       body += `<line x1="${bx.toFixed(1)}" y1="${y}" x2="${nx.toFixed(1)}" y2="${y}" style="stroke:var(--line);stroke-width:3"/>` +
         `<circle cx="${bx.toFixed(1)}" cy="${y}" r="4" style="fill:var(--ink)"/>` +
-        `<circle cx="${nx.toFixed(1)}" cy="${y}" r="5.5" style="fill:var(--brick)"/>` +
+        `<circle cx="${nx.toFixed(1)}" cy="${y}" r="5.5" style="fill:var(--ui-accent)"/>` +
         `<text x="${W}" y="${y + 4}" text-anchor="end" style="font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums">` +
         `${fmt(r.base, r.d)} → ${fmt(r.now, r.d)} (${diff >= 0 ? "+" : ""}${fmt(diff, r.d)}` +
         `${pct == null ? "" : `, ${pct >= 0 ? "+" : ""}${pct.toFixed(0)} %`})</text>`;
@@ -6174,7 +6226,7 @@ function anPaintView(name, payload){
         return `<circle cx="6" cy="${y}" r="4" style="fill:${p.tone}"/>` +
           `<text x="16" y="${y + 4}" style="font-size:12px;fill:var(--ink-soft)">${esc(p.name)}</text>` +
           `<line x1="${X(Math.max(0, m - half)).toFixed(1)}" y1="${y}" x2="${X(m + half).toFixed(1)}" y2="${y}" style="stroke:var(--ink-soft);stroke-width:2"/>` +
-          `<circle cx="${X(m).toFixed(1)}" cy="${y}" r="4.5" style="fill:var(--brick)"><title>${esc(r.label)}: n ${r.n}</title></circle>` +
+          `<circle cx="${X(m).toFixed(1)}" cy="${y}" r="4.5" style="fill:var(--ui-accent)"><title>${esc(r.label)}: n ${r.n}</title></circle>` +
           `<text x="${W}" y="${y + 4}" text-anchor="end" style="font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums">` +
           `${m.toFixed(2)} ± ${half.toFixed(2)}</text>`;
       }).join("");
@@ -6280,6 +6332,7 @@ function layoutPhoneBar(){
         more = $("moreMenu"), cases = $("caseList"), casesTitle = $("casesTitle"),
         layersBlock = $("layersBlock"), layersHost = $("layersHost"),
         stats = document.querySelector(".stats"), agents = $("agentsBtn"),
+        satToggleBtn = $("satToggle"),
         people = $("peopleBlock"), aside = $("sidebar"),
         sheetLabel = document.querySelector("#sheetHandle .sheetLabel");
   if (!reset || !more || !toggles || !transportEl) return;
@@ -6302,6 +6355,13 @@ function layoutPhoneBar(){
     if (cases && play && cases.parentElement !== transportEl) transportEl.insertBefore(cases, play.nextSibling);
     if (casesTitle) casesTitle.hidden = true;
     if (cases) { cases.setAttribute("aria-label", "Scenarios"); cases.removeAttribute("aria-labelledby"); }
+    // Phones have no floating inset; keep its satellite-view action in More.
+    if (satToggleBtn && satToggleBtn.parentElement !== more) more.appendChild(satToggleBtn);
+    if (satToggleBtn) {
+      satToggleBtn.textContent = "Satellite view";
+      satToggleBtn.title = "Open side-by-side satellite view";
+      satToggleBtn.setAttribute("aria-label", "Open side-by-side satellite view");
+    }
     if (layersBlock) layersBlock.hidden = false;
     if (layersHost && toggles.parentElement !== layersHost) layersHost.appendChild(toggles);
     // The headline numbers ride in the sheet's handle row, right of its label.
@@ -6316,6 +6376,12 @@ function layoutPhoneBar(){
     if (cases && casesTitle) casesTitle.after(cases);
     if (casesTitle) casesTitle.hidden = false;
     if (cases) { cases.setAttribute("aria-labelledby", "casesTitle"); cases.removeAttribute("aria-label"); }
+    if (satToggleBtn && satToggleBtn.parentElement === more) toggles.appendChild(satToggleBtn);
+    if (satToggleBtn) {
+      satToggleBtn.textContent = "Satellite inset";
+      satToggleBtn.title = "Satellite inset";
+      satToggleBtn.setAttribute("aria-label", "Satellite inset");
+    }
     if (layersBlock) layersBlock.hidden = true;
     if (toggles.parentElement === layersHost && dockEl) dockEl.insertBefore(toggles, more);
     if (stats && dockEl && stats.parentElement !== dockEl) dockEl.insertBefore(stats, document.querySelector(".viewTabs"));
@@ -6337,20 +6403,27 @@ for (const id of ["viewOrbit", "viewTop", "viewStreet", "viewFollow"]) {
   });
 }
 $("satToggle")?.addEventListener("click", () => {
-  // The inset is on from the start at every size; this entry turns it off.
   const st = $("satToggle");
-  const open = document.body.classList.toggle("sat-open");
-  if (st) st.setAttribute("aria-pressed", String(open));
-  mountCesiumHost();
-  markDirty();
+  if (isPhoneLayout()) {
+    // Phones have no inset: the same entry opens the side-by-side view.
+    setSplitView(!document.body.classList.contains("splitView"));
+  } else {
+    const open = document.body.classList.toggle("sat-open");
+    if (st) st.setAttribute("aria-pressed", String(open));
+    mountCesiumHost();
+    markDirty();
+  }
   closeMenus();
 });
-// The satellite inset starts visible (phones too); tapping it still opens
-// the side-by-side comparison, and the Layers entry hides it.
-document.body.classList.add("sat-open");
-$("satToggle")?.setAttribute("aria-pressed", "true");
-mountCesiumHost();
-markDirty();
+// The satellite inset is part of the map by default on desktop and tablet;
+// the Layers entry still hides it. Phones never show the inset - there the
+// same entry (inside More) opens the side-by-side view instead.
+if (!isPhoneLayout()) {
+  document.body.classList.add("sat-open");
+  $("satToggle")?.setAttribute("aria-pressed", "true");
+  mountCesiumHost();
+  markDirty();
+}
 function perfAutoDetect(){
   const hc = navigator.hardwareConcurrency || 8;
   return hc <= 4 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
