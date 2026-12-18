@@ -1871,16 +1871,6 @@ def _docs_file(page: str) -> Path | None:
 _NO_CACHE = {"Cache-Control": "no-cache"}
 
 
-@app.get("/survey")
-def survey() -> FileResponse:
-    """The field-survey questionnaire, public.
-
-    The documentation site is built locally and never deployed, so the
-    survey it describes is also served on its own from the static tree.
-    """
-    return FileResponse(STATIC_DIR / "survey.html", headers=_NO_CACHE)
-
-
 @app.get("/docs")
 def docs_index():
     found = _docs_file("index")

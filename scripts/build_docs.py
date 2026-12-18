@@ -43,6 +43,16 @@ PAGES: tuple[tuple[str, str, str], ...] = (
     ("roadmap", "Roadmap & decisions", "roadmap.md"),
 )
 
+# Sidebar groups (Learn-hub style): one heading per theme, pages in reading
+# order. A page missing from every group is appended under "More", so a new
+# page can never silently vanish from the menu.
+PAGE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Start here", ("index", "thesis", "study-area")),
+    ("The model", ("model", "data", "behaviour", "results")),
+    ("Doing the work", ("implementation", "simulation-guide", "survey")),
+    ("Reference", ("references", "roadmap")),
+)
+
 # Logical figure name -> path relative to the vault root.
 FIGURE_SOURCES: dict[str, Path] = {
     "fig1_study_area": Path("figures/fig1_study_area.png"),
@@ -319,6 +329,28 @@ nav.sidebar li:nth-child(5n+5) a::before { background: #8e24aa; }
 nav.sidebar a[aria-current="page"] { background: var(--accent-soft); color: var(--ink); font-weight: 700; }
 nav.sidebar a[aria-current="page"]::before { opacity: 1; }
 main .table-wrap, main figure { border-radius: 14px; }
+  /* Grouped sidebar, filter box and hamburger (Learn-hub navigation). */
+  nav.sidebar li.group + li.group { margin-top: 16px; }
+  nav.sidebar li.group > h2 { margin: 0 0 4px; padding: 0 10px; font-size: 12.5px;
+    font-weight: 800; letter-spacing: .02em; color: var(--ink); }
+  nav.sidebar li.group ul { margin: 0; }
+  nav.sidebar a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--accent); }
+  .docsFilter { display: block; margin: 0 0 12px; }
+  .docsFilter input { width: 100%; min-height: 38px; border: 1px solid var(--line-2);
+    border-radius: 10px; padding: 0 12px; font: inherit; font-size: 13.5px;
+    background: var(--panel); color: var(--ink); }
+  .docsFilter input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .docsFilterEmpty { margin: 6px 10px; font-size: 13px; color: var(--muted); }
+  .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .docsNavToggle .burger { position: relative; display: inline-block; width: 14px;
+    height: 2px; margin-right: 7px; vertical-align: middle; background: currentColor;
+    border-radius: 1px; }
+  .docsNavToggle .burger::before, .docsNavToggle .burger::after { content: "";
+    position: absolute; left: 0; width: 14px; height: 2px; background: currentColor;
+    border-radius: 1px; }
+  .docsNavToggle .burger::before { top: -4px; }
+  .docsNavToggle .burger::after { top: 4px; }
 """
 
 TEMPLATE = """<!DOCTYPE html>
@@ -336,7 +368,7 @@ TEMPLATE = """<!DOCTYPE html>
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
   <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan Agents Based Modelling</span>
-  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar"><span class="burger" aria-hidden="true"></span>Menu</button>
   <nav aria-label="Site">
     <a href="/">Simulation</a>
     <a href="/docs/">Documentation</a>
@@ -344,9 +376,12 @@ TEMPLATE = """<!DOCTYPE html>
 </header>
 <div class="layout">
   <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <label class="docsFilter"><span class="srOnly">Filter pages</span>
+      <input type="search" id="docsFilter" placeholder="Filter pages..." autocomplete="off"></label>
     <ul>
 __SIDEBAR__
     </ul>
+    <p class="docsFilterEmpty" id="docsFilterEmpty" hidden>No page matches.</p>
   </nav>
   <main id="content">
 __BODY__
@@ -368,6 +403,26 @@ __PREVNEXT__
     if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
   });
   bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+  var input = document.getElementById("docsFilter");
+  if (input) {
+    input.addEventListener("input", function () {
+      var q = input.value.trim().toLowerCase();
+      var any = false;
+      bar.querySelectorAll("li.group").forEach(function (group) {
+        var shown = 0;
+        group.querySelectorAll("li").forEach(function (item) {
+          if (!item.querySelector("a")) return;
+          var hit = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
+          item.hidden = !hit;
+          if (hit) shown++;
+        });
+        group.hidden = shown === 0;
+        if (shown) any = true;
+      });
+      var empty = document.getElementById("docsFilterEmpty");
+      if (empty) empty.hidden = any;
+    });
+  }
 })();
 </script>
 </body>
@@ -376,14 +431,27 @@ __PREVNEXT__
 
 
 def _sidebar_html(current_slug: str) -> str:
-    items = []
-    for slug, title, _ in PAGES:
+    titles = {slug: title for slug, title, _ in PAGES}
+    groups: list[str] = []
+    seen: set[str] = set()
+
+    def entry(slug: str) -> str:
+        seen.add(slug)
         href = "/docs/" if slug == "index" else f"/docs/{slug}"
         current = ' aria-current="page"' if slug == current_slug else ""
-        items.append(
-            f'      <li><a href="{href}"{current}>{html.escape(title)}</a></li>'
-        )
-    return "\n".join(items)
+        return f'        <li><a href="{href}"{current}>{html.escape(titles[slug])}</a></li>'
+
+    for heading, slugs in PAGE_GROUPS:
+        links = [entry(slug) for slug in slugs if slug in titles]
+        if links:
+            groups.append(
+                f'      <li class="group"><h2>{html.escape(heading)}</h2>\n      <ul>\n'
+                + "\n".join(links) + "\n      </ul></li>")
+    rest = [entry(slug) for slug in titles if slug not in seen]
+    if rest:
+        groups.append('      <li class="group"><h2>More</h2>\n      <ul>\n'
+                      + "\n".join(rest) + "\n      </ul></li>")
+    return "\n".join(groups)
 
 
 def _prevnext_html(current_slug: str) -> str:

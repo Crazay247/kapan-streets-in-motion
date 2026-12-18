@@ -119,6 +119,88 @@ Counts land in the counts contract (`data/observed_counts_template.csv`)
 and feed `scripts/calibrate.py`; fitted shares are validated on held-out
 segments.
 
+## Per-agent questionnaire (behavioural patterns)
+
+One block per profile, aimed at the parameters that profile actually carries
+(see Behaviour & parameters). Administer all six blocks to every respondent:
+the contrast between someone's own block and the others is what separates
+"my group feels X" from "people in general feel X". Route A is the reference
+in every task, as above.
+
+### Male - updates `w_unlit` (baseline), `w_crowding`, `step_penalty_m`
+
+| # | Route A | Route B | Reads |
+|---|---|---|---|
+| M1 | 450 m, lit, flat | 500 m, lit, flat | length tolerance |
+| M2 | 450 m, lit | 450 m, a 120 m unlit stretch | lighting, mild |
+| M3 | 450 m, lit, no steps | 450 m, one 30 m stepped passage | stair cost |
+| M4 | 450 m, lit, busy | 450 m, lit, empty | crowd preference sign |
+
+Ratings: "How much does darkness change your route?" (1-5) · "Would you walk 5 minutes longer to avoid a crowded lane?" (yes / no / maybe)
+
+### Female - updates night `w_unlit`, crowd-as-safety, width/overlook
+
+| # | Route A | Route B | Reads |
+|---|---|---|---|
+| F1 | 450 m, lit, busy | 500 m, unlit, empty | lighting at night |
+| F2 | 450 m, dark, empty | 450 m, dark, a group of about six at an alley entrance | crowd composition |
+| F3 | 450 m, lit, narrow alley | 520 m, lit, wide overlooked street | width and visibility |
+| F4 | 450 m, lit, no steps | 450 m, lit, stepped passage | stairs after dark |
+
+Ratings: "At night, does a busy street feel safer or less safe?" (1 = much less safe, 5 = much safer) · "What would make you turn back?" (open)
+
+### Child - updates pace (accompanied), crossing-wait tolerance
+
+| # | Route A | Route B | Reads |
+|---|---|---|---|
+| C1 | 300 m, lit, flat | 350 m, lit, flat | short-distance tolerance |
+| C2 | 300 m, lit, one road crossing | 300 m, lit, no crossing | crossing cost |
+| C3 | 300 m, lit, no steps | 300 m, lit, steps | stair cost |
+| C4 | 300 m, lit | 300 m, a short unlit stretch | lighting |
+
+Ratings: "Who usually walks with you?" (adult / friends / alone) · "How tired do you get after 10 minutes of walking?" (1-5)
+
+### Elderly - updates `w_uphill`, `step_penalty_m`, pace
+
+| # | Route A | Route B | Reads |
+|---|---|---|---|
+| E1 | 450 m, flat, lit | 450 m, an 8 % climb, lit | climb cost |
+| E2 | 450 m, flat, no steps | 450 m, flat, one stepped passage | stair cost |
+| E3 | 450 m, lit | 450 m, lit, with two benches | rest points |
+| E4 | 450 m, fully lit | 450 m, patchy lighting | lighting for footing |
+
+Ratings: "How long can you walk before needing a rest?" (minutes) · "Do uneven surfaces or steps worry you more?" (surface / steps / both)
+
+### PWD - updates `step_penalty_m`, width, gradient
+
+| # | Route A | Route B | Reads |
+|---|---|---|---|
+| D1 | 300 m, step-free, narrow | 700 m, step-free, wide | width vs distance |
+| D2 | 300 m, step-free | 300 m, one stepped passage | stair cost (expected near-impassable) |
+| D3 | 300 m, flat | 300 m, an 8 % climb | climb cost |
+| D4 | 300 m, smooth | 300 m, rough surface | surface |
+
+Ratings: "Which aid do you use, if any?" (wheelchair / stick / crutches / none / other) · "What makes a route unusable for you?" (open)
+
+### Sexual Minority - updates night `w_unlit`, visibility, crowd-as-safety
+
+| # | Route A | Route B | Reads |
+|---|---|---|---|
+| S1 | 450 m, lit, busy | 500 m, unlit, empty | lighting at night |
+| S2 | 450 m, dark, a group at an alley entrance | 500 m, lit, a few passers-by | dark group vs lit detour |
+| S3 | 450 m, lit, overlooked | 450 m, lit, isolated | visibility |
+| S4 | 450 m, lit, no steps | 450 m, lit, stepped passage | stairs |
+
+Ratings: "At night, does being seen feel safer or less safe?" (1-5) · "What would make you avoid a street?" (open)
+
+### Analysis of the per-agent blocks
+
+Fit per group only where the sample allows (the quotas above are the minimum);
+otherwise pool and add one interaction (e.g. `unlit x woman`). The numbers
+leave the register as fitted coefficients with intervals, never as "we
+decided a group feels X". Self-reported pace is the one speed source that is
+identifiable this way; counts still cannot separate speeds by profile.
+
 ## 3. What to prepare
 
 **Before the field day**

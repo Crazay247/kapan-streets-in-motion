@@ -367,15 +367,6 @@ def test_closure_case_closes_three_diagnostic_segments_without_outputs(client, s
     assert sum(p["arrived"] for p in stats["profiles"].values()) == stats["arrived"]
 
 
-def test_survey_page_is_public(client):
-    # The docs site stays local; the survey itself is reachable on the
-    # deployed app so respondents and the supervisor can open it.
-    page = client.get("/survey")
-    assert page.status_code == 200
-    assert "Route-choice questionnaire" in page.text
-    assert "What to prepare" in page.text
-
-
 def test_health_endpoint_reports_ok(client):
     res = client.get("/health")
     assert res.status_code == 200
