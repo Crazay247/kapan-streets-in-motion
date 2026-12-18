@@ -456,7 +456,7 @@
   .viewGrid .spanAll{grid-column:1 / -1}
   @media (max-width:900px){ .viewGrid{grid-template-columns:1fr} }
   /* Spatial view: graduated lane flow, scale bar and the two rankings. */
-  .spMapWrap svg{display:block;width:100%;height:auto}
+  .spMapWrap svg{display:block;width:100%;height:auto;max-width:720px;margin:0 auto}
   .spBase{fill:none;stroke:#d8d3c7;stroke-width:.9}
   .spLane{fill:none;stroke-linecap:round;stroke-linejoin:round}
   .spLane.g1{stroke:#f2c883;stroke-width:2.4}
@@ -464,7 +464,7 @@
   .spLane.g3{stroke:#c25b28;stroke-width:5.6}
   .spNorthTxt{font-size:12px;font-weight:700;fill:var(--muted)}
   .spScale line{stroke:var(--ink);stroke-width:1.4}
-  .spScale text{font-size:8.5px;fill:var(--muted)}
+  .spScale text{font-size:10px;fill:var(--muted)}
   .graduatedLegend{display:flex;gap:16px;margin-top:8px;font-size:11px;color:var(--muted)}
   .graduatedLegend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
   .graduatedLegend .g1 i{background:#f2c883}
@@ -639,7 +639,8 @@
   .anBlock h3{margin:0 0 6px;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:750}
   .anLine{margin:0 0 2px;font-size:11px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
   .anSub{margin:4px 0 0;font-size:10px;line-height:1.45;color:var(--faint)}
-  .anChart{display:block;width:100%;height:auto;margin-top:4px}
+  .anChart{display:block;width:100%;height:auto;max-width:720px;margin:4px auto 0}
+  .anAxis{font-size:11px;fill:var(--faint);font-variant-numeric:tabular-nums}
   .anTable{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
   .anTable th{text-align:left;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line);padding:2px 4px}
   .anTable td{padding:2px 4px;border-bottom:1px dashed var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}

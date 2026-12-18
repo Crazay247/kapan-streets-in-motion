@@ -3158,24 +3158,39 @@ function renderRouteChoices(force = false){
 // authoritative statistics engine; this is the deployed site's live reading.
 // ---------------------------------------------------------------------------
 const anState = { last: 0, data: null, busy: false };
+// Charts are drawn near their rendered size (a card is ~600 px wide): a small
+// viewBox scaled up to the card made every label balloon, and the scaling was
+// different per chart. One design width, one type scale.
+const AN_W = 560;
+function anAxisLabels(w, h, x0, x1, y0, y1){
+  const f = v => Number(v).toFixed(1).replace(/\.0$/, "");
+  return `<text x="0" y="${h - 3}" class="anAxis">${f(x0)}</text>` +
+    `<text x="${w}" y="${h - 3}" text-anchor="end" class="anAxis">${f(x1)}</text>` +
+    `<text x="2" y="11" class="anAxis">${f(y1)}</text>` +
+    `<text x="2" y="${h - 15}" class="anAxis">${f(y0)}</text>`;
+}
 function anSvgHistogram(bins, counts, tone = "#0072B2") {
   if (!counts || !counts.length) return "";
-  const w = 220, h = 70, max = Math.max(1, ...counts), bw = w / counts.length;
+  const w = AN_W, h = 150, floor = h - 16, max = Math.max(1, ...counts), bw = w / counts.length;
   return `<svg viewBox="0 0 ${w} ${h}" class="anChart" role="img" aria-label="Distribution histogram">` +
     counts.map((c, i) => {
-      const bh = (c / max) * (h - 10);
-      return `<rect x="${(i * bw).toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${bh.toFixed(1)}" fill="${tone}"><title>${bins[i]}–${bins[i + 1]}: ${c}</title></rect>`;
-    }).join("") + `</svg>`;
+      const bh = (c / max) * (floor - 12);
+      return `<rect x="${(i * bw).toFixed(1)}" y="${(floor - bh).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${bh.toFixed(1)}" fill="${tone}"><title>${bins[i]}–${bins[i + 1]}: ${c}</title></rect>`;
+    }).join("") +
+    `<line x1="0" y1="${floor}" x2="${w}" y2="${floor}" style="stroke:var(--line);stroke-width:1"/>` +
+    anAxisLabels(w, h, bins[0], bins[bins.length - 1], 0, max) +
+    `</svg>`;
 }
 function anSvgScatter(rows, xKey, yKey, tone = "#009E73") {
   if (!rows || !rows.length) return "";
-  const w = 220, h = 90, pad = 5;
+  const w = AN_W, h = 200, pad = 12;
   const xs = rows.map(r => r[xKey]), ys = rows.map(r => r[yKey]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const sx = v => pad + ((v - x0) / Math.max(1e-9, x1 - x0)) * (w - 2 * pad);
   const sy = v => h - pad - ((v - y0) / Math.max(1e-9, y1 - y0)) * (h - 2 * pad);
   return `<svg viewBox="0 0 ${w} ${h}" class="anChart" role="img" aria-label="Scatter plot">` +
-    rows.map(r => `<circle cx="${sx(r[xKey]).toFixed(1)}" cy="${sy(r[yKey]).toFixed(1)}" r="1.6" fill="${tone}" opacity=".65"><title>${r[xKey]} · ${r[yKey]}</title></circle>`).join("") + `</svg>`;
+    rows.map(r => `<circle cx="${sx(r[xKey]).toFixed(1)}" cy="${sy(r[yKey]).toFixed(1)}" r="3.2" fill="${tone}" opacity=".65"><title>${r[xKey]} · ${r[yKey]}</title></circle>`).join("") +
+    anAxisLabels(w, h, x0, x1, y0, y1) + `</svg>`;
 }
 function anTable(head, rows) {
   if (!rows || !rows.length) return "";
@@ -3471,7 +3486,7 @@ function graduatedLegend(max){
 function flowMapSVG(loads, scaleId = ""){
   const [minX, maxX, minZ, maxZ] = routeMiniBounds();
   if (!isFinite(minX)) return {svg: "", maxLoad: 0, used: 0};
-  const W = 360, pad = 10;
+  const W = AN_W, pad = 14;
   const H = Math.max(180, Math.min(320,
     Math.round(W * (maxZ - minZ) / Math.max(1, maxX - minX))));
   const sc = Math.min((W - 2 * pad) / Math.max(1, maxX - minX),
@@ -5857,15 +5872,15 @@ function anPaintView(name, payload){
       {label: "Mean travel", base: p.mean_travel_min, now: n.mean_travel_min, d: 2},
       {label: "Minute", base: p.minute, now: n.minute, d: 1},
     ];
-    const W = 360, rowH = 44, top = 12;
+    const W = AN_W, rowH = 56, top = 16;
     const H = top + rows.length * rowH;
-    const x0 = 92, x1 = W - 118;
+    const x0 = 168, x1 = W - 150;
     let body = "";
     rows.forEach((r, i) => {
-      const y = top + i * rowH + 18;
-      body += `<text x="0" y="${y + 3}" style="font-size:10px;font-weight:650;fill:var(--ink-soft)">${esc(r.label)}</text>`;
+      const y = top + i * rowH + 20;
+      body += `<text x="0" y="${y + 4}" style="font-size:12px;font-weight:650;fill:var(--ink-soft)">${esc(r.label)}</text>`;
       if (r.base == null || r.now == null) {
-        body += `<text x="${x0}" y="${y + 3}" style="font-size:9.5px;fill:var(--faint)">no arrivals yet</text>`;
+        body += `<text x="${x0}" y="${y + 4}" style="font-size:11px;fill:var(--faint)">no arrivals yet</text>`;
         return;
       }
       const max = Math.max(r.base, r.now, 1e-9);
@@ -5873,10 +5888,10 @@ function anPaintView(name, payload){
       const nx = x0 + (r.now / max) * (x1 - x0);
       const diff = r.now - r.base;
       const pct = r.base ? (100 * diff / Math.abs(r.base)) : null;
-      body += `<line x1="${bx.toFixed(1)}" y1="${y}" x2="${nx.toFixed(1)}" y2="${y}" style="stroke:var(--line);stroke-width:2"/>` +
-        `<circle cx="${bx.toFixed(1)}" cy="${y}" r="3" style="fill:var(--ink)"/>` +
-        `<circle cx="${nx.toFixed(1)}" cy="${y}" r="4" style="fill:var(--brick)"/>` +
-        `<text x="${W}" y="${y + 3}" text-anchor="end" style="font-size:9.5px;fill:var(--muted);font-variant-numeric:tabular-nums">` +
+      body += `<line x1="${bx.toFixed(1)}" y1="${y}" x2="${nx.toFixed(1)}" y2="${y}" style="stroke:var(--line);stroke-width:3"/>` +
+        `<circle cx="${bx.toFixed(1)}" cy="${y}" r="4" style="fill:var(--ink)"/>` +
+        `<circle cx="${nx.toFixed(1)}" cy="${y}" r="5.5" style="fill:var(--brick)"/>` +
+        `<text x="${W}" y="${y + 4}" text-anchor="end" style="font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums">` +
         `${fmt(r.base, r.d)} → ${fmt(r.now, r.d)} (${diff >= 0 ? "+" : ""}${fmt(diff, r.d)}` +
         `${pct == null ? "" : `, ${pct >= 0 ? "+" : ""}${pct.toFixed(0)} %`})</text>`;
     });
@@ -5905,20 +5920,22 @@ function anPaintView(name, payload){
     if (ci) {
       // One dot per profile with arrivals and a whisker for its 95 % half-width;
       // all rows share one scale so the whiskers can be compared by eye.
-      const W = 360, rowH = 22, top = 10;
-      const H = top + Math.max(1, rows.length) * rowH + 6;
-      const x0 = 104, x1 = W - 76;
+      const W = AN_W, rowH = 30, top = 14;
+      const H = top + Math.max(1, rows.length) * rowH + 8;
+      const x0 = 168, x1 = W - 128;
       const max = rows.reduce((m, r) =>
         Math.max(m, (r.mean_travel_min || 0) + (r.ci95_half || 0)), 1e-9);
       const X = v => x0 + (v / max) * (x1 - x0);
       const body = rows.map((r, i) => {
-        const y = top + i * rowH + 10;
+        const y = top + i * rowH + 11;
         const m = r.mean_travel_min || 0;
         const half = r.ci95_half == null ? 0 : r.ci95_half;
-        return `<text x="0" y="${y + 3}" style="font-size:10px;fill:var(--ink-soft)">${shortLabel(r.label)}</text>` +
-          `<line x1="${X(Math.max(0, m - half)).toFixed(1)}" y1="${y}" x2="${X(m + half).toFixed(1)}" y2="${y}" style="stroke:var(--ink-soft);stroke-width:1.6"/>` +
-          `<circle cx="${X(m).toFixed(1)}" cy="${y}" r="3" style="fill:var(--brick)"><title>${esc(r.label)}: n ${r.n}</title></circle>` +
-          `<text x="${W}" y="${y + 3}" text-anchor="end" style="font-size:9.5px;fill:var(--muted);font-variant-numeric:tabular-nums">` +
+        const p = personas.find(q => q.label === r.label) || {name: r.label, tone: "#555"};
+        return `<circle cx="6" cy="${y}" r="4" style="fill:${p.tone}"/>` +
+          `<text x="16" y="${y + 4}" style="font-size:12px;fill:var(--ink-soft)">${esc(p.name)}</text>` +
+          `<line x1="${X(Math.max(0, m - half)).toFixed(1)}" y1="${y}" x2="${X(m + half).toFixed(1)}" y2="${y}" style="stroke:var(--ink-soft);stroke-width:2"/>` +
+          `<circle cx="${X(m).toFixed(1)}" cy="${y}" r="4.5" style="fill:var(--brick)"><title>${esc(r.label)}: n ${r.n}</title></circle>` +
+          `<text x="${W}" y="${y + 4}" text-anchor="end" style="font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums">` +
           `${m.toFixed(2)} ± ${half.toFixed(2)}</text>`;
       }).join("");
       ci.innerHTML = cardHead({
