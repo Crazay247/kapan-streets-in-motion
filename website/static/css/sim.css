@@ -564,6 +564,36 @@
     background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 14px;font-size:11px;
     box-shadow:var(--shadow-sm);pointer-events:none}
   #chartToast[hidden]{display:none}
+  /* A real scale jump for the analysis pane: labels 12-14px, values 24-26px.
+     Deliberately overrides the smaller sizes above (same selectors, later in
+     the cascade); nothing here changes structure or data. */
+  .anKicker{font-size:13px}
+  .anTitle{font-size:26px}
+  .anSub{font-size:15px}
+  .anMeta{font-size:13px;gap:6px 22px}
+  .ctrl{font-size:12.5px}
+  .ctrl select{font-size:14px;min-height:34px;max-width:230px}
+  .ctrlNote{font-size:13px;line-height:1.5}
+  .analysisNav button{font-size:15px;padding:10px 14px 9px}
+  .cardCat{font-size:12px}
+  .cardTitle{font-size:16px}
+  .cardNote{font-size:14px}
+  .cardFoot{font-size:12.5px}
+  .statusChip{font-size:11px;padding:3px 9px}
+  .agHead h3{font-size:22px}
+  .agArch{font-size:14px}
+  .agTile .k{font-size:12px}
+  .agTile b{font-size:26px}
+  .agTile small{font-size:13px}
+  .anSectionTitle{font-size:13px}
+  .spRank li{font-size:13px;padding:6px 0}
+  .graduatedLegend{font-size:13px}
+  .spFoot{font-size:12px}
+  .chartStat .k{font-size:11px}
+  .chartStat b{font-size:24px}
+  .pRow{font-size:13px}
+  .heatStats{font-size:12.5px}
+  .chartKey{font-size:12px}
   @media print{
     /* Paper is the chart, not the app: chrome and controls out, white
        surfaces in, and every card keeps its caption and source line. */
