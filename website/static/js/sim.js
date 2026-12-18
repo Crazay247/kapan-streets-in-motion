@@ -4539,40 +4539,36 @@ function flatKey(ev){
   else if (ev.code === "KeyQ" || ev.code === "Equal" || ev.code === "NumpadAdd") zoom = 1;
   else if (ev.code === "KeyE" || ev.code === "Minus" || ev.code === "NumpadSubtract") zoom = -1;
   else return false;
-  flatHeld.set(ev.code, {dx, dy, zoom, t: 0});
+  flatHeld.set(ev.code, {dx, dy, zoom, started: performance.now(), moved: false});
   return true;
 }
-// A tap shorter than a frame still nudges one visible step, so keys stay
-// responsive without the initial jump (held motion is integrated below).
+// A release before the first frame still moves by however long the key was
+// actually down, at the same uniform speed - never a fixed jump.
 function flatRelease(code){
   const act = flatHeld.get(code);
   flatHeld.delete(code);
-  if (!act || act.t >= 0.04) return;
-  if (act.zoom) flatZoomAt(flat.w / 2, flat.h / 2, act.zoom > 0 ? 1.12 : 1 / 1.12);
-  else flatPan(act.dx * 64, act.dy * 64);
+  if (!act || act.moved || viewMode !== "2d") return;
+  const held = Math.min(0.05, Math.max(0, (performance.now() - act.started) / 1000));
+  if (act.zoom) flatZoomAt(flat.w / 2, flat.h / 2, Math.exp(act.zoom * 1.2 * held));
+  else {
+    const len = Math.hypot(act.dx, act.dy) || 1;
+    flatPan(act.dx / len * 360 * held, act.dy / len * 360 * held);
+  }
 }
-// Held keys glide: the velocity eases toward the held action and back to
-// zero after release (80 ms time constant), so panning and zooming start
-// and end smoothly instead of jumping. dt makes it frame-rate independent.
-const flatVel = {x: 0, z: 0, zoom: 0};
+// Held keys move at a constant speed from the first frame to the last:
+// the same 360 px/s pan and zoom rate however long the key stays down,
+// and an immediate stop on release (no easing tail to stumble over).
 function flatIntegrate(dt){
+  if (!flatHeld.size) return;
   let dx = 0, dy = 0, zoom = 0;
   for (const act of flatHeld.values()) {
-    act.t += dt;
+    act.moved = true;
     dx += act.dx; dy += act.dy; zoom += act.zoom;
   }
-  const k = 1 - Math.exp(-dt / 0.08);
-  flatVel.x += (dx - flatVel.x) * k;
-  flatVel.z += (dy - flatVel.z) * k;
-  flatVel.zoom += (zoom - flatVel.zoom) * k;
-  if (!flatHeld.size && Math.abs(flatVel.x) < 0.01 && Math.abs(flatVel.z) < 0.01
-      && Math.abs(flatVel.zoom) < 0.01) {
-    flatVel.x = flatVel.z = flatVel.zoom = 0;
-    return;
-  }
-  const panPx = 360 * dt;   // px/s at full velocity
-  if (flatVel.x || flatVel.z) flatPan(flatVel.x * panPx, flatVel.z * panPx);
-  if (flatVel.zoom) flatZoomAt(flat.w / 2, flat.h / 2, Math.exp(flatVel.zoom * 1.2 * dt));
+  const len = Math.hypot(dx, dy);
+  if (len > 1) { dx /= len; dy /= len; }   // diagonals keep the same speed
+  if (dx || dy) flatPan(dx * 360 * dt, dy * 360 * dt);
+  if (zoom) flatZoomAt(flat.w / 2, flat.h / 2, Math.exp(zoom * 1.2 * dt));
 }
 // Glass pill helper shared by the legend and the model readout.
 function flatPill(ctx, x, y, w, h){

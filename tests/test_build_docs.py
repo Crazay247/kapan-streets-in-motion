@@ -876,7 +876,11 @@ def test_wasd_pans_the_2d_map():
     assert "flatHeld.set(ev.code" in flat_key
     assert "function flatRelease(code){" in flat_key  # sub-frame tap fallback
     assert "function flatIntegrate(dt){" in sim_html
-    assert "const flatVel" in sim_html  # eased velocity: smooth start and stop
+    # Uniform motion: constant speed while held, immediate stop on release.
+    # No eased velocity state (that decayed step-by-step into a stumble).
+    assert "flatVel" not in sim_html
+    assert "moved: false" in flat_key or "moved:false" in flat_key or "act.moved" in sim_html
+    assert "Math.hypot" in flat_key  # diagonal pan keeps the same speed
     assert 'if (viewMode === "2d") flatIntegrate(dt);' in sim_html
 
 
