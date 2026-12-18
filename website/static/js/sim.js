@@ -4462,10 +4462,11 @@ function flatPan(dx, dy){
 }
 function flatKey(ev){
   const step = 64;
-  if (ev.code === "ArrowLeft") flatPan(step, 0);
-  else if (ev.code === "ArrowRight") flatPan(-step, 0);
-  else if (ev.code === "ArrowUp") flatPan(0, step);
-  else if (ev.code === "ArrowDown") flatPan(0, -step);
+  // WASD pans exactly like the arrow keys (the 3D fly keys, reused for 2D).
+  if (ev.code === "ArrowLeft" || ev.code === "KeyA") flatPan(step, 0);
+  else if (ev.code === "ArrowRight" || ev.code === "KeyD") flatPan(-step, 0);
+  else if (ev.code === "ArrowUp" || ev.code === "KeyW") flatPan(0, step);
+  else if (ev.code === "ArrowDown" || ev.code === "KeyS") flatPan(0, -step);
   else if (ev.code === "Equal" || ev.code === "NumpadAdd") flatZoomAt(flat.w / 2, flat.h / 2, 1.2);
   else if (ev.code === "Minus" || ev.code === "NumpadSubtract") flatZoomAt(flat.w / 2, flat.h / 2, 1 / 1.2);
   else return false;

@@ -834,6 +834,16 @@ def test_chart_card_and_status_markers():
     assert 'validated: {label: "VALIDATED"' in sim_html
 
 
+def test_wasd_pans_the_2d_map():
+    # The 3D fly keys double as 2D pan keys, so a 2D viewer keeps the same
+    # muscle memory as the arrows (the flat view freezes the 3D camera).
+    sim_html = _sim_sources()
+    flat_key = sim_html[sim_html.index("function flatKey(ev){"):]
+    flat_key = flat_key[:flat_key.index("return true;")]
+    for key in ("KeyW", "KeyA", "KeyS", "KeyD"):
+        assert f'"{key}"' in flat_key, key
+
+
 def test_failure_guards_markers():
     # Stability guards: one bad frame, chart or promise must not stop the
     # simulation, and a hung backend must not freeze the controls.
