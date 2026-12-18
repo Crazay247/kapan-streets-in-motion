@@ -303,54 +303,28 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   .table-wrap th:first-child { background: var(--chip); }
   main pre { max-width: 100%; }
 }
-/* Learn-hub-style polish (2026-12-19): a friendly sans document with a
-   magenta accent, dotted sidebar entries and warm callouts, instead of the
-   Times New Roman page. Content structure is unchanged. */
-:root { --accent:#e11a6e; --accent-soft:#fbe9f1; --warn:#f0b429; --warn-soft:#fffaf0; }
-body { font-family: var(--sans); font-size: 16px; line-height: 1.7; }
-main h1, main h2, main h3 { font-family: var(--sans); letter-spacing: -.01em; }
-main h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 800; text-align: left; line-height: 1.15; }
-main h2 { border-top: 0; padding-top: 0; font-weight: 750; }
-main h3 { color: var(--ink); }
-a { color: var(--accent); text-decoration-color: transparent; }
-a:hover { color: var(--accent); text-decoration-color: var(--accent); }
-main blockquote { border-left: 4px solid var(--warn); background: var(--warn-soft);
-                  border-radius: 0 10px 10px 0; color: var(--ink-soft); }
-nav.sidebar { border-right: 1px solid var(--line); }
-nav.sidebar a { display: flex; align-items: center; gap: 9px; border-left: 0;
-                border-radius: 10px; font-size: 14px; }
-nav.sidebar a::before { content: ""; width: 8px; height: 8px; border-radius: 50%;
-                        background: var(--accent); opacity: .5; flex: none; }
-nav.sidebar li:nth-child(5n+1) a::before { background: #f0b429; }
-nav.sidebar li:nth-child(5n+2) a::before { background: #e11a6e; }
-nav.sidebar li:nth-child(5n+3) a::before { background: #0e5aa8; }
-nav.sidebar li:nth-child(5n+4) a::before { background: #1a8f4c; }
-nav.sidebar li:nth-child(5n+5) a::before { background: #8e24aa; }
-nav.sidebar a[aria-current="page"] { background: var(--accent-soft); color: var(--ink); font-weight: 700; }
-nav.sidebar a[aria-current="page"]::before { opacity: 1; }
-main .table-wrap, main figure { border-radius: 14px; }
-  /* Grouped sidebar, filter box and hamburger (Learn-hub navigation). */
-  nav.sidebar li.group + li.group { margin-top: 16px; }
-  nav.sidebar li.group > h2 { margin: 0 0 4px; padding: 0 10px; font-size: 12.5px;
-    font-weight: 800; letter-spacing: .02em; color: var(--ink); }
-  nav.sidebar li.group ul { margin: 0; }
-  nav.sidebar a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--accent); }
-  .docsFilter { display: block; margin: 0 0 12px; }
-  .docsFilter input { width: 100%; min-height: 38px; border: 1px solid var(--line-2);
-    border-radius: 10px; padding: 0 12px; font: inherit; font-size: 13.5px;
-    background: var(--panel); color: var(--ink); }
-  .docsFilter input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .docsFilterEmpty { margin: 6px 10px; font-size: 13px; color: var(--muted); }
-  .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  .docsNavToggle .burger { position: relative; display: inline-block; width: 14px;
-    height: 2px; margin-right: 7px; vertical-align: middle; background: currentColor;
-    border-radius: 1px; }
-  .docsNavToggle .burger::before, .docsNavToggle .burger::after { content: "";
-    position: absolute; left: 0; width: 14px; height: 2px; background: currentColor;
-    border-radius: 1px; }
-  .docsNavToggle .burger::before { top: -4px; }
-  .docsNavToggle .burger::after { top: 4px; }
+/* Layout additions only (Learn-hub navigation), in the document's own
+   visual language: grouped sidebar, a page filter and a hamburger on the
+   Menu toggle. Typography and colours stay as they were. */
+nav.sidebar li.group + li.group { margin-top: 18px; }
+nav.sidebar li.group > h2 { margin: 0 0 6px; padding: 0 10px; font-family: var(--serif);
+  font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); }
+nav.sidebar li.group ul { margin: 0; }
+.docsFilter { display: block; margin: 0 0 14px; }
+.docsFilter input { width: 100%; min-height: 38px; border: 1px solid var(--line-2);
+  border-radius: 8px; padding: 0 10px; font-family: var(--serif); font-size: 15px;
+  background: var(--panel); color: var(--ink); }
+.docsFilter input:focus-visible { outline: 2px solid var(--brick); outline-offset: 1px; }
+.docsFilterEmpty { margin: 6px 10px; font-size: 14px; color: var(--muted); }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.docsNavToggle .burger { position: relative; display: inline-block; width: 14px;
+  height: 2px; margin-right: 7px; vertical-align: middle; background: currentColor; }
+.docsNavToggle .burger::before, .docsNavToggle .burger::after { content: "";
+  position: absolute; left: 0; width: 14px; height: 2px; background: currentColor; }
+.docsNavToggle .burger::before { top: -4px; }
+.docsNavToggle .burger::after { top: 4px; }
 """
 
 TEMPLATE = """<!DOCTYPE html>
@@ -360,7 +334,7 @@ TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#ffffff">
-<title>__TITLE__ — Kapan Agents Based Modelling documentation</title>
+<title>__TITLE__ - Kapan Agents Based Modelling documentation</title>
 <style>__STYLES__</style>
 <script>document.documentElement.classList.add('js');</script>
 </head>
