@@ -612,7 +612,7 @@
     body{background:#fff !important;color:#000 !important}
     .chartsPane{height:auto !important;overflow:visible !important;border:0 !important;
       background:#fff !important;box-shadow:none !important}
-    .chartCard, .anBlock, .analysisViews, .viewGrid, .analysisHeader, .routeMini{
+    .chartCard, .analysisViews, .viewGrid, .analysisHeader, .routeMini{
       background:#fff !important;box-shadow:none !important;border-color:#bbb !important}
     .viewGrid{grid-template-columns:1fr !important}
     .cardFoot, .cardNote, .anSub{color:#333 !important}
@@ -631,12 +631,6 @@
     .chartCard{padding:10px 12px}
   }
   /* Analysis: the live run's numbers, the same definitions as the R pipeline. */
-  .analysisCards{grid-column:1 / -1;margin:0;padding:12px 14px;border:1px solid var(--line);
-    border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
-  .analysisCards .blockTitle{margin:0 0 8px}
-  .anGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-  .anBlock{min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--paper)}
-  .anBlock h3{margin:0 0 6px;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:750}
   .anLine{margin:0 0 2px;font-size:11px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
   .anSub{margin:4px 0 0;font-size:10px;line-height:1.45;color:var(--faint)}
   .anChart{display:block;width:100%;height:auto;max-width:720px;margin:4px auto 0}
@@ -649,8 +643,7 @@
   #anExport{min-height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);
     background:var(--panel);font-size:11px;font-weight:650;cursor:pointer;color:var(--ink)}
   #anExport:hover{background:var(--chip)}
-  @media (max-width:1100px){ .anGrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
-  @media (max-width:600px){ .anGrid{grid-template-columns:1fr} #anExport{width:100%;min-height:44px} }
+  @media (max-width:600px){ #anExport{width:100%;min-height:44px} }
   .stageRow{display:flex;flex:1;min-height:0;gap:8px}
   .stageRow #stage{flex:1;min-width:0}
   .satPane{display:none;flex:1;min-width:0;position:relative;flex-direction:column;border-radius:14px;
@@ -961,7 +954,7 @@
       max-height:calc(100dvh - 210px);overflow-y:auto;
       background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);
       box-shadow:var(--shadow-md);min-width:176px}
-    body.layers-open .tog,#moreMenu .tog,#moreMenu > button{min-height:var(--tap)}
+    body.layers-open .tog,body.layers-open .useLegend .uKey,#moreMenu .tog,#moreMenu > button{min-height:var(--tap)}
     .transport button{min-height:var(--tap);padding:0 7px}
     .transport button.primary{min-width:56px}
     .simSpeedWrap{font-size:0;gap:0}
@@ -995,6 +988,7 @@
   /* Short landscape (phones held sideways): one-row header, compact dock. */
   @media (max-height:500px) and (min-width:601px){
     body{position:relative}
+    .mapLegend{display:none}
     header{position:absolute;top:calc(6px + env(safe-area-inset-top,0px));left:8px;right:8px;z-index:30;
       flex-wrap:nowrap;padding:6px 10px;gap:8px;border:1px solid var(--glass-line);border-radius:999px;
       background:var(--glass);backdrop-filter:blur(14px);box-shadow:var(--shadow-md);min-height:0}
@@ -1035,7 +1029,7 @@
       left:0;right:0;z-index:30;gap:6px;padding:10px;border-radius:18px;
       background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);
       box-shadow:var(--shadow-md);min-width:176px}
-    body.layers-open .tog,#moreMenu .tog,#moreMenu > button{min-height:var(--tap)}
+    body.layers-open .tog,body.layers-open .useLegend .uKey,#moreMenu .tog,#moreMenu > button{min-height:var(--tap)}
     .stats{position:fixed;top:calc(env(safe-area-inset-top,0px) + 66px);left:12px;z-index:24;display:flex;gap:12px;margin:0;padding:5px 10px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:12px;width:auto}
     .transport button{padding:0 8px}
     .transport button.primary{min-width:52px}

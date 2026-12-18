@@ -3192,12 +3192,6 @@ function anSvgScatter(rows, xKey, yKey, tone = "#009E73") {
     rows.map(r => `<circle cx="${sx(r[xKey]).toFixed(1)}" cy="${sy(r[yKey]).toFixed(1)}" r="3.2" fill="${tone}" opacity=".65"><title>${r[xKey]} · ${r[yKey]}</title></circle>`).join("") +
     anAxisLabels(w, h, x0, x1, y0, y1) + `</svg>`;
 }
-function anTable(head, rows) {
-  if (!rows || !rows.length) return "";
-  return `<table class="anTable"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>` +
-    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
-}
-function shortLabel(label){ return esc(String(label).replace(/^P\d_/, "")); }
 function renderAnalysis(force = false) {
   if (!$("rlCI") || !snapshot) return;
   const now = performance.now();
