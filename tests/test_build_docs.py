@@ -34,6 +34,7 @@ DOCS_SRC_FILES = [
     "results.md",
     "implementation.md",
     "simulation-guide.md",
+    "survey.md",
     "references.md",
     "roadmap.md",
 ]
@@ -48,6 +49,7 @@ PAGE_SLUGS = [
     "results",
     "implementation",
     "simulation-guide",
+    "survey",
     "references",
     "roadmap",
 ]

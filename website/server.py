@@ -101,6 +101,7 @@ DOCS_PAGES: tuple[str, ...] = (
     "results",
     "implementation",
     "simulation-guide",
+    "survey",
     "references",
     "roadmap",
 )

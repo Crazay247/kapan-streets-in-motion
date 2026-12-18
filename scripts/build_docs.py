@@ -38,6 +38,7 @@ PAGES: tuple[tuple[str, str, str], ...] = (
     ("results", "Experiments & results", "results.md"),
     ("implementation", "Implementation & reproducibility", "implementation.md"),
     ("simulation-guide", "Simulation guide", "simulation-guide.md"),
+    ("survey", "Field survey & questionnaire", "survey.md"),
     ("references", "References", "references.md"),
     ("roadmap", "Roadmap & decisions", "roadmap.md"),
 )
@@ -292,6 +293,32 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   .table-wrap th:first-child { background: var(--chip); }
   main pre { max-width: 100%; }
 }
+/* Learn-hub-style polish (2026-12-19): a friendly sans document with a
+   magenta accent, dotted sidebar entries and warm callouts, instead of the
+   Times New Roman page. Content structure is unchanged. */
+:root { --accent:#e11a6e; --accent-soft:#fbe9f1; --warn:#f0b429; --warn-soft:#fffaf0; }
+body { font-family: var(--sans); font-size: 16px; line-height: 1.7; }
+main h1, main h2, main h3 { font-family: var(--sans); letter-spacing: -.01em; }
+main h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 800; text-align: left; line-height: 1.15; }
+main h2 { border-top: 0; padding-top: 0; font-weight: 750; }
+main h3 { color: var(--ink); }
+a { color: var(--accent); text-decoration-color: transparent; }
+a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+main blockquote { border-left: 4px solid var(--warn); background: var(--warn-soft);
+                  border-radius: 0 10px 10px 0; color: var(--ink-soft); }
+nav.sidebar { border-right: 1px solid var(--line); }
+nav.sidebar a { display: flex; align-items: center; gap: 9px; border-left: 0;
+                border-radius: 10px; font-size: 14px; }
+nav.sidebar a::before { content: ""; width: 8px; height: 8px; border-radius: 50%;
+                        background: var(--accent); opacity: .5; flex: none; }
+nav.sidebar li:nth-child(5n+1) a::before { background: #f0b429; }
+nav.sidebar li:nth-child(5n+2) a::before { background: #e11a6e; }
+nav.sidebar li:nth-child(5n+3) a::before { background: #0e5aa8; }
+nav.sidebar li:nth-child(5n+4) a::before { background: #1a8f4c; }
+nav.sidebar li:nth-child(5n+5) a::before { background: #8e24aa; }
+nav.sidebar a[aria-current="page"] { background: var(--accent-soft); color: var(--ink); font-weight: 700; }
+nav.sidebar a[aria-current="page"]::before { opacity: 1; }
+main .table-wrap, main figure { border-radius: 14px; }
 """
 
 TEMPLATE = """<!DOCTYPE html>
