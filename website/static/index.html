@@ -127,9 +127,6 @@
         <label class="ctrl">Scenario
           <select id="ctrlScenario" aria-label="Scenario"></select>
         </label>
-        <label class="ctrl">Profile
-          <select id="ctrlProfile" aria-label="Pedestrian profile"></select>
-        </label>
         <label class="ctrl">Lanes
           <select id="ctrlTypology" aria-label="Street typology">
             <option value="all" selected>All lanes</option>
@@ -140,17 +137,9 @@
         </label>
         <p class="ctrlNote" id="controlsNote">Experiment, run and time-window selectors are not shown: the app keeps one live run per session, with no stored runs or per-minute series to choose from.</p>
       </div>
-      <div class="analysisNav printHidden" id="analysisNav" role="tablist" aria-label="Analysis views">
-        <button type="button" role="tab" id="navOverview" data-view="overview" aria-selected="true" aria-controls="view-overview">Overview</button>
-        <button type="button" role="tab" id="navMovement" data-view="movement" aria-selected="false" aria-controls="view-movement" tabindex="-1">Movement</button>
-        <button type="button" role="tab" id="navMorphology" data-view="morphology" aria-selected="false" aria-controls="view-morphology" tabindex="-1">Morphology</button>
-        <button type="button" role="tab" id="navBehaviour" data-view="behaviour" aria-selected="false" aria-controls="view-behaviour" tabindex="-1">Behaviour</button>
-        <button type="button" role="tab" id="navSpatial" data-view="spatial" aria-selected="false" aria-controls="view-spatial" tabindex="-1">Spatial</button>
-        <button type="button" role="tab" id="navComparison" data-view="comparison" aria-selected="false" aria-controls="view-comparison" tabindex="-1">Comparison</button>
-        <button type="button" role="tab" id="navReliability" data-view="reliability" aria-selected="false" aria-controls="view-reliability" tabindex="-1">Reliability</button>
-      </div>
+      <div class="analysisNav printHidden" id="analysisNav" role="tablist" aria-label="Analysis views"></div>
       <div class="analysisViews" id="analysisViews">
-        <section role="tabpanel" id="view-overview" aria-labelledby="navOverview">
+        <section role="tabpanel" id="view-all" aria-labelledby="nav-all">
           <div class="chartsHead" id="ovStats">
             <div class="chartStat"><span class="k">Minute</span><b id="chMinute">t + 0</b></div>
             <div class="chartStat"><span class="k">Walking</span><b id="chWalking">–</b></div>
@@ -159,10 +148,12 @@
             <div class="chartStat" id="chStrandedBox" hidden><span class="k">Stranded</span><b id="chStranded">–</b></div>
           </div>
           <p class="cardFoot" id="ovSource">Source: Mesa simulation output · Unit: walkers (pedestrians) and minutes · Scenario: the active case · Not calibrated, not validated.</p>
+
+          <h3 class="anSectionTitle">Where walkers went</h3>
           <div class="chartsGrid">
             <section class="heatCard" aria-label="Path heat in the boundary area">
               <div class="chart chartHeat" id="chartHeat">
-                <div class="chartTop"><span class="chartName">Path heat · boundary area</span><span class="chartNow" id="heatNow">–</span></div>
+                <div class="chartTop"><span class="chartName">Path heat · boundary area</span><span class="chartNow" id="heatNow">–</span><span class="statusChip" data-status="simulated" title="Simulated output from the Mesa model under documented priors - not observed behaviour.">SIMULATED</span></div>
                 <canvas id="heatChart" width="640" height="600" role="img" aria-label="Grid heat map of lane usage inside the study boundary, from the running simulation"></canvas>
                 <div class="chartKey heatKey" aria-hidden="true"><span class="kHeatFew"><i></i>few walks</span><span class="kHeatMany"><i></i>many walks</span></div>
                 <p class="heatStats" id="heatStats">top 10% of lanes carry 0% of all walking · Gini 0.00</p>
@@ -174,22 +165,22 @@
               <div id="profileCharts"></div>
             </section>
           </div>
-        </section>
-        <section role="tabpanel" id="view-movement" aria-labelledby="navMovement" hidden>
+
+          <h3 class="anSectionTitle">Movement</h3>
           <div class="viewGrid">
             <div id="mvTravel"></div>
             <div id="mvSpeed"></div>
             <div id="mvProfiles" class="spanAll"></div>
           </div>
-        </section>
-        <section role="tabpanel" id="view-morphology" aria-labelledby="navMorphology" hidden>
+
+          <h3 class="anSectionTitle">Street morphology</h3>
           <div class="viewGrid">
             <div id="moWidth"></div>
             <div id="moBetweenness"></div>
             <div id="moLanes" class="spanAll"></div>
           </div>
-        </section>
-        <section role="tabpanel" id="view-behaviour" aria-labelledby="navBehaviour" hidden>
+
+          <h3 class="anSectionTitle">Route choice</h3>
           <section class="routeChoices" aria-labelledby="routeChoicesTitle">
             <h2 id="routeChoicesTitle" class="blockTitle">Route choices <span class="foldHint" aria-hidden="true">who takes which lane</span></h2>
             <div class="routeMinis" id="routeMinis"></div>
@@ -198,23 +189,23 @@
             <div id="bhProfiles"></div>
             <div id="bhKruskal"></div>
           </div>
-        </section>
-        <section role="tabpanel" id="view-spatial" aria-labelledby="navSpatial" hidden>
+
+          <h3 class="anSectionTitle">Space</h3>
           <div class="viewGrid">
             <div id="spFlow" class="spanAll"></div>
             <div id="spCentrality"></div>
             <div id="spBottlenecks"></div>
           </div>
           <p class="viewFoot"><button type="button" class="chartExport" id="exportFlowBtn" aria-disabled="true">Export flow SVG</button></p>
-        </section>
-        <section role="tabpanel" id="view-comparison" aria-labelledby="navComparison" hidden>
+
+          <h3 class="anSectionTitle">Comparison</h3>
           <div class="viewGrid">
             <div id="cmpChart" class="spanAll"></div>
             <div id="cmpDescribe" class="spanAll"></div>
             <div id="cmpEmpty" class="spanAll"></div>
           </div>
-        </section>
-        <section role="tabpanel" id="view-reliability" aria-labelledby="navReliability" hidden>
+
+          <h3 class="anSectionTitle">Reliability</h3>
           <div class="viewGrid">
             <div id="rlCI" class="spanAll"></div>
             <div id="rlStats"></div>

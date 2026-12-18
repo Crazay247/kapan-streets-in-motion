@@ -2917,20 +2917,16 @@ function setLaneTypology(value){
   flatDirty = true;
 }
 function initAnalysisControls(){
-  const scenario = $("ctrlScenario"), profile = $("ctrlProfile"), typology = $("ctrlTypology");
-  if (!scenario || !profile || !typology) return;
+  const scenario = $("ctrlScenario"), typology = $("ctrlTypology");
+  if (!scenario || !typology) return;
   scenario.innerHTML = (meta?.cases || []).map(c =>
     `<option value="${esc(c.key)}">${esc(c.no)} · ${esc(c.name)}</option>`).join("");
-  profile.innerHTML = `<option value="">All walkers</option>` + personas.map(p =>
-    `<option value="${esc(p.label)}">${esc(p.name)}</option>`).join("");
   if (activeCase) scenario.value = activeCase.key;
-  if (isolateProfile) profile.value = isolateProfile;
   typology.value = laneTypology;
   scenario.addEventListener("change", () => {
     const c = (meta?.cases || []).find(x => x.key === scenario.value);
     if (c) runCase(c);
   });
-  profile.addEventListener("change", () => setIsolateProfile(profile.value || null));
   typology.addEventListener("change", () => setLaneTypology(typology.value));
 }
 function renderProfileBehaviour(rows){
@@ -2957,6 +2953,31 @@ function renderProfileBehaviour(rows){
       }).join("") + `</tbody></table>`
     : `<p class="cardNote" data-empty>No walker has a route yet.</p>`);
 }
+function routeCardHTML(r, params){
+  const w = params[r.p.label] || {};
+  const chosen = r.best && r.best.chosen, alt = r.best && r.best.alt;
+  const weights = `lighting ${Number(w.w_unlit ?? 0).toFixed(2)} · crowd ` +
+    `${Number(w.w_crowding ?? 0) >= 0 ? "avoids +" : "seeks "}${Number(w.w_crowding ?? 0).toFixed(2)} · ` +
+    `steps ${Math.round(Number(w.step_penalty_m ?? 0))} m`;
+  const rowsHtml = chosen
+    ? `<span><b>Chosen</b> ${Math.round(chosen.len)} m · ${Math.round(chosen.unlit)} m unlit</span>` +
+      (alt ? `<span><b>Shortest</b> ${Math.round(alt.len)} m · ${Math.round(alt.unlit)} m unlit</span>` : "")
+    : "<span>No route recorded yet.</span>";
+  // Chart on the left, its reading on the right: one card per profile
+  // (the legend used to be a separate block under all six maps).
+  const dim = isolateProfile && isolateProfile !== r.p.label ? " dim" : "";
+  return `<figure class="routeMini${dim}" style="color:${r.p.tone}">
+    ${routeMiniSVG(r.usage)}
+    <figcaption class="rLegend">
+      <div class="whyHead"><span class="pDot" style="background:${r.p.tone}"></span>
+        <b>${esc(r.p.name)}</b><span class="rCount">${r.count}</span></div>
+      <div class="rWeights">${weights}</div>
+      <div class="whyRows">${rowsHtml}</div>
+      <p class="whyText">${esc(whySentence(r.p.name, Number(w.w_unlit ?? 0), chosen || {len: 0, unlit: 0}, alt,
+        {unique: !!(r.best && r.best.unique), sampled: r.sampled, traded: r.traded}))}</p>
+    </figcaption>
+  </figure>`;
+}
 function renderRouteChoices(force = false){
   const host = $("routeMinis");
   if (!host || !meta || !snapshot) return;
@@ -2965,31 +2986,7 @@ function renderRouteChoices(force = false){
   routeState.lastRender = now;
   const {rows} = routeAnalysis();
   const params = (snapshot.params && snapshot.params.profiles) || {};
-  host.innerHTML = rows.map(r => {
-    const w = params[r.p.label] || {};
-    const chosen = r.best && r.best.chosen, alt = r.best && r.best.alt;
-    const weights = `lighting ${Number(w.w_unlit ?? 0).toFixed(2)} · crowd ` +
-      `${Number(w.w_crowding ?? 0) >= 0 ? "avoids +" : "seeks "}${Number(w.w_crowding ?? 0).toFixed(2)} · ` +
-      `steps ${Math.round(Number(w.step_penalty_m ?? 0))} m`;
-    const rowsHtml = chosen
-      ? `<span><b>Chosen</b> ${Math.round(chosen.len)} m · ${Math.round(chosen.unlit)} m unlit</span>` +
-        (alt ? `<span><b>Shortest</b> ${Math.round(alt.len)} m · ${Math.round(alt.unlit)} m unlit</span>` : "")
-      : "<span>No route recorded yet.</span>";
-    // Chart on the left, its reading on the right: one card per profile
-    // (the legend used to be a separate block under all six maps).
-    const dim = isolateProfile && isolateProfile !== r.p.label ? " dim" : "";
-    return `<figure class="routeMini${dim}" style="color:${r.p.tone}">
-      ${routeMiniSVG(r.usage)}
-      <figcaption class="rLegend">
-        <div class="whyHead"><span class="pDot" style="background:${r.p.tone}"></span>
-          <b>${esc(r.p.name)}</b><span class="rCount">${r.count}</span></div>
-        <div class="rWeights">${weights}</div>
-        <div class="whyRows">${rowsHtml}</div>
-        <p class="whyText">${esc(whySentence(r.p.name, Number(w.w_unlit ?? 0), chosen || {len: 0, unlit: 0}, alt,
-          {unique: !!(r.best && r.best.unique), sampled: r.sampled, traded: r.traded}))}</p>
-      </figcaption>
-    </figure>`;
-  }).join("");
+  host.innerHTML = rows.map(r => routeCardHTML(r, params)).join("");
   renderProfileBehaviour(rows);
 }
 // ---------------------------------------------------------------------------
@@ -3033,10 +3030,13 @@ function renderAnalysis(force = false) {
   api("/api/analysis").then(a => {
     anState.data = a;
     for (const view of ["movement", "morphology", "behaviour", "spatial", "comparison", "reliability"]) anPaintView(view, a);
+    if (profileView) renderAgentPanel(profileView, true);
   })
     .catch(e => {
       console.error(e);
-      // A failed analysis call never stops the run: its cards say so.
+      // A failed analysis call never stops the run: every card drops the
+      // previous payload instead of keeping old numbers under a new run.
+      for (const view of ["movement", "morphology", "behaviour", "spatial", "comparison", "reliability"]) anPaintView(view, {});
       for (const id of ["mvTravel", "mvSpeed", "mvProfiles"]) {
         const host = $(id);
         if (!host) continue;
@@ -3073,9 +3073,24 @@ function downloadCsv(rows, name){
   downloadBlob(url, name);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+function inlineSvgStyles(svg){
+  // A standalone SVG carries no page stylesheet: copy the computed paint of
+  // every element into the clone, or the file opens as a black blob.
+  const props = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin",
+    "stroke-dasharray", "opacity", "font-size", "font-weight", "font-family", "text-anchor"];
+  const clone = svg.cloneNode(true);
+  const src = [svg, ...svg.querySelectorAll("*")];
+  const dst = [clone, ...clone.querySelectorAll("*")];
+  src.forEach((el, i) => {
+    const cs = getComputedStyle(el);
+    dst[i].setAttribute("style", props.map(p => `${p}:${cs.getPropertyValue(p)}`).join(";"));
+  });
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  return clone;
+}
 function downloadSvg(svg, name){
   if (!svg || !svg.childElementCount) { chartToast("Nothing to export yet"); return; }
-  const xml = new XMLSerializer().serializeToString(svg);
+  const xml = new XMLSerializer().serializeToString(inlineSvgStyles(svg));
   const url = URL.createObjectURL(new Blob([xml], {type: "image/svg+xml"}));
   downloadBlob(url, name.endsWith(".svg") ? name : name + ".svg");
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -3114,11 +3129,6 @@ function analysisCsvRows(a){
   push("labels", "data", a.labels.data);
   push("labels", "note", a.labels.note);
   return rows;
-}
-function anExportCsv() {
-  const a = anState.data;
-  if (!a) return;
-  downloadCsv(analysisCsvRows(a), `kapan-analysis-${a.scenario}-t${Math.round(a.minute)}.csv`);
 }
 function exportChartsCsv() {
   const a = anState.data;
@@ -3200,6 +3210,15 @@ function renderHeat(){
   const heatBtn = $("exportHeatBtn");
   if (heatBtn) heatBtn.setAttribute("aria-disabled", String(!total));
   window.__heatDebug = {max, total, top10: +top10.toFixed(4), gini: +gini.toFixed(4)};
+  drawHeatGrid(canvas, (snapshot && snapshot.loads) || []);
+}
+// One canvas grid of the boundary area for any per-lane load array (the whole
+// run's or one profile's): the caller decides which loads, this draws them.
+function drawHeatGrid(canvas, loads){
+  if (!canvas || !meta || !flat.edges.length) return 0;
+  // A hidden canvas measures 0: do not resize its backing store to the
+  // fallback, or it comes back stretched. The charts-open repaint redraws it.
+  if (!canvas.clientWidth) return 0;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cw = canvas.clientWidth || 320, ch = canvas.clientHeight || 150;
   if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
@@ -3220,7 +3239,6 @@ function renderHeat(){
     const gy = Math.floor((by1 - utmY) / span * cells);
     return gx < 0 || gy < 0 || gx >= cells || gy >= cells ? -1 : gy * cells + gx;
   };
-  const loads = (snapshot && snapshot.loads) || [];
   for (const o of flat.edges) {
     if (!laneMatches(o.e)) continue;
     const v = loads[o.i] || 0;
@@ -3245,7 +3263,7 @@ function renderHeat(){
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("no walks yet", cw / 2, ch / 2);
-    return;
+    return 0;
   }
   for (let gy = 0; gy < cells; gy++) for (let gx = 0; gx < cells; gx++) {
     const v = grid[gy * cells + gx];
@@ -3256,6 +3274,7 @@ function renderHeat(){
   ctx.strokeStyle = "#b3402a";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(ox, oy, side, side);
+  return gmax;
 }
 // ---------------------------------------------------------------------------
 // Spatial view: the network as a map. The graduated flow map reads the same
@@ -3271,20 +3290,24 @@ function spNiceBar(pxPerM){
 }
 function graduatedLegend(max){
   if (!max) return "";
-  const t1 = Math.max(1, Math.round(max / 3)), t2 = Math.max(t1 + 1, Math.round(2 * max / 3));
+  // Ranges come from the same integer boundaries the classes use, so every
+  // swatch is a range a lane can actually have (empty classes are omitted).
+  const t1 = Math.floor(max / 3), t2 = Math.floor(2 * max / 3);
+  const cls = v => v > t2 ? 3 : v > t1 ? 2 : 1;
+  const ranges = {1: [null, null], 2: [null, null], 3: [null, null]};
+  for (let v = 1; v <= max; v++) {
+    const r = ranges[cls(v)];
+    if (r[0] == null) r[0] = v;
+    r[1] = v;
+  }
   return `<div class="graduatedLegend" aria-hidden="true">` +
-    `<span class="g1"><i></i>1-${t1}</span>` +
-    `<span class="g2"><i></i>${t1 + 1}-${t2}</span>` +
-    `<span class="g3"><i></i>${t2 + 1}+</span></div>`;
+    [1, 2, 3].filter(c => ranges[c][0] != null).map(c =>
+      `<span class="g${c}"><i></i>${ranges[c][0]}-${c === 3 ? "" : ranges[c][1]}${c === 3 ? "+" : ""}</span>`).join("") +
+    `</div>`;
 }
-function renderSpatialFlow(force = false){
-  const host = $("spFlow");
-  if (!host || !meta || !flat.edges.length || !snapshot) return;
-  const now = performance.now();
-  if (!force && now - spState.last < 3000) return;
-  spState.last = now;
+function flowMapSVG(loads, scaleId = ""){
   const [minX, maxX, minZ, maxZ] = routeMiniBounds();
-  if (!isFinite(minX)) return;
+  if (!isFinite(minX)) return {svg: "", maxLoad: 0, used: 0};
   const W = 360, pad = 10;
   const H = Math.max(180, Math.min(320,
     Math.round(W * (maxZ - minZ) / Math.max(1, maxX - minX))));
@@ -3294,7 +3317,6 @@ function renderSpatialFlow(force = false){
   const oz = (H - (maxZ - minZ) * sc) / 2 - minZ * sc;
   const X = x => (x * sc + ox).toFixed(1), Y = z => (z * sc + oz).toFixed(1);
   const poly = pts => pts.map(([x, z], k) => `${k ? "L" : "M"}${X(x)},${Y(z)}`).join("");
-  const loads = snapshot.loads || [];
   let base = "", maxLoad = 0;
   const used = [];
   for (const o of flat.edges) {
@@ -3311,27 +3333,37 @@ function renderSpatialFlow(force = false){
     return `<path class="spLane g${cls}" data-load="${v}" data-kind="${esc((o.e && o.e.kind) || "lane")}" d="${poly(o.pts)}">` +
       `<title>${esc(edgeLabel(o.i))}: ${v} walkers</title></path>`;
   }).join("");
-  spState.used = used.length;
-  const flowBtn = $("exportFlowBtn");
-  if (flowBtn) flowBtn.setAttribute("aria-disabled", String(!maxLoad));
   const barM = spNiceBar(sc), barW = barM * sc, barY = H - 8;
+  const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" ` +
+    `aria-label="Graduated lane-flow map of the study boundary: ${used.length} lanes used, peak load ${maxLoad} walkers">` +
+    `<path class="spBase" d="${base}"/>${lanes}` +
+    `<text class="spNorthTxt" x="${W - 16}" y="14" text-anchor="end">N ↑</text>` +
+    `<g${scaleId ? ` id="${scaleId}"` : ""} class="spScale"><line x1="${pad}" y1="${barY}" ` +
+      `x2="${(pad + barW).toFixed(1)}" y2="${barY}"/>` +
+      `<text x="${pad}" y="${barY - 4}">${barM} m</text></g>` +
+    `</svg>`;
+  return {svg, maxLoad, used: used.length};
+}
+function renderSpatialFlow(force = false){
+  const host = $("spFlow");
+  if (!host || !meta || !flat.edges.length || !snapshot) return;
+  const now = performance.now();
+  if (!force && now - spState.last < 3000) return;
+  spState.last = now;
+  const f = flowMapSVG(snapshot.loads || [], "spScaleBar");
+  spState.used = f.used;
+  const flowBtn = $("exportFlowBtn");
+  if (flowBtn) flowBtn.setAttribute("aria-disabled", String(!f.maxLoad));
   host.innerHTML = cardHead({
     no: "SPATIAL / 01", title: "Lane flow",
     note: "Every lane the walkers used, stroked by cumulative load; thicker means more walkers.",
     source: "Mesa simulation output", unit: "walkers per lane",
   }) +
-    `<div class="spMapWrap"><svg viewBox="0 0 ${W} ${H}" role="img" ` +
-      `aria-label="Graduated lane-flow map of the study boundary: ${used.length} lanes used, peak load ${maxLoad} walkers">` +
-      `<path class="spBase" d="${base}"/>${lanes}` +
-      `<text class="spNorthTxt" x="${W - 16}" y="14" text-anchor="end">N ↑</text>` +
-      `<g id="spScaleBar" class="spScale"><line x1="${pad}" y1="${barY}" ` +
-        `x2="${(pad + barW).toFixed(1)}" y2="${barY}"/>` +
-        `<text x="${pad}" y="${barY - 4}">${barM} m</text></g>` +
-    `</svg></div>` +
-    graduatedLegend(maxLoad) +
-    (!maxLoad ? `<p class="cardNote" data-empty>No walks yet - the flow map fills as walkers move.</p>` : "") +
+    `<div class="spMapWrap">${f.svg}</div>` +
+    graduatedLegend(f.maxLoad) +
+    (!f.maxLoad ? `<p class="cardNote" data-empty>No walks yet - the flow map fills as walkers move.</p>` : "") +
     `<p class="spFoot"><span>OpenStreetMap contributors, ODbL · EPSG:32645</span>` +
-    `<span>${used.length} lanes used${maxLoad ? ` · peak ${maxLoad}` : ""}</span></p>`;
+    `<span>${f.used} lanes used${f.maxLoad ? ` · peak ${f.maxLoad}` : ""}</span></p>`;
 }
 function decodeSnapshot(snap){
   // Wire format v2: agents are [id, x, y, profileIndex, status] rows and
@@ -3486,6 +3518,8 @@ function applySnapshot(snap, {freshRun = false} = {}){
     pathCache.clear();
     gait.clear();
     profileSeries = {};
+    anState.data = null;  // a new run must not export the previous run's tables
+    anState.last = 0;
     clearHomeTints();  // a new run starts with no houses marked
     clearAnalysisViews();  // nor with the previous run's analysis cards
   }
@@ -3551,6 +3585,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
     safe("route choices", renderRouteChoices);
     safe("spatial flow", renderSpatialFlow);
     safe("analysis", renderAnalysis);
+    safe("agent panel", () => { if (profileView) renderAgentPanel(profileView); });
   }
   const badge = $("labBadge");
   if (badge) badge.hidden = !(snap.params && snap.params.overridden);
@@ -5273,7 +5308,14 @@ function setStageView(name){
   $("tabCharts")?.setAttribute("aria-selected", String(charts));
   // The Map view is the working/analysis space (its side panel); the Charts
   // view is the clean story, so the panel steps aside for it.
-  if (charts) renderRouteChoices(true);
+  if (charts) {
+    // Repaint what can only measure itself while visible: hidden canvases
+    // otherwise keep the fallback size and stretch when shown.
+    renderRouteChoices(true);
+    renderHeat();
+    renderSpatialFlow(true);
+    if (profileView) renderAgentPanel(profileView, true);
+  }
 }
 $("tabMap")?.addEventListener("click", () => setStageView("map"));
 $("tabCharts")?.addEventListener("click", () => setStageView("charts"));
@@ -5285,25 +5327,107 @@ document.querySelector(".viewTabs")?.addEventListener("keydown", ev => {
   $(next === "map" ? "tabMap" : "tabCharts")?.focus();
 });
 // ---------------------------------------------------------------------------
-// Charts / Analysis: seven views over the live run. The navigation is a
-// tablist; each view is one tabpanel and only one is shown at a time.
+// Analysis tabs: All is one long page with every chart; each agent tab shows
+// only that agent's charts (their heat map, lane flow, route card, walk tally
+// and sparkline). Selecting an agent also isolates them on the map, so the tab
+// and the view always agree - the old Profile control now has no job.
 // ---------------------------------------------------------------------------
-const CHARTS_VIEWS = ["overview", "movement", "morphology", "behaviour",
-                      "spatial", "comparison", "reliability"];
-let chartsView = "overview";
-function setChartsView(name){
-  if (!CHARTS_VIEWS.includes(name)) name = "overview";
-  chartsView = name;
-  for (const view of CHARTS_VIEWS) {
-    const panel = $(`view-${view}`);
-    const tab = document.querySelector(`[data-view="${view}"]`);
-    if (panel) panel.hidden = view !== name;
-    if (tab) {
-      tab.setAttribute("aria-selected", String(view === name));
-      tab.tabIndex = view === name ? 0 : -1;
-    }
+let profileView = "";
+function buildProfileTabs(){
+  const nav = $("analysisNav"), views = $("analysisViews");
+  if (!nav || !views) return;
+  const tab = (label, name, tone) =>
+    `<button type="button" role="tab" id="nav-${label || "all"}" data-profile="${esc(label)}" ` +
+    `aria-selected="${label ? "false" : "true"}" aria-controls="view-${label || "all"}"` +
+    `${label ? ' tabindex="-1"' : ""}>` +
+    `${tone ? `<span class="pDot" style="background:${tone}"></span>` : ""}${esc(name)}</button>`;
+  nav.innerHTML = tab("", "All walkers", "") +
+    personas.map(p => tab(p.label, p.name, p.tone)).join("");
+  views.insertAdjacentHTML("beforeend", personas.map(p => `
+    <section role="tabpanel" id="view-${esc(p.label)}" aria-labelledby="nav-${esc(p.label)}" tabindex="0" hidden>
+      <div class="agHead"><span class="pDot" style="background:${p.tone}"></span>
+        <h3>${esc(p.name)}</h3><p class="agArch">${esc(p.archetype || "")}</p></div>
+      <div class="agStats" role="list" aria-label="${esc(p.name)}: live totals"></div>
+      <div class="viewGrid">
+        <section class="chartCard" aria-label="Where ${esc(p.name)} walked">
+          <div class="agHeat"><canvas class="agHeatCanvas" role="img" aria-label="Grid heat map of the lanes ${esc(p.name)} used"></canvas></div>
+        </section>
+        <section class="chartCard" aria-label="Lane flow for ${esc(p.name)}"><div class="agFlow"></div></section>
+      </div>
+      <div class="agRoute"></div>
+      <section class="chartCard agSparkCard" aria-label="${esc(p.name)} walking over time">
+        <h4 class="cardTitle">Walking over time</h4>
+        <svg class="agSpark" viewBox="0 0 260 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </section>
+    </section>`).join(""));
+}
+function setProfileView(label){
+  profileView = label || "";
+  for (const b of document.querySelectorAll("#analysisNav [data-profile]")) {
+    const on = b.dataset.profile === profileView;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
   }
-  if (name === "spatial") renderSpatialFlow(true);
+  const all = $("view-all");
+  if (all) all.hidden = !!profileView;
+  for (const p of personas) {
+    const sec = $(`view-${p.label}`);
+    if (sec) sec.hidden = p.label !== profileView;
+  }
+  setIsolateProfile(profileView || null);
+  if (profileView) renderAgentPanel(profileView, true);
+}
+let agRouteAt = 0;
+function renderAgentPanel(label, force = false){
+  const sec = $(`view-${label}`);
+  if (!sec || sec.hidden || !snapshot) return;
+  const p = personas.find(x => x.label === label) || {name: label, tone: "#555"};
+  const s = ((snapshot.stats && snapshot.stats.profiles) || {})[label] || {};
+  const a = anState.data || {};
+  const beh = ((a.behaviour || {}).profiles || []).find(r => r.label === label) || {};
+  const rel = ((a.reliability || {}).profiles || []).find(r => r.label === label) || {};
+  const mean = beh.mean_travel_min ?? rel.mean_travel_min ?? s.mean_travel_min;
+  const half = beh.ci95_half ?? rel.ci95_half;
+  const tiles = [
+    ["Walking now", s.active ?? "–", ""],
+    ["Arrived", s.arrived ?? "–", ""],
+    ["Mean walk", mean == null ? "–" : Number(mean).toFixed(1), "min"],
+    ["95 % half", half == null ? "–" : `± ${Number(half).toFixed(2)}`, "min"],
+    ["Median", beh.median_travel_min ?? "–", "min"],
+    ["Speed", beh.mean_speed ?? "–", "m/min"],
+    ["Unlit share", beh.unlit_share == null ? "–" : (100 * Number(beh.unlit_share)).toFixed(1), "%"],
+  ];
+  const stats = sec.querySelector(".agStats");
+  if (stats) {
+    stats.innerHTML = tiles.map(([k, v, u]) =>
+      `<div class="agTile" role="listitem"><span class="k">${k}</span>` +
+      `<b>${esc(String(v))}${u ? `<small> ${u}</small>` : ""}</b></div>`).join("");
+  }
+  const loads = (snapshot.loadsByProfile || {})[label] || [];
+  drawHeatGrid(sec.querySelector(".agHeatCanvas"), loads);
+  const flowHost = sec.querySelector(".agFlow");
+  if (flowHost) {
+    const f = flowMapSVG(loads);
+    flowHost.innerHTML = `<h4 class="cardTitle">Lane flow</h4>` +
+      `<div class="spMapWrap">${f.svg}</div>` + graduatedLegend(f.maxLoad) +
+      (!f.maxLoad ? `<p class="cardNote" data-empty>No walks yet.</p>` : "");
+  }
+  const now = performance.now();
+  const routeHost = sec.querySelector(".agRoute");
+  if (routeHost && (force || now - agRouteAt > 3000)) {
+    agRouteAt = now;
+    const row = routeAnalysis().rows.find(r => r.p.label === label);
+    routeHost.innerHTML = row && row.count
+      ? routeCardHTML(row, (snapshot.params && snapshot.params.profiles) || {})
+      : "";
+  }
+  const spark = sec.querySelector(".agSpark");
+  if (spark) {
+    const vals = profileSeries[label] || [];
+    spark.innerHTML = vals.length > 1
+      ? `<path style="stroke:${p.tone}" d="${sparkD(vals, 260, 40)}"/>`
+      : `<text x="0" y="24" style="font-size:10px;fill:var(--faint)">Walking history appears as the run advances.</text>`;
+  }
 }
 // The header's metadata is read from the same state the rest of the page
 // shows - nothing is invented when a value is missing.
@@ -5315,12 +5439,10 @@ function updateAnalysisHeader(){
     ? `${activeCase ? activeCase.name : snapshot.scenario} · seed ${snapshot.seed}`
     : "–";
   if (sc) sc.textContent = snapshot
-    ? ((meta?.cases || []).find(c => c.scenario === snapshot.scenario)?.name || snapshot.scenario)
+    ? ((meta?.cases || []).find(c => c.scenario === snapshot.scenario && c.trips === snapshot.trips)?.name || snapshot.scenario)
     : "–";
   if (st) st.textContent = $("runState")?.textContent || "Ready";
-  if (up) up.textContent = snapshot
-    ? `${fmtMinute(snapshot.minute)} · ${new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}`
-    : "–";
+  if (up) up.textContent = snapshot ? fmtMinute(snapshot.minute) : "–";
 }
 // Per-view renderers for the /api/analysis payload: each view owns its
 // containers, so a later view can never overwrite an earlier one's numbers.
@@ -5341,6 +5463,8 @@ function clearAnalysisViews(){
     movement: {travel: {bins: [], counts: []}, speed: {bins: [], counts: []}},
     behaviour: {profiles: []},
   });
+  anPaintView("morphology", {morphology: {lanes: [], width_vs_density: {rho: null, n: 0},
+    betweenness_vs_count: {rho: null, n: 0}}});
   anPaintView("behaviour", {behaviour: {kruskal: {H: null, df: null, n: 0}}});
   anPaintView("spatial", {morphology: {lanes: []}});
   anPaintView("comparison", {compare: null});
@@ -5381,7 +5505,7 @@ function anPaintView(name, payload){
       const top = [...lanes].sort((a, b) => b.count - a.count).slice(0, 10);
       host.innerHTML = cardHead({
         no: "MORPHOLOGY / 03", title: "Busiest lanes",
-        note: "The ten lanes with the most walkers, with their measured width and modelled density.",
+        note: "The ten lanes with the most walkers, with their modelled width (OSM-measured where tagged, class fallback otherwise) and density.",
         source: "Mesa simulation output", unit: "walkers · m · walkers/m²",
       }) + (top.length
         ? `<table class="anTable"><thead><tr><th>Lane</th><th>width</th><th>walkers</th>` +
@@ -5594,17 +5718,25 @@ function anPaintView(name, payload){
   }
 }
 $("analysisNav")?.addEventListener("click", ev => {
-  const tab = ev.target.closest("[data-view]");
-  if (tab) setChartsView(tab.dataset.view);
+  const tab = ev.target.closest("[data-profile]");
+  if (tab) setProfileView(tab.dataset.profile);
 });
 $("analysisNav")?.addEventListener("keydown", ev => {
+  const tabs = [...document.querySelectorAll("#analysisNav [data-profile]")];
+  if (!tabs.length) return;
+  if (ev.key === "Home" || ev.key === "End") {
+    ev.preventDefault();
+    const edge = tabs[ev.key === "Home" ? 0 : tabs.length - 1];
+    setProfileView(edge.dataset.profile);
+    edge.focus();
+    return;
+  }
   if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
   ev.preventDefault();
-  const i = CHARTS_VIEWS.indexOf(chartsView);
-  const next = CHARTS_VIEWS[(i + (ev.key === "ArrowRight" ? 1 : CHARTS_VIEWS.length - 1))
-                            % CHARTS_VIEWS.length];
-  setChartsView(next);
-  document.querySelector(`[data-view="${next}"]`)?.focus();
+  const i = Math.max(0, tabs.findIndex(t => t.dataset.profile === profileView));
+  const next = tabs[(i + (ev.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+  setProfileView(next.dataset.profile);
+  next.focus();
 });
 const phoneLayoutMQ = window.matchMedia(
   "(max-width: 600px), (max-height: 500px) and (min-width: 601px)");
@@ -5738,6 +5870,7 @@ function perfAutoDetect(){
     legend.appendChild(div);
   }
   initAnalysisControls();
+  buildProfileTabs();
 
   try { initGL(); } catch (e) {
     $("loading").textContent = "WebGL / 3D library unavailable in this browser.";

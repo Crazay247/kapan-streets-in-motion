@@ -789,20 +789,30 @@ def test_charts_pane_intrinsic_layout_markers():
 
 
 def test_charts_views_shell_markers():
-    # Seven analysis views inside the Charts pane, with the Map | Charts
-    # switch untouched and the header naming the live run.
+    # One long All page plus one tab per agent, inside the Charts pane, with
+    # the Map | Charts switch untouched and the header naming the live run.
     sim_html = _sim_sources()
-    for view in ("overview", "movement", "morphology", "behaviour",
-                 "spatial", "comparison", "reliability"):
-        assert f'id="view-{view}"' in sim_html, view
-        assert f'data-view="{view}"' in sim_html, view
     for token in ('id="analysisHeader"', 'id="analysisNav"', 'id="analysisViews"',
-                  'role="tablist"', "setChartsView", "CHARTS_VIEWS",
+                  'role="tablist"', "buildProfileTabs", "setProfileView",
                   "Pedestrian Movement Analysis",
-                  "Spatial patterns, behavioural characteristics and simulation outcomes."):
+                  "Spatial patterns, behavioural characteristics and simulation outcomes.",
+                  'id="view-all"'):
         assert token in sim_html, token
     # The Map | Charts switch survives the redesign.
     assert 'id="tabCharts"' in sim_html and 'id="tabMap"' in sim_html
+
+
+def test_profile_tabs_and_agent_panel_markers():
+    # All is one page; each agent tab repaints its own panel from that
+    # profile's share of the same snapshot (the server sends per-profile
+    # lane loads), so the tab can never show another agent's numbers.
+    sim_html = _sim_sources()
+    for token in ("renderAgentPanel", "loadsByProfile", 'class="agStats"',
+                  'class="agHeatCanvas"', "flowMapSVG", "drawHeatGrid",
+                  "routeCardHTML", "graduatedLegend"):
+        assert token in sim_html, token
+    # The seven analysis views are no longer navigation.
+    assert "CHARTS_VIEWS" not in sim_html
 
 
 def test_morphology_view_markers():
@@ -828,7 +838,7 @@ def test_behaviour_view_markers():
 def test_spatial_view_markers():
     sim_html = _sim_sources()
     for token in ('id="spFlow"', 'id="spCentrality"', 'id="spBottlenecks"',
-                  'id="spScaleBar"', "graduatedLegend", "OpenStreetMap contributors, ODbL",
+                  "spScaleBar", "graduatedLegend", "OpenStreetMap contributors, ODbL",
                   "EPSG:32645"):
         assert token in sim_html, token
 
@@ -861,13 +871,14 @@ def test_charts_views_responsive_rules():
 
 
 def test_charts_controls_are_real_only():
-    # Scenario, profile and lane typology are the only controls with data
-    # behind them; experiment / run / time-interval selectors are not shipped.
+    # Scenario and lane typology are the only select controls with data
+    # behind them (the profile lives in the tabs now); experiment / run /
+    # time-interval selectors are not shipped.
     sim_html = _sim_sources()
-    for token in ('id="ctrlScenario"', 'id="ctrlProfile"', 'id="ctrlTypology"',
+    for token in ('id="ctrlScenario"', 'id="ctrlTypology"',
                   'id="controlsNote"', "laneTypology", "setLaneTypology"):
         assert token in sim_html, token
-    for absent in ('id="ctrlExperiment"', 'id="ctrlRun"', 'id="ctrlInterval"'):
+    for absent in ('id="ctrlProfile"', 'id="ctrlExperiment"', 'id="ctrlRun"', 'id="ctrlInterval"'):
         assert absent not in sim_html, absent
 
 
@@ -923,7 +934,7 @@ def test_analysis_view_markers():
     # its tables - it must never quietly drop one of those parts. The blocks
     # now live in the seven Charts views; Reliability is their honesty home.
     sim_html = _sim_sources()
-    for token in ("rlStatement", "renderAnalysis", "anExportCsv",
+    for token in ("rlStatement", "renderAnalysis", "exportChartsCsv",
                   "/api/analysis", "not observed pedestrian behaviour"):
         assert token in sim_html, token
 

@@ -403,7 +403,7 @@
   .whyRows{display:flex;gap:10px;flex-wrap:wrap;margin-top:3px;font-size:10.5px;color:var(--muted);
     font-variant-numeric:tabular-nums}
   .whyRows b{color:var(--ink-soft);font-weight:700}
-  .whyText{margin:4px 0 0;font-size:11px;line-height:1.5;color:var(--ink-soft)}
+  .whyText{margin:4px 0 0;font-size:11.5px;line-height:1.5;color:var(--ink-soft)}
   /* ---------- Charts / Analysis: one card anatomy, one status vocabulary -- */
   .chartCard{border:1px solid var(--line);border-radius:14px;background:var(--panel);
     padding:12px 14px;min-width:0;box-shadow:var(--shadow-sm)}
@@ -411,8 +411,8 @@
   .cardTop{display:flex;align-items:center;gap:8px}
   .cardCat{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:750}
   .cardTitle{margin:0;font-size:12px;font-weight:650;color:var(--ink)}
-  .cardNote{margin:0;font-size:11px;color:var(--muted);line-height:1.45}
-  .cardFoot{margin:2px 0 0;font-size:9.5px;color:var(--faint);line-height:1.5}
+  .cardNote{margin:0;font-size:11.5px;color:var(--muted);line-height:1.5}
+  .cardFoot{margin:2px 0 0;font-size:10px;color:var(--faint);line-height:1.5}
   /* The chip is deliberately quiet, and no status is styled brighter than
      SIMULATED: the honesty labels can never look more credible than reality. */
   .statusChip{margin-left:auto;font-size:8.5px;letter-spacing:.1em;font-weight:750;color:var(--muted);
@@ -442,8 +442,8 @@
   .analysisNav{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);
     padding:0 2px;margin-bottom:10px;scrollbar-width:none}
   .analysisNav::-webkit-scrollbar{display:none}
-  .analysisNav button{flex:none;border:0;background:none;font:inherit;font-size:11px;font-weight:650;
-    color:var(--muted);padding:8px 10px 7px;border-bottom:2px solid transparent;cursor:pointer;
+  .analysisNav button{flex:none;border:0;background:none;font:inherit;font-size:11.5px;font-weight:650;
+    color:var(--muted);padding:8px 12px 7px;border-bottom:2px solid transparent;cursor:pointer;
     white-space:nowrap}
   .analysisNav button:hover{color:var(--ink)}
   .analysisNav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brick)}
@@ -476,6 +476,30 @@
     border-bottom:1px solid var(--line);font-size:10px;font-variant-numeric:tabular-nums}
   .spRank li:last-child{border-bottom:0}
   .spRank .spName{color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* Analysis tabs: All + one per agent, each with the map legend's dot. */
+  .analysisNav button .pDot{display:inline-block;width:8px;height:8px;margin-right:5px;
+    border-radius:50%;vertical-align:middle}
+  .anSectionTitle{margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line);
+    font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:750}
+  .anSectionTitle:first-of-type{margin-top:8px}
+  /* Agent tab: only this agent's charts, the same card anatomy as the All page. */
+  .agHead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .agHead h3{margin:0;font-size:15px;font-weight:750;color:var(--ink)}
+  .agHead .pDot{width:10px;height:10px;border-radius:50%}
+  .agArch{margin:0;font-size:10.5px;color:var(--muted)}
+  .agStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0 0 12px}
+  .agTile{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 10px;min-width:0}
+  .agTile .k{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--faint);font-weight:700}
+  .agTile b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .agTile small{font-size:9.5px;color:var(--muted);font-weight:600}
+  .agHeatCanvas{display:block;width:100%;aspect-ratio:16/15}
+  .agFlow h4,.agSparkCard h4{margin:0 0 4px;font-size:10px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--muted);font-weight:750}
+  .agRoute{margin:12px 0}
+  .agRoute .routeMini{max-width:760px}
+  .agSpark{display:block;width:100%;height:44px}
+  .agSpark path{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}
   /* Chart exports: a quiet button per source, disabled until the source has data. */
   .chartExport{min-height:26px;margin-top:8px;padding:0 10px;border-radius:999px;border:1px solid var(--line-2);
     background:var(--panel);color:var(--muted);font:inherit;font-size:9.5px;font-weight:650;cursor:pointer}
@@ -488,7 +512,8 @@
   @media print{
     /* Paper is the chart, not the app: chrome and controls out, white
        surfaces in, and every card keeps its caption and source line. */
-    .printHidden, .chartExport, #chartToast{display:none !important}
+    .printHidden, .chartExport, #anExport, #chartToast{display:none !important}
+    .chartCard, .agTile, .routeMini{break-inside:avoid}
     body{background:#fff !important;color:#000 !important}
     .chartsPane{height:auto !important;overflow:visible !important;border:0 !important;
       background:#fff !important;box-shadow:none !important}
@@ -502,9 +527,11 @@
     /* The seven views are a reading surface on phones: the nav scrolls,
        the controls share two rows, cards stack and controls keep 44 px. */
     .analysisNav{display:flex;overflow-x:auto}
+    .analysisNav button{min-height:44px}
     .analysisControls{gap:6px 10px}
     .analysisControls .ctrl{flex:1 1 46%}
     .ctrl select{min-height:44px}
+    .chartExport{min-height:44px}
     .viewGrid{grid-template-columns:1fr}
     .chartCard{padding:10px 12px}
   }
@@ -516,9 +543,9 @@
   .anBlock{min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--paper)}
   .anBlock h3{margin:0 0 6px;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:750}
   .anLine{margin:0 0 2px;font-size:11px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
-  .anSub{margin:4px 0 0;font-size:9.5px;line-height:1.4;color:var(--faint)}
+  .anSub{margin:4px 0 0;font-size:10px;line-height:1.45;color:var(--faint)}
   .anChart{display:block;width:100%;height:auto;margin-top:4px}
-  .anTable{width:100%;border-collapse:collapse;font-size:10px;font-variant-numeric:tabular-nums}
+  .anTable{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
   .anTable th{text-align:left;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line);padding:2px 4px}
   .anTable td{padding:2px 4px;border-bottom:1px dashed var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
   .anTable tr:last-child td{border-bottom:0}
