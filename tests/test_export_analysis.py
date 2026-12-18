@@ -65,6 +65,15 @@ def test_tidy_tables_have_the_r_pipeline_contract(exported):
     summary = pd.read_csv(exported / "processed" / "experiment_summary.csv")
     assert len(summary) == 1 and summary["seed"].eq(0).all()
 
+    # The four walking criteria, one row per run.
+    criteria = pd.read_csv(exported / "processed" / "evaluation_criteria.csv")
+    for column in ("incoherence_deg", "coverage_share", "completion_share",
+                   "completion_within_30min", "pace_m_per_min"):
+        assert column in criteria.columns, column
+    assert len(criteria) == 1
+    assert 0 <= criteria["coverage_share"].iloc[0] <= 1
+    assert 0 <= criteria["completion_share"].iloc[0] <= 1
+
 
 def test_street_attributes_are_complete_and_georeferenced(exported):
     streets = pd.read_csv(exported / "processed" / "street_attributes.csv")

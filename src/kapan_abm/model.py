@@ -639,6 +639,19 @@ class KapanModel(mesa.Model):
                 continue
             u, v = agent._seg
             seen[(u, v) if u <= v else (v, u)] += 1
+        # Heading variation per walker (the walking literature's
+        # "incoherence"): sums only, exported separately so trips.csv keeps
+        # its format. Degrees, linear SD - a circular caveat is documented.
+        for agent in self._all_pedestrians:
+            if agent.arrived or agent.stranded or agent._seg is None:
+                continue
+            hx, hy = getattr(agent, "heading", (0.0, 0.0))
+            if not (hx or hy):
+                continue  # no direction yet: do not count a fake 0 degree
+            hdg = math.degrees(math.atan2(hx, hy))  # the viewer's yaw convention
+            agent._heading_n = getattr(agent, "_heading_n", 0) + 1
+            agent._heading_sum = getattr(agent, "_heading_sum", 0.0) + hdg
+            agent._heading_sq = getattr(agent, "_heading_sq", 0.0) + hdg * hdg
         for key, n in seen.items():
             self.pedestrian_minutes[key] += n * dt
             if n > self.peak_pedestrians.get(key, 0):
@@ -711,6 +724,28 @@ class KapanModel(mesa.Model):
 
     def timeseries(self) -> pd.DataFrame:
         return self.datacollector.get_model_vars_dataframe()
+
+    def heading_stats(self) -> pd.DataFrame:
+        """Per-walker heading variation (degrees), one row per sampled walker.
+
+        ``heading_sd_deg`` is the linear standard deviation of the heading
+        samples - the paper convention (Wozniak & Dziecielski 2023) - not a
+        circular statistic, so a walker crossing the 0/360 seam reads as high
+        variation; treat it as a comparative indicator only.
+        """
+        rows = []
+        for agent in self._all_pedestrians:
+            n = getattr(agent, "_heading_n", 0)
+            if not n:
+                continue
+            mean = agent._heading_sum / n
+            var = max(0.0, agent._heading_sq / n - mean * mean)
+            rows.append({"agent_id": agent.unique_id,
+                         "heading_mean_deg": round(mean, 3),
+                         "heading_sd_deg": round(math.sqrt(var), 3),
+                         "heading_n": int(n)})
+        return pd.DataFrame(rows, columns=["agent_id", "heading_mean_deg",
+                                           "heading_sd_deg", "heading_n"])
 
     def trajectory_table(self) -> pd.DataFrame:
         """Per-tick positions, empty unless ``record_trajectories=True``.

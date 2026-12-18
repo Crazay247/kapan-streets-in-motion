@@ -13,7 +13,8 @@ read_export <- function(root = EXPORT_ROOT) {
     edges_seed = read_one("raw", "edges_by_seed.csv"),
     edges      = read_one("processed", "edges_mean.csv"),
     streets    = read_one("processed", "street_attributes.csv"),
-    runs       = read_one("processed", "experiment_summary.csv")
+    runs       = read_one("processed", "experiment_summary.csv"),
+    criteria   = read_one("processed", "evaluation_criteria.csv")
   )
   traj <- file.path(root, "raw", "trajectories.csv")
   d$trajectories <- if (file.exists(traj)) read_one("raw", "trajectories.csv") else NULL

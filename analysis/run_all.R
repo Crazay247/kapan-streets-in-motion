@@ -11,7 +11,8 @@ BASE <- if (length(file_arg)) dirname(normalizePath(sub("^--file=", "", file_arg
 source(file.path(BASE, "R", "setup.R"))
 for (f in c("import_data.R", "movement_analysis.R", "morphology_analysis.R",
             "behavioural_analysis.R", "scenario_comparison.R",
-            "uncertainty_analysis.R", "spatial_analysis.R", "generate_report.R")) {
+            "uncertainty_analysis.R", "spatial_analysis.R",
+            "criteria_analysis.R", "generate_report.R")) {
   source(file.path(BASE, "R", f))
 }
 
@@ -24,7 +25,8 @@ results <- list(
   behaviour   = behavioural_analysis(k),
   scenario    = scenario_comparison(k),
   uncertainty = uncertainty_analysis(k),
-  spatial     = spatial_analysis(k)
+  spatial     = spatial_analysis(k),
+  criteria    = criteria_analysis(k)
 )
 generate_report(k, results, name = paste0("report_", basename(EXPORT_ROOT)))
 writeLines(capture.output(sessionInfo()), file.path(REP_DIR, "session_info.txt"))

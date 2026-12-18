@@ -238,6 +238,31 @@ def main(argv: list[str] | None = None) -> int:
     attrs = street_attributes(nodes)
     write("processed/street_attributes.csv", attrs)
 
+    # The four walking criteria (Wozniak & Dziecielski 2023, Journal of
+    # Simulation 17(4)): incoherence (heading SD), coverage (share of the
+    # network walked), completion (share arriving, and within 30 min) and
+    # pace (mean speed). One row per run; the R pipeline averages by scenario.
+    heads = pd.concat(frames["headings"], ignore_index=True) if frames["headings"] else pd.DataFrame()
+    trips_all = pd.concat(frames["trips"], ignore_index=True)
+    criteria = []
+    for run_id, group in trips_all.groupby("run_id"):
+        head = heads[heads["run_id"] == run_id] if not heads.empty else heads
+        edges_run = edges[edges["run_id"] == run_id]
+        times = group["travel_min"].dropna()
+        criteria.append({
+            "run_id": run_id,
+            "scenario_id": group["scenario_id"].iloc[0],
+            "seed": int(group["seed"].iloc[0]),
+            "n_walkers": int(len(group)),
+            "incoherence_deg": round(float(head["heading_sd_deg"].mean()), 3) if len(head) else None,
+            "coverage_share": round(len(edges_run) / max(len(attrs), 1), 4),
+            "completion_share": round(float(group["arrived"].mean()), 4),
+            "completion_within_30min": round(float((times <= 30).mean()), 4) if len(times) else 0.0,
+            "pace_m_per_min": round(float(
+                (group["travelled_m"] / group["travel_min"].clip(lower=1e-9)).mean()), 3),
+        })
+    write("processed/evaluation_criteria.csv", pd.DataFrame(criteria))
+
     record = provenance.experiment_record(
         experiment_id=exp_id,
         kind="analysis_export",

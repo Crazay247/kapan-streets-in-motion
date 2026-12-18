@@ -80,6 +80,18 @@ def test_trajectory_table_shape_and_stride():
     assert table["profile"].notna().all()
 
 
+def test_heading_stats_are_per_walker_and_bounded():
+    model = _run(6)
+    heading = model.heading_stats()
+    assert list(heading.columns) == ["agent_id", "heading_mean_deg",
+                                     "heading_sd_deg", "heading_n"]
+    assert len(heading) >= 1
+    assert (heading["heading_n"] > 0).all()
+    assert heading["heading_mean_deg"].between(-180, 180).all()
+    # Linear SD of a heading in degrees can never be negative or > 180.
+    assert heading["heading_sd_deg"].between(0, 180).all()
+
+
 def test_edge_metadata_and_profile_tables():
     model = _run(4)
     edges = model.edge_counts()
