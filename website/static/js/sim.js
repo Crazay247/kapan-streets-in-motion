@@ -5440,29 +5440,32 @@ if (flatCanvas) {
 // case's event minutes (the closure itself is the model's aftershock).
 let quakeUntil = 0;
 let quakeSeen = new Set();
-function quakeShake(now){
+function quakeOffset(now){
   const events = (activeCase && activeCase.events) || [];
   if (events.length && snapshot) {
     for (const e of events) {
       const key = `${e.minute}|${e.u}|${e.v}`;
       if (quakeSeen.has(key) || snapshot.minute < e.minute) continue;
       quakeSeen.add(key);
-      quakeUntil = now + 2600;
+      quakeUntil = now + 3400;
       const banner = $("banner");
       if (banner) {
         banner.textContent = `Aftershock · t + ${e.minute} min`;
         banner.style.display = "block";
         setTimeout(() => {
           if (banner.textContent.startsWith("Aftershock")) banner.style.display = "none";
-        }, 2200);
+        }, 3000);
       }
     }
   }
-  if (now >= quakeUntil) return;
-  const amp = 0.9 * (1 - (quakeUntil - now) / 2600);  // decays over the jolt
-  camera.position.x += (Math.random() - 0.5) * amp;
-  camera.position.y += (Math.random() - 0.5) * amp * 0.6;
-  camera.position.z += (Math.random() - 0.5) * amp;
+  if (now >= quakeUntil) return new THREE.Vector3();
+  // A strong jolt that decays: metres of camera offset, applied for the draw
+  // and subtracted right after it, so the camera never drifts.
+  const amp = 3.4 * (1 - (quakeUntil - now) / 3400);
+  return new THREE.Vector3(
+    (Math.random() - 0.5) * amp,
+    (Math.random() - 0.5) * amp * 0.7,
+    (Math.random() - 0.5) * amp);
 }
 function tick(now){
   // One failed frame must not stop the loop (reportFailure says what broke).
@@ -5524,8 +5527,10 @@ function tick(now){
     if (cameraMoving || playing || interpolating || followId !== null ||
         now - lastSnapshotAt < 1600 || forceRenderFrames > 0) {
       updatePeople(now);
-      quakeShake(now);
+      const shake = quakeOffset(now);
+    camera.position.add(shake);
     if (!glLost) renderer.render(scene, camera);
+    camera.position.sub(shake);
       __kapanPerf.renders++;
     }
     if (forceRenderFrames > 0) forceRenderFrames--;

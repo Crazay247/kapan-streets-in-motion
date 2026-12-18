@@ -938,7 +938,7 @@ def test_earthquake_case_markers():
     # shakes the 3D view when one lands; it is a labelled diagnostic, not
     # a seismic model.
     sim_html = _sim_sources()
-    for token in ("quakeShake", "Aftershock", "quakeSeen"):
+    for token in ("quakeOffset", "Aftershock", "quakeSeen", "camera.position.sub(shake)"):
         assert token in sim_html, token
     assert "runEvents = (c.events || [])" in sim_html
 
