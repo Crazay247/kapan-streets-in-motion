@@ -575,8 +575,9 @@ def test_cases_carry_outcome_names_and_briefs(client):
     cases = {c["key"]: c for c in meta["cases"]}
     assert cases["midday"]["name"] == "Normal day"
     assert cases["evening"]["name"] == "Night"
-    # Day and night only for now (author decision).
-    assert list(cases) == ["midday", "evening"]
+    # Day and night, plus the earthquake diagnostic (author decisions).
+    assert list(cases) == ["midday", "evening", "earthquake"]
+    assert cases["earthquake"]["name"] == "Earthquake"
     for case in cases.values():
         assert case["name"] and case["brief"] and case["watch"]
         # The button is one outcome label: the old second descriptor line is gone.
