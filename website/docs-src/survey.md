@@ -34,6 +34,31 @@ Each task shows: route A/B with a small schematic bar (length, a light icon,
 steps, a slope arrow), and the question *"Which would you take?"* plus a
 five-point comfort rating for the unchosen option.
 
+### The task set (paste-ready)
+
+All tasks share one origin and destination, 400 m apart in a straight line.
+Route A is the reference in every task, so the pairs isolate one trade-off
+each. Put one task per screen in the form tool.
+
+| # | Time | Route A (reference) | Route B | What it estimates |
+|---|---|---|---|---|
+| 1 | Midday | 450 m, fully lit, no steps, flat | 500 m (+11 %), fully lit | `w_length` (baseline: do people care at all?) |
+| 2 | Midday | 450 m, fully lit, no steps, flat | 560 m (+25 %), fully lit | length sensitivity (curve shape) |
+| 3 | Midday | 450 m, fully lit, no steps, flat | 450 m, a 120 m unlit stretch | `w_unlit`, mild |
+| 4 | Midday | 450 m, fully lit, no steps, flat | 450 m, fully unlit | `w_unlit`, strong |
+| 5 | Midday | 450 m, fully lit, no steps, flat | 450 m, one stepped passage (30 m of steps) | `step_penalty_m` |
+| 6 | Midday | 450 m, fully lit, no steps, flat | 450 m, flat, then an 8 % climb | `w_uphill` |
+| 7 | After dark | 450 m, lit, a steady flow of passers-by | 450 m, unlit, a group of about six people standing at an alley entrance | night safety: crowd as reassurance vs threat |
+| 8 | After dark | 450 m, unlit, empty | 500 m (+11 %), lit, a few passers-by | `w_unlit` at night plus the cost of a lit detour |
+
+After each task, one fixed question: *"How comfortable would you feel walking
+the route you did not choose?"* (1 not at all - 5 very).
+
+The two evening tasks are deliberately worded with neutral descriptions
+("a group of about six people standing at an alley entrance"): the survey
+estimates how people read that situation, it does not assert who is
+threatening.
+
 ### Draft question (paste-ready)
 
 > **Consent.** This is a student research survey about walking choices in
