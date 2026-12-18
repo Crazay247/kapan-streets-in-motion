@@ -1,4 +1,4 @@
-# Kapan — Streets in Motion (live 3D Mesa website)
+# Kapan Agents Based Modelling Simulation (live 3D Mesa website)
 
 A pure-simulation website for the thesis: no literature, no long report — the
 actual Mesa model (`src/kapan_abm`) runs server-side and this page drives it

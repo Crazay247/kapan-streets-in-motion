@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kapan streets in motion">
-  <title>Kapan — Streets in Motion</title>
+  <title>Kapan Agents Based Modelling</title>
   <rect x="2" y="2" width="60" height="60" rx="14" fill="#171613"/>
   <polyline points="11,45 20,39 29,41 38,34 47,27 53,21" fill="none" stroke="#f5f4ef" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
   <circle cx="11" cy="45" r="5.2" fill="#0072B2" stroke="#f5f4ef" stroke-width="1.4"/>

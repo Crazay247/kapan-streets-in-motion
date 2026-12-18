@@ -152,7 +152,7 @@ CORE_BOX_WGS84 = geo.CORE_BOX_WGS84
 
 # docs_url=None: /docs serves the research documentation pages (below),
 # not FastAPI's Swagger UI, which is unused by this demo.
-app = FastAPI(title="Kapan Pedestrian ABM — live Mesa simulation", docs_url=None)
+app = FastAPI(title="Kapan Agents Based Modelling Simulation", docs_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 

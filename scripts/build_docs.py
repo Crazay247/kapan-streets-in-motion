@@ -301,14 +301,14 @@ TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#ffffff">
-<title>__TITLE__ — Kapan Streets in Motion documentation</title>
+<title>__TITLE__ — Kapan Agents Based Modelling documentation</title>
 <style>__STYLES__</style>
 <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
-  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan — Streets in Motion</span>
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan Agents Based Modelling</span>
   <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
   <nav aria-label="Site">
     <a href="/">Simulation</a>

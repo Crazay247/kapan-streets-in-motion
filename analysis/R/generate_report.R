@@ -17,7 +17,7 @@ generate_report <- function(k, results, name = "analysis_report") {
   sc <- paste(unique(as.character(k$trips$scenario_id)), collapse = ", ")
 
   md <- c(
-    "# Kapan - Streets in Motion: analysis report",
+    "# Kapan Agents Based Modelling Simulation: analysis report",
     "",
     sprintf("Experiment: `%s`  ", basename(EXPORT_ROOT)),
     sprintf("Scenarios: %s  ", sc),
@@ -122,7 +122,7 @@ generate_report <- function(k, results, name = "analysis_report") {
     "<style>body{font-family:Georgia,serif;max-width:900px;margin:3em auto;padding:0 1em;color:#1b1712;line-height:1.55}",
     "pre{background:#f6f4ef;padding:.7em;overflow:auto;font-size:.8em}figcaption{color:#666;font-size:.85em}",
     "h2{border-bottom:1px solid #ddd;padding-bottom:.2em}</style></head><body>",
-    "<h1>Kapan - Streets in Motion: analysis report</h1>",
+    "<h1>Kapan Agents Based Modelling Simulation: analysis report</h1>",
     sprintf("<p>Experiment <code>%s</code> - scenarios %s - %d runs.</p>",
             basename(EXPORT_ROOT), sc, nrow(k$runs)),
     "<p><b>Simulated output under documented priors; not observed pedestrian behaviour.</b></p>",

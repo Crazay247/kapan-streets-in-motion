@@ -4044,7 +4044,7 @@ function exportFigure(){
   ctx.font = "700 52px sans-serif";
   const labSuffix = snapshot.params && snapshot.params.overridden ? " (modified priors — parameter lab)" : "";
   ctx.fillText(
-    `Kapan — Streets in Motion · ${snapshot.scenario} · seed ${snapshot.seed} · t + ${Math.round(snapshot.minute)} min${labSuffix}`,
+    `Kapan Agents Based Modelling Simulation · ${snapshot.scenario} · seed ${snapshot.seed} · t + ${Math.round(snapshot.minute)} min${labSuffix}`,
     70, H - barH + 95);
   ctx.font = "44px sans-serif";
   const terrain = meta.terrain || {};
