@@ -67,6 +67,7 @@
 
   /* ---------- cases ---------- */
   .cases{display:grid;grid-template-columns:1fr;gap:4px}
+  #casesTitle[hidden]{display:none}
   /* Phones: the two scenario buttons share one line (short one-word names). */
   @media (max-width:600px){ .cases{grid-template-columns:repeat(2,minmax(0,1fr))} }
   .case{display:flex;align-items:center;gap:7px;text-align:left;width:100%;
@@ -78,6 +79,14 @@
     font-variant-numeric:tabular-nums;line-height:1.15}
   .case .ct{display:block;min-width:0}
   .case .ct b{display:block;font-size:11.2px;line-height:1.24;font-weight:650}
+  .cShort{display:none}
+  /* The phone layout moves the cases into the dock (layoutPhoneBar): there
+     they are compact chips without numbers, and the short label shows. */
+  .transport .cases{display:flex;gap:4px}
+  .transport .case{width:auto;min-height:var(--tap);padding:0 8px;gap:5px}
+  .transport .case .no{display:none}
+  .transport .case .cFull{display:none}
+  .transport .case .cShort{display:inline}
   .case.active{border-color:var(--ink);background:var(--ink);color:#fff;
     box-shadow:0 6px 16px -8px rgba(23,22,19,.45)}
   .case.active .no{color:rgba(255,255,255,.55)}
@@ -274,6 +283,9 @@
   .stagebar button:focus-visible{outline-offset:1px}
   .stagebar .segSep{width:1px;height:14px;background:var(--line-2);margin:0 4px;flex:none}
   .stagebar button.viewBtn{font-weight:750;letter-spacing:.04em}
+  /* The presets are one wrapper so a phone can float them; on wider screens
+     display:contents keeps them as plain flex items of the bar. */
+  .camPresets{display:contents}
   /* ---------- flat 2D map view ---------- */
   /* The same live simulation drawn north-up on a canvas: no second model.
      Opaque, above the WebGL canvas, which stays alive but unrendered. */
@@ -450,6 +462,8 @@
   .analysisNav button:hover{color:var(--ink)}
   .analysisNav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brick)}
   .analysisNav button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+  /* Phones show the short label; desktop keeps the full name. */
+  .tabShort{display:none}
   .analysisViews{display:flex;flex-direction:column;gap:14px;min-width:0}
   .analysisViews [role="tabpanel"]{min-width:0}
   .analysisViews [role="tabpanel"][hidden]{display:none}
@@ -640,16 +654,24 @@
     .statusChip{border:1px solid #666 !important;color:#000 !important;background:#fff !important}
   }
   @media (max-width:600px){
-    /* The seven views are a reading surface on phones: the nav scrolls,
-       the controls share two rows, cards stack and controls keep 44 px. */
-    .analysisNav{display:flex;overflow-x:auto}
-    .analysisNav button{min-height:44px}
+    /* The seven tabs share one line - no horizontal scroll: short labels,
+       equal cells, 44 px tall. */
+    .analysisNav{display:flex;overflow-x:visible;gap:1px}
+    .analysisNav button{flex:1 1 0;min-width:0;min-height:44px;justify-content:center;
+      padding:0 2px;font-size:10px;gap:0}
+    .analysisNav button .pDot{width:6px;height:6px;margin-right:3px}
+    .tabFull{display:none}
+    .tabShort{display:inline}
     .analysisControls{gap:6px 10px}
     .analysisControls .ctrl{flex:1 1 46%}
     .ctrl select{min-height:44px}
     .chartExport{min-height:44px}
     .viewGrid{grid-template-columns:1fr}
     .chartCard{padding:10px 12px}
+  }
+  @media (max-width:360px){
+    .analysisNav button{font-size:9px}
+    .analysisNav button .pDot{display:none}
   }
   /* Analysis: the live run's numbers, the same definitions as the R pipeline. */
   .anLine{margin:0 0 2px;font-size:11px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
@@ -732,10 +754,11 @@
   #togglesGroup .tog:hover,#moreMenu .tog:hover,#moreMenu > button:hover{background:var(--chip);border-color:var(--line)}
   #moreMenu .modeGroup{display:flex;align-items:center;gap:4px;padding:2px 4px}
   #moreMenu .speed{display:flex}
-  /* On phones the toggles are moved into More (one bar item fewer); they
-     then read as a plain group inside the menu. */
-  #moreMenu #togglesGroup{display:flex;position:static;min-width:0;max-height:none;overflow:visible;
-    gap:4px;padding:0;border:0;background:transparent;box-shadow:none}
+  /* In the phone sheet's Layers fold the toggles read as a plain group: the
+     popover rules above only show them while layers-open, so this wins by
+     specificity wherever they are hosted. */
+  #layersHost #togglesGroup{display:flex;position:static;min-width:0;max-height:none;overflow:visible;
+    flex-wrap:wrap;gap:4px;padding:0;border:0;background:transparent;box-shadow:none}
   #layersBtn[hidden]{display:none}
   #camBtn{display:none}
   #moreMenu .moreLabel{flex:1;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
@@ -912,13 +935,20 @@
     .stageRow{flex:1;min-height:0}
     #stage{flex:1 1 auto;height:auto;min-height:0;border-radius:0;border:0;box-shadow:none;touch-action:none}
     .stagebar{left:auto;right:8px;top:calc(env(safe-area-inset-top,0px) + 104px);bottom:auto;
-      display:grid;grid-template-columns:repeat(2,var(--tap));gap:4px;padding:5px;border-radius:18px;max-width:none;overflow:visible}
-    .stagebar button{min-width:var(--tap);padding:0 2px}
+      display:flex;align-items:center;gap:4px;padding:4px;border-radius:14px;max-width:none;overflow:visible}
+    .stagebar button{min-width:var(--tap);min-height:var(--tap);padding:0 4px}
     .stagebar .segSep{display:none}
-    /* One camera button; the presets appear only after tapping it. */
-    #camBtn{display:inline-flex;align-items:center;justify-content:center}
-    #viewOrbit,#viewTop,#viewStreet,#viewFollow{display:none}
-    body.cam-open #viewOrbit,body.cam-open #viewTop,body.cam-open #viewStreet,body.cam-open #viewFollow{display:block}
+    /* One row: 3D | 2D | View. The presets float under it instead of growing
+       the bar into a tall stack over the map. */
+    #camBtn{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+    #camBtn::after{content:"▾";font-size:9px;line-height:1}
+    .camPresets{display:none}
+    body.cam-open .camPresets{display:grid;grid-template-columns:repeat(2,var(--tap));gap:4px;
+      position:absolute;top:calc(100% + 6px);right:0;padding:4px;border-radius:14px;
+      background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);
+      box-shadow:var(--shadow-md)}
+    body.cam-open #camBtn{background:var(--ink);color:#fff}
+    body.cam-open .northArrow{display:none}
     #tiltUpBtn,#tiltDownBtn{display:none}
     #figureBtn{display:none}
     .northArrow{top:calc(env(safe-area-inset-top,0px) + 160px);right:8px}
@@ -978,6 +1008,11 @@
       .stat .v{font-size:11px}
       .stat .k{font-size:7.5px}
       .viewTabs button{padding:4px 8px;font-size:10px}
+      /* 320: the dock row (Play, three cases, speed, More) needs ~45px less. */
+      .dock .transport .case{padding:0 4px;gap:2px;font-size:10px}
+      .dock .transport button.primary{min-width:44px}
+      .dock .simSpeedWrap select{min-width:40px;padding:0 2px}
+      .dock{gap:3px;padding-left:6px;padding-right:6px}
     }
     .dock>*{min-width:0}
     .transport{display:contents}
@@ -988,6 +1023,17 @@
       background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);
       box-shadow:var(--shadow-md);min-width:176px}
     body.layers-open .tog,body.layers-open .useLegend .uKey,#moreMenu .tog,#moreMenu > button{min-height:var(--tap)}
+    /* More is a small grid now: Reset, Step, Download, ?, Agents, Performance.
+       Camera speed and the Day/Night quick view are dropped (the cases sit on
+       the dock) and the layer toggles moved into the sheet. */
+    body.more-open #moreMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    #moreMenu .speed,#moreMenu .modeGroup,#moreMenu #figureBtn{display:none}
+    /* Layers in the sheet: one fold, two columns of chips. */
+    #layersBlock{margin-top:12px}
+    #layersBlock[hidden]{display:none}
+    #layersHost #togglesGroup{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px 0}
+    #layersHost .tog{min-height:var(--tap);justify-content:flex-start}
+    #layersHost .useLegend{grid-column:1/-1}
     .transport button{min-height:var(--tap);padding:0 7px}
     .transport button.primary{min-width:56px}
     .simSpeedWrap{font-size:0;gap:0}
@@ -997,7 +1043,7 @@
     .simSpeedWrap{min-width:var(--tap)}
     /* One compact row: the three headline numbers (stranded appears only
        when it is above zero). */
-    .stats{position:fixed;top:calc(env(safe-area-inset-top,0px) + 72px);left:12px;z-index:24;display:flex;align-items:center;gap:0;margin:0;padding:3px 9px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:999px;width:auto;max-width:calc(100% - 16px)}
+    .stats{position:fixed;top:calc(env(safe-area-inset-top,0px) + 166px);left:12px;z-index:24;display:flex;align-items:center;gap:0;margin:0;padding:3px 9px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:999px;width:auto;max-width:calc(100% - 16px)}
     .stat{padding:0 8px;border-left:1px solid var(--line);min-width:0}
     .stat:first-child{border-left:0;padding-left:0}
     .stat .k{font-size:8px;letter-spacing:.08em}

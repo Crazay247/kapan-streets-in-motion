@@ -55,6 +55,10 @@
         <div id="agentPanelBody"></div>
       </section>
     </details>
+    <details class="foldable" id="layersBlock" hidden>
+      <summary class="blockTitle">Map layers</summary>
+      <div id="layersHost"></div>
+    </details>
     <p class="dataNote">Map: OpenStreetMap; lighter buildings ML-inferred (Microsoft, not surveyed). Trees &amp; contours illustrative. Behaviour: expert priors, not measured.</p>
 
     <section class="lab" id="labPanel" aria-labelledby="labTitle" hidden>
@@ -83,11 +87,13 @@
         <button type="button" id="view3dBtn" class="viewBtn active" aria-pressed="true" title="3D view">3D</button>
         <button type="button" id="view2dBtn" class="viewBtn" aria-pressed="false" title="2D map view">2D</button>
         <span class="segSep" aria-hidden="true"></span>
-        <button id="camBtn" type="button" aria-expanded="false" aria-controls="viewOrbit viewTop viewStreet viewFollow" title="Camera views">View</button>
+        <button id="camBtn" type="button" aria-expanded="false" aria-controls="camPresets" title="Camera views">View</button>
+        <div class="camPresets" id="camPresets">
         <button id="viewOrbit" type="button" title="Orbit view (key 1)">Orbit</button>
         <button id="viewTop" type="button" title="Plan view (key 2)">Plan</button>
         <button id="viewStreet" type="button" title="Block view (key 3)">Block</button>
         <button id="viewFollow" type="button" title="Follow a walking agent" aria-pressed="false">Follow</button>
+        </div>
         <span class="segSep" aria-hidden="true"></span>
         <button id="tiltUpBtn" type="button" title="Look up (Q)" aria-label="Look up (Q)">Q</button>
         <button id="tiltDownBtn" type="button" title="Look down (E)" aria-label="Look down (E)">E</button>
@@ -302,6 +308,6 @@
     </div>
   </div>
 </div>
-<script src="/static/js/sim.js?v=qa6"></script>
+<script src="/static/js/sim.js?v=qa7"></script>
 </body>
 </html>

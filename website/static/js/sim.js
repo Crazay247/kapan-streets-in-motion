@@ -2669,6 +2669,9 @@ function setSplitView(on){
   miniNeedsDraw = true;
   markDirty();
   if (on) {
+    // One window at a time: the satellite pane takes the screen, so the
+    // phone sheet drops back to peek.
+    if (isPhoneLayout() && sheetSnap !== "peek") setSheetSnap("peek");
     mountCesiumHost();
     drawSatPane();
   } else {
@@ -3598,6 +3601,8 @@ function showAgentPanel(label){
   const panel = $("agentPanel"), body = $("agentPanelBody");
   const persona = personaByLabel.get(label);
   if (!panel || !body || !persona) return;
+  closeMenus();
+  closeCamPresets();
   $("agentPanelTitle").textContent = persona.name;
   const traits = traitLines(persona.weights)
     .map(([k, v]) => `<div class="trait"><span>${k}</span><b>${v}</b></div>`).join("");
@@ -4123,6 +4128,7 @@ function initFigureHelpButtons(){
     "Bottom-left: camera views and tilt. Right: compass, scale, satellite inset (click it for the side-by-side view). Click a lane to close/reopen it. The full guide is under Documentation → Simulation guide.";
   wrap.appendChild(panel);
   helpBtn.addEventListener("click", () => {
+    closePopovers("help");
     panel.hidden = !panel.hidden;
     helpBtn.setAttribute("aria-expanded", String(!panel.hidden));
   });
@@ -4260,6 +4266,7 @@ function selectAgent(label){
 function openAgentMenu(){
   const backdrop = $("agentMenuBackdrop");
   if (!backdrop) return;
+  closePopovers();  // a dialog owns the screen: nothing floats behind it
   agentMenuReturnFocus = document.activeElement;
   agentMenuPending = {};
   if (!agentMenuSelected) {
@@ -5550,6 +5557,11 @@ function setSheetSnap(snap, focusHandle = false){
   sheetSnap = snap;
   document.body.classList.toggle("sheet-half", snap === "half");
   document.body.classList.toggle("sheet-full", snap === "full");
+  if (snap !== "peek") {
+    // The sheet is a window too: opening it closes the floating ones.
+    closeMenus();
+    closeCamPresets();
+  }
   if (sidebarEl) sidebarEl.style.height = "";
   if (sheetHandle) {
     sheetHandle.setAttribute("aria-expanded", snap !== "peek" ? "true" : "false");
@@ -5649,19 +5661,38 @@ function setPerfMode(on){
 $("perfToggle")?.addEventListener("click", () => setPerfMode(!perfMode));
 const layersBtn = $("layersBtn");
 const moreBtn = $("moreBtn");
+function closeCamPresets(){
+  document.body.classList.remove("cam-open");
+  $("camBtn")?.setAttribute("aria-expanded", "false");
+}
 function closeMenus(){
   document.body.classList.remove("layers-open", "more-open");
   if (layersBtn) layersBtn.setAttribute("aria-expanded", "false");
   if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
 }
+// One window at a time: every popover/panel opener closes the rest first, so
+// a phone never stacks menus, camera presets, traits or the sheet on top of
+// each other. `except` keeps the window that is being opened.
+function closePopovers(except = ""){
+  if (except !== "layers" && except !== "more") closeMenus();
+  if (except !== "cam") closeCamPresets();
+  if (except !== "traits" && $("agentPanel") && !$("agentPanel").hidden) hideAgentPanel();
+  if (except !== "help") {
+    const hp = $("helpPanel");
+    if (hp && !hp.hidden) { hp.hidden = true; $("helpBtn")?.setAttribute("aria-expanded", "false"); }
+  }
+  if (except !== "sheet" && isPhoneLayout() && sheetSnap !== "peek") setSheetSnap("peek");
+}
 if (layersBtn || moreBtn) {
   layersBtn?.addEventListener("click", () => {
+    closePopovers("layers");
     const open = document.body.classList.toggle("layers-open");
     document.body.classList.remove("more-open");
     layersBtn.setAttribute("aria-expanded", String(open));
     if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
   });
   moreBtn?.addEventListener("click", () => {
+    closePopovers("more");
     const open = document.body.classList.toggle("more-open");
     document.body.classList.remove("layers-open");
     moreBtn.setAttribute("aria-expanded", String(open));
@@ -5671,6 +5702,12 @@ if (layersBtn || moreBtn) {
     if (ev.key === "Escape") closeMenus();
   });
 }
+// Tapping the map dismisses whatever window floats over it.
+$("stage")?.addEventListener("pointerdown", ev => {
+  if (ev.target.closest(".stagebar")) return;
+  closeMenus();
+  closeCamPresets();
+}, {passive: true});
 // The phone layout is width <= 600 OR a short landscape screen (the same
 // two queries the CSS uses); width alone misses an 844px-wide phone held sideways.
 function isPhoneLayout(){
@@ -5691,6 +5728,9 @@ function isPhoneLayout(){
 function setStageView(name){
   const charts = name === "charts";
   document.body.classList.toggle("chartsView", charts);
+  // The stage switch is a window change too: floating menus belong to the map.
+  closeMenus();
+  closeCamPresets();
   $("tabMap")?.setAttribute("aria-selected", String(!charts));
   $("tabCharts")?.setAttribute("aria-selected", String(charts));
   // The Map view is the working/analysis space (its side panel); the Charts
@@ -5720,14 +5760,23 @@ document.querySelector(".viewTabs")?.addEventListener("keydown", ev => {
 // and the view always agree - the old Profile control now has no job.
 // ---------------------------------------------------------------------------
 let profileView = "";
+// One line on a phone: the seven tabs share the width, so each gets a short
+// label (the full name stays the accessible name via aria-label).
+function tabShortName(name){
+  if (name === "All walkers") return "All";
+  if (name === "Sexual Minority") return "S.M.";
+  return name;
+}
 function buildProfileTabs(){
   const nav = $("analysisNav"), views = $("analysisViews");
   if (!nav || !views) return;
   const tab = (label, name, tone) =>
     `<button type="button" role="tab" id="nav-${label || "all"}" data-profile="${esc(label)}" ` +
-    `aria-selected="${label ? "false" : "true"}" aria-controls="view-${label || "all"}"` +
+    `aria-label="${esc(name)}" aria-selected="${label ? "false" : "true"}" aria-controls="view-${label || "all"}"` +
     `${label ? ' tabindex="-1"' : ""}>` +
-    `${tone ? `<span class="pDot" style="background:${tone}"></span>` : ""}${esc(name)}</button>`;
+    `${tone ? `<span class="pDot" style="background:${tone}"></span>` : ""}` +
+    `<span class="tabFull">${esc(name)}</span>` +
+    `<span class="tabShort" aria-hidden="true">${esc(tabShortName(name))}</span></button>`;
   nav.innerHTML = tab("", "All walkers", "") +
     personas.map(p => tab(p.label, p.name, p.tone)).join("");
   views.insertAdjacentHTML("beforeend", personas.map(p => `
@@ -6168,23 +6217,40 @@ const transportEl = document.querySelector(".transport");
 const dockEl = document.querySelector(".dock");
 function layoutPhoneBar(){
   const phone = phoneLayoutMQ.matches;
-  const reset = $("resetBtn"), layers = $("layersBtn"), toggles = $("togglesGroup"), more = $("moreMenu");
+  const reset = $("resetBtn"), layers = $("layersBtn"), toggles = $("togglesGroup"),
+        more = $("moreMenu"), cases = $("caseList"), casesTitle = $("casesTitle"),
+        layersBlock = $("layersBlock"), layersHost = $("layersHost"),
+        sheetLabel = document.querySelector("#sheetHandle .sheetLabel");
   if (!reset || !more || !toggles || !transportEl) return;
   if (phone) {
     if (reset.parentElement !== more) more.prepend(reset);
     if (layers) layers.hidden = true;
-    if (toggles.parentElement !== more) more.appendChild(toggles);
+    // Scenarios sit beside Play so a visitor can try the cases without
+    // opening the sheet; the sheet keeps people and layers.
+    const play = $("playBtn");
+    if (cases && play && cases.parentElement !== transportEl) transportEl.insertBefore(cases, play.nextSibling);
+    if (casesTitle) casesTitle.hidden = true;
+    if (cases) { cases.setAttribute("aria-label", "Scenarios"); cases.removeAttribute("aria-labelledby"); }
+    if (layersBlock) layersBlock.hidden = false;
+    if (layersHost && toggles.parentElement !== layersHost) layersHost.appendChild(toggles);
+    if (sheetLabel) sheetLabel.textContent = "People & layers";
   } else {
     const speedWrap = transportEl.querySelector(".simSpeedWrap");
     if (reset.parentElement !== transportEl) transportEl.insertBefore(reset, speedWrap);
     if (layers) layers.hidden = false;
-    if (toggles.parentElement === more && dockEl) dockEl.insertBefore(toggles, more);
+    if (cases && casesTitle) casesTitle.after(cases);
+    if (casesTitle) casesTitle.hidden = false;
+    if (cases) { cases.setAttribute("aria-labelledby", "casesTitle"); cases.removeAttribute("aria-label"); }
+    if (layersBlock) layersBlock.hidden = true;
+    if (toggles.parentElement === layersHost && dockEl) dockEl.insertBefore(toggles, more);
+    if (sheetLabel) sheetLabel.textContent = "Cases, people & results";
   }
 }
 phoneLayoutMQ.addEventListener?.("change", layoutPhoneBar);
 layoutPhoneBar();
 const camBtn = $("camBtn");
 camBtn?.addEventListener("click", () => {
+  closePopovers("cam");
   const open = document.body.classList.toggle("cam-open");
   camBtn.setAttribute("aria-expanded", String(open));
 });
@@ -6261,11 +6327,17 @@ function perfAutoDetect(){
   buildEdgeGeom();
 
   const caseList = $("caseList");
+  // The dock on a phone shows the cases as short chips; the full name stays
+  // the accessible name and the sheet keeps it on wider screens.
+  const caseShort = c => c.name === "Normal day" ? "Day" : c.name === "Earthquake" ? "Quake" : c.name;
   for (const c of meta.cases) {
     const b = document.createElement("button");
     b.className = "case"; b.dataset.key = c.key; b.type = "button";
     b.setAttribute("aria-pressed", "false");
-    b.innerHTML = `<span class="no">${c.no}</span><span class="ct"><b>${c.name}</b></span>`;
+    b.setAttribute("aria-label", c.name);
+    b.innerHTML = `<span class="no">${c.no}</span><span class="ct"><b>` +
+      `<span class="cFull">${c.name}</span>` +
+      `<span class="cShort" aria-hidden="true">${caseShort(c)}</span></b></span>`;
     b.title = c.watch ? `${c.brief} — ${c.watch}` : c.brief;
     b.addEventListener("click", () => runCase(c));
     caseList.appendChild(b);

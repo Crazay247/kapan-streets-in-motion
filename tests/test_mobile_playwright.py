@@ -352,14 +352,22 @@ def test_mobile_app_shell(browser, server_url):
             )
             assert share >= min_share, (name, share)
             assert page.is_visible(".stats")
-            # Phone bar: Play, Speed, More - the layers live inside More.
+            # Phone bar: Play, the two cases, Speed and More - the layer
+            # toggles live in the sheet now.
             assert page.is_visible("#moreBtn") and not page.is_visible("#layersBtn")
+            assert page.evaluate("[...document.querySelectorAll('.transport .case')].length") == 3
             page.tap("#moreBtn")
             page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
             assert page.get_attribute("#moreBtn", "aria-expanded") == "true"
-            assert page.is_visible("#togglesGroup")
+            assert not page.is_visible("#togglesGroup")
             page.tap("#moreBtn")
             page.wait_for_function("!document.body.classList.contains('more-open')", timeout=10000)
+            # The sheet keeps the layer toggles, one fold away.
+            page.evaluate("setSheetSnap('half')")
+            page.wait_for_timeout(200)
+            assert page.evaluate(
+                "document.getElementById('togglesGroup').closest('#layersBlock') !== null")
+            page.evaluate("setSheetSnap('peek')")
             assert page.evaluate(overlap_js) == [], (name, page.evaluate(overlap_js))
         finally:
             context.close()
@@ -388,12 +396,24 @@ def test_satellite_split_pane_closes_by_tap(browser, server_url):
             # 3D Earth is the primary mode: the pane always opens in it
             # (the source button cycles alternatives for the session).
             assert page.evaluate("satSource") == "3d", (name, page.evaluate("satSource"))
-            # No inset on phones: More carries the only satellite control.
+            # No inset on phones: the sheet's Layers fold carries the only
+            # satellite control (the panel's own button in landscape).
             assert not page.is_visible("#miniMapWrap"), name
-            page.tap("#moreBtn")
-            page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
+            if name == "landscape844":
+                page.tap("#panelToggle")
+                page.wait_for_function(
+                    "!document.body.classList.contains('panel-collapsed')", timeout=10000)
+            else:
+                page.evaluate("setSheetSnap('half')")
+                page.wait_for_timeout(200)
+            page.tap("#layersBlock summary")
+            page.wait_for_timeout(150)
+            # Tapping below the fold can scroll the window even with
+            # overflow:hidden on the body; put the viewport back.
+            page.evaluate("window.scrollTo(0, 0)")
             page.tap("#satToggle")
             page.wait_for_function("document.body.classList.contains('splitView')", timeout=10000)
+            page.evaluate("window.scrollTo(0, 0)")
             page.wait_for_timeout(600)
             assert page.is_visible("#satPane"), name
             assert not page.is_visible("#miniMapWrap"), name
@@ -412,14 +432,17 @@ def test_layer_and_mode_toggles_by_tap(browser, server_url):
     context, page = make_page(browser, "phone390")
     try:
         load_sim(page, server_url)
-        page.tap("#moreBtn")  # layers, Day/Night and the rest in one menu
-        page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
+        # The layer toggles live in the sheet, one fold away.
+        page.evaluate("setSheetSnap('half')")
+        page.wait_for_timeout(200)
+        page.tap("#layersBlock summary")
         page.tap("label.tog:has(#showTrees)")
         page.wait_for_function("treesGroup && treesGroup.visible === false", timeout=10000)
-        page.tap("#nightBtn")
+        # The two cases sit on the dock: Night switches the run, Day switches back.
+        page.tap(".transport .case:has-text('Night')")
         page.wait_for_function("snapshot.scenario === 'night_spine'", timeout=20000)
         page.wait_for_function("lampsSpine && lampsSpine.visible === true", timeout=10000)
-        page.tap("#dayBtn")
+        page.tap(".transport .case:has-text('Normal day')")
         page.wait_for_function("snapshot.scenario === 'day'", timeout=20000)
     finally:
         context.close()

@@ -865,7 +865,11 @@ def test_export_and_print_markers():
 
 def test_charts_views_responsive_rules():
     sim_html = _sim_sources()
-    for token in (".analysisNav{display:flex;overflow-x:auto",
+    # Phones: the seven tabs share one line (no horizontal scroll) with short
+    # labels; the full names stay the accessible names.
+    for token in (".analysisNav{display:flex;overflow-x:visible",
+                  ".analysisNav button{flex:1 1 0",
+                  ".tabShort{display:inline}",
                   "@media (max-width:600px)"):
         assert token in sim_html, token
 
