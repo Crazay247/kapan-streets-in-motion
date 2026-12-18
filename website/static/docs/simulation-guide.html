@@ -409,13 +409,33 @@ and a seed — not invented physics. The page opens on case 06, playing.</p>
   names the trade-off in metres (or how many walks found none). Steps
   and crowding are not in the page's lane data, so a detour they caused
   is reported as unexplained rather than invented.</li>
+<li><strong>Charts view, seven ways.</strong> The Charts pane is one analysis instrument:
+  a header naming the run (experiment, scenario, status, updated) and
+  seven views - Overview (headline numbers, path heat, by-profile
+  walking), Movement (travel-time and speed distributions with mean /
+  median / p90, per-profile outcomes), Morphology (width vs density and
+  betweenness vs walkers scatters with Spearman rho, the busiest lanes),
+  Behaviour (route-choice cards, a per-profile tally of walks that traded
+  distance or unlit exposure, Kruskal-Wallis H), Spatial (graduated
+  lane-flow map with scale bar and CRS, centrality and bottleneck
+  rankings), Comparison (dumbbell of the previous run against this one)
+  and Reliability (95 % half-widths, the statistics with their
+  definitions, and the standing not-calibrated / not-validated
+  statement). Every card carries a status chip - SIMULATED today, and
+  the page has no path to claim EMPIRICAL, CALIBRATED or VALIDATED
+  without the data - plus a source/unit caption. Only controls with data
+  behind them exist: scenario, profile and lane typology. CSV, SVG and
+  PNG exports sit on the views they read, and printing keeps the cards
+  with their captions while dropping the app chrome.</li>
 <li><strong>Charts view layout.</strong> On a wide screen the (near-square) path-heat
   map takes a narrow card beside the by-profile rows, and Route choices
-  spans the width with large mini-maps (three across, cropped to the
-  study boundary so the routes fill each frame) above two-column
-  explanations. On a phone everything stacks in one column at its own
-  height — headline numbers first, then the heat map, the profiles, and
-  the route explanations — so no card is stretched to a neighbour's height.</li>
+  spans the width two across: each card is a boundary-cropped mini-map
+  with its reading beside it - the character's name and walk count, its
+  weights (<code>lighting</code>, <code>crowd</code>, <code>steps</code>), the chosen versus shortest
+  distance and unlit exposure, and the explanation sentence. At tablet
+  width the cards run full width, and on a phone the reading stacks under
+  its chart. Everything else stacks in one column at its own height, so
+  no card is stretched to a neighbour's height.</li>
 <li><strong>River and contours.</strong> OSM waterways draw as muted ribbons with
   banks — the Dhobi Khola along the west edge, the Rudramati Khola
   stream — with raised decks where OSM tags bridges. Hairline contours
@@ -502,7 +522,7 @@ model is a demonstration (see Overview).</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/implementation">Implementation &amp; reproducibility</a><a href="/docs/references">References</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-17T15:37:13.517222+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-18T02:05:14.757488+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");

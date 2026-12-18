@@ -845,6 +845,13 @@ def test_export_and_print_markers():
         assert token in sim_html, token
 
 
+def test_charts_views_responsive_rules():
+    sim_html = _sim_sources()
+    for token in (".analysisNav{display:flex;overflow-x:auto",
+                  "@media (max-width:600px)"):
+        assert token in sim_html, token
+
+
 def test_charts_controls_are_real_only():
     # Scenario, profile and lane typology are the only controls with data
     # behind them; experiment / run / time-interval selectors are not shipped.

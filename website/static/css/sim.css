@@ -498,6 +498,16 @@
     .cardFoot, .cardNote, .anSub{color:#333 !important}
     .statusChip{border:1px solid #666 !important;color:#000 !important;background:#fff !important}
   }
+  @media (max-width:600px){
+    /* The seven views are a reading surface on phones: the nav scrolls,
+       the controls share two rows, cards stack and controls keep 44 px. */
+    .analysisNav{display:flex;overflow-x:auto}
+    .analysisControls{gap:6px 10px}
+    .analysisControls .ctrl{flex:1 1 46%}
+    .ctrl select{min-height:44px}
+    .viewGrid{grid-template-columns:1fr}
+    .chartCard{padding:10px 12px}
+  }
   /* Analysis: the live run's numbers, the same definitions as the R pipeline. */
   .analysisCards{grid-column:1 / -1;margin:0;padding:12px 14px;border:1px solid var(--line);
     border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}
