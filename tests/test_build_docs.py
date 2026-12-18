@@ -817,6 +817,14 @@ def test_behaviour_view_markers():
         assert token in sim_html, token
 
 
+def test_spatial_view_markers():
+    sim_html = _sim_sources()
+    for token in ('id="spFlow"', 'id="spCentrality"', 'id="spBottlenecks"',
+                  'id="spScaleBar"', "graduatedLegend", "OpenStreetMap contributors, ODbL",
+                  "EPSG:32645"):
+        assert token in sim_html, token
+
+
 def test_charts_controls_are_real_only():
     # Scenario, profile and lane typology are the only controls with data
     # behind them; experiment / run / time-interval selectors are not shipped.

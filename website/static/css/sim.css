@@ -455,6 +455,27 @@
   .viewGrid > *{min-width:0}
   .viewGrid .spanAll{grid-column:1 / -1}
   @media (max-width:900px){ .viewGrid{grid-template-columns:1fr} }
+  /* Spatial view: graduated lane flow, scale bar and the two rankings. */
+  .spMapWrap svg{display:block;width:100%;height:auto}
+  .spBase{fill:none;stroke:var(--line);stroke-width:.7}
+  .spLane{fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .spLane.g1{stroke:#f2c883;stroke-width:1.6}
+  .spLane.g2{stroke:#e39a4a;stroke-width:2.8}
+  .spLane.g3{stroke:#c25b28;stroke-width:4.4}
+  .spNorthTxt{font-size:10px;font-weight:700;fill:var(--muted)}
+  .spScale line{stroke:var(--ink);stroke-width:1.4}
+  .spScale text{font-size:8.5px;fill:var(--muted)}
+  .graduatedLegend{display:flex;gap:12px;margin-top:6px;font-size:9.5px;color:var(--muted)}
+  .graduatedLegend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+  .graduatedLegend .g1 i{background:#f2c883}
+  .graduatedLegend .g2 i{background:#e39a4a}
+  .graduatedLegend .g3 i{background:#c25b28}
+  .spFoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0 0;font-size:9px;color:var(--faint)}
+  .spRank{list-style:none;margin:0;padding:0}
+  .spRank li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;
+    border-bottom:1px solid var(--line);font-size:10px;font-variant-numeric:tabular-nums}
+  .spRank li:last-child{border-bottom:0}
+  .spRank .spName{color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* Analysis: the live run's numbers, the same definitions as the R pipeline. */
   .analysisCards{grid-column:1 / -1;margin:0;padding:12px 14px;border:1px solid var(--line);
     border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}

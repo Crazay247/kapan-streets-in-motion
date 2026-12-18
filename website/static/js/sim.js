@@ -2900,6 +2900,7 @@ function setLaneTypology(value){
   if (sel && sel.value !== laneTypology) sel.value = laneTypology;
   renderHeat();
   renderRouteChoices(true);
+  renderSpatialFlow(true);
   flatDirty = true;
 }
 function initAnalysisControls(){
@@ -3018,7 +3019,7 @@ function renderAnalysis(force = false) {
   anState.busy = true;
   api("/api/analysis").then(a => {
     anState.data = a; anPaint(a);
-    for (const view of ["movement", "morphology", "behaviour"]) anPaintView(view, a);
+    for (const view of ["movement", "morphology", "behaviour", "spatial"]) anPaintView(view, a);
   })
     .catch(e => {
       console.error(e);
@@ -3215,6 +3216,79 @@ function renderHeat(){
   ctx.strokeStyle = "#b3402a";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(ox, oy, side, side);
+}
+// ---------------------------------------------------------------------------
+// Spatial view: the network as a map. The graduated flow map reads the same
+// cumulative per-lane loads as the heat chart, but keeps every lane as its
+// own line so the load classes can be read off the drawing; centrality and
+// bottleneck rankings come from /api/analysis (one computation, one owner).
+// ---------------------------------------------------------------------------
+const spState = {last: 0};
+function spNiceBar(pxPerM){
+  let pick = SCALE_STEPS[0];
+  for (const s of SCALE_STEPS) if (s * pxPerM <= 90) pick = s;
+  return pick;
+}
+function graduatedLegend(max){
+  if (!max) return "";
+  const t1 = Math.max(1, Math.round(max / 3)), t2 = Math.max(t1 + 1, Math.round(2 * max / 3));
+  return `<div class="graduatedLegend" aria-hidden="true">` +
+    `<span class="g1"><i></i>1-${t1}</span>` +
+    `<span class="g2"><i></i>${t1 + 1}-${t2}</span>` +
+    `<span class="g3"><i></i>${t2 + 1}+</span></div>`;
+}
+function renderSpatialFlow(force = false){
+  const host = $("spFlow");
+  if (!host || !meta || !flat.edges.length || !snapshot) return;
+  const now = performance.now();
+  if (!force && now - spState.last < 3000) return;
+  spState.last = now;
+  const [minX, maxX, minZ, maxZ] = routeMiniBounds();
+  if (!isFinite(minX)) return;
+  const W = 360, pad = 10;
+  const H = Math.max(180, Math.min(320,
+    Math.round(W * (maxZ - minZ) / Math.max(1, maxX - minX))));
+  const sc = Math.min((W - 2 * pad) / Math.max(1, maxX - minX),
+                      (H - 2 * pad) / Math.max(1, maxZ - minZ));
+  const ox = (W - (maxX - minX) * sc) / 2 - minX * sc;
+  const oz = (H - (maxZ - minZ) * sc) / 2 - minZ * sc;
+  const X = x => (x * sc + ox).toFixed(1), Y = z => (z * sc + oz).toFixed(1);
+  const poly = pts => pts.map(([x, z], k) => `${k ? "L" : "M"}${X(x)},${Y(z)}`).join("");
+  const loads = snapshot.loads || [];
+  let base = "", maxLoad = 0;
+  const used = [];
+  for (const o of flat.edges) {
+    if (!laneMatches(o.e)) continue;  // the lane filter means the same here as in the heat
+    base += poly(o.pts);
+    const v = loads[o.i] || 0;
+    if (v > 0) {
+      used.push([o, v]);
+      maxLoad = Math.max(maxLoad, v);
+    }
+  }
+  const lanes = used.map(([o, v]) => {
+    const cls = v > 2 * maxLoad / 3 ? 3 : v > maxLoad / 3 ? 2 : 1;
+    return `<path class="spLane g${cls}" data-load="${v}" data-kind="${esc((o.e && o.e.kind) || "lane")}" d="${poly(o.pts)}">` +
+      `<title>${esc(edgeLabel(o.i))}: ${v} walkers</title></path>`;
+  }).join("");
+  const barM = spNiceBar(sc), barW = barM * sc, barY = H - 8;
+  host.innerHTML = cardHead({
+    no: "SPATIAL / 01", title: "Lane flow",
+    note: "Every lane the walkers used, stroked by cumulative load; thicker means more walkers.",
+    source: "Mesa simulation output", unit: "walkers per lane",
+  }) +
+    `<div class="spMapWrap"><svg viewBox="0 0 ${W} ${H}" role="img" ` +
+      `aria-label="Graduated lane-flow map of the study boundary: ${used.length} lanes used, peak load ${maxLoad} walkers">` +
+      `<path class="spBase" d="${base}"/>${lanes}` +
+      `<text class="spNorthTxt" x="${W - 16}" y="14" text-anchor="end">N ↑</text>` +
+      `<g id="spScaleBar" class="spScale"><line x1="${pad}" y1="${barY}" ` +
+        `x2="${(pad + barW).toFixed(1)}" y2="${barY}"/>` +
+        `<text x="${pad}" y="${barY - 4}">${barM} m</text></g>` +
+    `</svg></div>` +
+    graduatedLegend(maxLoad) +
+    (!maxLoad ? `<p class="cardNote" data-empty>No walks yet - the flow map fills as walkers move.</p>` : "") +
+    `<p class="spFoot"><span>OpenStreetMap contributors, ODbL · EPSG:32645</span>` +
+    `<span>${used.length} lanes used${maxLoad ? ` · peak ${maxLoad}` : ""}</span></p>`;
 }
 function decodeSnapshot(snap){
   // Wire format v2: agents are [id, x, y, profileIndex, status] rows and
@@ -3432,6 +3506,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   }
   if (document.body.classList.contains("chartsView")) {
     safe("route choices", renderRouteChoices);
+    safe("spatial flow", renderSpatialFlow);
     safe("analysis", renderAnalysis);
   }
   const badge = $("labBadge");
@@ -5165,6 +5240,7 @@ function setChartsView(name){
       tab.tabIndex = view === name ? 0 : -1;
     }
   }
+  if (name === "spatial") renderSpatialFlow(true);
 }
 // The header's metadata is read from the same state the rest of the page
 // shows - nothing is invented when a value is missing.
@@ -5203,6 +5279,8 @@ function clearAnalysisViews(){
     behaviour: {profiles: []},
   });
   anPaintView("behaviour", {behaviour: {kruskal: {H: null, df: null, n: 0}}});
+  anPaintView("spatial", {morphology: {lanes: []}});
+  spState.last = 0;  // the flow map repaints from the fresh run, no stale lanes
 }
 function anPaintView(name, payload){
   if (!payload) return;
@@ -5264,6 +5342,36 @@ function anPaintView(name, payload){
         : `<p class="anLine">H = <b>${k.H}</b> · df ${k.df} · n ${k.n}</p>` +
           `<p class="anSub">The tested p-value is in the R report.</p>`);
     }
+  }
+  if (name === "spatial") {
+    // Rankings over the same per-lane table the Morphology view plots: one
+    // computation on the server, several readings here.
+    const lanes = ((payload.morphology || {}).lanes) || [];
+    const rankCard = (host, {no, title, note, score, fmt, unit}) => {
+      if (!host) return;
+      const top = [...lanes].sort((a, b) => score(b) - score(a)).slice(0, 8);
+      host.innerHTML = cardHead({
+        no, title, note, source: "Mesa simulation output", unit,
+      }) + (top.length
+        ? `<ol class="spRank">` + top.map(r =>
+            `<li><span class="spName">${esc(pointLabel(r.u))} → ${esc(pointLabel(r.v))}</span>` +
+            `<b>${fmt(r)}</b></li>`).join("") + `</ol>`
+        : `<p class="cardNote" data-empty>No lane has carried a walker yet.</p>`);
+    };
+    rankCard($("spCentrality"), {
+      no: "SPATIAL / 02", title: "Centrality",
+      note: "Lanes ranked by betweenness: how much of the network's shortest paths run through them.",
+      score: r => r.betweenness || 0,
+      fmt: r => (r.betweenness || 0).toFixed(3),
+      unit: "betweenness",
+    });
+    rankCard($("spBottlenecks"), {
+      no: "SPATIAL / 03", title: "Bottlenecks",
+      note: "Lanes ranked by walkers per metre of width: a narrow lane carrying many walkers ranks high.",
+      score: r => (r.count || 0) / Math.max(0.1, r.width || 0),
+      fmt: r => `${((r.count || 0) / Math.max(0.1, r.width || 0)).toFixed(1)} /m`,
+      unit: "walkers per metre",
+    });
   }
   if (name === "movement") {
     const m = payload.movement || {};
