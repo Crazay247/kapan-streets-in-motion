@@ -3822,7 +3822,11 @@ async function runCase(c){
   $("resetBtn").disabled = true; $("stepBtn").disabled = true;
   setPlaying(false);
   flatClearSelection();
-  runEvents = [];
+  // A case can carry timed events (the earthquake's aftershock closures):
+  // they travel with every step and the server applies them at their minute.
+  runEvents = (c.events || []).map(e => ({...e}));
+  quakeSeen = new Set();
+  quakeUntil = 0;
   runComplete = false;
   const startBanner = $("banner");
   if (startBanner) startBanner.style.display = "none";
@@ -5432,6 +5436,34 @@ if (flatCanvas) {
   flatCanvas.addEventListener("dblclick", () => flatFit());
 }
 
+// Aftershock jolt: a short visible shake when the run crosses one of the
+// case's event minutes (the closure itself is the model's aftershock).
+let quakeUntil = 0;
+let quakeSeen = new Set();
+function quakeShake(now){
+  const events = (activeCase && activeCase.events) || [];
+  if (events.length && snapshot) {
+    for (const e of events) {
+      const key = `${e.minute}|${e.u}|${e.v}`;
+      if (quakeSeen.has(key) || snapshot.minute < e.minute) continue;
+      quakeSeen.add(key);
+      quakeUntil = now + 2600;
+      const banner = $("banner");
+      if (banner) {
+        banner.textContent = `Aftershock · t + ${e.minute} min`;
+        banner.style.display = "block";
+        setTimeout(() => {
+          if (banner.textContent.startsWith("Aftershock")) banner.style.display = "none";
+        }, 2200);
+      }
+    }
+  }
+  if (now >= quakeUntil) return;
+  const amp = 0.9 * (1 - (quakeUntil - now) / 2600);  // decays over the jolt
+  camera.position.x += (Math.random() - 0.5) * amp;
+  camera.position.y += (Math.random() - 0.5) * amp * 0.6;
+  camera.position.z += (Math.random() - 0.5) * amp;
+}
 function tick(now){
   // One failed frame must not stop the loop (reportFailure says what broke).
   try {
@@ -5492,7 +5524,8 @@ function tick(now){
     if (cameraMoving || playing || interpolating || followId !== null ||
         now - lastSnapshotAt < 1600 || forceRenderFrames > 0) {
       updatePeople(now);
-      if (!glLost) renderer.render(scene, camera);
+      quakeShake(now);
+    if (!glLost) renderer.render(scene, camera);
       __kapanPerf.renders++;
     }
     if (forceRenderFrames > 0) forceRenderFrames--;

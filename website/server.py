@@ -572,11 +572,56 @@ CASES: list[dict] = [
         "brief": "After dark under the pessimistic lighting prior: only the bazaar spine is lit.",
         "watch": "Female and sexual-minority walkers trade distance for light; elderly and PWD walkers avoid the stepped passages.",
     },
+    {
+        "key": "earthquake", "no": "03", "name": "Earthquake",
+        "scenario": "earthquake", "trips": 1200, "seed": 0,
+        "brief": "Midday earthquake: everyone runs from the buildings to the nearest mapped open space, and two aftershocks cut lanes in the first 15 minutes.",
+        "watch": "A running walker covers ~100 m in the first minute; can the block reach open ground before an aftershock strands it?",
+        "events": [
+            {"minute": 1, "u": None, "v": None, "closed": True},  # filled from CLOSURE_SEGMENTS below
+            {"minute": 8, "u": None, "v": None, "closed": True},
+        ],
+    },
     # Day and night only for now (author decision). The other scenarios
     # (all lanes lit, closure, dusk, the six-profile showcase) still exist in
     # SCENARIOS and stay reachable through the API, the CLI and the tests;
     # they simply have no case button on the page.
 ]
+
+def _open_space_nodes(network) -> list[str]:
+    """Junctions nearest the mapped green/open spaces - earthquake refuges.
+
+    Park, playground, pitch and meadow polygons are the open ground inside the
+    block; each centroid snaps to its nearest junction. Falls back to the
+    boundary gates when no green space is mapped.
+    """
+    safe: list[str] = []
+    try:
+        gj = json.loads((STATIC_DIR / "data" / "green.geojson").read_text(encoding="utf-8"))
+        for feature in gj.get("features", []):
+            if (feature.get("properties") or {}).get("kind") not in (
+                    "park", "playground", "pitch", "meadow", "common",
+                    "recreation_ground", "garden", "grass"):
+                continue
+            ring = feature["geometry"]["coordinates"][0]
+            cx = sum(p[0] for p in ring) / len(ring)
+            cy = sum(p[1] for p in ring) / len(ring)
+            node = min(network.graph.nodes,
+                       key=lambda n: (network.graph.nodes[n].get("x", 0) - cx) ** 2
+                       + (network.graph.nodes[n].get("y", 0) - cy) ** 2)
+            if str(node) not in safe:
+                safe.append(str(node))
+    except Exception:
+        pass
+    return safe
+
+# The earthquake case's two aftershocks close the first two diagnostic lanes
+# at t+1 and t+8 min (the page sends them as timed closure events). Filled
+# here because CLOSURE_SEGMENTS is resolved above and CASES is this list.
+for _case in CASES:
+    if _case["key"] == "earthquake":
+        for _event, _pair in zip(_case["events"], CLOSURE_SEGMENTS):
+            _event["u"], _event["v"] = _pair[0], _pair[1]
 
 #: The dusk case starts at 17:50 and crosses 18:00. Before dusk the class
 #: lighting prior holds; at dusk the model switches to the spine-only prior
@@ -728,6 +773,8 @@ def _reset_model(
         # Evening case: the class lighting prior holds until 18:00, then the
         # model flips to the spine-only prior (see DUSK_MINUTE).
         base = "night"
+    elif scenario == "earthquake":
+        base = "day"   # midday, so the evacuation is visible
     elif scenario == "all_profiles" or scenario in SCENARIOS:
         base = scenario
     else:
@@ -739,6 +786,16 @@ def _reset_model(
         # walker category is visible in the 3D view at once.
         apply_scenario(network, SCENARIOS["day"])
         mix = [(profile.prefs, 1.0) for profile in PROFILES.values()]
+    elif scenario == "earthquake":
+        # Midday lighting; the aftershocks are timed closures sent by the page.
+        apply_scenario(network, SCENARIOS["day"])
+        mix = SCENARIOS["day"].mix()
+        # Panic: a running speed (a stated prior, 1.5x the profile's walk pace).
+        mix = [
+            (replace(prefs, speed_m_per_min=float(
+                prefs.speed_m_per_min or DEFAULT_WALK_SPEED_M_PER_MIN) * 1.5), w)
+            for prefs, w in mix
+        ]
     else:
         close = [tuple(pair) for pair in CLOSURE_SEGMENTS] if scenario == "closure" else []
         apply_scenario(network, SCENARIOS[base], close_edges=close)
@@ -757,10 +814,22 @@ def _reset_model(
             dusk_minute=float(DUSK_MINUTE),
         )
 
-    containment_edges = state.containment()[1] if state.contained else None
+    # An evacuation spills out of the block, so it is never lane-restricted.
+    containment_edges = (None if scenario == "earthquake"
+                         else state.containment()[1] if state.contained else None)
+    if scenario == "earthquake":
+        # Everyone runs from a building to the nearest reachable open space;
+        # network distance decides, as in the existing evacuation demand.
+        safe_nodes = _open_space_nodes(network) or [
+            str(row.node) for row in NODES_TABLE.itertuples() if bool(row.gate)]
+        trips = evacuation_trips(
+            NODES_TABLE, np.random.default_rng(OD_SEED), int(n_trips),
+            safe_nodes, graph=network.graph)
+    else:
+        trips = state.trips(int(n_trips))
     model = KapanModel(
         network=network,
-        trips=state.trips(int(n_trips)),
+        trips=trips,
         allowed_edges=containment_edges,
         profile_mix=mix,
         rng=int(seed),

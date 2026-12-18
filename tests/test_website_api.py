@@ -482,6 +482,32 @@ def test_rhino_geometry_exchange_round_trip(client, server):
     assert client.get("/api/rhino-geometry").json()["count"] == 0
 
 
+def test_earthquake_case_evacuates_to_open_space_with_aftershocks(client, server):
+    meta = client.get("/api/meta").json()
+    cases = {c["key"]: c for c in meta["cases"]}
+    quake = cases["earthquake"]
+    # Two aftershocks, both inside the 15-minute check window.
+    assert len(quake["events"]) == 2
+    assert all(e["minute"] < 15 for e in quake["events"])
+    assert all(e["u"] and e["v"] for e in quake["events"])
+
+    snap = _reset(client, scenario="earthquake", trips=60)
+    assert snap["stats"]["total"] == 60
+    model = server.STATE.model
+    safe = set(server._open_space_nodes(model.network))
+    assert safe, "open spaces must map to junctions"
+    assert {a.destination for a in model._all_pedestrians} <= safe
+
+    # The first aftershock's lane is closed once the run passes its minute.
+    ev = quake["events"][0]
+    step = client.post("/api/step", json={
+        "ticks": 0, "scenario": "earthquake", "seed": 0, "trips": 60,
+        "minute": ev["minute"] + 1, "events": [ev],
+    }).json()
+    closed = {tuple(c) for c in step["closed"]}
+    assert (ev["u"], ev["v"]) in closed or (ev["v"], ev["u"]) in closed
+
+
 def test_session_store_is_capped(client, server, monkeypatch):
     monkeypatch.setattr(server, "MAX_SESSIONS", 2)
     for name in ("s1", "s2", "s3"):

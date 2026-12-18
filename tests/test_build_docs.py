@@ -933,6 +933,16 @@ def test_wasd_pans_the_2d_map():
     assert 'if (viewMode === "2d") flatIntegrate(dt);' in sim_html
 
 
+def test_earthquake_case_markers():
+    # The earthquake case ships its aftershock closures with the case and
+    # shakes the 3D view when one lands; it is a labelled diagnostic, not
+    # a seismic model.
+    sim_html = _sim_sources()
+    for token in ("quakeShake", "Aftershock", "quakeSeen"):
+        assert token in sim_html, token
+    assert "runEvents = (c.events || [])" in sim_html
+
+
 def test_failure_guards_markers():
     # Stability guards: one bad frame, chart or promise must not stop the
     # simulation, and a hung backend must not freeze the controls.
