@@ -3011,15 +3011,15 @@ function anTable(head, rows) {
 }
 function shortLabel(label){ return esc(String(label).replace(/^P\d_/, "")); }
 function renderAnalysis(force = false) {
-  if (!$("analysisCards") || !snapshot) return;
+  if (!$("rlCI") || !snapshot) return;
   const now = performance.now();
   if (!force && now - anState.last < 3000) return;
   if (anState.busy) return;
   anState.last = now;
   anState.busy = true;
   api("/api/analysis").then(a => {
-    anState.data = a; anPaint(a);
-    for (const view of ["movement", "morphology", "behaviour", "spatial", "comparison"]) anPaintView(view, a);
+    anState.data = a;
+    for (const view of ["movement", "morphology", "behaviour", "spatial", "comparison", "reliability"]) anPaintView(view, a);
   })
     .catch(e => {
       console.error(e);
@@ -3034,42 +3034,6 @@ function renderAnalysis(force = false) {
       }
     })
     .finally(() => { anState.busy = false; });
-}
-function anPaint(a) {
-  const m = a.movement;
-  $("anMovement").innerHTML =
-    `<p class="anLine"><b>${m.mean_travel_min ?? "–"}</b> min mean · <b>${m.median_travel_min ?? "–"}</b> median · <b>${m.p90_travel_min ?? "–"}</b> p90</p>` +
-    anSvgHistogram(m.travel.bins, m.travel.counts) +
-    `<p class="anSub">Travel time of arrivals · hover a bar for its range</p>`;
-  const b = a.behaviour;
-  $("anBehaviour").innerHTML =
-    `<p class="anLine">Kruskal-Wallis H = <b>${b.kruskal.H ?? "–"}</b> · df ${b.kruskal.df} · n ${b.kruskal.n} <span class="anSub">(tested p in the R report)</span></p>` +
-    anTable(["Profile", "n", "Mean ±95%", "Speed"],
-      b.profiles.map(p => [shortLabel(p.label), p.n, `${p.mean_travel_min} ± ${p.ci95_half ?? "–"}`, p.mean_speed]));
-  const mo = a.morphology;
-  $("anMorphology").innerHTML =
-    `<p class="anLine">width ↔ density ρ = <b>${mo.width_vs_density.rho ?? "–"}</b> · betweenness ↔ flow ρ = <b>${mo.betweenness_vs_count.rho ?? "–"}</b> <span class="anSub">Spearman, n = ${mo.betweenness_vs_count.n}</span></p>` +
-    anSvgScatter(mo.lanes, "width", "density") +
-    `<p class="anSub">Busiest lanes: width vs density - association, not an effect</p>`;
-  const sp = a.spatial;
-  $("anSpatial").innerHTML =
-    anTable(["Lane", "Density", "Peak"],
-      sp.top_density.slice(0, 6).map(r => [esc(r.name || `${r.u}–${r.v}`), r.density, r.peak])) +
-    `<p class="anSub">${sp.lanes_used} of ${sp.lanes} lanes walked · the 2D map carries the full picture</p>`;
-  const c = a.compare;
-  $("anCompare").innerHTML = c
-    ? anTable(["", "Previous", "Now", "Δ"], [
-        ["Scenario", esc(c.previous.scenario), esc(c.current.scenario), ""],
-        ["Minute", c.previous.minute, c.current.minute, c.delta.minute ?? "–"],
-        ["Arrived", c.previous.arrived, c.current.arrived, c.delta.arrived ?? "–"],
-        ["Mean walk", c.previous.mean_travel_min ?? "–", c.current.mean_travel_min ?? "–", c.delta.mean_travel_min ?? "–"],
-      ]) + `<p class="anSub">Paired only when both runs share a seed; switch cases to compare.</p>`
-    : `<p class="anSub">Switch case to keep the previous run here for comparison.</p>`;
-  $("anReliability").innerHTML =
-    `<p class="anSub">${esc(a.reliability.note)}</p>` +
-    anTable(["Profile", "n", "Mean walk", "95% half"],
-      a.reliability.profiles.map(p => [shortLabel(p.label), p.n, p.mean_travel_min, p.ci95_half ?? "–"]));
-  $("anNote").textContent = a.labels.note;
 }
 function anExportCsv() {
   const a = anState.data;
@@ -5296,6 +5260,7 @@ function clearAnalysisViews(){
   anPaintView("behaviour", {behaviour: {kruskal: {H: null, df: null, n: 0}}});
   anPaintView("spatial", {morphology: {lanes: []}});
   anPaintView("comparison", {compare: null});
+  anPaintView("reliability", {});
   spState.last = 0;  // the flow map repaints from the fresh run, no stale lanes
 }
 function anPaintView(name, payload){
@@ -5449,6 +5414,67 @@ function anPaintView(name, payload){
       `<p class="anLine">Baseline: ${esc(p.scenario)} seed ${p.seed} · ${p.arrived} arrived · mean ${fmt(p.mean_travel_min, 2)} min</p>` +
       `<p class="anLine">Current: ${esc(n.scenario)} seed ${n.seed} · ${n.arrived} arrived · mean ${fmt(n.mean_travel_min, 2)} min</p>` +
       `<p class="anSub">A square is a run, not a judgement: no change is coloured good or bad.</p>`;
+  }
+  if (name === "reliability") {
+    const rel = payload.reliability || {};
+    const rows = rel.profiles || [];
+    const k = ((payload.behaviour || {}).kruskal) || {};
+    const mo = payload.morphology || {};
+    const wd = mo.width_vs_density || {}, bc = mo.betweenness_vs_count || {};
+    const ci = $("rlCI");
+    if (ci) {
+      // One dot per profile with arrivals and a whisker for its 95 % half-width;
+      // all rows share one scale so the whiskers can be compared by eye.
+      const W = 360, rowH = 22, top = 10;
+      const H = top + Math.max(1, rows.length) * rowH + 6;
+      const x0 = 104, x1 = W - 76;
+      const max = rows.reduce((m, r) =>
+        Math.max(m, (r.mean_travel_min || 0) + (r.ci95_half || 0)), 1e-9);
+      const X = v => x0 + (v / max) * (x1 - x0);
+      const body = rows.map((r, i) => {
+        const y = top + i * rowH + 10;
+        const m = r.mean_travel_min || 0;
+        const half = r.ci95_half == null ? 0 : r.ci95_half;
+        return `<text x="0" y="${y + 3}" style="font-size:10px;fill:var(--ink-soft)">${shortLabel(r.label)}</text>` +
+          `<line x1="${X(Math.max(0, m - half)).toFixed(1)}" y1="${y}" x2="${X(m + half).toFixed(1)}" y2="${y}" style="stroke:var(--ink-soft);stroke-width:1.6"/>` +
+          `<circle cx="${X(m).toFixed(1)}" cy="${y}" r="3" style="fill:var(--brick)"><title>${esc(r.label)}: n ${r.n}</title></circle>` +
+          `<text x="${W}" y="${y + 3}" text-anchor="end" style="font-size:9.5px;fill:var(--muted);font-variant-numeric:tabular-nums">` +
+          `${m.toFixed(2)} ± ${half.toFixed(2)}</text>`;
+      }).join("");
+      ci.innerHTML = cardHead({
+        no: "RELIABILITY / 01", title: "Mean travel ± 95 % half-width",
+        note: "One dot per profile with arrivals; the whisker is the 95 % half-width of its mean, all rows on one scale.",
+        source: "Mesa simulation output", unit: "minutes",
+      }) + (rows.length
+        ? `<svg class="anChart" viewBox="0 0 ${W} ${H}" role="img" ` +
+          `aria-label="Dot-whisker of mean travel time per profile with 95 % half-widths">${body}</svg>`
+        : `<p class="cardNote" data-empty>No profile has arrived yet.</p>`);
+    }
+    const st = $("rlStats");
+    if (st) {
+      const row = (label, value, def) =>
+        `<tr><td><b>${label}</b></td><td>${value}</td><td class="anSub">${def}</td></tr>`;
+      st.innerHTML = cardHead({
+        no: "RELIABILITY / 02", title: "Statistics",
+        note: "Each value with what it tests and on how many walkers or lanes.",
+        source: "Mesa simulation output",
+      }) + `<table class="anTable"><tbody>` +
+        row("Kruskal-Wallis H", k.H ?? "–",
+          `rank test of travel time across profiles · df ${k.df ?? "–"} · n ${k.n ?? 0}`) +
+        row("Spearman rho", wd.rho ?? "–", `lane width ↔ walker density · n ${wd.n ?? 0}`) +
+        row("Spearman rho", bc.rho ?? "–", `lane betweenness ↔ walkers · n ${bc.n ?? 0}`) +
+        `</tbody></table>` +
+        `<p class="anSub">The tested p-values are in the R report - this page prints statistics, not significance.</p>`;
+    }
+    const statement = $("rlStatement");
+    if (statement) {
+      statement.innerHTML = cardHead({
+        no: "RELIABILITY / 03", title: "What this run is",
+        source: "Mesa simulation output",
+      }) +
+        `<p class="anLine">Evidence status: not calibrated, not validated - no field observations of Kapan pedestrians exist yet. Weights are expert priors; see the evidence register.</p>` +
+        `<p class="anSub">${esc(rel.note || "")}</p>`;
+    }
   }
   if (name === "movement") {
     const m = payload.movement || {};

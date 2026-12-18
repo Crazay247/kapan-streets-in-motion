@@ -213,19 +213,12 @@
           </div>
         </section>
         <section role="tabpanel" id="view-reliability" aria-labelledby="navReliability" hidden>
-          <section class="analysisCards" id="analysisCards" aria-labelledby="analysisTitle">
-            <h2 id="analysisTitle" class="blockTitle">Analysis <span class="foldHint" aria-hidden="true">live run · simulated output</span></h2>
-            <div class="anGrid">
-              <div class="anBlock"><h3>Movement</h3><div id="anMovement"></div></div>
-              <div class="anBlock"><h3>Behaviour</h3><div id="anBehaviour"></div></div>
-              <div class="anBlock"><h3>Street morphology</h3><div id="anMorphology"></div></div>
-              <div class="anBlock"><h3>Spatial</h3><div id="anSpatial"></div></div>
-              <div class="anBlock"><h3>Scenario comparison</h3><div id="anCompare"></div></div>
-              <div class="anBlock"><h3>Reliability</h3><div id="anReliability"></div></div>
-            </div>
-            <p class="anNote" id="anNote">Simulated output under documented priors - not observed pedestrian behaviour.</p>
-            <button type="button" id="anExport">Download tables (CSV)</button>
-          </section>
+          <div class="viewGrid">
+            <div id="rlCI" class="spanAll"></div>
+            <div id="rlStats"></div>
+            <div id="rlStatement"></div>
+          </div>
+          <p class="viewFoot"><span class="anNote">Simulated output under documented priors - not observed pedestrian behaviour.</span><button type="button" id="anExport">Download tables (CSV)</button></p>
         </section>
       </div>
     </section>

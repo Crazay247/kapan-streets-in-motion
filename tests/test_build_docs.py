@@ -831,6 +831,13 @@ def test_comparison_view_markers():
         assert token in sim_html, token
 
 
+def test_reliability_view_markers():
+    sim_html = _sim_sources()
+    for token in ('id="rlCI"', 'id="rlStats"', 'id="rlStatement"',
+                  "not calibrated", "not validated"):
+        assert token in sim_html, token
+
+
 def test_charts_controls_are_real_only():
     # Scenario, profile and lane typology are the only controls with data
     # behind them; experiment / run / time-interval selectors are not shipped.
@@ -887,9 +894,10 @@ def test_failure_guards_markers():
 def test_analysis_view_markers():
     # The Analysis view reads the server's /api/analysis (the same
     # definitions as the R pipeline), labels itself simulated, and can export
-    # its tables - it must never quietly drop one of those parts.
+    # its tables - it must never quietly drop one of those parts. The blocks
+    # now live in the seven Charts views; Reliability is their honesty home.
     sim_html = _sim_sources()
-    for token in ("analysisCards", "renderAnalysis", "anExportCsv",
+    for token in ("rlStatement", "renderAnalysis", "anExportCsv",
                   "/api/analysis", "not observed pedestrian behaviour"):
         assert token in sim_html, token
 
