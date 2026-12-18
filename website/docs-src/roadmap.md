@@ -60,6 +60,39 @@ The next honest step is data, not agent complexity:
   discrete-choice analysis run outside this repository; only fitted
   estimates with intervals enter the parameter register.
 
+## Simulation improvements (curated, 2026-12-18)
+
+_From the evidence register, the readiness assessment and the field framework
+(web search was unavailable when this list was written, so the related
+literature in References is unverified). Ordered by what would raise the
+thesis's evidence level most per unit of effort._
+
+1. **Field counts first** (`next`): 6-10 segments, two weekday windows, two
+   repeats - the only gate between level 3 and level 4. Everything below is
+   worth less until this exists.
+2. **Calibrate then validate on held-out segments** (`next`): fit `w_unlit`
+   and the speed prior on a train split with the pre-registered rules
+   (`docs/calibration_and_validation.md`), report Spearman/RMSE/MAPE on the
+   rest. Never tune on the validation set.
+3. **Wake the inert mechanisms honestly** (`blocked`/`next`): a fine DEM
+   (<=5 m) for gradient weights; a steps audit for `step_penalty_m`;
+   emergent crowding (`emergent_crowding=True`) for the crowd case, since
+   the network has no base crowding. Each must be reported as on/off, not
+   silently enabled.
+4. **Bounded-rational route choice** (`later`): routing is currently
+   perfect-knowledge; a logit choice over a few near-shortest alternatives
+   (or perception noise) would match pedestrian behaviour better and give
+   the route-choice figures something to show.
+5. **Crossing and junction delay** (`later`): crossings have no mechanism
+    today - a signal/wait penalty at major junctions is a small, defensible
+   addition once counts exist.
+6. **Temporal demand** (`later`): departure windows already exist but sit
+   off; an activity-based O-D (home/work/school) would replace the static
+   gravity draw.
+7. **Uncertainty beyond OAT** (`next`): the ensemble and LHS tooling exist;
+   report intervals for every headline and add a global variance-based
+   sensitivity once enough runs are affordable.
+
 ## Deliberate non-goals
 
 - **No learning/LLM agents before validation and estimated weights**
