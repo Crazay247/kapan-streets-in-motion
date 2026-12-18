@@ -500,6 +500,11 @@
   .agRoute .routeMini{max-width:760px}
   .agSpark{display:block;width:100%;height:44px}
   .agSpark path{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}
+  .toggles .useLegend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:9px;color:var(--muted);
+    padding:2px;flex-basis:100%}
+  .useLegend .uKey{display:inline-flex;align-items:center;gap:4px}
+  .useLegend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+  .useLegend .uNote{color:var(--faint)}
   /* Chart exports: a quiet button per source, disabled until the source has data. */
   .chartExport{min-height:26px;margin-top:8px;padding:0 10px;border-radius:999px;border:1px solid var(--line-2);
     background:var(--panel);color:var(--muted);font:inherit;font-size:9.5px;font-weight:650;cursor:pointer}

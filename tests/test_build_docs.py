@@ -870,6 +870,22 @@ def test_charts_views_responsive_rules():
         assert token in sim_html, token
 
 
+def test_building_use_layer_markers():
+    # Only mapped non-residential uses are painted, matched to footprints by
+    # geometry (the shared buildings.geojson is never rewritten), toggled from
+    # the Layers popover - and the untagged majority is left alone.
+    sim_html = _sim_sources()
+    for token in ('id="showBuildingUse"', 'id="buildingUseLegend"', "building_use.json",
+                  "BUILDING_USE_TONES", "matchBuildingUse", "applyBuildingUse",
+                  "untyped"):
+        assert token in sim_html, token
+    data = json.loads((REPO_ROOT / "website" / "static" / "data" / "building_use.json")
+                      .read_text(encoding="utf-8"))
+    assert data["items"], "no classified buildings"
+    assert "residential" not in {item["use"] for item in data["items"]}
+    assert data["counts"].get("education", 0) > 0 and data["counts"].get("commercial", 0) > 0
+
+
 def test_charts_controls_are_real_only():
     # Scenario and lane typology are the only select controls with data
     # behind them (the profile lives in the tabs now); experiment / run /

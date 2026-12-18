@@ -202,6 +202,12 @@ and a seed — not invented physics. The page opens on case 06, playing.
   width the cards run full width, and on a phone the reading stacks under
   its chart. Everything else stacks in one column at its own height, so
   no card is stretched to a neighbour's height.
+- **Building use.** Buildings with a mapped non-residential use are tinted
+  on the 3D map and the 2D fabric: commercial orange, schools sky blue,
+  health purple, industrial vermillion (the **Building use** toggle in
+  Layers, with a legend and its counts). Only 62 of 2,557 footprints carry
+  such a tag; residential and untagged buildings stay untyped on purpose -
+  painting them as houses would claim data that does not exist.
 - **River and contours.** OSM waterways draw as muted ribbons with
   banks — the Dhobi Khola along the west edge, the Rudramati Khola
   stream — with raised decks where OSM tags bridges. Hairline contours

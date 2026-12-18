@@ -1,0 +1,330 @@
+{
+ "crs": "EPSG:32645",
+ "source": "OSM building/amenity tags in data/raw/osm/kapan_area.osm",
+ "note": "Only mapped non-residential uses are listed; residential and untagged buildings stay untyped on purpose.",
+ "classes": {
+  "commercial": "Commercial",
+  "education": "School",
+  "health": "Health",
+  "industrial": "Industrial"
+ },
+ "counts": {
+  "commercial": 24,
+  "education": 31,
+  "health": 2,
+  "industrial": 5
+ },
+ "buildings_total": 2557,
+ "items": [
+  {
+   "cx": 337994.54,
+   "cy": 3068601.32,
+   "use": "commercial"
+  },
+  {
+   "cx": 337956.78,
+   "cy": 3068657.08,
+   "use": "commercial"
+  },
+  {
+   "cx": 337695.4,
+   "cy": 3069169.44,
+   "use": "education"
+  },
+  {
+   "cx": 337699.67,
+   "cy": 3069179.69,
+   "use": "education"
+  },
+  {
+   "cx": 337565.53,
+   "cy": 3068461.24,
+   "use": "education"
+  },
+  {
+   "cx": 337657.03,
+   "cy": 3068671.17,
+   "use": "education"
+  },
+  {
+   "cx": 337679.75,
+   "cy": 3069118.04,
+   "use": "education"
+  },
+  {
+   "cx": 338244.1,
+   "cy": 3068931.12,
+   "use": "commercial"
+  },
+  {
+   "cx": 337915.91,
+   "cy": 3069075.8,
+   "use": "education"
+  },
+  {
+   "cx": 337748.51,
+   "cy": 3069154.8,
+   "use": "education"
+  },
+  {
+   "cx": 337946.54,
+   "cy": 3069080.65,
+   "use": "education"
+  },
+  {
+   "cx": 338235.19,
+   "cy": 3068996.7,
+   "use": "commercial"
+  },
+  {
+   "cx": 338238.1,
+   "cy": 3068962.98,
+   "use": "commercial"
+  },
+  {
+   "cx": 338219.76,
+   "cy": 3068476.26,
+   "use": "education"
+  },
+  {
+   "cx": 338323.79,
+   "cy": 3068516.0,
+   "use": "education"
+  },
+  {
+   "cx": 338263.54,
+   "cy": 3068611.29,
+   "use": "education"
+  },
+  {
+   "cx": 338248.45,
+   "cy": 3068971.59,
+   "use": "commercial"
+  },
+  {
+   "cx": 338203.17,
+   "cy": 3068476.46,
+   "use": "education"
+  },
+  {
+   "cx": 338173.66,
+   "cy": 3068455.51,
+   "use": "education"
+  },
+  {
+   "cx": 338220.67,
+   "cy": 3068647.46,
+   "use": "education"
+  },
+  {
+   "cx": 338048.29,
+   "cy": 3068941.35,
+   "use": "education"
+  },
+  {
+   "cx": 338028.95,
+   "cy": 3068906.91,
+   "use": "education"
+  },
+  {
+   "cx": 338025.46,
+   "cy": 3068947.82,
+   "use": "education"
+  },
+  {
+   "cx": 338047.3,
+   "cy": 3068924.96,
+   "use": "education"
+  },
+  {
+   "cx": 337598.78,
+   "cy": 3068830.47,
+   "use": "education"
+  },
+  {
+   "cx": 337719.67,
+   "cy": 3069001.98,
+   "use": "education"
+  },
+  {
+   "cx": 337702.88,
+   "cy": 3069010.54,
+   "use": "education"
+  },
+  {
+   "cx": 337744.1,
+   "cy": 3069005.74,
+   "use": "education"
+  },
+  {
+   "cx": 337955.87,
+   "cy": 3068404.12,
+   "use": "education"
+  },
+  {
+   "cx": 337647.23,
+   "cy": 3068713.9,
+   "use": "education"
+  },
+  {
+   "cx": 337957.92,
+   "cy": 3068443.1,
+   "use": "education"
+  },
+  {
+   "cx": 337928.53,
+   "cy": 3068408.49,
+   "use": "education"
+  },
+  {
+   "cx": 337668.57,
+   "cy": 3068699.5,
+   "use": "education"
+  },
+  {
+   "cx": 337657.42,
+   "cy": 3068720.12,
+   "use": "education"
+  },
+  {
+   "cx": 337589.43,
+   "cy": 3068479.96,
+   "use": "education"
+  },
+  {
+   "cx": 337566.27,
+   "cy": 3068630.75,
+   "use": "education"
+  },
+  {
+   "cx": 337642.85,
+   "cy": 3068702.74,
+   "use": "education"
+  },
+  {
+   "cx": 337614.19,
+   "cy": 3068918.47,
+   "use": "industrial"
+  },
+  {
+   "cx": 337612.43,
+   "cy": 3068935.52,
+   "use": "industrial"
+  },
+  {
+   "cx": 337614.86,
+   "cy": 3068895.98,
+   "use": "industrial"
+  },
+  {
+   "cx": 337630.02,
+   "cy": 3068962.38,
+   "use": "industrial"
+  },
+  {
+   "cx": 337621.81,
+   "cy": 3068943.43,
+   "use": "industrial"
+  },
+  {
+   "cx": 337581.04,
+   "cy": 3068783.39,
+   "use": "health"
+  },
+  {
+   "cx": 337624.41,
+   "cy": 3068799.53,
+   "use": "health"
+  },
+  {
+   "cx": 338294.97,
+   "cy": 3068905.84,
+   "use": "commercial"
+  },
+  {
+   "cx": 338372.72,
+   "cy": 3068925.94,
+   "use": "commercial"
+  },
+  {
+   "cx": 338379.96,
+   "cy": 3068937.53,
+   "use": "commercial"
+  },
+  {
+   "cx": 338325.05,
+   "cy": 3068997.29,
+   "use": "commercial"
+  },
+  {
+   "cx": 338344.09,
+   "cy": 3068952.02,
+   "use": "commercial"
+  },
+  {
+   "cx": 338358.68,
+   "cy": 3068963.59,
+   "use": "commercial"
+  },
+  {
+   "cx": 337988.82,
+   "cy": 3068651.67,
+   "use": "commercial"
+  },
+  {
+   "cx": 337996.0,
+   "cy": 3068639.14,
+   "use": "commercial"
+  },
+  {
+   "cx": 338167.92,
+   "cy": 3069089.33,
+   "use": "commercial"
+  },
+  {
+   "cx": 338167.56,
+   "cy": 3069074.86,
+   "use": "commercial"
+  },
+  {
+   "cx": 338200.74,
+   "cy": 3069062.83,
+   "use": "commercial"
+  },
+  {
+   "cx": 338202.74,
+   "cy": 3069035.85,
+   "use": "commercial"
+  },
+  {
+   "cx": 338352.45,
+   "cy": 3069006.0,
+   "use": "commercial"
+  },
+  {
+   "cx": 338315.77,
+   "cy": 3069009.42,
+   "use": "commercial"
+  },
+  {
+   "cx": 338336.64,
+   "cy": 3068997.07,
+   "use": "commercial"
+  },
+  {
+   "cx": 338358.34,
+   "cy": 3068930.8,
+   "use": "commercial"
+  },
+  {
+   "cx": 338354.24,
+   "cy": 3068917.35,
+   "use": "commercial"
+  },
+  {
+   "cx": 338258.36,
+   "cy": 3068905.64,
+   "use": "commercial"
+  }
+ ]
+}

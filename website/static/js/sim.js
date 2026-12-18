@@ -837,16 +837,106 @@ function buildLamps(){
 // ---------------------------------------------------------------------------
 // Buildings (QGIS/OSM footprints, extruded)
 // ---------------------------------------------------------------------------
+// Building use (OSM-mapped non-residential types). buildings.geojson carries
+// geometry and appearance, not the building type, so the classification comes
+// from a geometry-keyed sidecar (scripts/build_building_use.py). Only 62 of
+// 2,557 footprints have a mapped non-residential use; the rest - including
+// every residential and untagged one - stay untyped on purpose.
+let buildingUse = null;
+let buildingUseOn = true;
+let buildingUseParts = [];
+const BUILDING_USE_TONES = {
+  commercial: {roof: 0xE69F00, wall: 0xC98A00, flat: "#E69F00", label: "Commercial"},
+  education: {roof: 0x56B4E9, wall: 0x3F94C7, flat: "#56B4E9", label: "School"},
+  health: {roof: 0xCC79A7, wall: 0xA85B86, flat: "#CC79A7", label: "Health"},
+  industrial: {roof: 0xD55E00, wall: 0xB04E00, flat: "#D55E00", label: "Industrial"},
+};
+function ringCentroid(ring){
+  // Same area-weighted centroid the sidecar generator matched with.
+  let area = 0, cx = 0, cy = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [x0, y0] = ring[i], [x1, y1] = ring[(i + 1) % ring.length];
+    const cross = x0 * y1 - x1 * y0;
+    area += cross; cx += (x0 + x1) * cross; cy += (y0 + y1) * cross;
+  }
+  if (Math.abs(area) < 1e-12) {
+    const xs = ring.reduce((s, p) => s + p[0], 0), ys = ring.reduce((s, p) => s + p[1], 0);
+    return [xs / ring.length, ys / ring.length];
+  }
+  return [cx / (3 * area), cy / (3 * area)];
+}
+function matchBuildingUse(features){
+  const byIndex = new Map();
+  if (!buildingUse || !buildingUse.items) return byIndex;
+  const centroids = features.map(f => ringCentroid(f.geometry.coordinates[0]));
+  for (const item of buildingUse.items) {
+    let best = -1, bestD = 1;
+    centroids.forEach(([x, y], i) => {
+      if (byIndex.has(i)) return;
+      const d = Math.hypot(x - item.cx, y - item.cy);
+      if (d < bestD) { best = i; bestD = d; }
+    });
+    if (best >= 0) byIndex.set(best, item.use);
+  }
+  return byIndex;
+}
+function paintBuildingUse(){
+  const c = new THREE.Color();
+  for (const part of buildingUseParts) {
+    const colors = buildingColors[part.bucket];
+    const tone = BUILDING_USE_TONES[part.use];
+    if (!colors || !colors.roof || !tone) continue;
+    for (const [attr, start, count, hex] of [
+      [colors.roof, part.roofStart, part.roofCount, tone.roof],
+      [colors.wall, part.wallStart, part.wallCount, tone.wall],
+    ]) {
+      c.setHex(hex);
+      for (let i = start; i < start + count; i++) {
+        attr.array[i * 3] = c.r; attr.array[i * 3 + 1] = c.g; attr.array[i * 3 + 2] = c.b;
+      }
+    }
+  }
+}
+function applyBuildingUse(on){
+  // The base colours are the reference: tint from them (never from a tinted
+  // array), then let the home colours win where an arrival marks a house.
+  buildingUseOn = on;
+  for (const colors of Object.values(buildingColors)) {
+    if (!colors.roof) continue;
+    colors.roof.array.set(colors.roofBase);
+    colors.wall.array.set(colors.wallBase);
+  }
+  if (on) paintBuildingUse();
+  for (const [junction, label] of homeTints) paintHome(junction, label);
+  for (const colors of Object.values(buildingColors)) {
+    if (!colors.roof) continue;
+    colors.roof.needsUpdate = true;
+    colors.wall.needsUpdate = true;
+  }
+  flatDirty = true;
+}
+function renderBuildingUseLegend(){
+  const host = $("buildingUseLegend");
+  if (!host || !buildingUse) return;
+  const counts = buildingUse.counts || {};
+  const typed = Object.values(counts).reduce((s, v) => s + v, 0);
+  host.innerHTML = Object.entries(BUILDING_USE_TONES).map(([use, tone]) =>
+    `<span class="uKey"><i style="background:${tone.flat}"></i>${tone.label} ${counts[use] || 0}</span>`).join("") +
+    `<span class="uNote">untyped ${(buildingUse.buildings_total || 0) - typed} of ${buildingUse.buildings_total || 0}</span>`;
+}
 function buildBuildings(geojson){
   // OSM footprints and ML-inferred gap fills render in separate tones: the
   // inferred ones are lighter and their outline fainter, so the fabric
   // never reads as a surveyed house.
+  const flatRing = [];
   const buckets = {
     osm: {roofs: [], walls: [], outline: []},
     ml: {roofs: [], walls: [], outline: []},
   };
   const localNodes = nodeUtm.map(n => [n.x - centerX, -(n.y - centerY)]);
-  for (const feature of geojson.features) {
+  const useByIndex = matchBuildingUse(geojson.features);
+  for (let fi = 0; fi < geojson.features.length; fi++) {
+    const feature = geojson.features[fi];
     const bucket = feature.properties.src === "m" ? buckets.ml : buckets.osm;
     const ring = feature.geometry.coordinates[0];
     const h = Math.max(2, feature.properties.h || 6);
@@ -884,6 +974,15 @@ function buildBuildings(geojson){
       bucket.walls.push(a.x, 0, a.y, b.x, h, b.y, a.x, h, a.y);
       bucket.outline.push(a.x, h, a.y, b.x, h, b.y);
       bucket.outline.push(a.x, 0, a.y, a.x, h, a.y);
+    }
+    const use = useByIndex.get(fi);
+    if (use) {
+      buildingUseParts.push({
+        bucket: feature.properties.src === "m" ? "ml" : "osm",
+        roofStart, roofCount,
+        wallStart, wallCount: bucket.walls.length - wallStart, use,
+      });
+      flatRings.buildingUse.push({ring: contour.map(p => [p.x, p.y]), use});
     }
     if (nearest >= 0) {
       const part = {
@@ -944,13 +1043,10 @@ function buildBuildings(geojson){
     buildingsGroup.add(roofMesh, wallMesh, lines);
   }
   scene.add(buildingsGroup);
-  // Arrivals recorded before the buildings finished loading still repaint.
-  for (const [junction, label] of homeTints) paintHome(junction, label);
-  for (const colors of Object.values(buildingColors)) {
-    if (!colors.roof) continue;
-    colors.roof.needsUpdate = true;
-    colors.wall.needsUpdate = true;
-  }
+  // Use tints first, then the arrivals recorded before the buildings
+  // finished loading still repaint (applyBuildingUse does both in order).
+  const useToggle = $("showBuildingUse");
+  applyBuildingUse(useToggle ? useToggle.checked : true);
 }
 
 // ---------------------------------------------------------------------------
@@ -4314,6 +4410,10 @@ if ($("showHomeColours")) {
     else { clearHomeTints(); flatDirty = true; }
   });
 }
+$("showBuildingUse")?.addEventListener("change", ev => {
+  applyBuildingUse(ev.target.checked);
+  markDirty();
+});
 
 // ---------------------------------------------------------------------------
 // Rhino exchange: geometry sent from Grasshopper, drawn as its own layer.
@@ -4589,7 +4689,7 @@ const flatCanvas = $("flat2d");
 const flatCtx = flatCanvas ? flatCanvas.getContext("2d") : null;
 // The 2D map's fabric, filled once at boot by the 3D builders (buildings,
 // green space, river polylines, facility points), in local x/z space.
-const flatRings = {buildings: {osm: [], ml: []}, green: [], river: [], facilities: []};
+const flatRings = {buildings: {osm: [], ml: []}, buildingUse: [], green: [], river: [], facilities: [], rhino: []};
 // Home reached: the buildings at a junction take the colour of the LARGEST
 // group of walkers that arrived there. Every building attributed to the
 // junction is repainted (roof and walls, through the buildings' own vertex
@@ -4929,6 +5029,22 @@ function flatDraw(){
       g.lineWidth = big ? 3 : 2;
       g.stroke();
     }
+    for (const ring of flatRings.rhino) {
+      if (ring.length === 1) {
+        const [sx, sy] = flatToScreen(ring[0][0], ring[0][1]);
+        g.fillStyle = "#8e24aa";
+        g.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+        continue;
+      }
+      g.beginPath();
+      ring.forEach(([x, z], i) => {
+        const [sx, sy] = flatToScreen(x, z);
+        i ? g.lineTo(sx, sy) : g.moveTo(sx, sy);
+      });
+      g.strokeStyle = "#8e24aa";
+      g.lineWidth = 1.6;
+      g.stroke();
+    }
     for (const [kind, rings] of Object.entries(flatRings.buildings)) {
       g.fillStyle = kind === "ml" ? "#f0eee8" : "#e7e4dc";
       g.strokeStyle = kind === "ml" ? "#e4e0d7" : "#d1cbbf";
@@ -4936,6 +5052,14 @@ function flatDraw(){
       for (const ring of rings) {
         poly(ring); g.closePath(); g.fill(); g.stroke();
       }
+    }
+    if (buildingUseOn) for (const {ring, use} of flatRings.buildingUse) {
+      const tone = BUILDING_USE_TONES[use];
+      if (!tone) continue;
+      g.fillStyle = tone.flat;
+      g.globalAlpha = 0.8;
+      poly(ring); g.closePath(); g.fill();
+      g.globalAlpha = 1;
     }
     for (const {pts, e} of flat.edges) {
       g.beginPath();
@@ -5970,6 +6094,14 @@ function perfAutoDetect(){
     const layers = ["buildings", "green", "trees", "facilities", "river", "bridges", "contours"];
     layers.forEach(async name => {
       try {
+        if (name === "buildings") {
+          // The use classification rides alongside the footprints; if it is
+          // missing the buildings simply stay untyped.
+          try {
+            const res = await fetch("/static/data/building_use.json");
+            if (res.ok) { buildingUse = await res.json(); renderBuildingUseLegend(); }
+          } catch (e) { console.warn("building use layer unavailable", e); }
+        }
         const res = await fetch(`/static/data/${name}.geojson`);
         if (!res.ok) throw new Error(`${name} HTTP ${res.status}`);
         const gj = await res.json();
