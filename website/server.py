@@ -1866,6 +1866,11 @@ def _docs_file(page: str) -> Path | None:
     return candidate if candidate.is_file() else None
 
 
+#: The docs are rebuilt in place with the same file names, so a cached page
+#: silently shows yesterday's menu and styles. Revalidate on every load.
+_NO_CACHE = {"Cache-Control": "no-cache"}
+
+
 @app.get("/survey")
 def survey() -> FileResponse:
     """The field-survey questionnaire, public.
@@ -1873,13 +1878,13 @@ def survey() -> FileResponse:
     The documentation site is built locally and never deployed, so the
     survey it describes is also served on its own from the static tree.
     """
-    return FileResponse(STATIC_DIR / "survey.html")
+    return FileResponse(STATIC_DIR / "survey.html", headers=_NO_CACHE)
 
 
 @app.get("/docs")
 def docs_index():
     found = _docs_file("index")
-    return FileResponse(found) if found else _docs_notice()
+    return FileResponse(found, headers=_NO_CACHE) if found else _docs_notice()
 
 
 @app.get("/docs/{page}")
@@ -1889,7 +1894,7 @@ def docs_page(page: str):
         return HTMLResponse("Unknown documentation page.", status_code=404)
     found = _docs_file(slug)
     if found:
-        return FileResponse(found)
+        return FileResponse(found, headers=_NO_CACHE)
     if slug not in DOCS_PAGES:
         valid = ", ".join(f"/docs/{s}" for s in DOCS_PAGES)
         return HTMLResponse(
