@@ -406,7 +406,7 @@
   .whyText{margin:4px 0 0;font-size:11.5px;line-height:1.5;color:var(--ink-soft)}
   /* ---------- Charts / Analysis: one card anatomy, one status vocabulary -- */
   .chartCard{border:1px solid var(--line);border-radius:14px;background:var(--panel);
-    padding:12px 14px;min-width:0;box-shadow:var(--shadow-sm)}
+    padding:14px 16px;min-width:0;box-shadow:var(--shadow-sm)}
   .cardHead{display:flex;flex-direction:column;gap:2px}
   .cardTop{display:flex;align-items:center;gap:8px}
   .cardCat{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:750}
@@ -448,32 +448,32 @@
   .analysisNav button:hover{color:var(--ink)}
   .analysisNav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brick)}
   .analysisNav button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-  .analysisViews{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .analysisViews{display:flex;flex-direction:column;gap:14px;min-width:0}
   .analysisViews [role="tabpanel"]{min-width:0}
   .analysisViews [role="tabpanel"][hidden]{display:none}
-  .viewGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .viewGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
   .viewGrid > *{min-width:0}
   .viewGrid .spanAll{grid-column:1 / -1}
   @media (max-width:900px){ .viewGrid{grid-template-columns:1fr} }
   /* Spatial view: graduated lane flow, scale bar and the two rankings. */
   .spMapWrap svg{display:block;width:100%;height:auto}
-  .spBase{fill:none;stroke:var(--line);stroke-width:.7}
+  .spBase{fill:none;stroke:#d8d3c7;stroke-width:.9}
   .spLane{fill:none;stroke-linecap:round;stroke-linejoin:round}
-  .spLane.g1{stroke:#f2c883;stroke-width:1.6}
-  .spLane.g2{stroke:#e39a4a;stroke-width:2.8}
-  .spLane.g3{stroke:#c25b28;stroke-width:4.4}
-  .spNorthTxt{font-size:10px;font-weight:700;fill:var(--muted)}
+  .spLane.g1{stroke:#f2c883;stroke-width:2.4}
+  .spLane.g2{stroke:#e39a4a;stroke-width:3.8}
+  .spLane.g3{stroke:#c25b28;stroke-width:5.6}
+  .spNorthTxt{font-size:12px;font-weight:700;fill:var(--muted)}
   .spScale line{stroke:var(--ink);stroke-width:1.4}
   .spScale text{font-size:8.5px;fill:var(--muted)}
-  .graduatedLegend{display:flex;gap:12px;margin-top:6px;font-size:9.5px;color:var(--muted)}
+  .graduatedLegend{display:flex;gap:16px;margin-top:8px;font-size:11px;color:var(--muted)}
   .graduatedLegend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
   .graduatedLegend .g1 i{background:#f2c883}
   .graduatedLegend .g2 i{background:#e39a4a}
   .graduatedLegend .g3 i{background:#c25b28}
   .spFoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0 0;font-size:9px;color:var(--faint)}
   .spRank{list-style:none;margin:0;padding:0}
-  .spRank li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;
-    border-bottom:1px solid var(--line);font-size:10px;font-variant-numeric:tabular-nums}
+  .spRank li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;
+    border-bottom:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums}
   .spRank li:last-child{border-bottom:0}
   .spRank .spName{color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* Analysis tabs: All + one per agent, each with the map legend's dot. */
@@ -484,21 +484,22 @@
   .anSectionTitle:first-of-type{margin-top:8px}
   /* Agent tab: only this agent's charts, the same card anatomy as the All page. */
   .agHead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 10px}
-  .agHead h3{margin:0;font-size:15px;font-weight:750;color:var(--ink)}
+  .agHead h3{margin:0;font-size:18px;font-weight:750;color:var(--ink)}
   .agHead .pDot{width:10px;height:10px;border-radius:50%}
   .agArch{margin:0;font-size:10.5px;color:var(--muted)}
-  .agStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0 0 12px}
-  .agTile{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 10px;min-width:0}
-  .agTile .k{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;
-    color:var(--faint);font-weight:700}
-  .agTile b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
-  .agTile small{font-size:9.5px;color:var(--muted);font-weight:600}
+  .agStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:0 0 14px}
+  .agTile{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 12px;min-width:0}
+  .agTile .k{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;line-height:1.3}
+  .agTile b{display:block;margin-top:2px;font-size:20px;line-height:1.15;color:var(--ink);
+    font-variant-numeric:tabular-nums}
+  .agTile small{font-size:11px;color:var(--muted);font-weight:600}
   .agHeatCanvas{display:block;width:100%;aspect-ratio:16/15}
   .agFlow h4,.agSparkCard h4{margin:0 0 4px;font-size:10px;letter-spacing:.12em;
     text-transform:uppercase;color:var(--muted);font-weight:750}
   .agRoute{margin:12px 0}
   .agRoute .routeMini{max-width:760px}
-  .agSpark{display:block;width:100%;height:44px}
+  .agSpark{display:block;width:100%;height:56px}
   .agSpark path{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}
   /* Readable at a desk: the analysis pane was set at 8.5-11px, and the charts
      were tall enough to push every view off-screen. Type up, chart heights
@@ -525,8 +526,8 @@
   .spRank li{font-size:11px}
   .graduatedLegend{font-size:10.5px}
   .spFoot{font-size:10px}
-  #heatChart{aspect-ratio:4/3;max-height:340px;margin:8px auto 0}
-  .agHeatCanvas{aspect-ratio:4/3;max-height:300px}
+  #heatChart{aspect-ratio:4/3;max-height:380px;margin:10px auto 0}
+  .agHeatCanvas{aspect-ratio:4/3;max-height:340px}
   .spMapWrap svg{max-height:340px}
   .toggles .useLegend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:9px;color:var(--muted);
     padding:2px;flex-basis:100%}
