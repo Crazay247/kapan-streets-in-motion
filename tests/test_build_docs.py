@@ -863,10 +863,13 @@ def test_wasd_pans_the_2d_map():
     flat_key = flat_key[:flat_key.index("function flatIntegrate")]
     for key in ("KeyW", "KeyA", "KeyS", "KeyD"):
         assert f'"{key}"' in flat_key, key
-    assert 'ev.shiftKey && ev.code === "KeyW"' in flat_key
-    assert 'ev.shiftKey && ev.code === "KeyS"' in flat_key
+    assert '"KeyQ"' in flat_key and '"KeyE"' in flat_key
+    # Q/E replaced the Shift+W/S zoom.
+    assert "ev.shiftKey && ev.code" not in flat_key
     assert "flatHeld.set(ev.code" in flat_key
+    assert "function flatRelease(code){" in flat_key  # sub-frame tap fallback
     assert "function flatIntegrate(dt){" in sim_html
+    assert "const flatVel" in sim_html  # eased velocity: smooth start and stop
     assert 'if (viewMode === "2d") flatIntegrate(dt);' in sim_html
 
 

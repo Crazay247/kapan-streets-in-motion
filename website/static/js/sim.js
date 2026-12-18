@@ -1897,7 +1897,7 @@ document.addEventListener("keydown", ev => {
 document.addEventListener("keyup", ev => {
   if (ev.key === "Shift" || !ev.shiftKey) shiftHeld = false;
   heldCodes.delete(ev.code);
-  flatHeld.delete(ev.code);
+  flatRelease(ev.code);
 });
 // Q/E tilt buttons: pointer press-and-hold glides via the same held-key
 // integration; a keyboard-activated click (detail 0) steps once.
@@ -4565,35 +4565,50 @@ function flatPan(dx, dy){
   flatDirty = true;
 }
 function flatKey(ev){
-  const step = 64;
-  // The flat view's keys: arrows/WASD pan, +/- zoom, Shift+W/S zoom too.
-  let dx = 0, dy = 0;
+  // The flat view's keys: arrows/WASD pan, Q zooms in, E zooms out (+/- do
+  // the same). Nothing moves immediately - held motion eases in below.
+  let dx = 0, dy = 0, zoom = 0;
   if (ev.code === "ArrowLeft" || ev.code === "KeyA") dx = 1;
   else if (ev.code === "ArrowRight" || ev.code === "KeyD") dx = -1;
   else if (ev.code === "ArrowUp" || ev.code === "KeyW") dy = 1;
   else if (ev.code === "ArrowDown" || ev.code === "KeyS") dy = -1;
-  const zoom = (ev.code === "Equal" || ev.code === "NumpadAdd") ? 1
-    : (ev.code === "Minus" || ev.code === "NumpadSubtract") ? -1
-    : ev.shiftKey && ev.code === "KeyW" ? 1
-    : ev.shiftKey && ev.code === "KeyS" ? -1 : 0;
-  if (zoom && (ev.code === "KeyW" || ev.code === "KeyS")) { dx = 0; dy = 0; }
-  if (!zoom && !dx && !dy) return false;
-  if (!ev.repeat) {
-    // A tap still nudges one visible step; holding glides in flatIntegrate.
-    if (zoom) flatZoomAt(flat.w / 2, flat.h / 2, zoom > 0 ? 1.12 : 1 / 1.12);
-    else flatPan(dx * step, dy * step);
-  }
-  flatHeld.set(ev.code, {dx, dy, zoom});
+  else if (ev.code === "KeyQ" || ev.code === "Equal" || ev.code === "NumpadAdd") zoom = 1;
+  else if (ev.code === "KeyE" || ev.code === "Minus" || ev.code === "NumpadSubtract") zoom = -1;
+  else return false;
+  flatHeld.set(ev.code, {dx, dy, zoom, t: 0});
   return true;
 }
-// Held keys glide: frame-rate independent pan and zoom while a key is down.
+// A tap shorter than a frame still nudges one visible step, so keys stay
+// responsive without the initial jump (held motion is integrated below).
+function flatRelease(code){
+  const act = flatHeld.get(code);
+  flatHeld.delete(code);
+  if (!act || act.t >= 0.04) return;
+  if (act.zoom) flatZoomAt(flat.w / 2, flat.h / 2, act.zoom > 0 ? 1.12 : 1 / 1.12);
+  else flatPan(act.dx * 64, act.dy * 64);
+}
+// Held keys glide: the velocity eases toward the held action and back to
+// zero after release (80 ms time constant), so panning and zooming start
+// and end smoothly instead of jumping. dt makes it frame-rate independent.
+const flatVel = {x: 0, z: 0, zoom: 0};
 function flatIntegrate(dt){
-  if (!flatHeld.size) return;
   let dx = 0, dy = 0, zoom = 0;
-  for (const act of flatHeld.values()) { dx += act.dx; dy += act.dy; zoom += act.zoom; }
-  const panPx = 360 * dt;   // px/s: held motion is faster than a single tap
-  if (dx || dy) flatPan(dx * panPx, dy * panPx);
-  if (zoom) flatZoomAt(flat.w / 2, flat.h / 2, Math.exp(zoom * 1.2 * dt));
+  for (const act of flatHeld.values()) {
+    act.t += dt;
+    dx += act.dx; dy += act.dy; zoom += act.zoom;
+  }
+  const k = 1 - Math.exp(-dt / 0.08);
+  flatVel.x += (dx - flatVel.x) * k;
+  flatVel.z += (dy - flatVel.z) * k;
+  flatVel.zoom += (zoom - flatVel.zoom) * k;
+  if (!flatHeld.size && Math.abs(flatVel.x) < 0.01 && Math.abs(flatVel.z) < 0.01
+      && Math.abs(flatVel.zoom) < 0.01) {
+    flatVel.x = flatVel.z = flatVel.zoom = 0;
+    return;
+  }
+  const panPx = 360 * dt;   // px/s at full velocity
+  if (flatVel.x || flatVel.z) flatPan(flatVel.x * panPx, flatVel.z * panPx);
+  if (flatVel.zoom) flatZoomAt(flat.w / 2, flat.h / 2, Math.exp(flatVel.zoom * 1.2 * dt));
 }
 // Glass pill helper shared by the legend and the model readout.
 function flatPill(ctx, x, y, w, h){
