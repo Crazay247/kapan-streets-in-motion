@@ -334,6 +334,7 @@ class KapanModel(mesa.Model):
         self._route_graph = None
         self._weighted_graphs.clear()
         self._route_trees.clear()
+        self._route_dists.clear()
 
     def weighted_graph_for(self, prefs: RoutePreferences) -> nx.DiGraph:
         """Directed passable graph with perceived cost precomputed per arc.
