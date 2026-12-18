@@ -907,11 +907,18 @@ function paintBuildingUse(){
 function applyBuildingUse(on){
   // The base colours are the reference: tint from them (never from a tinted
   // array), then let the home colours win where an arrival marks a house.
+  // While the layer is on, the untyped fabric is paled toward the paper so
+  // the few classified buildings actually read as a highlight.
   buildingUseOn = on;
   for (const colors of Object.values(buildingColors)) {
     if (!colors.roof) continue;
-    colors.roof.array.set(colors.roofBase);
-    colors.wall.array.set(colors.wallBase);
+    for (const [attr, base] of [[colors.roof, colors.roofBase], [colors.wall, colors.wallBase]]) {
+      if (on) {
+        for (let i = 0; i < attr.array.length; i++) attr.array[i] = base[i] * 0.45 + 0.55;
+      } else {
+        attr.array.set(base);
+      }
+    }
   }
   if (on) paintBuildingUse();
   for (const [junction, label] of homeTints) paintHome(junction, label);
@@ -928,9 +935,29 @@ function renderBuildingUseLegend(){
   const counts = {};
   for (const part of buildingUseParts) counts[part.use] = (counts[part.use] || 0) + 1;
   const typed = Object.values(counts).reduce((s, v) => s + v, 0);
+  // Each entry is a locate action: the tinted buildings are few and small at
+  // the opening zoom, so the legend also answers "where do I look?".
   host.innerHTML = Object.entries(BUILDING_USE_TONES).map(([use, tone]) =>
-    `<span class="uKey"><i style="background:${tone.flat}"></i>${tone.label} ${counts[use] || 0}</span>`).join("") +
+    `<button type="button" class="uKey" data-use="${use}"${counts[use] ? "" : " disabled"}` +
+    ` title="Show one ${tone.label.toLowerCase()} building"><i style="background:${tone.flat}"></i>` +
+    `${tone.label} ${counts[use] || 0}</button>`).join("") +
     `<span class="uNote">untyped ${buildingUseInside - typed} of ${buildingUseInside} in the boundary</span>`;
+}
+function focusBuildingUse(use){
+  const part = buildingUseParts.find(p => p.use === use);
+  if (!part) return;
+  if (viewMode === "2d" && flatCtx) {
+    flat.cx = part.x; flat.cz = part.z;
+    flat.scale = Math.min(flat.fit * 10, Math.max(flat.scale, flat.fit * 4));
+    flatDirty = true;
+  } else {
+    cam.gTheta = 0.72; cam.gPhi = 0.94;
+    cam.gRadius = Math.max(120, Math.min(cam.radius, 200));
+    cam.vTheta = 0; cam.vPhi = 0;
+    cam.gTarget.set(part.x, 0, part.z);
+    setPreset(null);
+  }
+  markDirty();
 }
 function buildBuildings(geojson){
   // OSM footprints and ML-inferred gap fills render in separate tones: the
@@ -995,6 +1022,7 @@ function buildBuildings(geojson){
         bucket: feature.properties.src === "m" ? "ml" : "osm",
         roofStart, roofCount,
         wallStart, wallCount: bucket.walls.length - wallStart, use,
+        x: ux - centerX, z: -(uy - centerY),
       });
       flatRings.buildingUse.push({ring: contour.map(p => [p.x, p.y]), use});
     }
@@ -1112,13 +1140,9 @@ function clearHomeTints(){
   homeTints.clear();
   homeCounts.clear();
   countedArrivals.clear();
-  for (const colors of Object.values(buildingColors)) {
-    if (!colors.roof) continue;
-    colors.roof.array.set(colors.roofBase);
-    colors.wall.array.set(colors.wallBase);
-    colors.roof.needsUpdate = true;
-    colors.wall.needsUpdate = true;
-  }
+  // Restores the base colours and re-applies the building-use tints on top:
+  // a reset must not erase a static layer that is toggled on.
+  applyBuildingUse(buildingUseOn);
   markDirty();
 }
 function syncHomeTints(){
@@ -4428,6 +4452,10 @@ if ($("showHomeColours")) {
 $("showBuildingUse")?.addEventListener("change", ev => {
   applyBuildingUse(ev.target.checked);
   markDirty();
+});
+$("buildingUseLegend")?.addEventListener("click", ev => {
+  const entry = ev.target.closest("[data-use]");
+  if (entry && !entry.disabled) focusBuildingUse(entry.dataset.use);
 });
 
 // ---------------------------------------------------------------------------

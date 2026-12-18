@@ -205,7 +205,9 @@ and a seed — not invented physics. The page opens on case 06, playing.
 - **Building use.** Inside the study boundary, buildings with a mapped
   non-residential use are tinted whole (roof and walls): commercial orange,
   schools sky blue, health purple, industrial vermillion (the **Building
-  use** toggle in Layers, with a legend and its counts). Only 15 of the
+  use** toggle in Layers, with a legend and its counts). While the layer is
+  on, the untagged fabric pales so the tinted buildings stand out, and
+  clicking a legend entry flies the camera to one of them. Only 15 of the
   boundary's buildings carry such a tag; residential and untagged
   buildings stay untyped on purpose - painting them as houses would claim
   data that does not exist.

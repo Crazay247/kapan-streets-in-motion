@@ -530,7 +530,11 @@
   .spMapWrap svg{max-height:340px}
   .toggles .useLegend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:9px;color:var(--muted);
     padding:2px;flex-basis:100%}
-  .useLegend .uKey{display:inline-flex;align-items:center;gap:4px}
+  .useLegend .uKey{display:inline-flex;align-items:center;gap:4px;border:0;background:none;
+    font:inherit;font-size:9px;color:var(--muted);padding:2px 4px;border-radius:6px;cursor:pointer}
+  .useLegend .uKey:hover:not(:disabled){background:var(--chip);color:var(--ink)}
+  .useLegend .uKey:disabled{opacity:.5;cursor:default}
+  .useLegend .uKey:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
   .useLegend i{width:8px;height:8px;border-radius:2px;display:inline-block}
   .useLegend .uNote{color:var(--faint)}
   /* Chart exports: a quiet button per source, disabled until the source has data. */
