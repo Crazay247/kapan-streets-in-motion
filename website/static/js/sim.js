@@ -846,11 +846,16 @@ let buildingUse = null;
 let buildingUseOn = true;
 let buildingUseParts = [];
 const BUILDING_USE_TONES = {
-  commercial: {roof: 0xE69F00, wall: 0xC98A00, flat: "#E69F00", label: "Commercial"},
-  education: {roof: 0x56B4E9, wall: 0x3F94C7, flat: "#56B4E9", label: "School"},
-  health: {roof: 0xCC79A7, wall: 0xA85B86, flat: "#CC79A7", label: "Health"},
-  industrial: {roof: 0xD55E00, wall: 0xB04E00, flat: "#D55E00", label: "Industrial"},
+  commercial: {roof: 0xE69F00, wall: 0xE69F00, flat: "#E69F00", label: "Commercial"},
+  education: {roof: 0x56B4E9, wall: 0x56B4E9, flat: "#56B4E9", label: "School"},
+  health: {roof: 0xCC79A7, wall: 0xCC79A7, flat: "#CC79A7", label: "Health"},
+  industrial: {roof: 0xD55E00, wall: 0xD55E00, flat: "#D55E00", label: "Industrial"},
 };
+let buildingUseInside = 0;
+function insideCore(x, y){
+  const b = meta && meta.core_bounds;
+  return !b || (x >= b[0] && x <= b[1] && y >= b[2] && y <= b[3]);
+}
 function ringCentroid(ring){
   // Same area-weighted centroid the sidecar generator matched with.
   let area = 0, cx = 0, cy = 0;
@@ -891,8 +896,10 @@ function paintBuildingUse(){
       [colors.wall, part.wallStart, part.wallCount, tone.wall],
     ]) {
       c.setHex(hex);
-      for (let i = start; i < start + count; i++) {
-        attr.array[i * 3] = c.r; attr.array[i * 3 + 1] = c.g; attr.array[i * 3 + 2] = c.b;
+      // The ranges are float indices into the position array (three floats per
+      // vertex), exactly as the home-colour painter reads them.
+      for (let i = start; i < start + count; i += 3) {
+        attr.array[i] = c.r; attr.array[i + 1] = c.g; attr.array[i + 2] = c.b;
       }
     }
   }
@@ -918,11 +925,12 @@ function applyBuildingUse(on){
 function renderBuildingUseLegend(){
   const host = $("buildingUseLegend");
   if (!host || !buildingUse) return;
-  const counts = buildingUse.counts || {};
+  const counts = {};
+  for (const part of buildingUseParts) counts[part.use] = (counts[part.use] || 0) + 1;
   const typed = Object.values(counts).reduce((s, v) => s + v, 0);
   host.innerHTML = Object.entries(BUILDING_USE_TONES).map(([use, tone]) =>
     `<span class="uKey"><i style="background:${tone.flat}"></i>${tone.label} ${counts[use] || 0}</span>`).join("") +
-    `<span class="uNote">untyped ${(buildingUse.buildings_total || 0) - typed} of ${buildingUse.buildings_total || 0}</span>`;
+    `<span class="uNote">untyped ${buildingUseInside - typed} of ${buildingUseInside} in the boundary</span>`;
 }
 function buildBuildings(geojson){
   // OSM footprints and ML-inferred gap fills render in separate tones: the
@@ -935,6 +943,7 @@ function buildBuildings(geojson){
   };
   const localNodes = nodeUtm.map(n => [n.x - centerX, -(n.y - centerY)]);
   const useByIndex = matchBuildingUse(geojson.features);
+  buildingUseInside = 0;
   for (let fi = 0; fi < geojson.features.length; fi++) {
     const feature = geojson.features[fi];
     const bucket = feature.properties.src === "m" ? buckets.ml : buckets.osm;
@@ -976,7 +985,12 @@ function buildBuildings(geojson){
       bucket.outline.push(a.x, 0, a.y, a.x, h, a.y);
     }
     const use = useByIndex.get(fi);
-    if (use) {
+    // The layer is in the boundary's focus: a tint outside the block would
+    // read as analysis of an area the study does not cover.
+    const [ux, uy] = ringCentroid(ring);
+    const inBoundary = insideCore(ux, uy);
+    if (inBoundary) buildingUseInside++;
+    if (use && inBoundary) {
       buildingUseParts.push({
         bucket: feature.properties.src === "m" ? "ml" : "osm",
         roofStart, roofCount,
@@ -1047,6 +1061,7 @@ function buildBuildings(geojson){
   // finished loading still repaint (applyBuildingUse does both in order).
   const useToggle = $("showBuildingUse");
   applyBuildingUse(useToggle ? useToggle.checked : true);
+  renderBuildingUseLegend();
 }
 
 // ---------------------------------------------------------------------------
@@ -6099,7 +6114,7 @@ function perfAutoDetect(){
           // missing the buildings simply stay untyped.
           try {
             const res = await fetch("/static/data/building_use.json");
-            if (res.ok) { buildingUse = await res.json(); renderBuildingUseLegend(); }
+            if (res.ok) buildingUse = await res.json();
           } catch (e) { console.warn("building use layer unavailable", e); }
         }
         const res = await fetch(`/static/data/${name}.geojson`);
