@@ -177,24 +177,22 @@ and a seed — not invented physics. The page opens on case 06, playing.
   names the trade-off in metres (or how many walks found none). Steps
   and crowding are not in the page's lane data, so a detour they caused
   is reported as unexplained rather than invented.
-- **Charts view, seven ways.** The Charts pane is one analysis instrument:
+- **Charts view, seven tabs.** The Charts pane is one analysis instrument:
   a header naming the run (experiment, scenario, status, updated) and
-  seven views - Overview (headline numbers, path heat, by-profile
-  walking), Movement (travel-time and speed distributions with mean /
-  median / p90, per-profile outcomes), Morphology (width vs density and
-  betweenness vs walkers scatters with Spearman rho, the busiest lanes),
-  Behaviour (route-choice cards, a per-profile tally of walks that traded
-  distance or unlit exposure, Kruskal-Wallis H), Spatial (graduated
-  lane-flow map with scale bar and CRS, centrality and bottleneck
-  rankings), Comparison (dumbbell of the previous run against this one)
-  and Reliability (95 % half-widths, the statistics with their
-  definitions, and the standing not-calibrated / not-validated
-  statement). Every card carries a status chip - SIMULATED today, and
-  the page has no path to claim EMPIRICAL, CALIBRATED or VALIDATED
-  without the data - plus a source/unit caption. Only controls with data
-  behind them exist: scenario, profile and lane typology. CSV, SVG and
-  PNG exports sit on the views they read, and printing keeps the cards
-  with their captions while dropping the app chrome.
+  seven tabs - **All walkers** is one long page with every chart (headline
+  numbers, path heat, by-profile walking, Movement distributions,
+  Morphology scatters, route-choice cards, lane-flow map, comparison and
+  reliability), and each of the six agents gets its own tab showing only
+  their charts: their stat tiles (walking, arrived, mean walk with its
+  95 % half-width, median, speed, unlit share), their path-heat map, their
+  lane-flow map, their route-choice card and their walking-over-time
+  sparkline. Selecting an agent tab also isolates that agent on the map.
+  Every card carries a status chip - SIMULATED today, and the page has no
+  path to claim EMPIRICAL, CALIBRATED or VALIDATED without the data - plus
+  a source/unit caption. Only controls with data behind them exist:
+  scenario and lane typology. CSV, SVG and PNG exports sit on the views
+  they read, and printing keeps the cards with their captions while
+  dropping the app chrome.
 - **Charts view layout.** On a wide screen the (near-square) path-heat
   map takes a narrow card beside the by-profile rows, and Route choices
   spans the width two across: each card is a boundary-cropped mini-map
