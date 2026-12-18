@@ -38,15 +38,23 @@ header.top { display: flex; flex-wrap: wrap; justify-content: space-between; ali
              gap: 8px 14px; min-height: 54px; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; background: var(--panel);
              border-bottom: 1px solid var(--line); }
 .docsNavToggle { display: none; }
-header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 750;
-                    letter-spacing: .04em; white-space: nowrap; }
+header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 800;
+                    letter-spacing: .14em; text-transform: uppercase;
+                    font-size: clamp(12px, 1.6vw, 14px); white-space: nowrap; }
 header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg,var(--brick),var(--ink));
                     box-shadow: 4px 4px 0 -1px rgba(179,64,42,.28); flex: none; }
-header.top nav { display: flex; gap: 8px; }
+header.top nav { display: flex; gap: 8px; margin-left: auto; }
 header.top nav a { font-size: 11px; font-weight: 650; color: var(--ink-soft);
              text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px;
              padding: 6px 12px; background: var(--panel); white-space: nowrap; }
 header.top nav a:hover { color: var(--ink); border-color: #cfcabf; background: var(--chip); }
+header.top .demoBadge { display: inline-flex; align-items: center; font-size: 10px;
+             font-weight: 700; letter-spacing: .03em; color: #8a5a00; background: #fff2d1;
+             border: 1px solid #efd39a; border-radius: 999px; padding: 5px 10px;
+             text-decoration: none; white-space: nowrap; }
+header.top .demoBadge:hover { background: #ffedc2; }
+header.top nav a.docsLink { display: inline-flex; align-items: center; gap: 6px; }
+header.top .docsLink svg { width: 11px; height: 11px; flex: none; opacity: .8; }
 .layout { display: flex; align-items: stretch; justify-content: center; }
 nav.sidebar { flex: 0 0 248px; position: sticky; top: 0; align-self: flex-start;
               max-height: 100vh; max-height: 100dvh; overflow-y: auto; scrollbar-width: thin;
@@ -104,6 +112,11 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   header.top { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
   header.top nav { flex-wrap: wrap; }
   header.top nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  header.top .brand { font-size: 11px; letter-spacing: .08em; }
+  header.top .demoBadge { display: none; }
+  header.top nav a.docsLink { font-size: 0; gap: 0; padding: 0;
+                              min-width: 44px; justify-content: center; }
+  header.top nav a.docsLink svg { width: 18px; height: 18px; }
   .layout { flex-direction: column; }
   .docsNavToggle { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
                    border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
@@ -158,10 +171,10 @@ nav.sidebar a[aria-current="page"] { border-left-width: 2px; border-radius: 0;
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
   <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan Agents Based Modelling</span>
+  <a class="demoBadge" href="/docs/simulation-guide" aria-label="Demonstration model: priors, not measured behaviour">Demonstration model: priors, not measured behaviour</a>
   <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar"><span class="burger" aria-hidden="true"></span>Menu</button>
   <nav aria-label="Site">
-    <a href="/">Simulation</a>
-    <a href="/docs/">Documentation</a>
+    <a class="docsLink" href="/"><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 3.6 5.6 2.4l2.8 1.2 3.2-1.2v8l-3.2 1.2-2.8-1.2-3.2 1.2z"/><path d="M5.6 2.4v8M8.4 3.6v8"/></svg>Simulation</a>
   </nav>
 </header>
 <div class="layout">
@@ -328,7 +341,7 @@ every table and figure above from the new run folder.</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/behaviour">Behaviour &amp; parameters</a><a href="/docs/implementation">Implementation &amp; reproducibility</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-18T19:55:22.836839+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-18T19:58:29.936838+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");
