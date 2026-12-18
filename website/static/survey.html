@@ -14,70 +14,118 @@
   --shadow-sm:0 1px 2px rgba(0,0,0,.05);
   --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
 }
-* { box-sizing: border-box; }
+* { box-sizing:border-box; }
 body { margin:0; font-family:var(--sans); font-size:16px; line-height:1.7; color:var(--ink);
        background:var(--paper); -webkit-font-smoothing:antialiased; }
-a { color:var(--accent); text-decoration-color:transparent; }
+a { color:var(--accent); text-decoration-color:transparent; text-underline-offset:3px; }
 a:hover { text-decoration-color:var(--accent); }
-header.top { display:flex; justify-content:space-between; align-items:center; gap:10px;
+header.top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 14px;
   min-height:54px; padding:calc(8px + env(safe-area-inset-top)) 18px 8px;
-  background:var(--panel); border-bottom:1px solid var(--line); }
-header.top .brand { font-weight:800; letter-spacing:.02em; }
+  background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+header.top .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.02em; }
+header.top .brand .mark { width:10px; height:10px; border-radius:3px; flex:none;
+  background:linear-gradient(135deg,var(--accent),var(--ink)); }
+header.top nav { display:flex; gap:6px; }
 header.top nav a { font-size:12px; font-weight:650; color:var(--ink-soft); text-decoration:none;
-  border:1px solid var(--line-2); border-radius:999px; padding:6px 12px; margin-left:6px; }
+  border:1px solid var(--line-2); border-radius:999px; padding:6px 12px; background:var(--panel); white-space:nowrap; }
 header.top nav a:hover { color:var(--ink); background:var(--chip); }
-main { max-width:52rem; margin:0 auto; padding:40px 24px 80px; }
+.docsNavToggle { display:none; font:inherit; font-size:12px; font-weight:700; color:var(--ink-soft);
+  border:1px solid var(--line-2); border-radius:999px; background:var(--panel); padding:6px 14px; cursor:pointer; }
+.layout { display:flex; align-items:stretch; justify-content:center; }
+nav.toc { flex:0 0 250px; position:sticky; top:54px; align-self:flex-start; max-height:calc(100dvh - 54px);
+  overflow-y:auto; scrollbar-width:thin; background:var(--panel); border-right:1px solid var(--line);
+  padding:18px 10px 18px 18px; }
+nav.toc ul { list-style:none; margin:0; padding:0; }
+nav.toc li { margin:2px 0; }
+nav.toc a { display:flex; align-items:center; gap:9px; padding:6px 10px; text-decoration:none;
+  color:var(--ink-soft); border-radius:10px; font-size:14px; }
+nav.toc a::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--accent); opacity:.5; flex:none; }
+nav.toc li:nth-child(5n+1) a::before { background:#f0b429; }
+nav.toc li:nth-child(5n+2) a::before { background:#e11a6e; }
+nav.toc li:nth-child(5n+3) a::before { background:#0e5aa8; }
+nav.toc li:nth-child(5n+4) a::before { background:#1a8f4c; }
+nav.toc li:nth-child(5n+5) a::before { background:#8e24aa; }
+nav.toc a:hover, nav.toc a.active { background:var(--chip); color:var(--ink); }
+nav.toc a.sub { font-size:13px; padding-left:20px; }
+nav.toc a.sub::before { width:6px; height:6px; opacity:.35; }
+main { flex:0 1 auto; min-width:0; width:min(48rem, 100%); margin:0 auto; padding:40px 28px 80px; overflow-wrap:anywhere; }
 h1 { font-size:clamp(1.8rem,4vw,2.5rem); font-weight:800; line-height:1.15; margin:0 0 14px; }
-h2 { font-size:1.35rem; font-weight:750; margin:38px 0 10px; }
-h3 { font-size:1.08rem; font-weight:700; margin:26px 0 8px; }
+h2 { font-size:1.4rem; font-weight:750; margin:40px 0 10px; scroll-margin-top:74px; }
+h3 { font-size:1.1rem; font-weight:700; margin:26px 0 8px; scroll-margin-top:74px; }
 p { margin:0 0 12px; }
-a { text-underline-offset:3px; }
 blockquote { margin:18px 0; padding:12px 16px; border-left:4px solid var(--warn);
   background:var(--warn-soft); border-radius:0 10px 10px 0; color:var(--ink-soft); }
-blockquote p { margin:0 0 6px; }
 code { font-size:.88em; background:var(--chip); border:1px solid var(--line); border-radius:5px; padding:1px 5px; }
 pre { background:var(--chip); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; }
 pre code { border:0; background:none; padding:0; }
-table { border-collapse:collapse; width:100%; font-size:14px; margin:14px 0; }
+.table-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:14px; background:var(--panel);
+  box-shadow:var(--shadow-sm); margin:14px 0; }
+table { border-collapse:collapse; width:100%; font-size:14px; margin:0; }
 th, td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
-th { background:var(--chip); font-weight:650; font-size:12.5px; letter-spacing:.02em; }
+th { background:var(--chip); font-weight:650; font-size:12.5px; }
 tr:last-child td { border-bottom:0; }
 ul, ol { padding-left:22px; }
 li { margin:2px 0; }
-li input[type="checkbox"] { margin-right:6px; }
 hr { border:0; border-top:1px solid var(--line); margin:28px 0; }
-.table-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:14px; background:var(--panel);
-  box-shadow:var(--shadow-sm); margin:14px 0; }
-.table-wrap table { margin:0; }
 footer.stamp { padding:14px 18px; border-top:1px solid var(--line); font-size:12.5px;
   color:var(--muted); background:var(--panel); }
-@media (max-width:600px){ main{padding:20px 16px 60px} table{font-size:12.5px} th,td{padding:7px 9px} }
+@media (max-width:760px) {
+  header.top { padding:calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  .docsNavToggle { display:inline-flex; align-items:center; min-height:44px; }
+  header.top nav a { min-height:44px; display:inline-flex; align-items:center; }
+  .layout { flex-direction:column; }
+  nav.toc { position:static; width:100%; max-height:none; flex:none; border-right:0;
+    border-bottom:1px solid var(--line); padding:8px 12px; display:none; }
+  nav.toc.open { display:block; }
+  nav.toc a { min-height:44px; padding:9px 12px; font-size:15px; border-radius:10px; }
+  main { width:100%; padding:18px 16px calc(56px + env(safe-area-inset-bottom)); }
+  h1 { font-size:1.6rem; }
+  table { font-size:12.5px; }
+  th, td { padding:7px 9px; }
+  .table-wrap th:first-child, .table-wrap td:first-child { position:sticky; left:0; z-index:1; background:var(--panel); }
+  .table-wrap th:first-child { background:var(--chip); }
+}
 </style>
 </head>
 <body>
-<a class="skip-link" href="#content" style="position:absolute;left:-9999px">Skip to content</a>
 <header class="top">
-  <span class="brand">Kapan Agents Based Modelling</span>
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan Agents Based Modelling</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="surveyToc">Menu</button>
   <nav aria-label="Site"><a href="/">Simulation</a><a href="/docs">Documentation</a></nav>
 </header>
-<main id="content">
+<div class="layout">
+  <nav class="toc" id="surveyToc" aria-label="On this page">
+    <ul>
+      <li><a class="top" href="#1-route-choice-questionnaire-stated-preference">1. Route-choice questionnaire (stated preference)</a></li>
+      <li><a class="sub" href="#what-it-estimates">What it estimates</a></li>
+      <li><a class="sub" href="#design">Design</a></li>
+      <li><a class="sub" href="#the-task-set-paste-ready">The task set (paste-ready)</a></li>
+      <li><a class="sub" href="#draft-question-paste-ready">Draft question (paste-ready)</a></li>
+      <li><a class="sub" href="#sampling">Sampling</a></li>
+      <li><a class="sub" href="#analysis-outside-this-repository">Analysis (outside this repository)</a></li>
+      <li><a class="top" href="#2-field-observation-revealed-counts">2. Field observation (revealed counts)</a></li>
+      <li><a class="top" href="#3-what-to-prepare">3. What to prepare</a></li>
+      <li><a class="top" href="#honest-limits">Honest limits</a></li>
+    </ul>
+  </nav>
+  <main id="content">
 <h1>Field survey &amp; questionnaire</h1>
 <p>Two instruments, one purpose: replace expert priors with estimated values.
 The observation side measures <strong>how many</strong> walkers use which lane; the
 questionnaire measures <strong>how they choose</strong>. Neither exists yet: every number
 in the model is currently a prior (see the evidence register), so this page is
 the protocol to change that.</p>
-<h2>1. Route-choice questionnaire (stated preference)</h2>
-<h3>What it estimates</h3>
+<h2 id="1-route-choice-questionnaire-stated-preference">1. Route-choice questionnaire (stated preference)</h2>
+<h3 id="what-it-estimates">What it estimates</h3>
 <p>The behavioural weights the model already uses: <code>w_unlit</code> (lighting),
 <code>w_crowding</code> (comfort or safety in a crowd), <code>step_penalty_m</code> (stairs),
 <code>w_uphill</code>/<code>w_downhill</code> (gradient) - plus a night-safety interaction (a crowd
 in a dark lane versus a lit one).</p>
-<h3>Design</h3>
+<h3 id="design">Design</h3>
 <p>Each respondent answers <strong>8 paired-choice tasks</strong>: two routes between the
 same points, described by attributes only (no images needed, no personal
 data). One option is always the reference route.</p>
-<table>
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Attribute</th>
@@ -110,15 +158,15 @@ data). One option is always the reference route.</p>
 <td>midday, after dark</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Each task shows: route A/B with a small schematic bar (length, a light icon,
 steps, a slope arrow), and the question <em>"Which would you take?"</em> plus a
 five-point comfort rating for the unchosen option.</p>
-<h3>The task set (paste-ready)</h3>
+<h3 id="the-task-set-paste-ready">The task set (paste-ready)</h3>
 <p>All tasks share one origin and destination, 400 m apart in a straight line.
 Route A is the reference in every task, so the pairs isolate one trade-off
 each. Put one task per screen in the form tool.</p>
-<table>
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>#</th>
@@ -186,14 +234,14 @@ each. Put one task per screen in the form tool.</p>
 <td><code>w_unlit</code> at night plus the cost of a lit detour</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>After each task, one fixed question: <em>"How comfortable would you feel walking
 the route you did not choose?"</em> (1 not at all - 5 very).</p>
 <p>The two evening tasks are deliberately worded with neutral descriptions
 ("a group of about six people standing at an alley entrance"): the survey
 estimates how people read that situation, it does not assert who is
 threatening.</p>
-<h3>Draft question (paste-ready)</h3>
+<h3 id="draft-question-paste-ready">Draft question (paste-ready)</h3>
 <blockquote>
 <p><strong>Consent.</strong> This is a student research survey about walking choices in
 Kathmandu. It takes about 6 minutes. No names, no location tracking, no
@@ -214,7 +262,7 @@ and include crowd descriptions such as "a group of about six people
 standing in an unlit alley entrance" versus "a steady flow of passers-by on
 a lit street".)</em></p>
 </blockquote>
-<h3>Sampling</h3>
+<h3 id="sampling">Sampling</h3>
 <ul>
 <li><strong>Target:</strong> 100-150 responses (the register's power notes; ~120 was the
   proposal figure). Quota: at least 40 women, 20 people over 50, 10 with a
@@ -225,12 +273,12 @@ a lit street".)</em></p>
 <li><strong>Ethics:</strong> anonymous, adults only, consent text above, no photos, stored
   as a plain CSV without identifiers.</li>
 </ul>
-<h3>Analysis (outside this repository)</h3>
+<h3 id="analysis-outside-this-repository">Analysis (outside this repository)</h3>
 <p>Conditional logit per attribute (<code>Choice ~ length + unlit + steps + gradient
 + crowd</code>), reported as ratios in metres ("a respondent would walk X m further
 to stay lit"). Only fitted estimates with confidence intervals enter
 <code>docs/evidence_register.md</code> - never the raw priors relabelled as estimates.</p>
-<h2>2. Field observation (revealed counts)</h2>
+<h2 id="2-field-observation-revealed-counts">2. Field observation (revealed counts)</h2>
 <p>The full protocol is in <code>docs/field_observation_framework.md</code> (seven street
 strata, candidate segments, weekday windows, exclusion rules, ethics). The
 short version:</p>
@@ -245,7 +293,7 @@ short version:</p>
 <p>Counts land in the counts contract (<code>data/observed_counts_template.csv</code>)
 and feed <code>scripts/calibrate.py</code>; fitted shares are validated on held-out
 segments.</p>
-<h2>3. What to prepare</h2>
+<h2 id="3-what-to-prepare">3. What to prepare</h2>
 <p><strong>Before the field day</strong></p>
 <ul>
 <li>[ ] Ethics/consent text approved by the supervisor; question form (KoboToolbox, Google Forms or paper).</li>
@@ -260,7 +308,7 @@ segments.</p>
 <li>[ ] <code>scripts/calibrate.py --observed &lt;counts&gt; --simulated outputs/.../edges.csv</code></li>
 <li>[ ] Questionnaire analysis (R: <code>mlogit</code>/<code>survival::clogit</code>), then update the evidence register and rebuild the docs.</li>
 </ul>
-<h2>Honest limits</h2>
+<h2 id="honest-limits">Honest limits</h2>
 <ul>
 <li>Stated preference says what people <em>say</em> they would do; counts say what the
   street <em>shows</em>. The thesis uses both, separately labelled.</li>
@@ -269,7 +317,24 @@ segments.</p>
 <li>Per-profile speeds are not identifiable from counts (everyone walks in the
   same aggregate); they stay priors.</li>
 </ul>
-</main>
+  </main>
+</div>
 <footer class="stamp">Kapan Agents Based Modelling - M.Sc. Urban Planning thesis documentation. Every value is simulated or a stated prior unless named otherwise.</footer>
+<script>
+(function () {
+  var btn = document.getElementById("docsNavToggle");
+  var bar = document.getElementById("surveyToc");
+  if (!btn || !bar) return;
+  function setOpen(open) {
+    bar.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  }
+  btn.addEventListener("click", function () { setOpen(!bar.classList.contains("open")); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
+  });
+  bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+})();
+</script>
 </body>
 </html>
