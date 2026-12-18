@@ -70,6 +70,7 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from kapan_abm import geo
 from kapan_abm.demand import (
+    evacuation_trips,
     KAPAN_AVG_HOUSEHOLD_SIZE, gravity_trips, home_trips, load_node_table,
 )
 from kapan_abm.agents import DEFAULT_WALK_SPEED_M_PER_MIN
