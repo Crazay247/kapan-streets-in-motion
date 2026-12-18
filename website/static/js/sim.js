@@ -724,6 +724,10 @@ function buildFacilities(geojson){
     stems.setMatrixAt(i, m); heads.setMatrixAt(i, m);
     col.setHex(FACILITY_TONE[f.properties.cat] || 0x333333);
     heads.setColorAt(i, col);
+    // Named places inside the study boundary get a map label; the Handball
+    // Ground is already named by its green polygon, so it is not repeated.
+    const nm = String(f.properties.name || "").trim();
+    if (nm && insideCore(x, y) && !/handball|ह्यान्डबल/i.test(nm)) addPlaceLabel(nm, v.x, v.z, {kind: "facility"});
   });
   stems.instanceMatrix.needsUpdate = true;
   heads.instanceMatrix.needsUpdate = true;
@@ -845,6 +849,7 @@ function buildLamps(){
 let buildingUse = null;
 let buildingUseOn = true;
 let buildingUseParts = [];
+let buildingUseMesh = null;
 const BUILDING_USE_TONES = {
   commercial: {roof: 0xE69F00, wall: 0xE69F00, flat: "#E69F00", label: "Commercial"},
   education: {roof: 0x56B4E9, wall: 0x56B4E9, flat: "#56B4E9", label: "School"},
@@ -886,23 +891,10 @@ function matchBuildingUse(features){
   return byIndex;
 }
 function paintBuildingUse(){
-  const c = new THREE.Color();
-  for (const part of buildingUseParts) {
-    const colors = buildingColors[part.bucket];
-    const tone = BUILDING_USE_TONES[part.use];
-    if (!colors || !colors.roof || !tone) continue;
-    for (const [attr, start, count, hex] of [
-      [colors.roof, part.roofStart, part.roofCount, tone.roof],
-      [colors.wall, part.wallStart, part.wallCount, tone.wall],
-    ]) {
-      c.setHex(hex);
-      // The ranges are float indices into the position array (three floats per
-      // vertex), exactly as the home-colour painter reads them.
-      for (let i = start; i < start + count; i += 3) {
-        attr.array[i] = c.r; attr.array[i + 1] = c.g; attr.array[i + 2] = c.b;
-      }
-    }
-  }
+  // The classified buildings are drawn by an unlit overlay (see
+  // buildBuildings): a lit Lambert roof renders lighter than its own colour,
+  // and the map legend must be the colour you actually see.
+  if (buildingUseMesh) buildingUseMesh.visible = buildingUseOn;
 }
 function applyBuildingUse(on){
   // The base colours are the reference: tint from them (never from a tinted
@@ -937,11 +929,20 @@ function renderBuildingUseLegend(){
   const typed = Object.values(counts).reduce((s, v) => s + v, 0);
   // Each entry is a locate action: the tinted buildings are few and small at
   // the opening zoom, so the legend also answers "where do I look?".
-  host.innerHTML = Object.entries(BUILDING_USE_TONES).map(([use, tone]) =>
+  const entry = ([use, tone], onMap) =>
     `<button type="button" class="uKey" data-use="${use}"${counts[use] ? "" : " disabled"}` +
     ` title="Show one ${tone.label.toLowerCase()} building"><i style="background:${tone.flat}"></i>` +
-    `${tone.label} ${counts[use] || 0}</button>`).join("") +
+    `${tone.label}${onMap ? ` <b>${counts[use] || 0}</b>` : ` ${counts[use] || 0}`}</button>`;
+  const entries = Object.entries(BUILDING_USE_TONES);
+  host.innerHTML = entries.map(e => entry(e, false)).join("") +
     `<span class="uNote">untyped ${buildingUseInside - typed} of ${buildingUseInside} in the boundary</span>`;
+  const mapRows = $("buildingUseMapRows");
+  if (mapRows) {
+    mapRows.innerHTML = entries.map(e => entry(e, true)).join("") +
+      `<div class="mlUntyped">untyped ${buildingUseInside - typed} of ${buildingUseInside}</div>`;
+  }
+  const mapLegend = $("buildingUseMapLegend");
+  if (mapLegend) mapLegend.hidden = !(buildingUseOn && buildingUseParts.length);
 }
 function focusBuildingUse(use){
   const part = buildingUseParts.find(p => p.use === use);
@@ -1083,6 +1084,33 @@ function buildBuildings(geojson){
       new THREE.LineBasicMaterial({color: tone[kind].line, transparent: true,
                                    opacity: tone[kind].lineOpacity}));
     buildingsGroup.add(roofMesh, wallMesh, lines);
+  }
+  // Unlit overlay for the classified buildings: MeshBasicMaterial renders the
+  // exact legend colour in any light, and polygonOffset keeps it on top of
+  // the lit fabric without moving any geometry.
+  const overlay = {pos: [], col: []};
+  for (const part of buildingUseParts) {
+    const tone = BUILDING_USE_TONES[part.use];
+    const src = buckets[part.bucket];
+    if (!tone || !src) continue;
+    const c = new THREE.Color(tone.roof);
+    for (const [arr, start, count] of [[src.roofs, part.roofStart, part.roofCount],
+                                      [src.walls, part.wallStart, part.wallCount]]) {
+      for (let i = start; i < start + count; i++) overlay.pos.push(arr[i]);
+      for (let i = 0; i < count; i++) overlay.col.push(c.r, c.g, c.b);
+    }
+  }
+  if (overlay.pos.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(overlay.pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(overlay.col, 3));
+    buildingUseMesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
+      vertexColors: true, side: THREE.DoubleSide, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }));
+    buildingUseMesh.renderOrder = 2;
+    buildingUseMesh.visible = buildingUseOn;
+    buildingsGroup.add(buildingUseMesh);
   }
   scene.add(buildingsGroup);
   // Use tints first, then the arrivals recorded before the buildings
@@ -4457,6 +4485,10 @@ $("buildingUseLegend")?.addEventListener("click", ev => {
   const entry = ev.target.closest("[data-use]");
   if (entry && !entry.disabled) focusBuildingUse(entry.dataset.use);
 });
+$("buildingUseMapRows")?.addEventListener("click", ev => {
+  const entry = ev.target.closest("[data-use]");
+  if (entry && !entry.disabled) focusBuildingUse(entry.dataset.use);
+});
 
 // ---------------------------------------------------------------------------
 // Rhino exchange: geometry sent from Grasshopper, drawn as its own layer.
@@ -5099,10 +5131,8 @@ function flatDraw(){
     if (buildingUseOn) for (const {ring, use} of flatRings.buildingUse) {
       const tone = BUILDING_USE_TONES[use];
       if (!tone) continue;
-      g.fillStyle = tone.flat;
-      g.globalAlpha = 0.8;
+      g.fillStyle = tone.flat;  // full alpha: the legend colour, exactly
       poly(ring); g.closePath(); g.fill();
-      g.globalAlpha = 1;
     }
     for (const {pts, e} of flat.edges) {
       g.beginPath();

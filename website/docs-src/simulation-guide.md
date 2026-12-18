@@ -138,7 +138,8 @@ and a seed — not invented physics. The page opens on case 06, playing.
   heights are a 2-storey default, not a survey).
 - **Green space** (6 mapped polygons: park, playground, pitch, wood,
   meadow) and **facilities** (28 points: civic, worship, education,
-  health, food, safety) are only what OSM maps here.
+  health, food, safety) are only what OSM maps here. Named facilities
+  inside the study boundary carry their name as a map label.
 - **Trees** (535 canopies) are illustrative planting — OSM maps no
   trees in this extract. The simulation does not read them.
 - The **core block** (the study boundary) is drawn darker inside a
@@ -203,11 +204,11 @@ and a seed — not invented physics. The page opens on case 06, playing.
   its chart. Everything else stacks in one column at its own height, so
   no card is stretched to a neighbour's height.
 - **Building use.** Inside the study boundary, buildings with a mapped
-  non-residential use are tinted whole (roof and walls): commercial orange,
-  schools sky blue, health purple, industrial vermillion (the **Building
-  use** toggle in Layers, with a legend and its counts). While the layer is
-  on, the untagged fabric pales so the tinted buildings stand out, and
-  clicking a legend entry flies the camera to one of them. Only 15 of the
+  non-residential use are tinted whole (roof and walls) in the exact legend
+  colour: commercial orange, schools sky blue, health purple, industrial
+  vermillion. The legend sits on the map (and in Layers), its entries fly
+  the camera to one of those buildings, and while the layer is on the
+  untagged fabric pales so the tinted buildings stand out. Only 15 of the
   boundary's buildings carry such a tag; residential and untagged
   buildings stay untyped on purpose - painting them as houses would claim
   data that does not exist.

@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan — Streets in Motion · Live 3D Mesa Simulation</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=use3">
+<link rel="stylesheet" href="/static/css/sim.css?v=use4">
 <!-- API origin, filled in by the server ("" = same origin). Kept as a
      quoted token so an un-injected page degrades to same-origin safely. -->
 <script>window.KAPAN_API_BASE = "__KAPAN_API_BASE__";</script>
@@ -94,6 +94,10 @@
       </div>
       <div class="northArrow" id="northArrow" aria-hidden="true"><span class="nArrow" id="northArrowSvg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L17.5 21 L12 16.8 L6.5 21 Z" fill="currentColor"/></svg></span><span>N</span></div>
       <div class="scaleBar" id="scaleBar" aria-hidden="true"><span id="scaleBarLine"></span><span id="scaleBarLabel">100 m</span></div>
+      <div class="mapLegend" id="buildingUseMapLegend" hidden>
+        <div class="mlHead">Building use <span>· in boundary</span></div>
+        <div class="mlRows" id="buildingUseMapRows"></div>
+      </div>
       <div class="miniMapWrap" id="miniMapWrap">
         <div id="miniCesiumHost" aria-hidden="true"></div>
         <canvas id="miniMap" width="336" height="336" role="img" aria-label="Satellite mini-map centred on the current view. Imagery: Esri, Maxar, Earthstar Geographics." title="Click for side-by-side satellite comparison"></canvas>
@@ -294,6 +298,6 @@
     </div>
   </div>
 </div>
-<script src="/static/js/sim.js?v=use3"></script>
+<script src="/static/js/sim.js?v=use4"></script>
 </body>
 </html>
