@@ -3803,6 +3803,8 @@ function applySnapshot(snap, {freshRun = false} = {}){
     }
   } else {
     if (runComplete) { runComplete = false; paintPlayBtn(); }
+    const done = $("runDone");
+    if (done && !done.hidden) done.hidden = true;
     if (banner.dataset.cue !== "start") banner.style.display = "none";
   }
 
@@ -3907,12 +3909,31 @@ function showRunSummary(){
   const s = (snapshot && snapshot.stats) || {};
   const total = s.total || 0, arrived = s.arrived || 0, stranded = s.stranded || 0;
   const mean = s.mean_travel_min;
+  const minute = snapshot ? snapshot.minute : 0;
+  const short = (v) => v == null ? "–" : Number(v).toFixed(1);
+  // Desktops keep the map clear: the summary is a bold strip in the dock's
+  // middle, between the controls and the Simulation | Analysis switch.
+  const strip = $("runDone");
+  if (strip && !isPhoneLayout()) {
+    strip.innerHTML =
+      `<span class="rdTag">Run complete</span>` +
+      `<span class="rdStat"><b>${short(mean)}</b> min mean walk</span>` +
+      `<span class="rdStat"><b>${arrived}/${total}</b> arrived</span>` +
+      (stranded ? `<span class="rdStat"><b>${stranded}</b> stranded</span>` : "") +
+      `<span class="rdStat"><b>t+${minute}</b></span>` +
+      `<button type="button" id="rdReplay">Replay</button>` +
+      `<button type="button" id="rdDownload">Download data</button>`;
+    strip.hidden = false;
+    $("rdReplay")?.addEventListener("click", () => { if (activeCase) runCase(activeCase); });
+    $("rdDownload")?.addEventListener("click", () => exportRun());
+    return;
+  }
   const banner = $("banner");
   if (!banner) return;
   banner.textContent = "";
   delete banner.dataset.cue;
   const text = document.createElement("span");
-  text.textContent = `Run complete · t+${snapshot ? snapshot.minute : 0} min · ${arrived}/${total} arrived` +
+  text.textContent = `Run complete · t+${minute} min · ${arrived}/${total} arrived` +
     (stranded ? ` · ${stranded} stranded` : "") +
     (mean != null ? ` · mean walk ${mean.toFixed(1)} min` : "");
   const replay = document.createElement("button");
@@ -6264,6 +6285,14 @@ function layoutPhoneBar(){
   if (!reset || !more || !toggles || !transportEl) return;
   // The stage runs under the bottom dock; overlays anchor from its height.
   document.documentElement.style.setProperty("--dockH", (dockEl ? dockEl.offsetHeight : 0) + "px");
+  // The behaviour editor lives with People at every size (the wordmark is the
+  // entry point the author preferred on the phone).
+  if (agents && people) {
+    const sum = people.querySelector("summary");
+    agents.innerHTML = '<span class="agBig">Agents</span>' +
+      '<span class="agSub">Edit behaviour <span aria-hidden="true">→</span></span>';
+    if (sum && agents.previousElementSibling !== sum) sum.after(agents);
+  }
   if (phone) {
     if (reset.parentElement !== more) more.prepend(reset);
     if (layers) layers.hidden = true;
@@ -6279,14 +6308,6 @@ function layoutPhoneBar(){
     if (stats && aside && stats.parentElement !== aside) {
       aside.insertBefore(stats, $("sheetHandle")?.nextSibling || null);
     }
-    // The behaviour editor sits with People (moved here from More): a
-    // wordmark under the fold's title, not a chip in a row of its own.
-    if (agents && people) {
-      const sum = people.querySelector("summary");
-      agents.innerHTML = '<span class="agBig">Agents</span>' +
-        '<span class="agSub">Edit behaviour <span aria-hidden="true">→</span></span>';
-      if (sum && agents.previousElementSibling !== sum) sum.after(agents);
-    }
     if (sheetLabel) sheetLabel.textContent = "People & layers";
   } else {
     const speedWrap = transportEl.querySelector(".simSpeedWrap");
@@ -6298,10 +6319,6 @@ function layoutPhoneBar(){
     if (layersBlock) layersBlock.hidden = true;
     if (toggles.parentElement === layersHost && dockEl) dockEl.insertBefore(toggles, more);
     if (stats && dockEl && stats.parentElement !== dockEl) dockEl.insertBefore(stats, document.querySelector(".viewTabs"));
-    if (agents) {
-      agents.textContent = "Agents";
-      if ($("helpBtn")) $("helpBtn").after(agents);
-    }
     if (sheetLabel) sheetLabel.textContent = "Cases, people & results";
   }
 }

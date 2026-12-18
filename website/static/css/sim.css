@@ -164,6 +164,18 @@
   .legendFoot{margin-top:10px;padding-top:7px;border-top:1px solid var(--line);font-size:10px;
     color:var(--muted);line-height:1.5;font-variant-numeric:tabular-nums}
   .legendFoot b{color:var(--ink-soft);font-weight:700}
+  /* The behaviour editor's entry point sits with People - a wordmark under the
+     fold's title (the arrangement the author preferred on the phone). */
+  #agentsBtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+    margin:0 0 10px;padding:4px 0 2px;min-height:var(--tap);
+    border:0;background:none;font:inherit;cursor:pointer;text-align:left}
+  #agentsBtn .agBig{font-size:26px;font-weight:850;letter-spacing:.01em;line-height:1;
+    text-transform:uppercase;color:var(--ink);border-bottom:3px solid var(--brick);
+    padding-bottom:3px;transition:color .16s}
+  #agentsBtn .agSub{font-size:8.5px;font-weight:750;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--muted)}
+  #agentsBtn:hover .agBig{color:var(--brick)}
+  #peopleBlock .legendHead{margin-top:6px}
   .agentPanel{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);
     box-shadow:var(--shadow-sm);padding:10px 12px}
   .agentPanel[hidden]{display:none}
@@ -698,8 +710,12 @@
   .anChart{display:block;width:100%;height:auto;max-width:720px;margin:4px auto 0}
   .anAxis{font-size:11px;fill:var(--faint);font-variant-numeric:tabular-nums}
   .anTable{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
-  .anTable th{text-align:left;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line);padding:2px 4px}
-  .anTable td{padding:2px 4px;border-bottom:1px dashed var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+  .anTable th{text-align:left;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line);padding:4px 6px}
+  .anTable td{padding:4px 6px;border-bottom:1px dashed var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+  /* Numbers read against their header, not adrift in a wide column: every
+     column after the first is right-aligned (as in the print sheet). */
+  .anTable th:not(:first-child),.anTable td:not(:first-child){text-align:right}
+  .anTable th:first-child,.anTable td:first-child{text-align:left}
   .anTable tr:last-child td{border-bottom:0}
   .anNote{margin:8px 0 6px;font-size:10px;color:var(--muted)}
   #anExport{min-height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);
@@ -758,6 +774,24 @@
   .viewTabs button:hover{color:var(--ink)}
   .viewTabs button[aria-selected="true"]{background:var(--ink);color:#fff}
   .viewTabs button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+  /* Run-complete strip: the end-of-run numbers and the two actions, centred
+     in the bar between the controls and the view switch - apparent, but out
+     of the map's way. */
+  #runDone{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;
+    display:flex;align-items:center;gap:10px;padding:4px 5px 4px 14px;border-radius:999px;
+    background:var(--ink);color:#fff;white-space:nowrap;box-shadow:var(--shadow-md);font-size:11px}
+  #runDone[hidden]{display:none}
+  #runDone .rdTag{font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:rgba(255,255,255,.62);font-weight:750}
+  #runDone .rdStat{display:inline-flex;align-items:baseline;gap:4px;color:rgba(255,255,255,.85)}
+  #runDone .rdStat b{font-size:13px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+  #runDone button{min-height:28px;padding:0 11px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;
+    font:inherit;font-weight:700;cursor:pointer;transition:background .14s}
+  #runDone button:hover{background:rgba(255,255,255,.14)}
+  #runDone #rdDownload{background:#fff;color:var(--ink);border-color:#fff}
+  #runDone #rdDownload:hover{background:#f1ece1}
+  @media (max-width:1100px){ #runDone{display:none} }
   /* Layers and More are popovers from the one bar (same mechanism at every
      size: the phone layout already worked this way). */
   #togglesGroup,#moreMenu{display:none;position:absolute;top:calc(100% + 6px);z-index:40;
@@ -771,8 +805,11 @@
   #togglesGroup .tog,#moreMenu .tog,#moreMenu > button{justify-content:flex-start;min-height:34px;
     border-radius:10px;padding:0 10px;font-size:12px;border-color:transparent;background:transparent}
   #togglesGroup .tog:hover,#moreMenu .tog:hover,#moreMenu > button:hover{background:var(--chip);border-color:var(--line)}
-  #moreMenu .modeGroup{display:flex;align-items:center;gap:4px;padding:2px 4px}
-  #moreMenu .speed{display:flex}
+  /* Same compact arrangement as the phone: a two-column grid of actions.
+     Camera speed lives on the [ ] keys and the cases are on the page, so
+     their duplicate controls stay out of the menu. */
+  body.more-open #moreMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #moreMenu .modeGroup,#moreMenu .speed{display:none}
   /* In the phone sheet's Layers fold the toggles read as a plain group: the
      popover rules above only show them while layers-open, so this wins by
      specificity wherever they are hosted. */
@@ -934,21 +971,20 @@
       flex-wrap:nowrap;min-height:52px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;
       gap:5px;border:0;border-bottom:1px solid var(--line);border-radius:0;
       background:var(--panel);backdrop-filter:none;box-shadow:none}
-    header .brand{flex:1 1 auto;min-width:0;gap:7px}
-    header h1{font-size:0;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    header h1::before{content:"Kapan";font-size:11px}
-    /* One family of quiet pills: a soft amber tag, a ghost docs icon and a
-       chip clock with tabular numbers. */
+    header .brand{flex:1 1 auto;min-width:0;gap:8px}
+    header .brand .mark{width:13px;height:13px;border-radius:4px}
+    /* Phone title: a big two-tone wordmark - Kapan in ink, ABM in brick. */
+    header h1{font-size:0;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    header h1::before{content:"Kapan";font-size:21px;font-weight:850;letter-spacing:-.03em;line-height:1;color:var(--ink)}
+    header h1::after{content:"ABM";font-size:21px;font-weight:850;letter-spacing:-.02em;line-height:1;color:var(--brick);margin-left:5px}
+    /* One family of quiet pills: a ghost docs icon and a chip clock. The
+       demonstration label lives in the sheet's data note on phones. */
     header .docsLink{flex:none;font-size:0;padding:0;min-width:var(--tap);min-height:var(--tap);
       display:inline-flex;align-items:center;justify-content:center;margin-left:0;
       border:0;background:none;box-shadow:none}
     header .docsLink svg{width:18px;height:18px}
     header .panelToggle{display:none}
-    header .demoBadge{flex:none;font-size:0;padding:0 9px;white-space:nowrap;min-height:var(--tap);
-      display:inline-flex;align-items:center;border-radius:999px;
-      background:rgba(230,159,0,.14);border:1px solid rgba(191,128,0,.28);box-shadow:none}
-    header .demoBadge::after{content:"Demo · priors";font-size:9.5px;font-weight:750;
-      letter-spacing:.02em;color:#7a5200}
+    header .demoBadge{display:none}
     header .clock{flex:none;font-size:10px;padding:0 10px;min-height:var(--tap);gap:6px;
       border-radius:999px;background:var(--chip);border:1px solid var(--line);
       box-shadow:none;font-variant-numeric:tabular-nums}
@@ -1105,17 +1141,6 @@
     .sheetHandle .sheetLabel{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* The stats own the right end of the row now, so the action word goes. */
     .sheetHandle .sheetBtn{display:none}
-    /* The behaviour editor sits with People (moved here from More): a
-       wordmark under the fold's title, not a chip in a row of its own. */
-    #agentsBtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;
-      margin:0 0 10px;padding:4px 0 2px;min-height:var(--tap);
-      border:0;background:none;font:inherit;cursor:pointer;text-align:left}
-    #agentsBtn .agBig{font-size:26px;font-weight:850;letter-spacing:.01em;line-height:1;
-      text-transform:uppercase;color:var(--ink);border-bottom:3px solid var(--brick);
-      padding-bottom:3px;transition:color .16s}
-    #agentsBtn .agSub{font-size:8.5px;font-weight:750;letter-spacing:.2em;
-      text-transform:uppercase;color:var(--muted)}
-    #agentsBtn:hover .agBig{color:var(--brick)}
     #peopleBlock .legendHead{margin-top:6px}
     /* The offline notice clears the dock + the peek sheet. */
     #offlineBar{bottom:calc(var(--dockH,57px) + 64px);left:8px;right:8px}
