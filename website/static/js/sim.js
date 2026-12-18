@@ -307,6 +307,9 @@ function coreLocalTarget(){
   return localVec3((cx0 + cx1) / 2, (cy0 + cy1) / 2, 0);
 }
 function handballLocalTarget(){
+  // The shared reference point (data/geo_reference.json via /api/meta) is
+  // the contract origin; the label is only a fallback.
+  if (meta && meta.reference) return localVec3(meta.reference.e, meta.reference.n, 0);
   const hb = placeLabels.find(p => /handball/i.test(p.name));
   return hb ? new THREE.Vector3(hb.x, 0, hb.y) : null;
 }

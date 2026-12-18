@@ -48,6 +48,11 @@ import networkx as nx
 from pyproj import Transformer
 
 REPO = Path(__file__).resolve().parents[1]
+import sys as _sys
+_SRC = REPO / "src"
+if _SRC.is_dir() and str(_SRC) not in _sys.path:
+    _sys.path.insert(0, str(_SRC))
+from kapan_abm import geo  # noqa: E402
 SRC = REPO / "data" / "raw" / "osm" / "kapan_area.osm"
 OUT_DIR = REPO / "data" / "processed"
 OUT_CSV = OUT_DIR / "kapan_block.csv"
@@ -58,7 +63,7 @@ OUT_NODES = OUT_DIR / "kapan_nodes.csv"
 #: Core study block: (west, south, east, north) in WGS84. About 15 ha,
 #: centred on the Kapan Handball Ground (409 x 371 m, same extent as the
 #: original block) so the named green space sits fully inside the block.
-CORE_BOX = (85.355027, 27.733939, 85.359128, 27.737339)
+CORE_BOX = geo.CORE_BOX_WGS84  # single definition in data/geo_reference.json
 
 #: Simulation extent: the whole neighbourhood extract.
 NETWORK_BOX = (85.3520, 27.7300, 85.3620, 27.7380)
@@ -622,7 +627,8 @@ def main(argv: list[str] | None = None) -> int:
     inverse = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True)
     features = []
     for u, v, data in graph.edges(data=True):
-        coords = [list(reversed(inverse.transform(x, y))) for x, y in data["geometry"]]
+        # always_xy: transform already returns (lon, lat) - GeoJSON order. Do not reverse.
+        coords = [list(inverse.transform(x, y)) for x, y in data["geometry"]]
         features.append({
             "type": "Feature",
             "geometry": {"type": "LineString",

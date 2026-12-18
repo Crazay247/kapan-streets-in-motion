@@ -31,9 +31,14 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 PROJECT = Path(__file__).resolve().parents[1]
+import sys as _sys
+_SRC = PROJECT / "src"
+if _SRC.is_dir() and str(_SRC) not in _sys.path:
+    _sys.path.insert(0, str(_SRC))
+from kapan_abm import geo  # noqa: E402
 SEGMENTS_PATH = PROJECT / "data" / "processed" / "kapan_block.csv"
 NODES_PATH = PROJECT / "data" / "processed" / "kapan_nodes.csv"
-CORE_BOX = (85.355027, 27.733939, 85.359128, 27.737339)  # west, south, east, north
+CORE_BOX = geo.CORE_BOX_WGS84  # west, south, east, north (data/geo_reference.json)
 INK = "#07111f"
 ROAD = "#23364a"
 MUTED = "#7f93a8"
@@ -76,10 +81,9 @@ def _load_run(run: Path):
 
 
 def _core_bounds() -> tuple[float, float, float, float]:
-    transformer = Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True)
     west, south, east, north = CORE_BOX
-    x0, y0 = transformer.transform(west, south)
-    x1, y1 = transformer.transform(east, north)
+    x0, y0 = geo.lonlat_to_utm(west, south)
+    x1, y1 = geo.lonlat_to_utm(east, north)
     return min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1)
 
 

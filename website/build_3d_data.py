@@ -34,6 +34,10 @@ from collections import Counter
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
+_SRC = PROJECT / "src"
+if _SRC.is_dir() and str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+from kapan_abm import geo  # noqa: E402
 OSM_PATH = PROJECT / "data" / "raw" / "osm" / "kapan_area.osm"
 OUT_DIR = Path(__file__).resolve().parent / "static" / "data"
 OUT_PATH = OUT_DIR / "buildings.geojson"
@@ -801,6 +805,7 @@ def main() -> int:
         "tool": f"QGIS-bundled ogr2ogr ({version_line})",
         "layer": "multipolygons where building IS NOT NULL",
         "crs": "EPSG:32645 (UTM 45N, metres)",
+        "reference": geo.reference_block(),
         "buildings": len(features),
         "buildings_by_source": {"osm": osm_count, "ml_inferred": ml["added"]},
         "ml_footprints": {

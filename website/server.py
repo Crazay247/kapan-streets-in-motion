@@ -68,6 +68,7 @@ from pydantic import BaseModel
 from pyproj import Transformer
 from starlette.middleware.gzip import GZipMiddleware
 
+from kapan_abm import geo
 from kapan_abm.demand import (
     KAPAN_AVG_HOUSEHOLD_SIZE, gravity_trips, home_trips, load_node_table,
 )
@@ -133,7 +134,8 @@ LAB_FIELDS = tuple(LAB_LIMITS)
 # The core study block in WGS84 (west, south, east, north), centred on the
 # Kapan Handball Ground; converted to UTM metres so the page can draw the
 # exact rectangle the model flags.
-CORE_BOX_WGS84 = (85.355027, 27.733939, 85.359128, 27.737339)
+# One definition, in data/geo_reference.json (see kapan_abm.geo).
+CORE_BOX_WGS84 = geo.CORE_BOX_WGS84
 
 # docs_url=None: /docs serves the research documentation pages (below),
 # not FastAPI's Swagger UI, which is unused by this demo.
@@ -302,10 +304,9 @@ def _terrain_info(network) -> dict:
 
 
 def _core_bounds() -> list[float]:
-    transformer = Transformer.from_crs("EPSG:4326", "EPSG:32645", always_xy=True)
     west, south, east, north = CORE_BOX_WGS84
-    x0, y0 = transformer.transform(west, south)
-    x1, y1 = transformer.transform(east, north)
+    x0, y0 = geo.lonlat_to_utm(west, south)
+    x1, y1 = geo.lonlat_to_utm(east, north)
     return [round(min(x0, x1), 1), round(max(x0, x1), 1),
             round(min(y0, y1), 1), round(max(y0, y1), 1)]
 
@@ -1198,6 +1199,7 @@ def meta() -> dict:
     return {
         "bounds": BOUNDS,
         "core_bounds": CORE_BOUNDS,
+        "reference": geo.reference_payload(),
         "nodes": NODE_COORDS,
         "node_index": NODE_INDEX,
         "edges": EDGES,

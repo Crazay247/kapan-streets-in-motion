@@ -3,6 +3,21 @@
   "tool": "QGIS-bundled ogr2ogr (GDAL 3.9.1, released 2024/06/22)",
   "layer": "multipolygons where building IS NOT NULL",
   "crs": "EPSG:32645 (UTM 45N, metres)",
+  "reference": {
+    "feature": "Kapan Handball Ground",
+    "osm_way": 395237964,
+    "wgs84": {
+      "lat": 27.735649246,
+      "lon": 85.357092655
+    },
+    "utm45n": {
+      "e": 338060.049,
+      "n": 3069000.161
+    },
+    "crs_model": "EPSG:32645",
+    "local_frame": "metres east/north of the reference point",
+    "elevation_m": null
+  },
   "buildings": 2557,
   "buildings_by_source": {
     "osm": 1581,
