@@ -882,12 +882,12 @@
   @media (max-width:600px){
     html,body{height:100vh;height:100dvh}
     body{overflow:hidden;overscroll-behavior:none;position:relative}
-    /* App shell: header is a floating glass pill over a full-bleed stage
-       (zero layout height). Brand truncates, badge is a short pill
-       (full wording stays in its aria-label and the rail's data note). */
-    header{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;z-index:30;
-      flex-wrap:wrap;min-height:0;padding:6px 8px;gap:5px 6px;border:1px solid var(--glass-line);
-      border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);box-shadow:var(--shadow-md)}
+    /* App shell: a proper header bar (full width, solid, square) over a
+       full-bleed stage; brand truncates, badge is a short pill. */
+    header{position:absolute;top:0;left:0;right:0;z-index:30;
+      flex-wrap:nowrap;min-height:52px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;
+      gap:6px;border:0;border-bottom:1px solid var(--line);border-radius:0;
+      background:var(--panel);backdrop-filter:none;box-shadow:none}
     header .brand{flex:1 1 auto;min-width:0;gap:6px}
     header h1{font-size:0;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     header h1::before{content:"Kapan";font-size:11px}
@@ -907,7 +907,7 @@
     .stageCol{order:-1;position:relative;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;padding:0;gap:0}
     .stageRow{flex:1;min-height:0}
     #stage{flex:1 1 auto;height:auto;min-height:0;border-radius:0;border:0;box-shadow:none;touch-action:none}
-    .stagebar{left:auto;right:8px;top:calc(env(safe-area-inset-top,0px) + 132px);bottom:auto;
+    .stagebar{left:auto;right:8px;top:calc(env(safe-area-inset-top,0px) + 104px);bottom:auto;
       display:grid;grid-template-columns:repeat(2,var(--tap));gap:4px;padding:5px;border-radius:18px;max-width:none;overflow:visible}
     .stagebar button{min-width:var(--tap);padding:0 2px}
     .stagebar .segSep{display:none}
@@ -917,12 +917,12 @@
     body.cam-open #viewOrbit,body.cam-open #viewTop,body.cam-open #viewStreet,body.cam-open #viewFollow{display:block}
     #tiltUpBtn,#tiltDownBtn{display:none}
     #figureBtn{display:none}
-    .northArrow{top:calc(env(safe-area-inset-top,0px) + 70px);right:8px}
+    .northArrow{top:calc(env(safe-area-inset-top,0px) + 160px);right:8px}
     :root{--miniH:104px}
     /* No inset on phones: the same control opens the side-by-side view. */
     body.sat-open .miniMapWrap{display:none}
     .miniMapWrap{bottom:124px;right:8px}
-    .scaleBar{top:calc(env(safe-area-inset-top,0px) + 156px);bottom:auto;left:12px;right:auto}
+    .scaleBar{top:calc(env(safe-area-inset-top,0px) + 104px);bottom:auto;left:12px;right:auto}
     body.splitView .miniMapWrap{display:none}
     /* Satellite split on a portrait phone stacks vertically (sim on top,
        satellite below): side-by-side panes are ~183px slivers where the
@@ -931,12 +931,15 @@
     body.splitView .stageRow{flex-direction:column}
     body.splitView .satPane{padding-bottom:132px}  /* footer clears the floating dock pill */
     #satSourceBtn,#satKeyBtn{min-height:var(--tap)}
-    .dock{position:absolute;left:8px;right:8px;bottom:10px;z-index:25;padding:8px 10px;gap:6px;min-width:0;
-      border-radius:22px;background:rgba(255,253,248,.94);border:1px solid var(--glass-line);box-shadow:var(--shadow-md);justify-content:center}
-    /* The view switch floats at the top right, beside the stats strip. */
-    .viewTabs{position:fixed;top:calc(env(safe-area-inset-top,0px) + 72px);right:12px;z-index:24;
-      margin-left:0;background:var(--glass);backdrop-filter:blur(10px);padding:2px}
-    .viewTabs button{min-height:var(--tap);min-width:var(--tap);padding:0 10px;font-size:10.5px}
+    .dock{position:absolute;left:0;right:0;bottom:0;z-index:25;
+      padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));gap:6px;min-width:0;
+      border-radius:0;background:var(--panel);border:0;border-top:1px solid var(--line);
+      box-shadow:none;justify-content:center}
+    /* The Map | Charts switch is a proper bar under the header, not a pill. */
+    .viewTabs{position:fixed;top:calc(52px + env(safe-area-inset-top,0px));left:0;right:0;z-index:24;
+      margin-left:0;background:var(--panel);backdrop-filter:none;padding:4px 10px;gap:4px;
+      border-bottom:1px solid var(--line)}
+    .viewTabs button{flex:1;min-height:var(--tap);min-width:var(--tap);padding:0 10px;font-size:11px;border-radius:9px}
     /* In split view the pane's close button owns that corner. */
     body.splitView .viewTabs{display:none}
     /* Charts on a phone: one column, each category only as tall as its
