@@ -594,6 +594,16 @@
   .pRow{font-size:13px}
   .heatStats{font-size:12.5px}
   .chartKey{font-size:12px}
+  /* Every analysis card is a bounded surface. The All page's hosts are bare
+     grid children (no .chartCard wrapper), which read as broken text at t=0. */
+  .viewGrid > :not(.chartCard){min-width:0;padding:14px 16px;border:1px solid var(--line);
+    border-radius:14px;background:var(--panel);box-shadow:var(--shadow-sm)}
+  /* An empty state is a visible "waiting" notice, not a stray sentence. */
+  .cardNote[data-empty]{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:10px 12px;
+    border:1px dashed var(--line-2);border-radius:10px;background:var(--chip);
+    font-size:13px;color:var(--muted)}
+  .cardNote[data-empty]::before{content:"";width:8px;height:8px;border-radius:50%;
+    background:var(--line-2);flex:none}
   @media print{
     /* Paper is the chart, not the app: chrome and controls out, white
        surfaces in, and every card keeps its caption and source line. */
