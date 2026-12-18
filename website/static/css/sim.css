@@ -950,9 +950,10 @@
     .chartStat .k{font-size:7.5px;letter-spacing:.08em}
     .chartStat b{font-size:14px}
     /* Clear the floating header pill + Map|Charts pill, which sit over the
-       top of the pane on phones. */
+       top of the pane on phones, and inset the cards from the edges. */
     .chartsPane{padding-top:calc(126px + env(safe-area-inset-top,0px));
-      padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+      padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));
+      padding-left:12px;padding-right:12px}
     @media (max-width:380px){
       /* Keep the stats strip and the view switch on one row at 320. */
       .stat{padding:0 5px}
@@ -1037,7 +1038,8 @@
     /* Charts in short landscape: same 12-column intrinsic spans as tablet,
        pane padded clear of the floating header + view pills. */
     #heatChart{max-width:300px;margin:6px auto 0}
-    .chartsPane{padding-top:calc(120px + env(safe-area-inset-top,0px));padding-bottom:84px}
+    .chartsPane{padding-top:calc(120px + env(safe-area-inset-top,0px));padding-bottom:84px;
+      padding-left:14px;padding-right:14px}
     .transport{display:contents}
     body.layers-open #togglesGroup,body.more-open #moreMenu{top:auto;bottom:calc(100% + 8px);
       left:0;right:0;z-index:30;gap:6px;padding:10px;border-radius:18px;
