@@ -618,6 +618,9 @@
   .rLegend .whyHead{font-size:14.5px}
   .whyRows{font-size:12.5px}
   .whyText{font-size:13px;line-height:1.55}
+  /* The More menu's icons sit outside .transport, which is where the size is
+     defined, so the Download arrow rendered at its default box. */
+  #moreMenu svg{width:13px;height:13px;flex:none;vertical-align:-2px}
   @media print{
     /* Paper is the chart, not the app: chrome and controls out, white
        surfaces in, and every card keeps its caption and source line. */
