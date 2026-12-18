@@ -4131,19 +4131,53 @@ function initFigureHelpButtons(){
 // badges the run as modified priors); nothing is sent until Apply.
 // ---------------------------------------------------------------------------
 const AGENT_SLIDERS = [
+  // [field, title, hint, min, max, step, format, group]
   ["w_unlit", "Night lighting", "detour to stay lit", 0, 3, 0.05,
-    v => `~${Math.round(v * 100)}% further`],
+    v => `~${Math.round(v * 100)}% further`, "day"],
   ["w_crowding", "Crowd preference", "positive = avoids, negative = seeks company", -1, 1, 0.05,
-    v => v > 0.03 ? `avoids (+${v})` : v < -0.03 ? `seeks (${v})` : "neutral"],
+    v => v > 0.03 ? `avoids (+${v})` : v < -0.03 ? `seeks (${v})` : "neutral", "day"],
+  ["w_surveillance", "Surveillance", "eyes on the street they seek", 0, 2, 0.05,
+    v => v ? `discounts busy lanes ${v.toFixed(2)}` : "none", "day"],
+  ["w_width", "Width", "extra cost on narrow lanes", 0, 3, 0.05,
+    v => v ? `+${Math.round(v * 50)}% on a 1.5 m lane` : "none", "day"],
+  ["w_visibility", "Visibility concern", "avoids being conspicuous", 0, 2, 0.05,
+    v => v.toFixed(2), "day"],
+  ["route_knowledge", "Route knowledge", "visitor 0 - resident 1", 0, 1, 0.05,
+    v => v.toFixed(2), "day"],
+  ["route_error_sigma", "Route variability", "habit vs optimisation", 0, 1, 0.05,
+    v => v.toFixed(2), "day"],
+  ["w_fatigue", "Fatigue", "slows with distance walked", 0, 3, 0.05,
+    v => v.toFixed(2), "day"],
+  ["accompanied", "Accompanied", "routes with an escort", 0, 1, 1,
+    v => v ? "with adult" : "alone", "day"],
   ["w_uphill", "Climbs", "10% climb costs ×(1+value)", 0, 3, 0.05,
-    v => `×${(1 + v).toFixed(2)} length`],
+    v => `×${(1 + v).toFixed(2)} length`, "day"],
   ["w_downhill", "Descents", "10% descent costs ×(1+value)", 0, 3, 0.05,
-    v => `×${(1 + v).toFixed(1)} length`],
+    v => `×${(1 + v).toFixed(1)} length`, "day"],
   ["step_penalty_m", "Stairs", "perceived metres per stepped segment", 0, 400, 5,
-    v => `+${Math.round(v)} m`],
+    v => `+${Math.round(v)} m`, "day"],
   ["speed_m_per_min", "Speed", "walking pace", 30, 100, 1,
-    v => `${Math.round(v)} m/min`],
+    v => `${Math.round(v)} m/min`, "day"],
+  ["blockage_tolerance", "Blockage tolerance", "will enter a closed lane", 0, 1, 0.05,
+    v => `${Math.round(v * 100)}%`, "quake"],
+  ["reroute_speed", "Re-planning speed", "reaction at a blocked junction", 0, 1, 0.05,
+    v => `${Math.round(v * 100)}%`, "quake"],
+  ["panic_crowd", "Panic crowding", "positive = avoids, negative = seeks", -1, 1, 0.05,
+    v => v > 0.03 ? `avoids (+${v})` : v < -0.03 ? `seeks (${v})` : "neutral", "quake"],
 ];
+let agentMenuGroup = "day";
+function setAgentMenuGroup(group){
+  agentMenuGroup = group === "quake" ? "quake" : "day";
+  for (const [id, key] of [["agentTabDay", "day"], ["agentTabQuake", "quake"]]) {
+    const b = $(id);
+    if (!b) continue;
+    b.setAttribute("aria-selected", String(key === agentMenuGroup));
+    b.classList.toggle("active", key === agentMenuGroup);
+  }
+  renderAgentSliders();
+}
+$("agentTabDay")?.addEventListener("click", () => setAgentMenuGroup("day"));
+$("agentTabQuake")?.addEventListener("click", () => setAgentMenuGroup("quake"));
 let agentMenuSelected = null;
 let agentMenuPending = {};
 let agentMenuReturnFocus = null;
@@ -4181,9 +4215,16 @@ function renderAgentSliders(){
   if (!host || !label) return;
   const persona = personaByLabel.get(label);
   $("agentMenuName").textContent = persona ? persona.name : label;
-  $("agentMenuArch").textContent = persona ? persona.archetype : "";
+  // The sexual-minority archetype rests on one author prior with no
+  // published estimate: the badge keeps it from reading as equally
+  // confident as the other five (the thesis flags the same limitation).
+  $("agentMenuArch").innerHTML = (persona ? esc(persona.archetype) : "") +
+    (label === "P5_sexual_minority"
+      ? ` <span class="uncertainBadge" title="No published estimate exists for this group: one author prior, not a measured value.">wide uncertainty</span>`
+      : "");
   host.innerHTML = "";
-  for (const [field, title, hint, min, max, step, fmt] of AGENT_SLIDERS) {
+  for (const [field, title, hint, min, max, step, fmt, group] of AGENT_SLIDERS) {
+    if ((group || "day") !== agentMenuGroup) continue;
     const row = document.createElement("div");
     row.className = "sliderRow";
     const head = document.createElement("div");

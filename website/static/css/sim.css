@@ -809,6 +809,14 @@
   .sliderHint{color:var(--faint);font-weight:550;font-size:11px;margin-left:6px}
   .sliderHead b{font-variant-numeric:tabular-nums;white-space:nowrap}
   .sliderRow input[type="range"]{width:100%;min-height:44px;accent-color:var(--brick);cursor:pointer}
+  .agentMenuTabs{display:flex;gap:4px;margin:6px 0 2px}
+  .agentMenuTabs button{flex:1;border:1px solid var(--line);background:var(--paper);color:var(--muted);
+    font:inherit;font-size:10px;font-weight:700;padding:5px 8px;border-radius:999px;cursor:pointer}
+  .agentMenuTabs button.active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .agentMenuTabs button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+  .uncertainBadge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;
+    border:1px dashed var(--line-2);font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--muted);font-weight:750;vertical-align:middle}
   .agentMenuErr{min-height:18px;color:#b3261e;font-size:12px;margin:8px 0 0}
   .agentMenuActions{display:flex;gap:8px;margin-top:12px}
   .agentMenuActions button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line-2);

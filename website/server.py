@@ -75,7 +75,7 @@ from kapan_abm.demand import (
 from kapan_abm.agents import DEFAULT_WALK_SPEED_M_PER_MIN
 from kapan_abm.model import KapanModel
 from kapan_abm.network import attach_node_table, load_from_csv
-from kapan_abm.profiles import PROFILES
+from kapan_abm.profiles import PROFILES, escorted
 from kapan_abm.route_choice import directional_gradient_pct
 from kapan_abm.scenarios import SCENARIOS, apply_scenario
 
@@ -128,6 +128,18 @@ LAB_LIMITS: dict[str, tuple[float, float]] = {
     "w_downhill": (0.0, 3.0),
     "step_penalty_m": (0.0, 400.0),
     "speed_m_per_min": (30.0, 100.0),
+    # Extension fields (2026-12 behaviour brief). All are priors; limits are
+    # wide enough to explore but narrow enough to reject a typo.
+    "w_surveillance": (0.0, 2.0),
+    "w_width": (0.0, 3.0),
+    "w_visibility": (0.0, 2.0),
+    "w_fatigue": (0.0, 3.0),
+    "route_knowledge": (0.0, 1.0),
+    "route_error_sigma": (0.0, 1.0),
+    "blockage_tolerance": (0.0, 1.0),
+    "reroute_speed": (0.0, 1.0),
+    "panic_crowd": (-1.0, 1.0),
+    "accompanied": (0.0, 1.0),
 }
 LAB_FIELDS = tuple(LAB_LIMITS)
 
@@ -194,7 +206,32 @@ app.add_middleware(
 def _fresh_network():
     network = load_from_csv(EDGE_CSV)
     attach_node_table(network, NODE_CSV)
+    _apply_surveillance(network)
     return network
+
+
+def _apply_surveillance(network) -> None:
+    """Placeholder surveillance proxy on every lane (documented stand-in).
+
+    No active-frontage or surveillance survey exists for Kapan, so this is a
+    proxy from what OSM already maps: lit, width, and proximity to a mapped
+    facility (shops, schools, temples...). It can rank lanes; it does not
+    measure eyes on the street - see data/README.md.
+    """
+    try:
+        data = json.loads((Path(__file__).resolve().parent / "static" / "data"
+                           / "facilities.geojson").read_text(encoding="utf-8"))
+        points = [tuple(f["geometry"]["coordinates"][:2]) for f in data["features"]]
+    except Exception:
+        points = []
+    pos = network.positions
+    for u, v, edge in network.graph.edges(data=True):
+        (x0, y0), (x1, y1) = pos[u], pos[v]
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        near = 1.0 if any((mx - px) ** 2 + (my - py) ** 2 <= 60 ** 2 for px, py in points) else 0.0
+        lit = 0.3 if edge.get("lit", True) else 0.0
+        width = 0.2 * min(1.0, float(edge.get("width_m", 0.0)) / 4.0)
+        edge["surveillance"] = round(min(1.0, 0.5 * near + lit + width), 3)
 
 
 def _contained_setup() -> tuple[np.ndarray, list[tuple[str, str]]]:
@@ -474,19 +511,16 @@ def _profile_priors() -> dict[str, dict[str, float]]:
     The page only sends fields that differ from these, so an untouched panel
     applies nothing and typing a published value back removes that override.
     """
-    return {
-        label: {
-            "w_unlit": float(profile.prefs.w_unlit),
-            "w_crowding": float(profile.prefs.w_crowding),
-            "w_uphill": float(profile.prefs.w_uphill),
-            "w_downhill": float(profile.prefs.w_downhill),
-            "step_penalty_m": float(profile.prefs.step_penalty_m),
-            "speed_m_per_min": float(
-                profile.prefs.speed_m_per_min or DEFAULT_WALK_SPEED_M_PER_MIN
-            ),
-        }
-        for label, profile in PROFILES.items()
-    }
+    out: dict[str, dict[str, float]] = {}
+    for label, profile in PROFILES.items():
+        values: dict[str, float] = {}
+        for field_name in LAB_FIELDS:
+            value = getattr(profile.prefs, field_name)
+            if field_name == "speed_m_per_min":
+                value = value or DEFAULT_WALK_SPEED_M_PER_MIN
+            values[field_name] = float(value or 0.0)
+        out[label] = values
+    return out
 
 
 def _lab_mix(mix, profiles, shares):
@@ -701,6 +735,8 @@ def _reset_model(
     if w_unlit is not None:
         mix = [(replace(prefs, w_unlit=float(w_unlit)), weight) for prefs, weight in mix]
     mix = _lab_mix(mix, profiles, shares)
+    # An accompanied child routes with the escort's norms (prior).
+    mix = [(escorted(prefs), weight) for prefs, weight in mix]
 
     dusk: dict = {}
     if scenario == "dusk":
@@ -717,6 +753,9 @@ def _reset_model(
         allowed_edges=containment_edges,
         profile_mix=mix,
         rng=int(seed),
+        # The earthquake/closure case reads each agent's panic crowding prior
+        # instead of its everyday crowd preference (author-approved 2026-12-18).
+        stress_mode=scenario == "closure",
         # Continuous pathway movement with the interaction mechanisms on
         # (see notes/impl_movement.md): walkers keep their lane, carry
         # seeded speed heterogeneity and slow behind slower walkers or in

@@ -501,6 +501,10 @@ def test_lab_endpoint_reports_limits_and_profiles(client):
     assert set(info["limits"]) == {
         "w_unlit", "w_crowding", "w_uphill", "w_downhill",
         "step_penalty_m", "speed_m_per_min",
+        # 2026-12 behaviour extension: all priors, all validated here.
+        "w_surveillance", "w_width", "w_visibility", "w_fatigue",
+        "route_knowledge", "route_error_sigma", "blockage_tolerance",
+        "reroute_speed", "panic_crowd", "accompanied",
     }
     assert info["limits"]["w_unlit"] == [0.0, 3.0]
     assert info["limits"]["w_crowding"] == [-1.0, 1.0]
@@ -511,11 +515,11 @@ def test_lab_endpoint_reports_limits_and_profiles(client):
     }
     # The published priors come from PROFILES, so the page can diff edits
     # against them instead of against a run that already carries overrides.
-    assert info["priors"]["P2_child"] == {
-        "w_unlit": 0.15, "w_crowding": 0.30,
-        "w_uphill": 0.5, "w_downhill": 0.0,
-        "step_penalty_m": 25.0, "speed_m_per_min": 60.0,
-    }
+    child = info["priors"]["P2_child"]
+    assert child["w_unlit"] == 0.15 and child["w_crowding"] == 0.30
+    assert child["w_uphill"] == 0.5 and child["w_downhill"] == 0.0
+    assert child["step_penalty_m"] == 25.0 and child["speed_m_per_min"] == 60.0
+    assert child["route_knowledge"] == 0.5  # extension prior, published like the rest
     assert info["priors"]["P3_elderly"]["speed_m_per_min"] == 52.0
     assert info["priors"]["P3_elderly"]["w_uphill"] == 2.5
     assert info["priors"]["P4_pwd"]["speed_m_per_min"] == 45.0

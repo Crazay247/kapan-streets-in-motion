@@ -69,6 +69,16 @@ class WalkerVariation:
     accompanied: bool
 
 
+def spread_for(prefs: RoutePreferences, heterogeneity: float) -> float:
+    """Total routing spread: the lab's heterogeneity plus per-trip noise.
+
+    Route error is allowed to grow as route knowledge falls (a visitor errs
+    more than a resident), but the prior does not force it: at
+    ``route_error_sigma == 0`` this is exactly ``heterogeneity``.
+    """
+    return max(0.0, heterogeneity + prefs.route_error_sigma * (1.5 - prefs.route_knowledge))
+
+
 def build_variants(
     prefs: RoutePreferences, heterogeneity: float
 ) -> tuple[RoutePreferences, ...]:

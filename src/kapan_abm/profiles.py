@@ -51,7 +51,7 @@ tuning.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from kapan_abm.route_choice import RoutePreferences
 
@@ -163,9 +163,71 @@ PROFILES: dict[str, Profile] = {
 }
 
 
+#: Extension priors (item 1-8 of the 2026-12 behaviour brief): route knowledge,
+#: per-trip error, surveillance, width, visibility, fatigue, blockage response,
+#: panic crowding. Every one is an author-defined prior like the weights above -
+#: none is measured in Kapan - and each defaults to inert in the dataclass, so
+#: a profile that does not set it keeps the published baseline.
+_EXTENSION_PRIORS: dict[str, dict[str, float]] = {
+    #                       surveillance width visibility fatigue knowledge sigma blockage reroute panic
+    "P0_male":             {"w_surveillance": 0.30, "w_width": 0.20, "w_visibility": 0.10, "w_fatigue": 0.20,
+                            "route_knowledge": 0.85, "route_error_sigma": 0.15, "blockage_tolerance": 0.30,
+                            "reroute_speed": 0.90, "panic_crowd": 0.20},
+    "P1_female":           {"w_surveillance": 0.80, "w_width": 0.30, "w_visibility": 0.10, "w_fatigue": 0.20,
+                            "route_knowledge": 0.85, "route_error_sigma": 0.15, "blockage_tolerance": 0.30,
+                            "reroute_speed": 0.85, "panic_crowd": 0.35},
+    "P2_child":            {"w_surveillance": 0.50, "w_width": 0.10, "w_visibility": 0.00, "w_fatigue": 0.60,
+                            "route_knowledge": 0.50, "route_error_sigma": 0.30, "blockage_tolerance": 0.10,
+                            "reroute_speed": 0.60, "panic_crowd": 0.60},
+    "P3_elderly":          {"w_surveillance": 0.25, "w_width": 0.50, "w_visibility": 0.05, "w_fatigue": 0.90,
+                            "route_knowledge": 0.90, "route_error_sigma": 0.10, "blockage_tolerance": 0.15,
+                            "reroute_speed": 0.60, "panic_crowd": 0.50},
+    "P4_pwd":              {"w_surveillance": 0.30, "w_width": 1.20, "w_visibility": 0.05, "w_fatigue": 0.60,
+                            "route_knowledge": 0.80, "route_error_sigma": 0.10, "blockage_tolerance": 0.05,
+                            "reroute_speed": 0.55, "panic_crowd": 0.60},
+    "P5_sexual_minority":  {"w_surveillance": 0.45, "w_width": 0.20, "w_visibility": 0.80, "w_fatigue": 0.20,
+                            "route_knowledge": 0.85, "route_error_sigma": 0.20, "blockage_tolerance": 0.30,
+                            "reroute_speed": 0.85, "panic_crowd": 0.35},
+}
+PROFILES = {
+    name: Profile(prefs=replace(profile.prefs, **_EXTENSION_PRIORS[name]),
+                  rationale=profile.rationale)
+    for name, profile in PROFILES.items()
+}
+
+#: Share of the escort's influence when a child walks with an adult (prior).
+ESCORT_BLEND = 0.6
+
+
+def escorted(prefs: RoutePreferences) -> RoutePreferences:
+    """Blend an accompanied walker toward the escorting adult (a prior).
+
+    Escorted children route closer to adult norms than unescorted ones: their
+    own weights count for ``1 - ESCORT_BLEND`` and the adult male baseline for
+    the rest, their error is halved, and the pace is the adult's when faster.
+    ``accompanied=False`` (the default) returns the same object untouched.
+    """
+    if not prefs.accompanied:
+        return prefs
+    adult = PROFILES["P0_male"].prefs
+    b = ESCORT_BLEND
+
+    def blend(key: str) -> float:
+        return getattr(prefs, key) * (1 - b) + getattr(adult, key) * b
+
+    return replace(
+        prefs,
+        w_unlit=blend("w_unlit"),
+        w_crowding=blend("w_crowding"),
+        w_surveillance=blend("w_surveillance"),
+        route_error_sigma=prefs.route_error_sigma * (1 - b),
+        speed_m_per_min=max(prefs.speed_m_per_min or 0.0,
+                            adult.speed_m_per_min or 0.0) or None,
+    )
+
+
 #: Population composition per scenario. Shares must sum to 1.0 - checked in
 #: :func:`validate_shares`.
-#:
 #: The split follows ward-level composition where it can (roughly half the
 #: population is female; older people and people with disabilities are a
 #: minority) and the behaviour literature where it cannot. It is an assumption
@@ -192,8 +254,16 @@ SHARES: dict[str, dict[str, float]] = {
     },
     # Reference: the male baseline profile alone (near-direct routing).
     "reference": {"P0_male": 1.0},
-    # Emergency egress: the direct-routing baseline under stress.
-    "evacuation": {"P0_male": 1.0},
+    # Emergency egress: the whole population under stress, each profile with
+    # its own earthquake behaviour set (panic crowding, re-planning speed).
+    "evacuation": {
+        "P0_male": 0.34,
+        "P1_female": 0.34,
+        "P2_child": 0.14,
+        "P3_elderly": 0.11,
+        "P4_pwd": 0.03,
+        "P5_sexual_minority": 0.04,
+    },
     # Lighting intervention, evaluated with the night population.
     "night_after_lighting": {
         "P0_male": 0.38,
@@ -219,7 +289,7 @@ def validate_shares() -> None:
 
 def resolve(shares: dict[str, float]) -> list[tuple[RoutePreferences, float]]:
     """Turn a share dict into ``(prefs, weight)`` pairs for the model."""
-    return [(PROFILES[name].prefs, weight) for name, weight in shares.items()]
+    return [(escorted(PROFILES[name].prefs), weight) for name, weight in shares.items()]
 
 
 validate_shares()

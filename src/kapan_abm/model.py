@@ -44,7 +44,7 @@ from kapan_abm.route_choice import (
     directional_elevations,
     directional_gradient_pct,
 )
-from kapan_abm.variation import build_variants, sample_variation
+from kapan_abm.variation import build_variants, sample_variation, spread_for
 
 #: DEM postings at or above this spacing are diagrammatic only (SRTM is
 #: 90 m): the model refuses them as lane-level slope and forces every
@@ -78,6 +78,7 @@ class KapanModel(mesa.Model):
         step_speed_factor: float = 1.0,
         start_minute: float = 0.0,
         heterogeneity: float = 0.0,
+        stress_mode: bool = False,
         allowed_edges: Iterable[tuple[str, str]] | None = None,
         record_trajectories: bool = False,
         trajectory_stride: int = 1,
@@ -186,14 +187,18 @@ class KapanModel(mesa.Model):
         # three routing variants, which bounds the route-tree cache at
         # 3 x profiles instead of one entry per walker.
         self.heterogeneity = float(heterogeneity)
+        #: Earthquake/evacuation behaviour set: crowding is read from each
+        #: profile's panic prior instead of its everyday crowd preference.
+        self.stress_mode = bool(stress_mode)
         if not 0.0 <= self.heterogeneity <= 1.0:
             raise ValueError(
                 f"heterogeneity must be in [0, 1], got {heterogeneity!r}"
             )
         self._variant_cache: dict[RoutePreferences, tuple[RoutePreferences, ...]] = {}
-        if self.heterogeneity > 0:
-            for _prefs in self._profile_choices:
-                self._variant_cache[_prefs] = build_variants(_prefs, self.heterogeneity)
+        for _prefs in self._profile_choices:
+            _spread = spread_for(_prefs, self.heterogeneity)
+            if _spread > 0:
+                self._variant_cache[_prefs] = build_variants(_prefs, min(1.0, _spread))
 
         # Mesa space: cells mirror the junctions; the metric positions keep the
         # network spatial so find_nearest_cell() works for point data imported
@@ -342,10 +347,15 @@ class KapanModel(mesa.Model):
             effective = prefs
             if not self.terrain_enabled:
                 effective = replace(prefs, w_uphill=0.0, w_downhill=0.0)
+            level = effective.knowledge_level()
             weighted = nx.DiGraph()
             weighted.add_nodes_from(self.route_graph.nodes)
             for u, v, data in self.route_graph.edges(data=True):
                 if self.allowed_edges is not None and frozenset((u, v)) not in self.allowed_edges:
+                    continue
+                # Route knowledge restricts the graph to the lanes a visitor
+                # could know: level 0 spine only, level 1 spine + wide lanes.
+                if level < 2 and _knowledge_rank(data) < (2 if level == 0 else 1):
                     continue
                 for a, b in ((u, v), (v, u)):
                     arc = dict(data)
@@ -353,6 +363,19 @@ class KapanModel(mesa.Model):
                         directional_gradient_pct(data, a, b) if self.terrain_enabled else 0.0
                     )
                     weighted.add_edge(a, b, perceived_cost_m=effective.cost(arc))
+            if effective.blockage_tolerance > 0:
+                # A tolerant agent will still attempt a closed lane, paying a
+                # debris multiplier that falls to 1 at full tolerance.
+                penalty = 1.0 + (1.0 - effective.blockage_tolerance) * 999.0
+                for u, v, data in self.graph.edges(data=True):
+                    if data.get("passable", True):
+                        continue
+                    if self.allowed_edges is not None and frozenset((u, v)) not in self.allowed_edges:
+                        continue
+                    for a, b in ((u, v), (v, u)):
+                        arc = dict(data)
+                        arc["gradient_pct"] = 0.0
+                        weighted.add_edge(a, b, perceived_cost_m=effective.cost(arc) * penalty)
             self._weighted_graphs[prefs] = weighted
         return weighted
 
@@ -382,6 +405,10 @@ class KapanModel(mesa.Model):
             tree = {node: tuple(path) for node, path in paths.items()}
             self._route_trees[key] = tree
         path = tree.get(destination)
+        if path is None and prefs.route_knowledge < 1.0:
+            # A visitor's restricted knowledge must never strand them: the
+            # full graph answers for this origin-destination pair.
+            return self.find_route(replace(prefs, route_knowledge=1.0), start, destination)
         return list(path) if path is not None else None
 
     def segment_polyline(self, u: str, v: str) -> Polyline:
@@ -449,7 +476,11 @@ class KapanModel(mesa.Model):
                 int(self.rng.choice(len(self._profile_choices), p=self._profile_probs))
             ]
             extra: dict[str, Any] = {}
-            if self.heterogeneity > 0:
+            if self.stress_mode:
+                # Earthquake/evacuation: crowding tolerance is its own prior,
+                # not the everyday crowd preference reused.
+                prefs = replace(prefs, w_crowding=prefs.panic_crowd)
+            if prefs in self._variant_cache:
                 variation = sample_variation(
                     prefs.label, self._variant_cache[prefs], self.rng
                 )
@@ -826,3 +857,14 @@ class KapanModel(mesa.Model):
             "segments_used": segments_used,
             "segment_entries": int(sum(self.traversals.values())),
         }
+
+
+def _knowledge_rank(data: dict[str, Any]) -> int:
+    """How well a lane is 'known' to a visitor: spine 2, wide lane 1, else 0.
+
+    A prior, not a finding: major streets and lanes wide enough to be a
+    through-route are the ones a non-resident can find.
+    """
+    if data.get("kind") == "spine":
+        return 2
+    return 1 if float(data.get("width_m", 0.0)) >= 2.5 else 0

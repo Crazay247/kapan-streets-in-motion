@@ -39,9 +39,32 @@ GOLDEN_TRAVEL = [1.349068, 6.723395, 5.512369, 1.623693, 1.300295]
 
 
 def _golden_model(**kwargs):
-    return KapanModel(n_pedestrians=30, profile_mix=resolve(SHARES["day"]), rng=11,
+    # The golden numbers were captured before the 2026-12 behaviour extension:
+    # run them with every extension prior at its inert default so the test
+    # still guards bit-identity. A run with the extension priors is a
+    # documented, author-approved departure (see the test below).
+    from dataclasses import replace
+    inert = dict(w_surveillance=0.0, w_width=0.0, w_visibility=0.0, w_fatigue=0.0,
+                 route_knowledge=1.0, route_error_sigma=0.0, blockage_tolerance=0.0,
+                 reroute_speed=1.0, panic_crowd=0.0, accompanied=False)
+    mix = [(replace(p, **inert), w) for p, w in resolve(SHARES["day"])]
+    return KapanModel(n_pedestrians=30, profile_mix=mix, rng=11,
                       speed_jitter=0.15, lane_offset=True, substeps=4,
                       pedestrian_interaction=True, step_speed_factor=0.6, **kwargs)
+
+
+def test_extension_priors_run_and_are_labelled():
+    # With the extension priors the run still completes (knowledge restriction
+    # never strands, tolerance never breaks closure), and every profile stays
+    # labelled as a prior.
+    mix = resolve(SHARES["day"])
+    for prefs, _w in mix:
+        assert prefs.source.startswith("prior:")
+    m = KapanModel(n_pedestrians=30, profile_mix=mix, rng=11,
+                   speed_jitter=0.15, lane_offset=True, substeps=4,
+                   pedestrian_interaction=True, step_speed_factor=0.6)
+    m.run_until_clear()
+    assert m.summary()["arrived"] == 30
 
 
 # -- 1. off is the published baseline ---------------------------------------

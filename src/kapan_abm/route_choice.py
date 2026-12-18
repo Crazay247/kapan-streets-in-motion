@@ -54,6 +54,13 @@ REQUIRED_EDGE_ATTRS = ("length_m",)
 #: modelling choice, recorded here so it can be swept like any other prior.
 GRADIENT_FULL_SHARE = 0.10
 
+#: Lane width (m) below which the width-avoidance term starts to bite. 3 m is
+#: the modelled minimum of a shared Kapan lane; a wider lane pays nothing.
+WIDTH_REF_M = 3.0
+
+#: Knowledge levels a 0-1 route_knowledge maps onto (0 = visitor, 2 = resident).
+KNOWLEDGE_LEVELS = 3
+
 
 def directional_elevations(
     segment: dict[str, Any], from_node: str, to_node: str
@@ -145,6 +152,17 @@ class RoutePreferences:
     w_downhill: float = 0.0
     step_penalty_m: float = 0.0
     speed_m_per_min: float | None = None
+    # -- extension fields (all prior, all zero/neutral by default) -------
+    w_surveillance: float = 0.0
+    w_width: float = 0.0
+    w_visibility: float = 0.0
+    w_fatigue: float = 0.0
+    route_knowledge: float = 1.0
+    route_error_sigma: float = 0.0
+    blockage_tolerance: float = 0.0
+    reroute_speed: float = 1.0
+    panic_crowd: float = 0.0
+    accompanied: bool = False
     source: str = field(default="no behavioural estimate yet (all weights 0.0)")
 
     # -- back-compatibility for the stage-1 API --------------------------
@@ -164,6 +182,22 @@ class RoutePreferences:
             m += self.w_uphill * min(gradient / GRADIENT_FULL_SHARE, 1.0)
         elif gradient < 0:
             m += self.w_downhill * min(-gradient / GRADIENT_FULL_SHARE, 1.0)
+        # Surveillance is eyes on the street, a separate attribute from
+        # lighting: a well-lit empty lane and a dim busy one now differ.
+        surveillance = min(1.0, max(0.0, float(attrs.get("surveillance", 0.0))))
+        m += self.w_surveillance * (1.0 - surveillance)
+        # Width is its own dimension (the survey treats it separately from
+        # lighting and crowding): only lanes narrower than the reference cost.
+        width = float(attrs.get("width_m", 0.0))
+        if width > 0:
+            m += self.w_width * max(0.0, (WIDTH_REF_M - width) / WIDTH_REF_M)
+        # Visibility concern: avoiding being singled out, not generic darkness
+        # - a lit, busy, open lane is the conspicuous one.
+        if self.w_visibility:
+            lit = 1.0 if attrs.get("lit", True) else 0.3
+            busy = 0.4 + 0.6 * min(1.0, float(attrs.get("crowding", 0.0)))
+            wide = 0.5 + 0.5 * min(1.0, width / 6.0) if width > 0 else 0.6
+            m += self.w_visibility * lit * busy * wide
         return m
 
     def cost(self, attrs: dict[str, Any]) -> float:
@@ -177,8 +211,16 @@ class RoutePreferences:
         return (
             f"{self.label}: w_unlit={self.w_unlit:g}, "
             f"w_crowding={self.w_crowding:g}, w_uphill={self.w_uphill:g}, "
-            f"w_downhill={self.w_downhill:g}, step_penalty_m={self.step_penalty_m:g}"
+            f"w_downhill={self.w_downhill:g}, step_penalty_m={self.step_penalty_m:g}, "
+            f"w_surveillance={self.w_surveillance:g}, w_width={self.w_width:g}, "
+            f"w_visibility={self.w_visibility:g}, knowledge={self.route_knowledge:g}, "
+            f"sigma={self.route_error_sigma:g}"
         )
+
+    def knowledge_level(self) -> int:
+        """Quantise ``route_knowledge`` onto the cached routing graphs."""
+        k = min(1.0, max(0.0, self.route_knowledge))
+        return min(KNOWLEDGE_LEVELS - 1, int(k * KNOWLEDGE_LEVELS))
 
 
 def make_cost_function(prefs: RoutePreferences):

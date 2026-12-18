@@ -135,6 +135,7 @@ class Pedestrian(CellAgent):
         self.arrived = False
         self.stranded = False
         self.reroutes = 0
+        self._reroute_wait = 0
 
         self.path: list[str] = []
         self._path_index = 0
@@ -260,6 +261,11 @@ class Pedestrian(CellAgent):
         speed = self.speed_m_per_min * self.speed_factor
         if self.accompanied:
             speed *= ACCOMPANIED_SPEED_FACTOR
+        if self.prefs.w_fatigue:
+            # Fatigue: the further this trip has gone, the slower it gets.
+            # A prior (0 recovers the baseline); route-cost fatigue would
+            # need a per-agent routing graph and is not modelled.
+            speed /= 1.0 + self.prefs.w_fatigue * self.travelled_m / 1000.0
         if not self.model.pedestrian_interaction:
             return speed
         speed *= self.model.crowd_factor(self)
@@ -307,8 +313,16 @@ class Pedestrian(CellAgent):
                 segment = self.model.graph[u][v]
 
             # Only the segment ahead is gated by closure: a walker already on
-            # a segment finishes it (no teleporting back to the junction).
-            if self.s_m <= 0.0 and not segment.get("passable", True):
+            # a segment finishes it (no teleporting back to the junction). A
+            # blockage-tolerant walker attempts it anyway, and a slow
+            # re-planner stands at the junction for a tick or two first.
+            if (self.s_m <= 0.0 and not segment.get("passable", True)
+                    and self.prefs.blockage_tolerance <= 0):
+                if self._reroute_wait > 0:
+                    self._reroute_wait -= 1
+                    self._budget_m = 0.0
+                    return
+                self._reroute_wait = int(round((1.0 - self.prefs.reroute_speed) * 3))
                 if not self._reroute_from_here():
                     return
                 continue
