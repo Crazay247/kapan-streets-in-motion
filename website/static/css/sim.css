@@ -604,6 +604,20 @@
     font-size:13px;color:var(--muted)}
   .cardNote[data-empty]::before{content:"";width:8px;height:8px;border-radius:50%;
     background:var(--line-2);flex:none}
+  /* Uniform, readable cards: equal heights per row, tables that read like
+     tables (numbers right-aligned, room for the first column, zebra rows),
+     and the route-card reading at a legible size. */
+  .viewGrid{align-items:stretch}
+  .anTable{font-size:13px}
+  .anTable th,.anTable td{padding:6px 8px}
+  .anTable th{text-align:right}
+  .anTable th:first-child,.anTable td:first-child{text-align:left;max-width:none}
+  .anTable td{text-align:right;max-width:240px}
+  .anTable tbody tr:nth-child(even){background:var(--chip)}
+  .rLegend{font-size:13px;gap:5px}
+  .rLegend .whyHead{font-size:14.5px}
+  .whyRows{font-size:12.5px}
+  .whyText{font-size:13px;line-height:1.55}
   @media print{
     /* Paper is the chart, not the app: chrome and controls out, white
        surfaces in, and every card keeps its caption and source line. */
