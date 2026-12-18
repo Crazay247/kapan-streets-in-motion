@@ -724,6 +724,9 @@ def test_home_reached_shows_the_largest_arriving_group():
         assert token in sim_html, token
     # Off by default: the sync entry point returns before counting anything.
     assert "if (!HOME_COLOUR_ENABLED) return;" in sim_html
+    # ...but reachable from the Layers popover, remembered in localStorage.
+    assert 'id="showHomeColours"' in sim_html
+    assert 'localStorage.setItem("kapanHomeColour"' in sim_html
     # Every walker is counted once, and the junction repaints only when the
     # majority label actually changes.
     assert "if (countedArrivals.has(a.id)) continue;" in sim_html

@@ -954,11 +954,12 @@ function buildBuildings(geojson){
 }
 
 // ---------------------------------------------------------------------------
-// Home reached (hidden feature, off by default): a junction's buildings take
-// the colour of the largest group of walkers that arrived there. Enable with
-// ?homeColour=1 or localStorage kapanHomeColour=1 (reload to apply).
+// Home reached (off by default): a junction's buildings take the colour of
+// the largest group of walkers that arrived there. Toggle in Layers
+// ("Home colours"); also enabled by ?homeColour=1 or localStorage
+// kapanHomeColour=1. Turning it off restores every house at once.
 // ---------------------------------------------------------------------------
-const HOME_COLOUR_ENABLED = (() => {
+let HOME_COLOUR_ENABLED = (() => {
   try {
     return localStorage.getItem("kapanHomeColour") === "1"
       || /[?&]homeColour=1\b/.test(location.search);
@@ -4261,6 +4262,15 @@ $("nightBtn").addEventListener("click", () => { const c = meta.cases.find(x => x
 $("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked && !perfMode; markDirty(); });
 $("showFacilities").addEventListener("change", ev => { if (facilitiesGroup) facilitiesGroup.visible = ev.target.checked; markDirty(); });
 $("showContours").addEventListener("change", ev => { if (contoursGroup) contoursGroup.visible = ev.target.checked && !perfMode; markDirty(); });
+if ($("showHomeColours")) {
+  $("showHomeColours").checked = HOME_COLOUR_ENABLED;
+  $("showHomeColours").addEventListener("change", ev => {
+    HOME_COLOUR_ENABLED = ev.target.checked;
+    try { localStorage.setItem("kapanHomeColour", ev.target.checked ? "1" : "0"); } catch (e) {}
+    if (HOME_COLOUR_ENABLED) syncHomeTints();
+    else { clearHomeTints(); flatDirty = true; }
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Frame loop
