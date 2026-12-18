@@ -5,13 +5,17 @@
    (every request still goes to the server); offline serves the last copy and,
    for a navigation, the cached shell. The page then restores the last received
    state read-only (see the offline block in sim.js). */
-const CACHE = "kapan-shell-v1";
+const CACHE = "kapan-shell-v2";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
   "/static/favicon.svg",
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png",
+  "/static/icons/apple-touch-icon.png",
+  "/static/css/sim.css",
+  "/static/js/sim.js",
+  "/static/vendor/three.min.js",
 ];
 
 self.addEventListener("install", ev => {
