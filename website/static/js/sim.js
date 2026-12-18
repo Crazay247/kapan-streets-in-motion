@@ -3468,7 +3468,7 @@ function spNiceBar(pxPerM){
   for (const s of SCALE_STEPS) if (s * pxPerM <= 90) pick = s;
   return pick;
 }
-function graduatedLegend(max){
+function graduatedLegend(max, ramp = null){
   if (!max) return "";
   // Ranges come from the same integer boundaries the classes use, so every
   // swatch is a range a lane can actually have (empty classes are omitted).
@@ -3482,10 +3482,10 @@ function graduatedLegend(max){
   }
   return `<div class="graduatedLegend" aria-hidden="true">` +
     [1, 2, 3].filter(c => ranges[c][0] != null).map(c =>
-      `<span class="g${c}"><i></i>${ranges[c][0]}-${c === 3 ? "" : ranges[c][1]}${c === 3 ? "+" : ""}</span>`).join("") +
+      `<span class="g${c}"><i${ramp ? ` style="background:${ramp[c + 1]}"` : ""}></i>${ranges[c][0]}-${c === 3 ? "" : ranges[c][1]}${c === 3 ? "+" : ""}</span>`).join("") +
     `</div>`;
 }
-function flowMapSVG(loads, scaleId = ""){
+function flowMapSVG(loads, scaleId = "", ramp = null){
   const [minX, maxX, minZ, maxZ] = routeMiniBounds();
   if (!isFinite(minX)) return {svg: "", maxLoad: 0, used: 0};
   const W = AN_W, pad = 14;
@@ -3510,7 +3510,10 @@ function flowMapSVG(loads, scaleId = ""){
   }
   const lanes = used.map(([o, v]) => {
     const cls = v > 2 * maxLoad / 3 ? 3 : v > maxLoad / 3 ? 2 : 1;
-    return `<path class="spLane g${cls}" data-load="${v}" data-kind="${esc((o.e && o.e.kind) || "lane")}" d="${poly(o.pts)}">` +
+    // An agent tab shades the density in that agent's colour; the base paths
+    // keep their yellow, so the two never read as one.
+    const stroke = ramp ? ` style="stroke:${ramp[cls + 1]}"` : "";
+    return `<path class="spLane g${cls}" data-load="${v}" data-kind="${esc((o.e && o.e.kind) || "lane")}"${stroke} d="${poly(o.pts)}">` +
       `<title>${esc(edgeLabel(o.i))}: ${v} walkers</title></path>`;
   }).join("");
   const barM = spNiceBar(sc), barW = barM * sc, barY = H - 8;
@@ -5696,9 +5699,10 @@ function renderAgentPanel(label, force = false){
   drawHeatGrid(sec.querySelector(".agHeatCanvas"), loads, heatRampFor(label));
   const flowHost = sec.querySelector(".agFlow");
   if (flowHost) {
-    const f = flowMapSVG(loads);
+    const ramp = heatRampFor(label);
+    const f = flowMapSVG(loads, "", ramp);
     flowHost.innerHTML = `<h4 class="cardTitle">Lane flow</h4>` +
-      `<div class="spMapWrap">${f.svg}</div>` + graduatedLegend(f.maxLoad) +
+      `<div class="spMapWrap">${f.svg}</div>` + graduatedLegend(f.maxLoad, ramp) +
       (!f.maxLoad ? `<p class="cardNote" data-empty>No walks yet.</p>` : "");
   }
   const now = performance.now();
