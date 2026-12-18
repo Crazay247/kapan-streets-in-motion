@@ -495,8 +495,12 @@ def test_earthquake_case_evacuates_to_open_space_with_aftershocks(client, server
     assert snap["stats"]["total"] == 60
     model = server.STATE.model
     safe = set(server._open_space_nodes(model.network))
-    assert safe, "open spaces must map to junctions"
-    assert {a.destination for a in model._all_pedestrians} <= safe
+    # An open space is an area: its whole boundary contributes refuges, so
+    # walkers spread out instead of all converging on the handball ground.
+    assert len(safe) >= 10, len(safe)
+    destinations = {a.destination for a in model._all_pedestrians}
+    assert destinations <= safe
+    assert len(destinations) >= 3, destinations
 
     # The first aftershock's lane is closed once the run passes its minute.
     ev = quake["events"][0]

@@ -590,28 +590,38 @@ CASES: list[dict] = [
 ]
 
 def _open_space_nodes(network) -> list[str]:
-    """Junctions nearest the mapped green/open spaces - earthquake refuges.
+    """Junctions along the mapped green/open spaces - earthquake refuges.
 
-    Park, playground, pitch and meadow polygons are the open ground inside the
-    block; each centroid snaps to its nearest junction. Falls back to the
-    boundary gates when no green space is mapped.
+    An open space is a refuge as an *area*, not one point: the polygon's
+    boundary is sampled every few metres and each sample snaps to its nearest
+    junction, so a walker heads for the nearest reachable edge of the closest
+    open space instead of everyone converging on one centroid junction.
+    Falls back to the boundary gates when no green space is mapped.
     """
     safe: list[str] = []
     try:
         gj = json.loads((STATIC_DIR / "data" / "green.geojson").read_text(encoding="utf-8"))
+        graph = network.graph
+        xs = {n: float(d.get("x", 0.0)) for n, d in graph.nodes(data=True)}
+        ys = {n: float(d.get("y", 0.0)) for n, d in graph.nodes(data=True)}
         for feature in gj.get("features", []):
             if (feature.get("properties") or {}).get("kind") not in (
                     "park", "playground", "pitch", "meadow", "common",
                     "recreation_ground", "garden", "grass"):
                 continue
             ring = feature["geometry"]["coordinates"][0]
-            cx = sum(p[0] for p in ring) / len(ring)
-            cy = sum(p[1] for p in ring) / len(ring)
-            node = min(network.graph.nodes,
-                       key=lambda n: (network.graph.nodes[n].get("x", 0) - cx) ** 2
-                       + (network.graph.nodes[n].get("y", 0) - cy) ** 2)
-            if str(node) not in safe:
-                safe.append(str(node))
+            samples = []
+            for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+                length = math.hypot(x1 - x0, y1 - y0)
+                parts = max(1, int(length // 15))
+                samples.extend(
+                    (x0 + (x1 - x0) * i / parts, y0 + (y1 - y0) * i / parts)
+                    for i in range(parts))
+            for sx, sy in samples:
+                node = min(graph.nodes,
+                           key=lambda n: (xs[n] - sx) ** 2 + (ys[n] - sy) ** 2)
+                if str(node) not in safe:
+                    safe.append(str(node))
     except Exception:
         pass
     return safe
