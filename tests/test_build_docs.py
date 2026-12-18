@@ -440,6 +440,8 @@ def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):
         assert heading not in sidebar, heading
     assert 'href="/docs/survey"' in sidebar
     assert "line-height: 1.35" in html
+    # Readable menu text: the sidebar links are 15px, not the old 13.5px.
+    assert "padding: 5px 10px; font-size: 15px; line-height: 1.35" in html
 
 
 def test_sim_assets_are_split_files():

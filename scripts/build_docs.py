@@ -296,7 +296,7 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
 /* Layout additions only, in the document's own visual language: a page
    filter and a hamburger on the Menu toggle. Typography and colours stay
    as they were. */
-nav.sidebar a { padding: 5px 10px; line-height: 1.35; }
+nav.sidebar a { padding: 5px 10px; font-size: 15px; line-height: 1.35; }
 nav.sidebar a[aria-current="page"] { border-left-width: 2px; border-radius: 0;
   background: transparent; }
 .docsFilter { display: block; margin: 0 0 14px; }
