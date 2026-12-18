@@ -1,0 +1,27 @@
+{
+  "feature": "Kapan Handball Ground",
+  "osm_way": 395237964,
+  "wgs84": {
+    "lat": 27.735649246,
+    "lon": 85.357092655
+  },
+  "utm45n": {
+    "e": 338060.049,
+    "n": 3069000.161
+  },
+  "crs_model": "EPSG:32645",
+  "local_frame": "metres east/north of the reference point",
+  "elevation_m": null,
+  "elevation_note": "Unknown: the OSM way and its nodes carry no ele tag; do not substitute SRTM.",
+  "computed_by": "area centroid, pyproj always_xy=True",
+  "computed_utc": "2026-12-18T02:01:53+00:00",
+  "source": "data/raw/osm/kapan_area.osm (way 395237964, closing vertex excluded once)",
+  "polygon_area_m2": 2526.2,
+  "vertex_count": 6,
+  "core_box_wgs84": {
+    "west": 85.355027,
+    "south": 27.733939,
+    "east": 85.359128,
+    "north": 27.737339
+  }
+}
