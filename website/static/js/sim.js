@@ -6218,15 +6218,18 @@ function perfAutoDetect(){
   if (window.requestIdleCallback) requestIdleCallback(loadLayers, {timeout: 2500});
   else setTimeout(loadLayers, 700);
 
-  // Default case: all six characters, then start the clock.
+  // Default case: the first case the server offers (Normal day), then start
+  // the clock. Cases are data, so trimming the list needs no change here.
   const snap = await api("/api/state");
   applySnapshot(snap, {freshRun: true});
-  const showcase = meta.cases.find(c => c.key === "showcase");
-  if (snap.scenario !== "all_profiles" || snap.trips !== showcase.trips) {
-    await runCase(showcase);
-  } else {
-    setCaseUI(showcase);
-    if (snap.minute > 0) await runCase(showcase);
+  const first = meta.cases[0];
+  if (first) {
+    if (snap.scenario !== first.scenario || snap.trips !== first.trips) {
+      await runCase(first);
+    } else {
+      setCaseUI(first);
+      if (snap.minute > 0) await runCase(first);
+    }
   }
   await initLab();
   requestAnimationFrame(tick);

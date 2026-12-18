@@ -536,12 +536,9 @@ def test_cases_carry_outcome_names_and_briefs(client):
     meta = client.get("/api/meta").json()
     cases = {c["key"]: c for c in meta["cases"]}
     assert cases["midday"]["name"] == "Normal day"
-    assert cases["evening"]["name"] == "Dark lanes"
-    assert cases["lighting"]["name"] == "All lanes lit"
-    assert cases["closure"]["name"] == "Lanes closed"
-    assert cases["crowd"]["name"] == "Night crowd"
-    assert cases["showcase"]["name"] == "All six together"
-    assert cases["dusk"]["name"] == "Dusk at 18:00"
+    assert cases["evening"]["name"] == "Night"
+    # Day and night only for now (author decision).
+    assert list(cases) == ["midday", "evening"]
     for case in cases.values():
         assert case["name"] and case["brief"] and case["watch"]
         # The button is one outcome label: the old second descriptor line is gone.

@@ -533,41 +533,15 @@ CASES: list[dict] = [
         "watch": "The child steps around the crowded bazaar spine; nobody is chasing light yet.",
     },
     {
-        "key": "evening", "no": "02", "name": "Dark lanes",
+        "key": "evening", "no": "02", "name": "Night",
         "scenario": "night_spine", "trips": 1200, "seed": 0,
         "brief": "After dark under the pessimistic lighting prior: only the bazaar spine is lit.",
         "watch": "Female and sexual-minority walkers trade distance for light; elderly and PWD walkers avoid the stepped passages.",
     },
-    {
-        "key": "lighting", "no": "03", "name": "All lanes lit",
-        "scenario": "night_spine_lighted", "trips": 1200, "seed": 0,
-        "brief": "The intervention: same night, same people, same prior — every lane lit.",
-        "watch": "The night detours collapse back towards the short routes.",
-    },
-    {
-        "key": "closure", "no": "04", "name": "Lanes closed",
-        "scenario": "closure", "trips": 1200, "seed": 0,
-        "brief": "Midday with the three diagnostic lane closures — the block's most dependent dead ends.",
-        "watch": "Real reroutes, and walkers stranded where the lane was their only way out.",
-    },
-    {
-        "key": "crowd", "no": "05", "name": "Night crowd",
-        "scenario": "night_spine", "trips": 2000, "seed": 0,
-        "brief": "Twice the walkers on the same night. After dark, a crowd becomes company, not a nuisance.",
-        "watch": "Female and sexual-minority walkers are drawn to the busy spine: the crowding weight has flipped sign.",
-    },
-    {
-        "key": "showcase", "no": "06", "name": "All six together",
-        "scenario": "all_profiles", "trips": 1200, "seed": 0,
-        "brief": "Website-only showcase: all six characters at equal shares, midday streets.",
-        "watch": "Six groups in one population — colour tells you which behaviour is acting.",
-    },
-    {
-        "key": "dusk", "no": "07", "name": "Dusk at 18:00",
-        "scenario": "dusk", "trips": 1200, "seed": 0,
-        "brief": "The clock starts at 17:50 under the optimistic lighting prior; at 18:00 the residential lanes go dark and only the bazaar spine stays lit.",
-        "watch": "At 18:00 the scene turns to night and walkers re-plan at their next junction: the night detours appear mid-run.",
-    },
+    # Day and night only for now (author decision). The other scenarios
+    # (all lanes lit, closure, dusk, the six-profile showcase) still exist in
+    # SCENARIOS and stay reachable through the API, the CLI and the tests;
+    # they simply have no case button on the page.
 ]
 
 #: The dusk case starts at 17:50 and crosses 18:00. Before dusk the class
