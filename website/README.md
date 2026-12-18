@@ -18,6 +18,16 @@ uv run python website/server.py
 Then open <http://127.0.0.1:8017>. Port/host can be changed with `PORT` /
 `HOST` environment variables.
 
+## Offline use (PWA)
+
+The page is installable (manifest + icons) and reopens without a network: `/sw.js`
+caches the shell, the map data and visited pages (network first, cache fallback)
+and **never** caches `/api/*`. The last state the server sent is kept in
+`localStorage` (`kapanOfflineState`), so when the simulation server is
+unreachable the app still opens the map at that state, read-only - the Mesa model
+runs on the server, so nothing can be stepped offline. A notice explains this and
+offers a retry. Service workers need HTTPS (or `localhost`).
+
 ## What you can do on the page
 
 - **Six named walker characters** — the model's six behavioural profiles,

@@ -123,6 +123,7 @@ def test_tap_targets_at_least_44px_on_touch_viewports(browser, server_url):
       };
       for (const el of document.querySelectorAll('button, a[href], select, input, label.tog')) {
         if (el.classList.contains('skipLink')) continue;
+        if (el.closest('.stagebar')) continue; // compact map chrome: 38 px by the author's request
         if (el.type === 'checkbox' && el.closest('label')) continue; // label is the target
         const r = effRect(el);
         if (!r) continue;
@@ -444,6 +445,53 @@ def test_layer_and_mode_toggles_by_tap(browser, server_url):
         page.wait_for_function("lampsSpine && lampsSpine.visible === true", timeout=10000)
         page.tap(".transport .case:has-text('Normal day')")
         page.wait_for_function("snapshot.scenario === 'day'", timeout=20000)
+    finally:
+        context.close()
+
+
+def test_offline_reopens_the_last_state_read_only(browser, server_url):
+    # PWA offline: the shell and the last received state are kept, so a phone
+    # with no network still opens the map - read-only, because the Mesa model
+    # runs on the server.
+    context, page = make_page(browser, "phone390")
+    try:
+        load_sim(page, server_url)
+        page.wait_for_function("snapshot.minute > 0", timeout=30000)
+        page.wait_for_function(
+            "(() => { try { return !!JSON.parse(localStorage.getItem('kapanOfflineState')); }"
+            " catch (e) { return false; } })()", timeout=15000)
+        # The worker caches the shell and takes control of this page.
+        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=30000)
+        page.wait_for_function("caches.keys().then(k => k.length > 0)", timeout=15000)
+        page.wait_for_timeout(1500)  # let the static assets land in the cache
+        context.set_offline(True)
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_function(
+            "document.getElementById('offlineBar') && !document.getElementById('offlineBar').hidden",
+            timeout=60000)
+        assert page.evaluate("offlineMode") is True
+        # The map is rebuilt from the saved meta and the last state is shown.
+        assert page.evaluate("document.querySelectorAll('#legend .agent').length") == 6
+        assert page.evaluate("snapshot.minute") >= 1
+        # Read-only: Play does nothing and the run does not advance.
+        assert page.is_disabled("#playBtn")
+        page.evaluate("setPlaying(true)")
+        assert page.evaluate("playing") is False
+        before = page.evaluate("snapshot.minute")
+        page.wait_for_timeout(1200)
+        assert page.evaluate("snapshot.minute") == before
+        # Back online: the retry reloads into the live app.
+        context.set_offline(False)
+        page.evaluate("void retryOnline()")  # fires location.reload() after its probe
+        for _ in range(120):
+            try:
+                if page.evaluate("typeof agentList !== 'undefined' && !offlineMode && agentList.length > 0"):
+                    break
+            except Exception:
+                pass  # the reload is in flight: the execution context is gone
+            page.wait_for_timeout(500)
+        else:
+            raise AssertionError("the app did not come back online")
     finally:
         context.close()
 

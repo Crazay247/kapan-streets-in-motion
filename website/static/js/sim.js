@@ -3692,6 +3692,8 @@ function refreshNightVisual(){
   markDirty();
 }
 function applySnapshot(snap, {freshRun = false} = {}){
+  lastRawSnapshot = snap;
+  saveOfflineState();
   snap = decodeSnapshot(snap);
   const prevMinute = snapshot ? snapshot.minute : -1;
   snapshot = snap;
@@ -3792,7 +3794,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   // auto-restart after 3 s ("Restarting…"), which made the run feel
   // endless; replay is now an explicit choice.
   const banner = $("banner");
-  if (s.active === 0 && s.total > 0) {
+  if (s.active === 0 && s.total > 0 && !offlineMode) {
     if (!runComplete) {
       runComplete = true;
       setPlaying(false);
@@ -3800,7 +3802,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
       showRunSummary();
     }
   } else {
-    runComplete = false;
+    if (runComplete) { runComplete = false; paintPlayBtn(); }
     if (banner.dataset.cue !== "start") banner.style.display = "none";
   }
 
@@ -3822,7 +3824,7 @@ function setCaseUI(c){
   updateAnalysisHeader();
 }
 async function runCase(c){
-  if (resetting) return null;
+  if (offlineMode || resetting) return null;
   resetting = true;
   $("resetBtn").disabled = true; $("stepBtn").disabled = true;
   setPlaying(false);
@@ -3924,11 +3926,21 @@ function showRunSummary(){
   banner.append(text, replay, download);
   banner.style.display = "block";
 }
+const ICON_REPLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.1a3.9 3.9 0 1 1-3.7 2.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2 1.1v3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// A finished run turns Play into Replay: one tap restarts the case, which is
+// the reset people actually reach for at the end.
+function paintPlayBtn(){
+  const btn = $("playBtn");
+  if (!btn) return;
+  const replay = runComplete && !offlineMode;
+  btn.innerHTML = replay ? ICON_REPLAY : (playing ? ICON_PAUSE : ICON_PLAY);
+  btn.setAttribute("aria-label", replay ? "Replay this case" : (playing ? "Pause" : "Play"));
+  btn.classList.toggle("replay", replay);
+}
 function setPlaying(on){
+  if (offlineMode) on = false;  // the model runs on the server; offline is read-only
   playing = on;
-  const playBtn = $("playBtn");
-  playBtn.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
-  playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
+  paintPlayBtn();
   clearInterval(playTimer);
   if (on) {
     setRunState("Running");
@@ -3947,7 +3959,7 @@ function stateParams(extra = {}){
   }, labIdentity(), extra);
 }
 async function stepOnce(fromButton){
-  if (stepping || resetting) return;
+  if (offlineMode || stepping || resetting) return;
   stepping = true; $("stepBtn").disabled = true;
   try {
     await applyApi("/api/step", stateParams({
@@ -3957,7 +3969,10 @@ async function stepOnce(fromButton){
   } catch (e) { console.error(e); }
   stepping = false; $("stepBtn").disabled = false;
 }
-$("playBtn").addEventListener("click", () => setPlaying(!playing));
+$("playBtn").addEventListener("click", () => {
+  if (runComplete && activeCase) { runCase(activeCase); return; }
+  setPlaying(!playing);
+});
 $("stepBtn").addEventListener("click", () => stepOnce(true));
 $("resetBtn").addEventListener("click", () => activeCase && runCase(activeCase));
 let exporting = false;
@@ -4133,6 +4148,9 @@ function initFigureHelpButtons(){
     helpBtn.setAttribute("aria-expanded", String(!panel.hidden));
   });
   helpBtn._panel = panel;
+  // The button set changed (Agents/? were just created): re-run the phone
+  // layout so they land in their phone places too.
+  layoutPhoneBar();
 }
 // ---------------------------------------------------------------------------
 // Character behaviour menu (large pop-up): character list on the left,
@@ -5669,6 +5687,21 @@ function closeMenus(){
   document.body.classList.remove("layers-open", "more-open");
   if (layersBtn) layersBtn.setAttribute("aria-expanded", "false");
   if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
+  syncScaleLift();
+}
+// The scale bar sits above the dock; an open menu pushes it up so it is never
+// covered (the menu's height is only known at run time).
+function syncScaleLift(){
+  // How far the open menu reaches above the dock: the scale bar is lifted by
+  // exactly that, so it is never covered (heights are only known at runtime).
+  const open = document.body.classList.contains("more-open") ? $("moreMenu")
+    : document.body.classList.contains("layers-open") ? $("togglesGroup") : null;
+  let lift = 0;
+  if (open && isPhoneLayout()) {
+    const dock = document.querySelector(".dock");
+    if (dock) lift = Math.max(0, Math.round(dock.getBoundingClientRect().top - open.getBoundingClientRect().top) + 8);
+  }
+  document.documentElement.style.setProperty("--menuH", lift + "px");
 }
 // One window at a time: every popover/panel opener closes the rest first, so
 // a phone never stacks menus, camera presets, traits or the sheet on top of
@@ -5690,6 +5723,7 @@ if (layersBtn || moreBtn) {
     document.body.classList.remove("more-open");
     layersBtn.setAttribute("aria-expanded", String(open));
     if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
+    syncScaleLift();
   });
   moreBtn?.addEventListener("click", () => {
     closePopovers("more");
@@ -5697,6 +5731,7 @@ if (layersBtn || moreBtn) {
     document.body.classList.remove("layers-open");
     moreBtn.setAttribute("aria-expanded", String(open));
     if (layersBtn) layersBtn.setAttribute("aria-expanded", "false");
+    syncScaleLift();
   });
   document.addEventListener("keydown", ev => {
     if (ev.key === "Escape") closeMenus();
@@ -6216,12 +6251,19 @@ const phoneLayoutMQ = window.matchMedia(
 const transportEl = document.querySelector(".transport");
 const dockEl = document.querySelector(".dock");
 function layoutPhoneBar(){
-  const phone = phoneLayoutMQ.matches;
+  // Local lookups so this can also run early (the Agents/? buttons are made
+  // mid-script, before the layout consts exist): nothing here is TDZ-bound.
+  const phone = isPhoneLayout();
+  const transportEl = document.querySelector(".transport"), dockEl = document.querySelector(".dock");
   const reset = $("resetBtn"), layers = $("layersBtn"), toggles = $("togglesGroup"),
         more = $("moreMenu"), cases = $("caseList"), casesTitle = $("casesTitle"),
         layersBlock = $("layersBlock"), layersHost = $("layersHost"),
+        stats = document.querySelector(".stats"), agents = $("agentsBtn"),
+        people = $("peopleBlock"), aside = $("sidebar"),
         sheetLabel = document.querySelector("#sheetHandle .sheetLabel");
   if (!reset || !more || !toggles || !transportEl) return;
+  // The stage runs under the bottom dock; overlays anchor from its height.
+  document.documentElement.style.setProperty("--dockH", (dockEl ? dockEl.offsetHeight : 0) + "px");
   if (phone) {
     if (reset.parentElement !== more) more.prepend(reset);
     if (layers) layers.hidden = true;
@@ -6233,6 +6275,16 @@ function layoutPhoneBar(){
     if (cases) { cases.setAttribute("aria-label", "Scenarios"); cases.removeAttribute("aria-labelledby"); }
     if (layersBlock) layersBlock.hidden = false;
     if (layersHost && toggles.parentElement !== layersHost) layersHost.appendChild(toggles);
+    // The headline numbers ride in the sheet's handle row, right of its label.
+    if (stats && aside && stats.parentElement !== aside) {
+      aside.insertBefore(stats, $("sheetHandle")?.nextSibling || null);
+    }
+    // The behaviour editor belongs with People, not in More.
+    if (agents && people) {
+      const sum = people.querySelector("summary");
+      agents.textContent = "Edit agent behaviour";
+      if (sum && agents.previousElementSibling !== sum) sum.after(agents);
+    }
     if (sheetLabel) sheetLabel.textContent = "People & layers";
   } else {
     const speedWrap = transportEl.querySelector(".simSpeedWrap");
@@ -6243,6 +6295,11 @@ function layoutPhoneBar(){
     if (cases) { cases.setAttribute("aria-labelledby", "casesTitle"); cases.removeAttribute("aria-label"); }
     if (layersBlock) layersBlock.hidden = true;
     if (toggles.parentElement === layersHost && dockEl) dockEl.insertBefore(toggles, more);
+    if (stats && dockEl && stats.parentElement !== dockEl) dockEl.insertBefore(stats, document.querySelector(".viewTabs"));
+    if (agents) {
+      agents.textContent = "Agents";
+      if ($("helpBtn")) $("helpBtn").after(agents);
+    }
     if (sheetLabel) sheetLabel.textContent = "Cases, people & results";
   }
 }
@@ -6287,6 +6344,76 @@ function perfAutoDetect(){
 }
 
 // ---------------------------------------------------------------------------
+// Offline view (PWA): /sw.js caches the shell and the map data, and the last
+// state the server sent is kept, so the app still opens without a network.
+// The model runs in the Python server, so offline is read-only: the map and
+// the last numbers are shown, nothing is stepped.
+// ---------------------------------------------------------------------------
+const OFFLINE_KEY = "kapanOfflineState";
+let offlineMode = false, offlineSnapshot = null, lastRawSnapshot = null;
+let offlineSavedAt = 0, offlineMetaJson = "";
+function saveOfflineState(){
+  if (offlineMode || !meta || !lastRawSnapshot) return;
+  const now = Date.now();
+  if (now - offlineSavedAt < 2000) return;   // snapshots arrive every tick; 2 s is plenty
+  offlineSavedAt = now;
+  try {
+    // Meta never changes within a run, so it is serialised once.
+    if (!offlineMetaJson) offlineMetaJson = JSON.stringify(meta);
+    localStorage.setItem(OFFLINE_KEY, `{"meta":${offlineMetaJson},` +
+      `"snapshot":${JSON.stringify(lastRawSnapshot)},"savedAt":${now}}`);
+  } catch (e) { /* full or private storage: the offline view is simply unavailable */ }
+}
+function loadOfflineState(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(OFFLINE_KEY) || "null");
+    return saved && saved.meta && saved.snapshot ? saved : null;
+  } catch (e) { return null; }
+}
+function showOfflineBar(saved){
+  let el = $("offlineBar");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "offlineBar";
+    el.setAttribute("role", "status");
+    document.body.appendChild(el);
+  }
+  const m = Math.round((saved && saved.snapshot && saved.snapshot.minute) || 0);
+  el.innerHTML = `<span><b>Offline view</b> - the state received at t + ${m} min. ` +
+    `The simulation server is unreachable, so the run is read-only.</span>` +
+    `<button type="button" id="offlineRetry">Try again</button>`;
+  el.hidden = false;
+  $("offlineRetry")?.addEventListener("click", retryOnline);
+}
+function enterOfflineMode(){
+  offlineMode = true;
+  document.body.classList.add("offlineMode");
+  for (const id of ["playBtn", "stepBtn", "resetBtn", "exportBtn", "figureBtn", "agentsBtn", "simSpeedSel"]) {
+    const b = $(id);
+    if (b) b.disabled = true;
+  }
+  document.querySelectorAll("#caseList .case").forEach(b => { b.disabled = true; });
+  setRunState("Offline");
+}
+async function retryOnline(){
+  const btn = $("offlineRetry");
+  try {
+    await api("/api/meta");
+    location.reload();   // back online: rebuild the world from the live server
+  } catch (e) {
+    if (btn) btn.textContent = "Still unreachable";
+  }
+}
+window.addEventListener("online", () => { if (offlineMode) retryOnline(); });
+// The 2 s throttle may skip the newest snapshot; keep it when the page leaves.
+window.addEventListener("pagehide", () => { if (!offlineMode) { offlineSavedAt = 0; saveOfflineState(); } });
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(e => console.warn("Offline cache unavailable", e));
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
 (async function init(){
@@ -6299,21 +6426,32 @@ function perfAutoDetect(){
     }
   }, 4000);
   let lastError = null;
-  for (let attempt = 0; attempt < 3 && !meta; attempt++) {
+  // With no network at all, do not sit through the retry waits: restore now.
+  const attempts = navigator.onLine === false ? 1 : 3;
+  for (let attempt = 0; attempt < attempts && !meta; attempt++) {
     try {
       meta = await api("/api/meta");
     } catch (e) {
       lastError = e;
-      if (attempt < 2) await new Promise(r => setTimeout(r, 5000));
+      if (attempt < attempts - 1) await new Promise(r => setTimeout(r, 5000));
     }
   }
   clearTimeout(wakeTimer);
   if (!meta) {
-    console.error(lastError);
-    $("loading").textContent = API_BASE
-      ? `Could not reach the simulation server at ${API_BASE}.`
-      : "Could not reach the simulation server.";
-    return;
+    const saved = loadOfflineState();
+    if (saved) {
+      // Offline: open the last state the server sent, read-only.
+      meta = saved.meta;
+      offlineSnapshot = saved.snapshot;
+      offlineMode = true;
+      $("loading").textContent = "Offline - restoring the last received state…";
+    } else {
+      console.error(lastError);
+      $("loading").textContent = API_BASE
+        ? `Could not reach the simulation server at ${API_BASE}.`
+        : "Could not reach the simulation server.";
+      return;
+    }
   }
   personas = meta.profiles || [];
   personaByLabel = new Map(personas.map(p => [p.label, p]));
@@ -6419,6 +6557,17 @@ function perfAutoDetect(){
   if (window.requestIdleCallback) requestIdleCallback(loadLayers, {timeout: 2500});
   else setTimeout(loadLayers, 700);
 
+  if (offlineMode) {
+    // Draw the restored state and stop: every control that needs the server
+    // is disabled, the camera and the 2D view still work.
+    applySnapshot(offlineSnapshot, {freshRun: true});
+    const c = meta.cases.find(x => x.scenario === offlineSnapshot.scenario) || meta.cases[0];
+    if (c) setCaseUI(c);
+    enterOfflineMode();
+    showOfflineBar({snapshot: offlineSnapshot});
+    requestAnimationFrame(tick);
+    return;
+  }
   // Default case: the first case the server offers (Normal day), then start
   // the clock. Cases are data, so trimming the list needs no change here.
   const snap = await api("/api/state");

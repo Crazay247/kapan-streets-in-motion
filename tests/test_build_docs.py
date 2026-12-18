@@ -876,6 +876,29 @@ def test_charts_views_responsive_rules():
         assert token in sim_html, token
 
 
+def test_pwa_offline_markers():
+    # Installable PWA that opens offline read-only: the worker caches the
+    # shell and never the API, and the page keeps the last received state.
+    sim_html = _sim_sources()
+    for token in ('rel="manifest" href="/manifest.webmanifest"',
+                  'navigator.serviceWorker.register("/sw.js")',
+                  'const OFFLINE_KEY = "kapanOfflineState"',
+                  "function loadOfflineState()",
+                  "function enterOfflineMode()",
+                  "enterOfflineMode();",
+                  "The simulation server is unreachable, so the run is read-only."):
+        assert token in sim_html, token
+    static = REPO_ROOT / "website" / "static"
+    sw = (static / "sw.js").read_text(encoding="utf-8")
+    assert 'url.pathname.startsWith("/api/")' in sw          # live data is never cached
+    assert "caches.match(req, {ignoreSearch: true})" in sw    # ?v= assets resolve offline
+    manifest = json.loads((static / "manifest.webmanifest").read_text(encoding="utf-8"))
+    assert manifest["start_url"] == "/" and manifest["scope"] == "/"
+    assert {"192x192", "512x512"} <= {icon["sizes"] for icon in manifest["icons"]}
+    for icon in manifest["icons"]:
+        assert (static / icon["src"].removeprefix("/static/")).is_file(), icon["src"]
+
+
 def test_building_use_layer_markers():
     # Only mapped non-residential uses are painted, matched to footprints by
     # geometry (the shared buildings.geojson is never rewritten), toggled from

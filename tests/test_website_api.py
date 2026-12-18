@@ -454,6 +454,22 @@ def test_analysis_endpoint_reports_the_live_run(client):
     assert client.get("/api/state").json()["minute"] == before
 
 
+def test_pwa_files_are_served_at_the_root_scope(client):
+    # The manifest and the worker must answer at the root so the worker can
+    # control the whole app (a /static/ worker would only see /static/).
+    sw = client.get("/sw.js")
+    assert sw.status_code == 200
+    assert "javascript" in sw.headers["content-type"]
+    assert "kapan-shell" in sw.text
+    assert sw.headers.get("cache-control") == "no-cache"
+    man = client.get("/manifest.webmanifest")
+    assert man.status_code == 200
+    assert "manifest" in man.headers["content-type"]
+    data = man.json()
+    assert data["start_url"] == "/" and data["scope"] == "/"
+    assert {"192x192", "512x512"} <= {icon["sizes"] for icon in data["icons"]}
+
+
 def test_rhino_geometry_exchange_round_trip(client, server):
     client.delete("/api/rhino-geometry")
     empty = client.get("/api/rhino-geometry").json()

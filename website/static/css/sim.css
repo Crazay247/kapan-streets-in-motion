@@ -23,6 +23,19 @@
   header .demoBadge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.03em;color:#8a5a00;background:#fff2d1;border:1px solid #efd39a;border-radius:999px;padding:5px 10px;text-decoration:none;white-space:nowrap}
   header .panelToggle,.sheetHandle{display:none}
   .dataNote{margin:10px 2px 2px;font-size:11px;line-height:1.55;color:var(--muted)}
+  /* Offline view (PWA): the shell opened from the cache and the last state is
+     shown read-only. Amber, like the other "not live" notices. */
+  #offlineBar{position:fixed;left:12px;right:12px;bottom:12px;z-index:70;display:flex;align-items:center;
+    gap:8px 12px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:#fff2d1;
+    border:1px solid #efd39a;color:#6b4a00;font-size:12px;line-height:1.45;box-shadow:var(--shadow-md)}
+  #offlineBar[hidden]{display:none}
+  #offlineBar span{flex:1 1 220px}
+  #offlineBar b{font-weight:750}
+  #offlineBar button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid #d9b35e;
+    background:#fff;color:#6b4a00;font:inherit;font-weight:650;cursor:pointer}
+  #offlineBar button:hover{background:#fffaf0}
+  body.offlineMode .transport button:disabled,body.offlineMode .case:disabled,
+  body.offlineMode #moreMenu button:disabled{opacity:.45;cursor:default}
   .brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
   .brand .mark{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--brick),var(--ink));
     box-shadow:4px 4px 0 -1px rgba(179,64,42,.28);flex:none}
@@ -934,29 +947,31 @@
     .stageCol{order:-1;position:relative;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;padding:0;gap:0}
     .stageRow{flex:1;min-height:0}
     #stage{flex:1 1 auto;height:auto;min-height:0;border-radius:0;border:0;box-shadow:none;touch-action:none}
-    .stagebar{left:auto;right:8px;top:calc(env(safe-area-inset-top,0px) + 104px);bottom:auto;
-      display:flex;align-items:center;gap:4px;padding:4px;border-radius:14px;max-width:none;overflow:visible}
-    .stagebar button{min-width:var(--tap);min-height:var(--tap);padding:0 4px}
+    .stagebar{left:8px;right:auto;top:auto;bottom:calc(var(--dockH,57px) + 10px + var(--menuH,0px));display:flex;flex-direction:column;
+      align-items:stretch;gap:3px;padding:3px;border-radius:12px;max-width:none;overflow:visible}
+    .stagebar button{min-width:0;min-height:38px;height:38px;padding:0 6px;font-size:9.5px;border-radius:9px}
     .stagebar .segSep{display:none}
-    /* One row: 3D | 2D | View. The presets float under it instead of growing
-       the bar into a tall stack over the map. */
-    #camBtn{display:inline-flex;align-items:center;justify-content:center;gap:4px}
-    #camBtn::after{content:"▾";font-size:9px;line-height:1}
+    /* Small vertical pair at the bottom left: 3D / 2D / View. The presets open
+       to its right instead of growing it. */
+    #camBtn{display:inline-flex;align-items:center;justify-content:center;gap:3px}
+    #camBtn::after{content:"▾";font-size:8px;line-height:1}
     .camPresets{display:none}
-    body.cam-open .camPresets{display:grid;grid-template-columns:repeat(2,var(--tap));gap:4px;
-      position:absolute;top:calc(100% + 6px);right:0;padding:4px;border-radius:14px;
+    body.cam-open .camPresets{display:grid;grid-template-columns:repeat(2,max-content);gap:3px;
+      width:max-content;position:absolute;left:calc(100% + 6px);bottom:0;padding:3px;border-radius:12px;
       background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-line);
       box-shadow:var(--shadow-md)}
+    body.cam-open .camPresets button{min-height:38px;height:38px;padding:0 8px}
     body.cam-open #camBtn{background:var(--ink);color:#fff}
-    body.cam-open .northArrow{display:none}
     #tiltUpBtn,#tiltDownBtn{display:none}
+    /* The shortcut panel is desktop-only on phones: the map explains itself. */
+    #helpBtn{display:none}
     #figureBtn{display:none}
     .northArrow{top:calc(env(safe-area-inset-top,0px) + 160px);right:8px}
     :root{--miniH:104px}
     /* No inset on phones: the same control opens the side-by-side view. */
     body.sat-open .miniMapWrap{display:none}
     .miniMapWrap{bottom:124px;right:8px}
-    .scaleBar{top:calc(env(safe-area-inset-top,0px) + 104px);bottom:auto;left:12px;right:auto}
+    .scaleBar{top:auto;bottom:calc(var(--dockH,57px) + 10px + var(--menuH,0px));left:auto;right:12px}
     body.splitView .miniMapWrap{display:none}
     /* Satellite split on a portrait phone stacks vertically (sim on top,
        satellite below): side-by-side panes are ~183px slivers where the
@@ -1013,6 +1028,12 @@
       .dock .transport button.primary{min-width:44px}
       .dock .simSpeedWrap select{min-width:40px;padding:0 2px}
       .dock{gap:3px;padding-left:6px;padding-right:6px}
+      /* 320: the handle row keeps label + stats on one line. */
+      .sheetHandle{gap:6px;padding-left:12px;padding-right:150px}
+      .sheetHandle .grip{width:24px}
+      .stats .stat{padding:0 4px}
+      .stats .stat .k{font-size:6.5px}
+      .stats .stat .v{font-size:10px}
     }
     .dock>*{min-width:0}
     .transport{display:contents}
@@ -1043,11 +1064,17 @@
     .simSpeedWrap{min-width:var(--tap)}
     /* One compact row: the three headline numbers (stranded appears only
        when it is above zero). */
-    .stats{position:fixed;top:calc(env(safe-area-inset-top,0px) + 166px);left:12px;z-index:24;display:flex;align-items:center;gap:0;margin:0;padding:3px 9px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:999px;width:auto;max-width:calc(100% - 16px)}
-    .stat{padding:0 8px;border-left:1px solid var(--line);min-width:0}
+    /* The headline numbers ride in the sheet's handle row (right of its
+       label), so they stay with People & layers instead of floating over
+       the map. Taps pass through to the handle. */
+    aside{position:relative}
+    .stats{position:absolute;top:11px;right:10px;left:auto;z-index:2;display:flex;align-items:center;
+      gap:0;margin:0;padding:0;background:none;backdrop-filter:none;border:0;border-radius:0;
+      width:auto;max-width:none;pointer-events:none}
+    .stat{padding:0 6px;border-left:1px solid var(--line);min-width:0}
     .stat:first-child{border-left:0;padding-left:0}
-    .stat .k{font-size:8px;letter-spacing:.08em}
-    .stat .v{font-size:12px;margin-top:0}
+    .stat .k{font-size:7.5px;letter-spacing:.06em}
+    .stat .v{font-size:11px;margin-top:0}
     aside{flex:none;height:var(--sheet-h);border-right:none;border-top:1px solid var(--line);overflow:hidden;padding:0;display:flex;flex-direction:column}
     body.sheet-half aside{height:48vh;height:48dvh}
     body.sheet-full aside{flex:1 1 auto;height:auto;
@@ -1056,10 +1083,18 @@
          way back down (measured at 320: handle sat at y 23 under the header). */
       max-height:calc(100dvh - 112px - env(safe-area-inset-top,0px))}
     body:not(.sheet-half):not(.sheet-full) #sidebarBody{visibility:hidden}
-    .sheetHandle{display:flex;flex:none;align-items:center;gap:10px;width:100%;min-height:var(--sheet-h);padding:10px 16px calc(8px + env(safe-area-inset-bottom));border:0;border-bottom:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink);touch-action:none}
+    .sheetHandle{display:flex;flex:none;align-items:center;gap:10px;width:100%;min-height:var(--sheet-h);padding:10px 170px calc(8px + env(safe-area-inset-bottom)) 16px;border:0;border-bottom:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink);touch-action:none}
     .sheetHandle .grip{width:36px;height:4px;border-radius:99px;background:var(--line-2);flex:none}
-    .sheetHandle .sheetLabel{flex:1;text-align:left}
-    .sheetHandle .sheetBtn{font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+    .sheetHandle .sheetLabel{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    /* The stats own the right end of the row now, so the action word goes. */
+    .sheetHandle .sheetBtn{display:none}
+    /* The behaviour editor sits with People (moved here from More). */
+    #agentsBtn{display:flex;align-items:center;margin:2px 0 8px auto;min-height:var(--tap);
+      padding:0 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--panel);
+      font:inherit;font-size:11px;font-weight:650;color:var(--ink-soft);cursor:pointer}
+    #agentsBtn:hover{background:var(--chip);color:var(--ink)}
+    /* The offline notice clears the dock + the peek sheet. */
+    #offlineBar{bottom:calc(var(--dockH,57px) + 64px);left:8px;right:8px}
     #sidebarBody{flex:1;min-height:0;overflow-y:auto;padding:10px 14px calc(14px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
     .facLegend,.focusTag,.orbitHint{display:none}
     /* The sheet is controls and numbers on a phone: the case sentence and
@@ -1069,7 +1104,7 @@
     .legendHead{white-space:nowrap}
     /* Wider numeric columns so the header words never collide on a phone. */
     .legendHead,.agent{grid-template-columns:minmax(0,1fr) 30px 50px 50px;column-gap:5px}
-    #banner{white-space:normal;text-align:center;max-width:88%}
+    #banner{top:calc(env(safe-area-inset-top,0px) + 112px);white-space:normal;text-align:center;max-width:88%}
     .agent{padding:9px 2px}
     .labRow{grid-template-columns:44px minmax(0,1fr)}
     .labFields{grid-template-columns:repeat(2,minmax(0,1fr))}
