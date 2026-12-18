@@ -811,6 +811,12 @@ def test_movement_view_markers():
     assert "mean_travel_min" in sim_html and "p90_travel_min" in sim_html
 
 
+def test_behaviour_view_markers():
+    sim_html = _sim_sources()
+    for token in ('id="bhProfiles"', 'id="bhKruskal"', "kruskal", "ci95_half"):
+        assert token in sim_html, token
+
+
 def test_charts_controls_are_real_only():
     # Scenario, profile and lane typology are the only controls with data
     # behind them; experiment / run / time-interval selectors are not shipped.

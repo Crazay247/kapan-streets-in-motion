@@ -2915,6 +2915,30 @@ function initAnalysisControls(){
   profile.addEventListener("change", () => setIsolateProfile(profile.value || null));
   typology.addEventListener("change", () => setLaneTypology(typology.value));
 }
+function renderProfileBehaviour(rows){
+  // Behaviour view aggregate: one row per profile over EVERY walk the route
+  // cards explain - how many walks were checked against the length-shortest
+  // path between the same junctions, and how many traded distance or unlit
+  // exposure for their choice.
+  const host = $("bhProfiles");
+  if (!host) return;
+  const total = rows.reduce((s, r) => s + r.count, 0);
+  host.innerHTML = cardHead({
+    no: "BEHAVIOUR / 01", title: "Route choice by profile",
+    note: "Every walk is checked against the length-shortest path between the same junctions. Traded = took a path at least 5 m longer or 15 m less unlit.",
+    source: "Mesa simulation output", unit: "walkers",
+  }) + (total
+    ? `<table class="anTable"><thead><tr><th>Profile</th><th>walkers</th>` +
+      `<th>checked</th><th>traded</th><th>share</th></tr></thead><tbody>` +
+      rows.map(r => {
+        const share = r.sampled ? Math.round(100 * r.traded / r.sampled) : null;
+        const dim = isolateProfile && isolateProfile !== r.p.label ? ' style="opacity:.4"' : "";
+        return `<tr${dim}><td><span class="pDot" style="display:inline-block;background:${r.p.tone}"></span> ${esc(r.p.name)}</td>` +
+          `<td>${r.count}</td><td>${r.sampled}</td><td>${r.traded}</td>` +
+          `<td>${share == null ? "–" : share + " %"}</td></tr>`;
+      }).join("") + `</tbody></table>`
+    : `<p class="cardNote" data-empty>No walker has a route yet.</p>`);
+}
 function renderRouteChoices(force = false){
   const host = $("routeMinis");
   if (!host || !meta || !snapshot) return;
@@ -2948,6 +2972,7 @@ function renderRouteChoices(force = false){
       </figcaption>
     </figure>`;
   }).join("");
+  renderProfileBehaviour(rows);
 }
 // ---------------------------------------------------------------------------
 // Analysis view: the live run's own numbers from /api/analysis, computed with
@@ -2989,7 +3014,7 @@ function renderAnalysis(force = false) {
   anState.busy = true;
   api("/api/analysis").then(a => {
     anState.data = a; anPaint(a);
-    for (const view of ["movement", "morphology"]) anPaintView(view, a);
+    for (const view of ["movement", "morphology", "behaviour"]) anPaintView(view, a);
   })
     .catch(e => {
       console.error(e);
@@ -5153,6 +5178,7 @@ function clearAnalysisViews(){
     movement: {travel: {bins: [], counts: []}, speed: {bins: [], counts: []}},
     behaviour: {profiles: []},
   });
+  anPaintView("behaviour", {behaviour: {kruskal: {H: null, df: null, n: 0}}});
 }
 function anPaintView(name, payload){
   if (!payload) return;
@@ -5197,6 +5223,22 @@ function anPaintView(name, payload){
             `<td>${r.count}</td><td>${r.density}</td><td>${r.betweenness}</td></tr>`).join("") +
           `</tbody></table>`
         : `<p class="cardNote" data-empty>No lane has carried a walker yet.</p>`);
+    }
+  }
+  if (name === "behaviour") {
+    // The H statistic only - the tested p-value is the R pipeline's, and the
+    // card says so instead of implying the page computed one.
+    const k = ((payload.behaviour || {}).kruskal) || {};
+    const host = $("bhKruskal");
+    if (host) {
+      host.innerHTML = cardHead({
+        no: "BEHAVIOUR / 02", title: "Kruskal-Wallis H",
+        note: "One rank test across the six profiles' arrival travel times: large H means they differ by more than chance.",
+        source: "Mesa simulation output", unit: "H statistic",
+      }) + (k.H == null || !k.n
+        ? `<p class="cardNote" data-empty>Not enough arrivals for a Kruskal-Wallis test yet (n = ${k.n ?? 0}).</p>`
+        : `<p class="anLine">H = <b>${k.H}</b> · df ${k.df} · n ${k.n}</p>` +
+          `<p class="anSub">The tested p-value is in the R report.</p>`);
     }
   }
   if (name === "movement") {
