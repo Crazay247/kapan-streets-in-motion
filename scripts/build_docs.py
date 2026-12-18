@@ -43,16 +43,6 @@ PAGES: tuple[tuple[str, str, str], ...] = (
     ("roadmap", "Roadmap & decisions", "roadmap.md"),
 )
 
-# Sidebar groups (Learn-hub style): one heading per theme, pages in reading
-# order. A page missing from every group is appended under "More", so a new
-# page can never silently vanish from the menu.
-PAGE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("Start here", ("index", "thesis", "study-area")),
-    ("The model", ("model", "data", "behaviour", "results")),
-    ("Doing the work", ("implementation", "simulation-guide", "survey")),
-    ("Reference", ("references", "roadmap")),
-)
-
 # Logical figure name -> path relative to the vault root.
 FIGURE_SOURCES: dict[str, Path] = {
     "fig1_study_area": Path("figures/fig1_study_area.png"),
@@ -303,14 +293,9 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   .table-wrap th:first-child { background: var(--chip); }
   main pre { max-width: 100%; }
 }
-/* Layout additions only (Learn-hub navigation), in the document's own
-   visual language: grouped sidebar, a page filter and a hamburger on the
-   Menu toggle. Typography and colours stay as they were. */
-nav.sidebar li.group + li.group { margin-top: 12px; }
-nav.sidebar li.group > h2 { margin: 0 0 6px; padding: 0 10px; font-family: var(--serif);
-  font-size: 12.5px; font-weight: 600; letter-spacing: .03em; text-transform: none;
-  color: var(--muted); }
-nav.sidebar li.group ul { margin: 0; }
+/* Layout additions only, in the document's own visual language: a page
+   filter and a hamburger on the Menu toggle. Typography and colours stay
+   as they were. */
 nav.sidebar a { padding: 5px 10px; line-height: 1.35; }
 nav.sidebar a[aria-current="page"] { border-left-width: 2px; border-radius: 0;
   background: transparent; }
@@ -408,27 +393,14 @@ __PREVNEXT__
 
 
 def _sidebar_html(current_slug: str) -> str:
-    titles = {slug: title for slug, title, _ in PAGES}
-    groups: list[str] = []
-    seen: set[str] = set()
-
-    def entry(slug: str) -> str:
-        seen.add(slug)
+    items = []
+    for slug, title, _ in PAGES:
         href = "/docs/" if slug == "index" else f"/docs/{slug}"
         current = ' aria-current="page"' if slug == current_slug else ""
-        return f'        <li><a href="{href}"{current}>{html.escape(titles[slug])}</a></li>'
-
-    for heading, slugs in PAGE_GROUPS:
-        links = [entry(slug) for slug in slugs if slug in titles]
-        if links:
-            groups.append(
-                f'      <li class="group"><h2>{html.escape(heading)}</h2>\n      <ul>\n'
-                + "\n".join(links) + "\n      </ul></li>")
-    rest = [entry(slug) for slug in titles if slug not in seen]
-    if rest:
-        groups.append('      <li class="group"><h2>More</h2>\n      <ul>\n'
-                      + "\n".join(rest) + "\n      </ul></li>")
-    return "\n".join(groups)
+        items.append(
+            f'      <li><a href="{href}"{current}>{html.escape(title)}</a></li>'
+        )
+    return "\n".join(items)
 
 
 def _prevnext_html(current_slug: str) -> str:

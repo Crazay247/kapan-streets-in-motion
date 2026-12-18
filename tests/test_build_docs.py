@@ -424,20 +424,22 @@ def test_docs_mobile_nav_and_foundations(tmp_path):
         assert token in html, token
 
 
-def test_docs_sidebar_has_compact_academic_hierarchy(tmp_path):
+def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):
     module = load_build_docs()
     repo, vault, workspace, out = write_fixture_tree(tmp_path)
     module.build_docs(
         repo_root=repo, vault=str(vault), workspace=str(workspace), out_dir=out
     )
     html = (out / "index.html").read_text(encoding="utf-8")
-    for token in (
-        "line-height: 1.35",
-        "margin-top: 12px",
-        "border-radius: 0",
-        "text-transform: none",
-    ):
-        assert token in html, token
+    sidebar = html.split('<nav class="sidebar"', 1)[1].split("</nav>", 1)[0]
+    # The original flat page list, with the survey as one more entry - no
+    # themed group headings.
+    assert '<li class="group">' not in sidebar
+    assert "<h2>" not in sidebar  # no themed group headings
+    for heading in ("Start here", "The model", "Doing the work"):
+        assert heading not in sidebar, heading
+    assert 'href="/docs/survey"' in sidebar
+    assert "line-height: 1.35" in html
 
 
 def test_sim_assets_are_split_files():
