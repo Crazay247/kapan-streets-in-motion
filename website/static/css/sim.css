@@ -500,6 +500,34 @@
   .agRoute .routeMini{max-width:760px}
   .agSpark{display:block;width:100%;height:44px}
   .agSpark path{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}
+  /* Readable at a desk: the analysis pane was set at 8.5-11px, and the charts
+     were tall enough to push every view off-screen. Type up, chart heights
+     capped (they keep their aspect and centre in the card). */
+  .anKicker{font-size:11px}
+  .anTitle{font-size:20px}
+  .anSub{font-size:12.5px}
+  .anMeta{font-size:11px}
+  .ctrl{font-size:10.5px}
+  .ctrl select{font-size:12.5px}
+  .ctrlNote{font-size:11px}
+  .analysisNav button{font-size:12.5px}
+  .cardCat{font-size:10px}
+  .cardTitle{font-size:13px}
+  .cardNote{font-size:12px}
+  .cardFoot{font-size:11px}
+  .statusChip{font-size:9.5px}
+  .agHead h3{font-size:16px}
+  .agArch{font-size:11.5px}
+  .agTile .k{font-size:10px}
+  .agTile b{font-size:17px}
+  .agTile small{font-size:10.5px}
+  .anSectionTitle{font-size:11px}
+  .spRank li{font-size:11px}
+  .graduatedLegend{font-size:10.5px}
+  .spFoot{font-size:10px}
+  #heatChart{aspect-ratio:4/3;max-height:340px;margin:8px auto 0}
+  .agHeatCanvas{aspect-ratio:4/3;max-height:300px}
+  .spMapWrap svg{max-height:340px}
   .toggles .useLegend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:9px;color:var(--muted);
     padding:2px;flex-basis:100%}
   .useLegend .uKey{display:inline-flex;align-items:center;gap:4px}
