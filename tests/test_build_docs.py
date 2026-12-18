@@ -825,6 +825,12 @@ def test_spatial_view_markers():
         assert token in sim_html, token
 
 
+def test_comparison_view_markers():
+    sim_html = _sim_sources()
+    for token in ('id="cmpChart"', 'id="cmpDescribe"', 'id="cmpEmpty"', "dumbbell"):
+        assert token in sim_html, token
+
+
 def test_charts_controls_are_real_only():
     # Scenario, profile and lane typology are the only controls with data
     # behind them; experiment / run / time-interval selectors are not shipped.

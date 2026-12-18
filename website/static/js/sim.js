@@ -3019,7 +3019,7 @@ function renderAnalysis(force = false) {
   anState.busy = true;
   api("/api/analysis").then(a => {
     anState.data = a; anPaint(a);
-    for (const view of ["movement", "morphology", "behaviour", "spatial"]) anPaintView(view, a);
+    for (const view of ["movement", "morphology", "behaviour", "spatial", "comparison"]) anPaintView(view, a);
   })
     .catch(e => {
       console.error(e);
@@ -5280,6 +5280,7 @@ function clearAnalysisViews(){
   });
   anPaintView("behaviour", {behaviour: {kruskal: {H: null, df: null, n: 0}}});
   anPaintView("spatial", {morphology: {lanes: []}});
+  anPaintView("comparison", {compare: null});
   spState.last = 0;  // the flow map repaints from the fresh run, no stale lanes
 }
 function anPaintView(name, payload){
@@ -5372,6 +5373,67 @@ function anPaintView(name, payload){
       fmt: r => `${((r.count || 0) / Math.max(0.1, r.width || 0)).toFixed(1)} /m`,
       unit: "walkers per metre",
     });
+  }
+  if (name === "comparison") {
+    // Baseline vs current, without good/bad colouring: the dots are exact
+    // values, the bar only connects them, and every difference is printed.
+    const c = payload.compare;
+    const chart = $("cmpChart"), desc = $("cmpDescribe"), empty = $("cmpEmpty");
+    if (!chart || !desc || !empty) return;
+    if (!c) {
+      chart.innerHTML = "";
+      desc.innerHTML = "";
+      empty.innerHTML = cardHead({
+        no: "COMPARISON", title: "Baseline vs current",
+        note: "The previous run is kept when the scenario or seed changes.",
+      }) + `<p class="cardNote" data-empty>No comparison run yet - switch scenario or replay to start one.</p>`;
+      return;
+    }
+    empty.innerHTML = "";
+    const p = c.previous || {}, n = c.current || {};
+    const fmt = (v, d = 1) => v == null ? "–" : Number(v).toFixed(d);
+    const rows = [
+      {label: "Arrived", base: p.arrived, now: n.arrived, d: 0},
+      {label: "Mean travel", base: p.mean_travel_min, now: n.mean_travel_min, d: 2},
+      {label: "Minute", base: p.minute, now: n.minute, d: 1},
+    ];
+    const W = 360, rowH = 44, top = 12;
+    const H = top + rows.length * rowH;
+    const x0 = 92, x1 = W - 118;
+    let body = "";
+    rows.forEach((r, i) => {
+      const y = top + i * rowH + 18;
+      body += `<text x="0" y="${y + 3}" style="font-size:10px;font-weight:650;fill:var(--ink-soft)">${esc(r.label)}</text>`;
+      if (r.base == null || r.now == null) {
+        body += `<text x="${x0}" y="${y + 3}" style="font-size:9.5px;fill:var(--faint)">no arrivals yet</text>`;
+        return;
+      }
+      const max = Math.max(r.base, r.now, 1e-9);
+      const bx = x0 + (r.base / max) * (x1 - x0);
+      const nx = x0 + (r.now / max) * (x1 - x0);
+      const diff = r.now - r.base;
+      const pct = r.base ? (100 * diff / Math.abs(r.base)) : null;
+      body += `<line x1="${bx.toFixed(1)}" y1="${y}" x2="${nx.toFixed(1)}" y2="${y}" style="stroke:var(--line);stroke-width:2"/>` +
+        `<circle cx="${bx.toFixed(1)}" cy="${y}" r="3" style="fill:var(--ink)"/>` +
+        `<circle cx="${nx.toFixed(1)}" cy="${y}" r="4" style="fill:var(--brick)"/>` +
+        `<text x="${W}" y="${y + 3}" text-anchor="end" style="font-size:9.5px;fill:var(--muted);font-variant-numeric:tabular-nums">` +
+        `${fmt(r.base, r.d)} → ${fmt(r.now, r.d)} (${diff >= 0 ? "+" : ""}${fmt(diff, r.d)}` +
+        `${pct == null ? "" : `, ${pct >= 0 ? "+" : ""}${pct.toFixed(0)} %`})</text>`;
+    });
+    chart.innerHTML = cardHead({
+      no: "COMPARISON / 01", title: "Baseline vs current",
+      note: "One row per measure; the left dot is the baseline run, the right dot the current one.",
+      source: "Mesa simulation output", unit: "walkers · minutes",
+    }) + `<svg class="anChart dumbbell" viewBox="0 0 ${W} ${H}" role="img" ` +
+      `aria-label="Dumbbell comparison: previous and current run for arrivals, mean travel time and minute">${body}</svg>`;
+    desc.innerHTML = cardHead({
+      no: "COMPARISON / 02", title: "The two runs",
+      note: activeCase ? `${activeCase.no} · ${activeCase.name} - ${activeCase.brief}` : "",
+      source: "Mesa simulation output",
+    }) +
+      `<p class="anLine">Baseline: ${esc(p.scenario)} seed ${p.seed} · ${p.arrived} arrived · mean ${fmt(p.mean_travel_min, 2)} min</p>` +
+      `<p class="anLine">Current: ${esc(n.scenario)} seed ${n.seed} · ${n.arrived} arrived · mean ${fmt(n.mean_travel_min, 2)} min</p>` +
+      `<p class="anSub">A square is a run, not a judgement: no change is coloured good or bad.</p>`;
   }
   if (name === "movement") {
     const m = payload.movement || {};
