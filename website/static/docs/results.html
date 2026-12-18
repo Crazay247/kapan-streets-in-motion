@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#ffffff">
-<title>Experiments &amp; results — Kapan Streets in Motion documentation</title>
+<title>Experiments &amp; results - Kapan Agents Based Modelling documentation</title>
 <style>
 :root { color-scheme: light;
   /* Document style (distinct from the simulation page on purpose):
@@ -131,14 +131,36 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   .table-wrap th:first-child { background: var(--chip); }
   main pre { max-width: 100%; }
 }
+/* Layout additions only (Learn-hub navigation), in the document's own
+   visual language: grouped sidebar, a page filter and a hamburger on the
+   Menu toggle. Typography and colours stay as they were. */
+nav.sidebar li.group + li.group { margin-top: 18px; }
+nav.sidebar li.group > h2 { margin: 0 0 6px; padding: 0 10px; font-family: var(--serif);
+  font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); }
+nav.sidebar li.group ul { margin: 0; }
+.docsFilter { display: block; margin: 0 0 14px; }
+.docsFilter input { width: 100%; min-height: 38px; border: 1px solid var(--line-2);
+  border-radius: 8px; padding: 0 10px; font-family: var(--serif); font-size: 15px;
+  background: var(--panel); color: var(--ink); }
+.docsFilter input:focus-visible { outline: 2px solid var(--brick); outline-offset: 1px; }
+.docsFilterEmpty { margin: 6px 10px; font-size: 14px; color: var(--muted); }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.docsNavToggle .burger { position: relative; display: inline-block; width: 14px;
+  height: 2px; margin-right: 7px; vertical-align: middle; background: currentColor; }
+.docsNavToggle .burger::before, .docsNavToggle .burger::after { content: "";
+  position: absolute; left: 0; width: 14px; height: 2px; background: currentColor; }
+.docsNavToggle .burger::before { top: -4px; }
+.docsNavToggle .burger::after { top: 4px; }
 </style>
 <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
-  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan — Streets in Motion</span>
-  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan Agents Based Modelling</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar"><span class="burger" aria-hidden="true"></span>Menu</button>
   <nav aria-label="Site">
     <a href="/">Simulation</a>
     <a href="/docs/">Documentation</a>
@@ -146,19 +168,35 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
 </header>
 <div class="layout">
   <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <label class="docsFilter"><span class="srOnly">Filter pages</span>
+      <input type="search" id="docsFilter" placeholder="Filter pages..." autocomplete="off"></label>
     <ul>
-      <li><a href="/docs/">Overview</a></li>
-      <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
-      <li><a href="/docs/study-area">Study area</a></li>
-      <li><a href="/docs/model">Model description (ODD)</a></li>
-      <li><a href="/docs/data">Data register &amp; layers</a></li>
-      <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
-      <li><a href="/docs/results" aria-current="page">Experiments &amp; results</a></li>
-      <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
-      <li><a href="/docs/simulation-guide">Simulation guide</a></li>
-      <li><a href="/docs/references">References</a></li>
-      <li><a href="/docs/roadmap">Roadmap &amp; decisions</a></li>
+      <li class="group"><h2>Start here</h2>
+      <ul>
+        <li><a href="/docs/">Overview</a></li>
+        <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
+        <li><a href="/docs/study-area">Study area</a></li>
+      </ul></li>
+      <li class="group"><h2>The model</h2>
+      <ul>
+        <li><a href="/docs/model">Model description (ODD)</a></li>
+        <li><a href="/docs/data">Data register &amp; layers</a></li>
+        <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
+        <li><a href="/docs/results" aria-current="page">Experiments &amp; results</a></li>
+      </ul></li>
+      <li class="group"><h2>Doing the work</h2>
+      <ul>
+        <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
+        <li><a href="/docs/simulation-guide">Simulation guide</a></li>
+        <li><a href="/docs/survey">Field survey &amp; questionnaire</a></li>
+      </ul></li>
+      <li class="group"><h2>Reference</h2>
+      <ul>
+        <li><a href="/docs/references">References</a></li>
+        <li><a href="/docs/roadmap">Roadmap &amp; decisions</a></li>
+      </ul></li>
     </ul>
+    <p class="docsFilterEmpty" id="docsFilterEmpty" hidden>No page matches.</p>
   </nav>
   <main id="content">
 <h1>Experiments &amp; demonstration results</h1>
@@ -230,7 +268,7 @@ walking on unlit segments, arrivals and strandings per run, and median
 detour. Read the rows comparatively — reference against day, night
 against its lighting priors — and read the closure row by its completion
 columns first and its travel time second.</p>
-<div class="table-wrap"><table><thead><tr><th>scenario</th><th>question</th><th>lighting</th><th>mean_travel_min</th><th>travel_min_p10</th><th>travel_min_p90</th><th>mean_walked_m</th><th>share_unlit</th><th>arrived</th><th>stranded</th><th>share_inside_end</th><th>detour_median</th><th>spine_share_of_walking</th><th>core_share_of_walking</th></tr></thead><tbody><tr><td>reference</td><td>With no behaviour, which lanes does pure distance use?</td><td>class</td><td>6.953</td><td>2.1469000000000333</td><td>12.265199999999968</td><td>500.64</td><td>0.0187</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.3707020332220727</td><td>0.24229509506510374</td><td>0.4996849897621673</td></tr><tr><td>day</td><td>At midday, how is walking distributed across the block?</td><td>class</td><td>7.5855</td><td>2.262</td><td>13.802</td><td>501.665</td><td>0.01635</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.3709046013008914</td><td>0.24582816694092527</td><td>0.4975518053714766</td></tr><tr><td>night</td><td>After dark, who leaves the unlit lanes, and where do they go? (optimistic lighting prior)</td><td>class</td><td>7.5255</td><td>2.243</td><td>13.624</td><td>501.455</td><td>0.0161</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.3709046013008914</td><td>0.2441206025427017</td><td>0.4985988992054193</td></tr><tr><td>night_lighted</td><td>Under the optimistic prior, how much does lighting the remaining passages change?</td><td>all</td><td>7.5145</td><td>2.243</td><td>13.624</td><td>500.64</td><td>0.0</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.3707020332220727</td><td>0.24476441014468997</td><td>0.502817092524528</td></tr><tr><td>night_spine</td><td>After dark with only the bazaar spine lit, what does the block look like?</td><td>spine</td><td>7.615</td><td>2.243</td><td>13.941</td><td>507.885</td><td>0.6995</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.3810411396618294</td><td>0.29970830668288795</td><td>0.49690316130389556</td></tr><tr><td>night_spine_lighted</td><td>If every lane were lit, how much of the night detour would disappear?</td><td>all</td><td>7.5145</td><td>2.243</td><td>13.624</td><td>500.64</td><td>0.0</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.3707020332220727</td><td>0.24476441014468997</td><td>0.502817092524528</td></tr><tr><td>closure</td><td>If the single way into the block&#x27;s three most populated dead-end lanes is blocked, who can no longer make their trip?</td><td>class</td><td>7.488</td><td>2.243</td><td>13.679</td><td>495.03499999999997</td><td>0.016649999999999998</td><td>1120.0</td><td>80.0</td><td>0.0667</td><td>1.3694468995673814</td><td>0.24982748795341664</td><td>0.4965134750626808</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>scenario</th><th>question</th><th>lighting</th><th>mean_travel_min</th><th>travel_min_p10</th><th>travel_min_p90</th><th>mean_walked_m</th><th>share_unlit</th><th>arrived</th><th>stranded</th><th>share_inside_end</th><th>detour_median</th><th>spine_share_of_walking</th><th>core_share_of_walking</th></tr></thead><tbody><tr><td>reference</td><td>With no behaviour, which lanes does pure distance use?</td><td>class</td><td>8.183</td><td>3.402300000000009</td><td>14.118999999999971</td><td>589.2</td><td>0.0088</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.610027008173997</td><td>0.25499898109867314</td><td>0.34285714285714286</td></tr><tr><td>day</td><td>At midday, how is walking distributed across the block?</td><td>class</td><td>8.45</td><td>3.448</td><td>14.564</td><td>589.825</td><td>0.0085</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.610027008173997</td><td>0.24503528939404934</td><td>0.3416755600037601</td></tr><tr><td>night</td><td>After dark, who leaves the unlit lanes, and where do they go? (optimistic lighting prior)</td><td>class</td><td>8.4475</td><td>3.448</td><td>14.438</td><td>589.7</td><td>0.00745</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.6107290519623527</td><td>0.25781254348456556</td><td>0.34260854883435826</td></tr><tr><td>night_lighted</td><td>Under the optimistic prior, how much does lighting the remaining passages change?</td><td>all</td><td>8.441500000000001</td><td>3.448</td><td>14.438</td><td>589.27</td><td>0.0</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.610027008173997</td><td>0.25834253353790665</td><td>0.34628063926255276</td></tr><tr><td>night_spine</td><td>After dark with only the bazaar spine lit, what does the block look like?</td><td>spine</td><td>8.5565</td><td>3.514</td><td>14.666</td><td>597.61</td><td>0.6969</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.6307689133708818</td><td>0.30351625104637125</td><td>0.3408329352877824</td></tr><tr><td>night_spine_lighted</td><td>If every lane were lit, how much of the night detour would disappear?</td><td>all</td><td>8.441500000000001</td><td>3.448</td><td>14.438</td><td>589.27</td><td>0.0</td><td>1200.0</td><td>0.0</td><td>0.0</td><td>1.610027008173997</td><td>0.25834253353790665</td><td>0.34628063926255276</td></tr><tr><td>closure</td><td>If the single way into the block&#x27;s three most populated dead-end lanes is blocked, who can no longer make their trip?</td><td>class</td><td>7.8075</td><td>3.346</td><td>13.853</td><td>545.8199999999999</td><td>0.0052</td><td>964.0</td><td>236.0</td><td>0.1967</td><td>1.5476753576372866</td><td>0.265778188663357</td><td>0.321081247028997</td></tr></tbody></table></div>
 
 <p>The closure scenario clears the passability of selected bazaar-lane
 segments mid-run: walkers reroute, and those with no remaining path are
@@ -245,7 +283,7 @@ the darkness weight rises, walkers trade distance for lit streets:
 spine share and detour rise while unlit exposure falls — the mechanism
 the vignette survey will eventually quantify with confidence intervals
 (experiment 02).</p>
-<div class="table-wrap"><table><thead><tr><th>w_unlit</th><th>mean_travel_min</th><th>share_unlit</th><th>spine_share_of_walking</th><th>detour_median</th><th>arrived</th><th>stranded</th></tr></thead><tbody><tr><td>0.0</td><td>6.954</td><td>0.7435</td><td>0.25650625976280594</td><td>1.3707020332220727</td><td>1200.0</td><td>0.0</td></tr><tr><td>0.25</td><td>6.992</td><td>0.711</td><td>0.288997974167331</td><td>1.3709046013008914</td><td>1200.0</td><td>0.0</td></tr><tr><td>0.5</td><td>7.004</td><td>0.7058</td><td>0.29418498120830866</td><td>1.376170677418</td><td>1200.0</td><td>0.0</td></tr><tr><td>0.75</td><td>7.082</td><td>0.6837</td><td>0.31626606572576</td><td>1.3873839221935271</td><td>1200.0</td><td>0.0</td></tr><tr><td>1.0</td><td>7.159</td><td>0.6658</td><td>0.33420566996499373</td><td>1.400313088326834</td><td>1200.0</td><td>0.0</td></tr><tr><td>1.25</td><td>7.223</td><td>0.6534</td><td>0.3466309179844008</td><td>1.4042157881931387</td><td>1200.0</td><td>0.0</td></tr><tr><td>1.5</td><td>7.266</td><td>0.6457</td><td>0.35433498995719276</td><td>1.4064836045133942</td><td>1200.0</td><td>0.0</td></tr><tr><td>2.0</td><td>7.464</td><td>0.6161</td><td>0.38391564788504196</td><td>1.4353938325273616</td><td>1200.0</td><td>0.0</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>w_unlit</th><th>mean_travel_min</th><th>share_unlit</th><th>spine_share_of_walking</th><th>detour_median</th><th>arrived</th><th>stranded</th></tr></thead><tbody><tr><td>0.0</td><td>8.185</td><td>0.7375</td><td>0.2624657391984294</td><td>1.610027008173997</td><td>1200.0</td><td>0.0</td></tr><tr><td>0.25</td><td>8.213</td><td>0.7178</td><td>0.2821997554339061</td><td>1.6169347496206372</td><td>1200.0</td><td>0.0</td></tr><tr><td>0.5</td><td>8.255</td><td>0.7028</td><td>0.29719711001218413</td><td>1.6252001487319396</td><td>1200.0</td><td>0.0</td></tr><tr><td>0.75</td><td>8.294</td><td>0.6934</td><td>0.3065720208632251</td><td>1.6443749856985463</td><td>1200.0</td><td>0.0</td></tr><tr><td>1.0</td><td>8.37</td><td>0.6788</td><td>0.3212179745193878</td><td>1.6496491988327668</td><td>1200.0</td><td>0.0</td></tr><tr><td>1.25</td><td>8.455</td><td>0.6646</td><td>0.33537736324303163</td><td>1.6615321152014326</td><td>1200.0</td><td>0.0</td></tr><tr><td>1.5</td><td>8.476</td><td>0.6614</td><td>0.33863583494764843</td><td>1.6619177335875783</td><td>1200.0</td><td>0.0</td></tr><tr><td>2.0</td><td>8.646</td><td>0.6381</td><td>0.36186713495284345</td><td>1.7226249381596217</td><td>1200.0</td><td>0.0</td></tr></tbody></table></div>
 
 <h2>Demonstration figures</h2>
 <p>Every figure of the demonstration run, generated from the same run
@@ -304,7 +342,7 @@ every table and figure above from the new run folder.</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/behaviour">Behaviour &amp; parameters</a><a href="/docs/implementation">Implementation &amp; reproducibility</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-17T02:22:14.340450+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-18T19:32:38.527983+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");
@@ -319,6 +357,26 @@ every table and figure above from the new run folder.</p>
     if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
   });
   bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+  var input = document.getElementById("docsFilter");
+  if (input) {
+    input.addEventListener("input", function () {
+      var q = input.value.trim().toLowerCase();
+      var any = false;
+      bar.querySelectorAll("li.group").forEach(function (group) {
+        var shown = 0;
+        group.querySelectorAll("li").forEach(function (item) {
+          if (!item.querySelector("a")) return;
+          var hit = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
+          item.hidden = !hit;
+          if (hit) shown++;
+        });
+        group.hidden = shown === 0;
+        if (shown) any = true;
+      });
+      var empty = document.getElementById("docsFilterEmpty");
+      if (empty) empty.hidden = any;
+    });
+  }
 })();
 </script>
 </body>

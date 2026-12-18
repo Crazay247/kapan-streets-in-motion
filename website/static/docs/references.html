@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#ffffff">
-<title>References — Kapan Streets in Motion documentation</title>
+<title>References - Kapan Agents Based Modelling documentation</title>
 <style>
 :root { color-scheme: light;
   /* Document style (distinct from the simulation page on purpose):
@@ -131,14 +131,36 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   .table-wrap th:first-child { background: var(--chip); }
   main pre { max-width: 100%; }
 }
+/* Layout additions only (Learn-hub navigation), in the document's own
+   visual language: grouped sidebar, a page filter and a hamburger on the
+   Menu toggle. Typography and colours stay as they were. */
+nav.sidebar li.group + li.group { margin-top: 18px; }
+nav.sidebar li.group > h2 { margin: 0 0 6px; padding: 0 10px; font-family: var(--serif);
+  font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); }
+nav.sidebar li.group ul { margin: 0; }
+.docsFilter { display: block; margin: 0 0 14px; }
+.docsFilter input { width: 100%; min-height: 38px; border: 1px solid var(--line-2);
+  border-radius: 8px; padding: 0 10px; font-family: var(--serif); font-size: 15px;
+  background: var(--panel); color: var(--ink); }
+.docsFilter input:focus-visible { outline: 2px solid var(--brick); outline-offset: 1px; }
+.docsFilterEmpty { margin: 6px 10px; font-size: 14px; color: var(--muted); }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.docsNavToggle .burger { position: relative; display: inline-block; width: 14px;
+  height: 2px; margin-right: 7px; vertical-align: middle; background: currentColor; }
+.docsNavToggle .burger::before, .docsNavToggle .burger::after { content: "";
+  position: absolute; left: 0; width: 14px; height: 2px; background: currentColor; }
+.docsNavToggle .burger::before { top: -4px; }
+.docsNavToggle .burger::after { top: 4px; }
 </style>
 <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
-  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan — Streets in Motion</span>
-  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan Agents Based Modelling</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar"><span class="burger" aria-hidden="true"></span>Menu</button>
   <nav aria-label="Site">
     <a href="/">Simulation</a>
     <a href="/docs/">Documentation</a>
@@ -146,19 +168,35 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
 </header>
 <div class="layout">
   <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <label class="docsFilter"><span class="srOnly">Filter pages</span>
+      <input type="search" id="docsFilter" placeholder="Filter pages..." autocomplete="off"></label>
     <ul>
-      <li><a href="/docs/">Overview</a></li>
-      <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
-      <li><a href="/docs/study-area">Study area</a></li>
-      <li><a href="/docs/model">Model description (ODD)</a></li>
-      <li><a href="/docs/data">Data register &amp; layers</a></li>
-      <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
-      <li><a href="/docs/results">Experiments &amp; results</a></li>
-      <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
-      <li><a href="/docs/simulation-guide">Simulation guide</a></li>
-      <li><a href="/docs/references" aria-current="page">References</a></li>
-      <li><a href="/docs/roadmap">Roadmap &amp; decisions</a></li>
+      <li class="group"><h2>Start here</h2>
+      <ul>
+        <li><a href="/docs/">Overview</a></li>
+        <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
+        <li><a href="/docs/study-area">Study area</a></li>
+      </ul></li>
+      <li class="group"><h2>The model</h2>
+      <ul>
+        <li><a href="/docs/model">Model description (ODD)</a></li>
+        <li><a href="/docs/data">Data register &amp; layers</a></li>
+        <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
+        <li><a href="/docs/results">Experiments &amp; results</a></li>
+      </ul></li>
+      <li class="group"><h2>Doing the work</h2>
+      <ul>
+        <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
+        <li><a href="/docs/simulation-guide">Simulation guide</a></li>
+        <li><a href="/docs/survey">Field survey &amp; questionnaire</a></li>
+      </ul></li>
+      <li class="group"><h2>Reference</h2>
+      <ul>
+        <li><a href="/docs/references" aria-current="page">References</a></li>
+        <li><a href="/docs/roadmap">Roadmap &amp; decisions</a></li>
+      </ul></li>
     </ul>
+    <p class="docsFilterEmpty" id="docsFilterEmpty" hidden>No page matches.</p>
   </nav>
   <main id="content">
 <h1>References</h1>
@@ -174,14 +212,91 @@ vault bibliography (<code>references.bib</code>) plus the curated link list, and
 any divergence should be resolved in the vault files, then rebuilt.</p>
 <h2>Sources</h2>
 <ul>
-<li><code>Kapan Thesis References/references.bib</code> (thesis vault) — structured
+<li><code>Kapan Thesis References/references.bib</code> (thesis vault) – structured
   bibliography entries above.</li>
-<li><code>reference-links.md</code> (thesis vault) — curated APA entries with links.</li>
+<li><code>reference-links.md</code> (thesis vault) – curated APA entries with links.</li>
 </ul>
-<nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/simulation-guide">Simulation guide</a><a href="/docs/roadmap">Roadmap &amp; decisions</a></nav>
+<h2>Related research (curated reading map)</h2>
+<p><em>Added 2026-12-18. Web search was unavailable in the session that wrote this
+section, so <strong>no entry below was checked online</strong>. Treat every citation as
+<code>[verify]</code> - confirm authors, year, venue and DOI in the vault bibliography
+or a database before quoting it. The generated bibliography above remains the
+authoritative record.</em></p>
+<h3>Pedestrian dynamics and movement</h3>
+<ul>
+<li>Helbing &amp; Molnár (1995), <em>Social force model for pedestrian dynamics</em>,
+  Physical Review E 51(5):4282-4286. <code>[verify]</code> The canonical continuous
+  crowd model; this project instead walks agents on a street graph with a
+  perceived-cost route rule, so it is the contrast case.</li>
+<li>Fruin (1971), <em>Pedestrian Planning and Design</em>. <code>[verify]</code> Walking speeds,
+  levels of service and the density-speed relationship our prior approximates.</li>
+<li>Whyte (1980), <em>The Social Life of Small Urban Spaces</em>. <code>[verify]</code> The
+  observational roots of street-activity counting.</li>
+</ul>
+<h3>Route choice, wayfinding and perceived safety</h3>
+<ul>
+<li>Valentine (1989), <em>The geography of women's fear</em>, Area 21(4):385-390.
+  Already cited in <code>thesis.md</code>; the behavioural basis for the lighting weight.</li>
+<li>Jacobs (1961), <em>The Death and Life of Great American Cities</em> <code>[verify]</code> -
+  "eyes on the street" and why lighting/crowding are not noise in a
+  pedestrian model.</li>
+</ul>
+<h3>Urban morphology and configuration</h3>
+<ul>
+<li>Hillier &amp; Hanson (1984), <em>The Social Logic of Space</em>. <code>[verify]</code> Space
+  syntax: centrality and connectivity as predictors of movement, the direct
+  neighbour of this model's centrality terms.</li>
+<li>Batty (2013), <em>The New Science of Cities</em>, MIT Press. <code>[verify]</code> Aggregated
+  movement and flow as the object of urban modelling.</li>
+</ul>
+<h3>Agent-based modelling methodology</h3>
+<ul>
+<li>Grimm et al. (2020), the ODD protocol (already cited in <code>model.md</code>).</li>
+<li>Bonabeau (2002), <em>Agent-based modeling: methods and techniques for
+  simulating human systems</em>, PNAS 99(suppl 3):7280-7287. <code>[verify]</code> Why ABM
+  is the right tool for emergent pedestrian behaviour.</li>
+</ul>
+<h3>Reproducible searches to run later</h3>
+<p>Run these in Google Scholar, Scopus or Web of Science when search access is
+back, and merge the results into the vault <code>references.bib</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Theme</th>
+<th>Search string</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pedestrian ABM</td>
+<td><code>("agent-based model" OR "multi-agent simulation") AND pedestrian AND ("street network" OR routing)</code></td>
+</tr>
+<tr>
+<td>Perceived safety</td>
+<td><code>pedestrian route choice AND (lighting OR "perceived safety") AND (gender OR women)</code></td>
+</tr>
+<tr>
+<td>Network-based walking</td>
+<td><code>pedestrian simulation AND network AND (betweenness OR centrality) AND urban</code></td>
+</tr>
+<tr>
+<td>Calibration</td>
+<td><code>pedestrian simulation AND calibration AND ("pedestrian counts" OR validation)</code></td>
+</tr>
+<tr>
+<td>Kathmandu context</td>
+<td><code>(Kathmandu OR Nepal) AND (pedestrian OR walkability) AND urban</code></td>
+</tr>
+<tr>
+<td>Density-speed</td>
+<td><code>"speed-density" AND pedestrian AND (Fruin OR Weidmann)</code></td>
+</tr>
+</tbody>
+</table></div>
+<nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/survey">Field survey &amp; questionnaire</a><a href="/docs/roadmap">Roadmap &amp; decisions</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-17T02:22:14.340450+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-18T19:32:38.527983+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");
@@ -196,6 +311,26 @@ any divergence should be resolved in the vault files, then rebuilt.</p>
     if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
   });
   bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+  var input = document.getElementById("docsFilter");
+  if (input) {
+    input.addEventListener("input", function () {
+      var q = input.value.trim().toLowerCase();
+      var any = false;
+      bar.querySelectorAll("li.group").forEach(function (group) {
+        var shown = 0;
+        group.querySelectorAll("li").forEach(function (item) {
+          if (!item.querySelector("a")) return;
+          var hit = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
+          item.hidden = !hit;
+          if (hit) shown++;
+        });
+        group.hidden = shown === 0;
+        if (shown) any = true;
+      });
+      var empty = document.getElementById("docsFilterEmpty");
+      if (empty) empty.hidden = any;
+    });
+  }
 })();
 </script>
 </body>

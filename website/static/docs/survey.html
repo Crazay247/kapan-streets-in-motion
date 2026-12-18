@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<meta name="theme-color" content="#ffffff">
+<title>Field survey &amp; questionnaire - Kapan Agents Based Modelling documentation</title>
+<style>
+:root { color-scheme: light;
+  /* Document style (distinct from the simulation page on purpose):
+     plain white page, Times New Roman text, centred measure.
+     --muted darkened so small text passes AA on white. */
+  /* Document style (distinct from the simulation page on purpose):
+     plain white page, Times New Roman text, centred measure. */
+  --paper:#ffffff; --panel:#ffffff; --ink:#1b1712; --ink-soft:#45403a;
+  --muted:#5f5a52; --line:#e5e3dc; --line-2:#d4d0c6; --chip:#f5f5f2;
+  --brick:#b3402a; --river:#0e5aa8;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+  --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Times New Roman",Times,Georgia,serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--serif); font-size: 18px; line-height: 1.75;
+       color: var(--ink); background: #ffffff;
+       overflow-x: hidden; overflow-x: clip;
+       -webkit-font-smoothing: antialiased; }
+::selection { background: rgba(179,64,42,.20); }
+a { color: var(--river); text-decoration: underline; text-underline-offset: 3px;
+    text-decoration-color: var(--line-2); }
+a:hover { color: var(--brick); text-decoration-color: var(--brick); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: auto; }
+.skip-link:focus { left: 8px; top: 8px; background: var(--ink); color: #fff;
+                   padding: 8px 12px; z-index: 10; text-decoration: none;
+                   display: inline-flex; align-items: center; min-height: 44px; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+             gap: 8px 14px; min-height: 54px; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; background: var(--panel);
+             border-bottom: 1px solid var(--line); }
+.docsNavToggle { display: none; }
+header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 750;
+                    letter-spacing: .04em; white-space: nowrap; }
+header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg,var(--brick),var(--ink));
+                    box-shadow: 4px 4px 0 -1px rgba(179,64,42,.28); flex: none; }
+header.top nav { display: flex; gap: 8px; }
+header.top nav a { font-size: 11px; font-weight: 650; color: var(--ink-soft);
+             text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px;
+             padding: 6px 12px; background: var(--panel); white-space: nowrap; }
+header.top nav a:hover { color: var(--ink); border-color: #cfcabf; background: var(--chip); }
+.layout { display: flex; align-items: stretch; justify-content: center; }
+nav.sidebar { flex: 0 0 248px; position: sticky; top: 0; align-self: flex-start;
+              max-height: 100vh; max-height: 100dvh; overflow-y: auto; scrollbar-width: thin;
+              scrollbar-color: var(--line-2) transparent;
+              background: var(--panel); border-right: 1px solid var(--line);
+              padding: 18px 10px 18px 18px; }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar a { display: block; padding: 6px 10px; text-decoration: none; color: var(--ink-soft);
+                border-left: 3px solid transparent; border-radius: 0 8px 8px 0; font-size: 13.5px; }
+nav.sidebar a:hover { color: var(--ink); background: var(--chip); }
+nav.sidebar a[aria-current="page"] { border-left-color: var(--brick); color: var(--ink);
+                                    font-weight: 700; background: var(--chip); }
+main { flex: 0 1 auto; min-width: 0; width: min(46rem, 100%); margin: 0 auto;
+       padding: 44px 28px 64px; overflow-wrap: anywhere; }
+main h1 { font-family: var(--serif); font-size: clamp(1.6rem, 4vw, 2.1rem); font-weight: 700; line-height: 1.2;
+          letter-spacing: 0; text-align: center; margin: 2px 0 24px; scroll-margin-top: 84px; }
+main h2 { font-family: var(--serif); font-size: clamp(1.25rem, 3vw, 1.5rem); font-weight: 700; line-height: 1.3;
+          margin: 40px 0 12px; padding-top: 22px; border-top: 1px solid var(--line); scroll-margin-top: 84px; }
+main h3 { font-family: var(--serif); font-size: 1.08rem; font-weight: 700;
+          color: var(--ink); margin: 26px 0 8px; scroll-margin-top: 84px; }
+main p { margin: 0 0 12px; }
+main blockquote { margin: 18px 0; padding: 10px 14px 10px 18px; border-left: 3px solid var(--brick);
+          color: var(--ink-soft); background: var(--chip); border-radius: 0 10px 10px 0; }
+main blockquote p { margin: 0; }
+main code { font-size: .88em; background: var(--chip); border: 1px solid var(--line);
+          border-radius: 5px; padding: 1px 5px; }
+main pre { background: var(--chip); color: var(--ink); border: 1px solid var(--line); border-radius: 10px;
+          box-shadow: var(--shadow-sm); padding: 14px 18px; overflow-x: auto; margin: 14px 0; }
+main pre code { background: none; border: 0; padding: 0; font-size: .86em; }
+main table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.5; }
+main th, main td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left;
+           vertical-align: top; overflow-wrap: break-word; }
+main tr:last-child td { border-bottom: 0; }
+main th { background: var(--chip); font-weight: 650; font-size: 12px; letter-spacing: .03em; }
+.table-wrap { overflow-x: auto; max-width: 100%; background: var(--panel);
+              border: 1px solid var(--line); border-radius: 10px;
+              box-shadow: var(--shadow-sm); margin: 14px 0; }
+main img { max-width: 100%; height: auto; }
+main video, main iframe, main object { max-width: 100%; height: auto; }
+main figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line);
+              border-radius: 10px; box-shadow: var(--shadow-sm); padding: 10px; }
+main figure img { display: block; border-radius: 6px; }
+main figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+main hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.prevnext { display: flex; justify-content: space-between; gap: 10px; margin-top: 44px;
+            padding-top: 18px; border-top: 1px solid var(--line); }
+.prevnext a { font-size: 11px; font-weight: 650; color: var(--ink-soft); text-decoration: none;
+              border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 12px;
+              background: var(--panel); }
+.prevnext a:hover { color: var(--ink); background: var(--chip); }
+footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
+               font-size: 12.5px; color: var(--muted); background: var(--panel); }
+@media (max-width: 760px) {
+  header.top { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  header.top nav { flex-wrap: wrap; }
+  header.top nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  .layout { flex-direction: column; }
+  .docsNavToggle { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+                   border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
+                   font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+  nav.sidebar { flex: none; width: 100%; max-height: none; position: static;
+                border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  html.js nav.sidebar { display: none; }
+  html.js nav.sidebar.open { display: block; }
+  nav.sidebar ul { display: block; }
+  nav.sidebar li { margin: 2px 0; }
+  nav.sidebar a { display: flex; align-items: center; min-height: 44px; border-left: 3px solid transparent;
+                  border-radius: 0 8px 8px 0; padding: 9px 12px; font-size: 14px; }
+  nav.sidebar a[aria-current="page"] { border-left-color: var(--ink); }
+  main { padding: 18px 16px calc(40px + env(safe-area-inset-bottom)); width: 100%; max-width: none; }
+  main h1 { font-size: 1.55rem; }
+  main h2 { font-size: 1.25rem; }
+  main pre { padding: 12px 14px; font-size: 12.5px; }
+  main table { font-size: 12.5px; }
+  main th, main td { padding: 7px 9px; }
+  main figure { padding: 8px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .prevnext { flex-wrap: wrap; }
+  .prevnext a { min-height: 44px; display: inline-flex; align-items: center; }
+  .table-wrap th:first-child, .table-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+  .table-wrap th:first-child { background: var(--chip); }
+  main pre { max-width: 100%; }
+}
+/* Layout additions only (Learn-hub navigation), in the document's own
+   visual language: grouped sidebar, a page filter and a hamburger on the
+   Menu toggle. Typography and colours stay as they were. */
+nav.sidebar li.group + li.group { margin-top: 18px; }
+nav.sidebar li.group > h2 { margin: 0 0 6px; padding: 0 10px; font-family: var(--serif);
+  font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); }
+nav.sidebar li.group ul { margin: 0; }
+.docsFilter { display: block; margin: 0 0 14px; }
+.docsFilter input { width: 100%; min-height: 38px; border: 1px solid var(--line-2);
+  border-radius: 8px; padding: 0 10px; font-family: var(--serif); font-size: 15px;
+  background: var(--panel); color: var(--ink); }
+.docsFilter input:focus-visible { outline: 2px solid var(--brick); outline-offset: 1px; }
+.docsFilterEmpty { margin: 6px 10px; font-size: 14px; color: var(--muted); }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.docsNavToggle .burger { position: relative; display: inline-block; width: 14px;
+  height: 2px; margin-right: 7px; vertical-align: middle; background: currentColor; }
+.docsNavToggle .burger::before, .docsNavToggle .burger::after { content: "";
+  position: absolute; left: 0; width: 14px; height: 2px; background: currentColor; }
+.docsNavToggle .burger::before { top: -4px; }
+.docsNavToggle .burger::after { top: 4px; }
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="top">
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan Agents Based Modelling</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar"><span class="burger" aria-hidden="true"></span>Menu</button>
+  <nav aria-label="Site">
+    <a href="/">Simulation</a>
+    <a href="/docs/">Documentation</a>
+  </nav>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <label class="docsFilter"><span class="srOnly">Filter pages</span>
+      <input type="search" id="docsFilter" placeholder="Filter pages..." autocomplete="off"></label>
+    <ul>
+      <li class="group"><h2>Start here</h2>
+      <ul>
+        <li><a href="/docs/">Overview</a></li>
+        <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
+        <li><a href="/docs/study-area">Study area</a></li>
+      </ul></li>
+      <li class="group"><h2>The model</h2>
+      <ul>
+        <li><a href="/docs/model">Model description (ODD)</a></li>
+        <li><a href="/docs/data">Data register &amp; layers</a></li>
+        <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
+        <li><a href="/docs/results">Experiments &amp; results</a></li>
+      </ul></li>
+      <li class="group"><h2>Doing the work</h2>
+      <ul>
+        <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
+        <li><a href="/docs/simulation-guide">Simulation guide</a></li>
+        <li><a href="/docs/survey" aria-current="page">Field survey &amp; questionnaire</a></li>
+      </ul></li>
+      <li class="group"><h2>Reference</h2>
+      <ul>
+        <li><a href="/docs/references">References</a></li>
+        <li><a href="/docs/roadmap">Roadmap &amp; decisions</a></li>
+      </ul></li>
+    </ul>
+    <p class="docsFilterEmpty" id="docsFilterEmpty" hidden>No page matches.</p>
+  </nav>
+  <main id="content">
+<h1>Field survey &amp; questionnaire</h1>
+<p>Two instruments, one purpose: replace expert priors with estimated values.
+The observation side measures <strong>how many</strong> walkers use which lane; the
+questionnaire measures <strong>how they choose</strong>. Neither exists yet: every number
+in the model is currently a prior (see the evidence register), so this page is
+the protocol to change that.</p>
+<h2>1. Route-choice questionnaire (stated preference)</h2>
+<h3>What it estimates</h3>
+<p>The behavioural weights the model already uses: <code>w_unlit</code> (lighting),
+<code>w_crowding</code> (comfort or safety in a crowd), <code>step_penalty_m</code> (stairs),
+<code>w_uphill</code>/<code>w_downhill</code> (gradient) - plus a night-safety interaction (a crowd
+in a dark lane versus a lit one).</p>
+<h3>Design</h3>
+<p>Each respondent answers <strong>8 paired-choice tasks</strong>: two routes between the
+same points, described by attributes only (no images needed, no personal
+data). One option is always the reference route.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Levels</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Length</td>
+<td>reference, +10 %, +25 %, +40 %</td>
+</tr>
+<tr>
+<td>Lighting</td>
+<td>fully lit, patchy, unlit</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>no steps, one stepped passage</td>
+</tr>
+<tr>
+<td>Gradient</td>
+<td>flat, +8 % climb</td>
+</tr>
+<tr>
+<td>Crowd (evening only)</td>
+<td>empty, a few people, a busy lane</td>
+</tr>
+<tr>
+<td>Time of day</td>
+<td>midday, after dark</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each task shows: route A/B with a small schematic bar (length, a light icon,
+steps, a slope arrow), and the question <em>"Which would you take?"</em> plus a
+five-point comfort rating for the unchosen option.</p>
+<h3>The task set (paste-ready)</h3>
+<p>All tasks share one origin and destination, 400 m apart in a straight line.
+Route A is the reference in every task, so the pairs isolate one trade-off
+each. Put one task per screen in the form tool.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Time</th>
+<th>Route A (reference)</th>
+<th>Route B</th>
+<th>What it estimates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Midday</td>
+<td>450 m, fully lit, no steps, flat</td>
+<td>500 m (+11 %), fully lit</td>
+<td><code>w_length</code> (baseline: do people care at all?)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Midday</td>
+<td>450 m, fully lit, no steps, flat</td>
+<td>560 m (+25 %), fully lit</td>
+<td>length sensitivity (curve shape)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Midday</td>
+<td>450 m, fully lit, no steps, flat</td>
+<td>450 m, a 120 m unlit stretch</td>
+<td><code>w_unlit</code>, mild</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Midday</td>
+<td>450 m, fully lit, no steps, flat</td>
+<td>450 m, fully unlit</td>
+<td><code>w_unlit</code>, strong</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Midday</td>
+<td>450 m, fully lit, no steps, flat</td>
+<td>450 m, one stepped passage (30 m of steps)</td>
+<td><code>step_penalty_m</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Midday</td>
+<td>450 m, fully lit, no steps, flat</td>
+<td>450 m, flat, then an 8 % climb</td>
+<td><code>w_uphill</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>After dark</td>
+<td>450 m, lit, a steady flow of passers-by</td>
+<td>450 m, unlit, a group of about six people standing at an alley entrance</td>
+<td>night safety: crowd as reassurance vs threat</td>
+</tr>
+<tr>
+<td>8</td>
+<td>After dark</td>
+<td>450 m, unlit, empty</td>
+<td>500 m (+11 %), lit, a few passers-by</td>
+<td><code>w_unlit</code> at night plus the cost of a lit detour</td>
+</tr>
+</tbody>
+</table></div>
+<p>After each task, one fixed question: <em>"How comfortable would you feel walking
+the route you did not choose?"</em> (1 not at all - 5 very).</p>
+<p>The two evening tasks are deliberately worded with neutral descriptions
+("a group of about six people standing at an alley entrance"): the survey
+estimates how people read that situation, it does not assert who is
+threatening.</p>
+<h3>Draft question (paste-ready)</h3>
+<blockquote>
+<p><strong>Consent.</strong> This is a student research survey about walking choices in
+Kathmandu. It takes about 6 minutes. No names, no location tracking, no
+personal data are collected; responses are anonymous and aggregated.
+Participation is voluntary and you may stop at any time. [Start]</p>
+<p><strong>About you (optional, used only for grouping).</strong> Age band (under 18 /
+18-29 / 30-49 / 50-64 / 65+); gender (woman / man / other / prefer not to
+say); do you use a wheelchair, stick or other mobility aid? (yes / no);
+how often do you walk in this neighbourhood? (daily / weekly / rarely).</p>
+<p><strong>Task 1 of 8.</strong> It is midday. Both routes start and end at the same
+points, 400 m apart as the crow flies.
+- <strong>Route A</strong>: 450 m, fully lit, no steps, flat.
+- <strong>Route B</strong>: 500 m (+11 %), a 120 m unlit stretch, flat.</p>
+<p>Which would you take? [A] [B] - How comfortable would you feel on the
+other one? (1 not at all - 5 very) [1..5]</p>
+<p><em>(Tasks vary one attribute pair at a time; the last two are set after dark
+and include crowd descriptions such as "a group of about six people
+standing in an unlit alley entrance" versus "a steady flow of passers-by on
+a lit street".)</em></p>
+</blockquote>
+<h3>Sampling</h3>
+<ul>
+<li><strong>Target:</strong> 100-150 responses (the register's power notes; ~120 was the
+  proposal figure). Quota: at least 40 women, 20 people over 50, 10 with a
+  mobility aid - otherwise the weights are one group's.</li>
+<li><strong>Pilot:</strong> 10 responses first; cut any task people find confusing.</li>
+<li><strong>Recruitment:</strong> classmates, local walkers at the study block (with
+  permission), club networks - never children without guardians.</li>
+<li><strong>Ethics:</strong> anonymous, adults only, consent text above, no photos, stored
+  as a plain CSV without identifiers.</li>
+</ul>
+<h3>Analysis (outside this repository)</h3>
+<p>Conditional logit per attribute (<code>Choice ~ length + unlit + steps + gradient
++ crowd</code>), reported as ratios in metres ("a respondent would walk X m further
+to stay lit"). Only fitted estimates with confidence intervals enter
+<code>docs/evidence_register.md</code> - never the raw priors relabelled as estimates.</p>
+<h2>2. Field observation (revealed counts)</h2>
+<p>The full protocol is in <code>docs/field_observation_framework.md</code> (seven street
+strata, candidate segments, weekday windows, exclusion rules, ethics). The
+short version:</p>
+<ol>
+<li><strong>Pick 6-10 segments</strong> across typologies (spine, core lane, footway,
+   service passage, a degree-4 crossing, a gathering space, a dead end).</li>
+<li><strong>Count for two hours</strong> at 07:30-09:30, 12:00-14:00 or 16:30-18:30, on
+   two weekdays, recording direction, weather, minute and counter initials.</li>
+<li><strong>Record speeds and density</strong> on 10 m windows and 5-minute snapshots.</li>
+<li><strong>Audit lighting, steps and widths</strong> in one dusk walk-over of the block.</li>
+</ol>
+<p>Counts land in the counts contract (<code>data/observed_counts_template.csv</code>)
+and feed <code>scripts/calibrate.py</code>; fitted shares are validated on held-out
+segments.</p>
+<h2>Per-agent questionnaire (behavioural patterns)</h2>
+<p>One block per profile, aimed at the parameters that profile actually carries
+(see Behaviour &amp; parameters). Administer all six blocks to every respondent:
+the contrast between someone's own block and the others is what separates
+"my group feels X" from "people in general feel X". Route A is the reference
+in every task, as above.</p>
+<h3>Male - updates <code>w_unlit</code> (baseline), <code>w_crowding</code>, <code>step_penalty_m</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Route A</th>
+<th>Route B</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1</td>
+<td>450 m, lit, flat</td>
+<td>500 m, lit, flat</td>
+<td>length tolerance</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>450 m, lit</td>
+<td>450 m, a 120 m unlit stretch</td>
+<td>lighting, mild</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>450 m, lit, no steps</td>
+<td>450 m, one 30 m stepped passage</td>
+<td>stair cost</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>450 m, lit, busy</td>
+<td>450 m, lit, empty</td>
+<td>crowd preference sign</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ratings: "How much does darkness change your route?" (1-5) · "Would you walk 5 minutes longer to avoid a crowded lane?" (yes / no / maybe)</p>
+<h3>Female - updates night <code>w_unlit</code>, crowd-as-safety, width/overlook</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Route A</th>
+<th>Route B</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>450 m, lit, busy</td>
+<td>500 m, unlit, empty</td>
+<td>lighting at night</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>450 m, dark, empty</td>
+<td>450 m, dark, a group of about six at an alley entrance</td>
+<td>crowd composition</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>450 m, lit, narrow alley</td>
+<td>520 m, lit, wide overlooked street</td>
+<td>width and visibility</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>450 m, lit, no steps</td>
+<td>450 m, lit, stepped passage</td>
+<td>stairs after dark</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ratings: "At night, does a busy street feel safer or less safe?" (1 = much less safe, 5 = much safer) · "What would make you turn back?" (open)</p>
+<h3>Child - updates pace (accompanied), crossing-wait tolerance</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Route A</th>
+<th>Route B</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td>300 m, lit, flat</td>
+<td>350 m, lit, flat</td>
+<td>short-distance tolerance</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>300 m, lit, one road crossing</td>
+<td>300 m, lit, no crossing</td>
+<td>crossing cost</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>300 m, lit, no steps</td>
+<td>300 m, lit, steps</td>
+<td>stair cost</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>300 m, lit</td>
+<td>300 m, a short unlit stretch</td>
+<td>lighting</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ratings: "Who usually walks with you?" (adult / friends / alone) · "How tired do you get after 10 minutes of walking?" (1-5)</p>
+<h3>Elderly - updates <code>w_uphill</code>, <code>step_penalty_m</code>, pace</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Route A</th>
+<th>Route B</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1</td>
+<td>450 m, flat, lit</td>
+<td>450 m, an 8 % climb, lit</td>
+<td>climb cost</td>
+</tr>
+<tr>
+<td>E2</td>
+<td>450 m, flat, no steps</td>
+<td>450 m, flat, one stepped passage</td>
+<td>stair cost</td>
+</tr>
+<tr>
+<td>E3</td>
+<td>450 m, lit</td>
+<td>450 m, lit, with two benches</td>
+<td>rest points</td>
+</tr>
+<tr>
+<td>E4</td>
+<td>450 m, fully lit</td>
+<td>450 m, patchy lighting</td>
+<td>lighting for footing</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ratings: "How long can you walk before needing a rest?" (minutes) · "Do uneven surfaces or steps worry you more?" (surface / steps / both)</p>
+<h3>PWD - updates <code>step_penalty_m</code>, width, gradient</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Route A</th>
+<th>Route B</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>300 m, step-free, narrow</td>
+<td>700 m, step-free, wide</td>
+<td>width vs distance</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>300 m, step-free</td>
+<td>300 m, one stepped passage</td>
+<td>stair cost (expected near-impassable)</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>300 m, flat</td>
+<td>300 m, an 8 % climb</td>
+<td>climb cost</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>300 m, smooth</td>
+<td>300 m, rough surface</td>
+<td>surface</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ratings: "Which aid do you use, if any?" (wheelchair / stick / crutches / none / other) · "What makes a route unusable for you?" (open)</p>
+<h3>Sexual Minority - updates night <code>w_unlit</code>, visibility, crowd-as-safety</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Route A</th>
+<th>Route B</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>450 m, lit, busy</td>
+<td>500 m, unlit, empty</td>
+<td>lighting at night</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>450 m, dark, a group at an alley entrance</td>
+<td>500 m, lit, a few passers-by</td>
+<td>dark group vs lit detour</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>450 m, lit, overlooked</td>
+<td>450 m, lit, isolated</td>
+<td>visibility</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>450 m, lit, no steps</td>
+<td>450 m, lit, stepped passage</td>
+<td>stairs</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ratings: "At night, does being seen feel safer or less safe?" (1-5) · "What would make you avoid a street?" (open)</p>
+<h3>Analysis of the per-agent blocks</h3>
+<p>Fit per group only where the sample allows (the quotas above are the minimum);
+otherwise pool and add one interaction (e.g. <code>unlit x woman</code>). The numbers
+leave the register as fitted coefficients with intervals, never as "we
+decided a group feels X". Self-reported pace is the one speed source that is
+identifiable this way; counts still cannot separate speeds by profile.</p>
+<h2>3. What to prepare</h2>
+<p><strong>Before the field day</strong></p>
+<ul>
+<li>[ ] Ethics/consent text approved by the supervisor; question form (KoboToolbox, Google Forms or paper).</li>
+<li>[ ] Vignette task sheets printed (8 tasks x both times of day), counters and tally sheets.</li>
+<li>[ ] Permission letters for the block / institution gates.</li>
+<li>[ ] Phone power bank, clipboards, watch, weather check; a partner where safe.</li>
+<li>[ ] A pilot of 10 questionnaires + 1 count hour to fix the forms.</li>
+</ul>
+<p><strong>After</strong></p>
+<ul>
+<li>[ ] Responses exported to CSV (no identifiers), counts typed into the counts contract.</li>
+<li>[ ] <code>scripts/calibrate.py --observed &lt;counts&gt; --simulated outputs/.../edges.csv</code></li>
+<li>[ ] Questionnaire analysis (R: <code>mlogit</code>/<code>survival::clogit</code>), then update the evidence register and rebuild the docs.</li>
+</ul>
+<h2>Honest limits</h2>
+<ul>
+<li>Stated preference says what people <em>say</em> they would do; counts say what the
+  street <em>shows</em>. The thesis uses both, separately labelled.</li>
+<li>~120 responses supports a pooled weight vector and one or two contrasts at
+  most (see the roadmap's open decision 4) - not per-profile weights.</li>
+<li>Per-profile speeds are not identifiable from counts (everyone walks in the
+  same aggregate); they stay priors.</li>
+</ul>
+<nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/simulation-guide">Simulation guide</a><a href="/docs/references">References</a></nav>
+  </main>
+</div>
+<footer class="stamp">Built 2026-12-18T19:32:38.527983+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<script>
+(function () {
+  var btn = document.getElementById("docsNavToggle");
+  var bar = document.getElementById("docsSidebar");
+  if (!btn || !bar) return;
+  function setOpen(open) {
+    bar.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+  }
+  btn.addEventListener("click", function () { setOpen(!bar.classList.contains("open")); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
+  });
+  bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+  var input = document.getElementById("docsFilter");
+  if (input) {
+    input.addEventListener("input", function () {
+      var q = input.value.trim().toLowerCase();
+      var any = false;
+      bar.querySelectorAll("li.group").forEach(function (group) {
+        var shown = 0;
+        group.querySelectorAll("li").forEach(function (item) {
+          if (!item.querySelector("a")) return;
+          var hit = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
+          item.hidden = !hit;
+          if (hit) shown++;
+        });
+        group.hidden = shown === 0;
+        if (shown) any = true;
+      });
+      var empty = document.getElementById("docsFilterEmpty");
+      if (empty) empty.hidden = any;
+    });
+  }
+})();
+</script>
+</body>
+</html>

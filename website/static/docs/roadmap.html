@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#ffffff">
-<title>Roadmap &amp; decisions — Kapan Streets in Motion documentation</title>
+<title>Roadmap &amp; decisions - Kapan Agents Based Modelling documentation</title>
 <style>
 :root { color-scheme: light;
   /* Document style (distinct from the simulation page on purpose):
@@ -131,14 +131,36 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   .table-wrap th:first-child { background: var(--chip); }
   main pre { max-width: 100%; }
 }
+/* Layout additions only (Learn-hub navigation), in the document's own
+   visual language: grouped sidebar, a page filter and a hamburger on the
+   Menu toggle. Typography and colours stay as they were. */
+nav.sidebar li.group + li.group { margin-top: 18px; }
+nav.sidebar li.group > h2 { margin: 0 0 6px; padding: 0 10px; font-family: var(--serif);
+  font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); }
+nav.sidebar li.group ul { margin: 0; }
+.docsFilter { display: block; margin: 0 0 14px; }
+.docsFilter input { width: 100%; min-height: 38px; border: 1px solid var(--line-2);
+  border-radius: 8px; padding: 0 10px; font-family: var(--serif); font-size: 15px;
+  background: var(--panel); color: var(--ink); }
+.docsFilter input:focus-visible { outline: 2px solid var(--brick); outline-offset: 1px; }
+.docsFilterEmpty { margin: 6px 10px; font-size: 14px; color: var(--muted); }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.docsNavToggle .burger { position: relative; display: inline-block; width: 14px;
+  height: 2px; margin-right: 7px; vertical-align: middle; background: currentColor; }
+.docsNavToggle .burger::before, .docsNavToggle .burger::after { content: "";
+  position: absolute; left: 0; width: 14px; height: 2px; background: currentColor; }
+.docsNavToggle .burger::before { top: -4px; }
+.docsNavToggle .burger::after { top: 4px; }
 </style>
 <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
-  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan — Streets in Motion</span>
-  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar">Menu</button>
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan Agents Based Modelling</span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar"><span class="burger" aria-hidden="true"></span>Menu</button>
   <nav aria-label="Site">
     <a href="/">Simulation</a>
     <a href="/docs/">Documentation</a>
@@ -146,19 +168,35 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
 </header>
 <div class="layout">
   <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <label class="docsFilter"><span class="srOnly">Filter pages</span>
+      <input type="search" id="docsFilter" placeholder="Filter pages..." autocomplete="off"></label>
     <ul>
-      <li><a href="/docs/">Overview</a></li>
-      <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
-      <li><a href="/docs/study-area">Study area</a></li>
-      <li><a href="/docs/model">Model description (ODD)</a></li>
-      <li><a href="/docs/data">Data register &amp; layers</a></li>
-      <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
-      <li><a href="/docs/results">Experiments &amp; results</a></li>
-      <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
-      <li><a href="/docs/simulation-guide">Simulation guide</a></li>
-      <li><a href="/docs/references">References</a></li>
-      <li><a href="/docs/roadmap" aria-current="page">Roadmap &amp; decisions</a></li>
+      <li class="group"><h2>Start here</h2>
+      <ul>
+        <li><a href="/docs/">Overview</a></li>
+        <li><a href="/docs/thesis">Thesis &amp; proposal</a></li>
+        <li><a href="/docs/study-area">Study area</a></li>
+      </ul></li>
+      <li class="group"><h2>The model</h2>
+      <ul>
+        <li><a href="/docs/model">Model description (ODD)</a></li>
+        <li><a href="/docs/data">Data register &amp; layers</a></li>
+        <li><a href="/docs/behaviour">Behaviour &amp; parameters</a></li>
+        <li><a href="/docs/results">Experiments &amp; results</a></li>
+      </ul></li>
+      <li class="group"><h2>Doing the work</h2>
+      <ul>
+        <li><a href="/docs/implementation">Implementation &amp; reproducibility</a></li>
+        <li><a href="/docs/simulation-guide">Simulation guide</a></li>
+        <li><a href="/docs/survey">Field survey &amp; questionnaire</a></li>
+      </ul></li>
+      <li class="group"><h2>Reference</h2>
+      <ul>
+        <li><a href="/docs/references">References</a></li>
+        <li><a href="/docs/roadmap" aria-current="page">Roadmap &amp; decisions</a></li>
+      </ul></li>
     </ul>
+    <p class="docsFilterEmpty" id="docsFilterEmpty" hidden>No page matches.</p>
   </nav>
   <main id="content">
 <h1>Roadmap &amp; open decisions</h1>
@@ -209,6 +247,40 @@ estimable. See Behaviour &amp; parameters for the recorded options.</p>
   discrete-choice analysis run outside this repository; only fitted
   estimates with intervals enter the parameter register.</li>
 </ul>
+<h2>Simulation improvements (curated, 2026-12-18)</h2>
+<p><em>From the evidence register, the readiness assessment and the field framework
+(web search was unavailable when this list was written, so the related
+literature in References is unverified). Ordered by what would raise the
+thesis's evidence level most per unit of effort.</em></p>
+<ol>
+<li><strong>Field counts first</strong> (<code>next</code>): 6-10 segments, two weekday windows, two
+   repeats - the only gate between level 3 and level 4. Everything below is
+   worth less until this exists.</li>
+<li><strong>Calibrate then validate on held-out segments</strong> (<code>next</code>): fit <code>w_unlit</code>
+   and the speed prior on a train split with the pre-registered rules
+   (<code>docs/calibration_and_validation.md</code>), report Spearman/RMSE/MAPE on the
+   rest. Never tune on the validation set.</li>
+<li><strong>Wake the inert mechanisms honestly</strong> (<code>blocked</code>/<code>next</code>): a fine DEM
+   (&lt;=5 m) for gradient weights; a steps audit for <code>step_penalty_m</code>;
+   emergent crowding (<code>emergent_crowding=True</code>) for the crowd case, since
+   the network has no base crowding. Each must be reported as on/off, not
+   silently enabled.</li>
+<li><strong>Bounded-rational route choice</strong> (<code>done, opt-in</code>): <code>choice_noise_m</code>
+   (default 0 = perfect knowledge) makes each junction choice a softmax over
+   the outgoing lanes' remaining perceived cost - see
+   <code>notes/impl_bounded_choice.md</code>. The paper's stuck-turn-back rule is
+   deliberately not ported (documented there: a graph walker only strands
+   when no route exists at all).</li>
+<li><strong>Crossing and junction delay</strong> (<code>later</code>): crossings have no mechanism
+    today - a signal/wait penalty at major junctions is a small, defensible
+   addition once counts exist.</li>
+<li><strong>Temporal demand</strong> (<code>later</code>): departure windows already exist but sit
+   off; an activity-based O-D (home/work/school) would replace the static
+   gravity draw.</li>
+<li><strong>Uncertainty beyond OAT</strong> (<code>next</code>): the ensemble and LHS tooling exist;
+   report intervals for every headline and add a global variance-based
+   sensitivity once enough runs are affordable.</li>
+</ol>
 <h2>Deliberate non-goals</h2>
 <ul>
 <li><strong>No learning/LLM agents before validation and estimated weights</strong>
@@ -229,7 +301,7 @@ estimable. See Behaviour &amp; parameters for the recorded options.</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/references">References</a><span></span></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-17T02:22:14.340450+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-18T19:32:38.527983+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");
@@ -244,6 +316,26 @@ estimable. See Behaviour &amp; parameters for the recorded options.</p>
     if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
   });
   bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+  var input = document.getElementById("docsFilter");
+  if (input) {
+    input.addEventListener("input", function () {
+      var q = input.value.trim().toLowerCase();
+      var any = false;
+      bar.querySelectorAll("li.group").forEach(function (group) {
+        var shown = 0;
+        group.querySelectorAll("li").forEach(function (item) {
+          if (!item.querySelector("a")) return;
+          var hit = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
+          item.hidden = !hit;
+          if (hit) shown++;
+        });
+        group.hidden = shown === 0;
+        if (shown) any = true;
+      });
+      var empty = document.getElementById("docsFilterEmpty");
+      if (empty) empty.hidden = any;
+    });
+  }
 })();
 </script>
 </body>
