@@ -80,6 +80,7 @@ class KapanModel(mesa.Model):
         heterogeneity: float = 0.0,
         stress_mode: bool = False,
         allowed_edges: Iterable[tuple[str, str]] | None = None,
+        choice_noise_m: float = 0.0,
         record_trajectories: bool = False,
         trajectory_stride: int = 1,
     ) -> None:
@@ -217,6 +218,13 @@ class KapanModel(mesa.Model):
         self._route_trees: dict[
             tuple[RoutePreferences, str], dict[str, tuple[str, ...]]
         ] = {}
+        #: Perceived distance-to-source for the same trees, needed by the
+        #: bounded-rational choice below.
+        self._route_dists: dict[tuple[RoutePreferences, str], dict[str, float]] = {}
+        #: Bounded-rational route choice: the softmax scale in metres over the
+        #: options at each junction. 0 disables it and draws no random number,
+        #: so the published baseline is unchanged (notes/impl_bounded_choice.md).
+        self.choice_noise_m = max(0.0, float(choice_noise_m))
         #: Both-directions lookup of the *live* edge attribute dicts. The
         #: values are the same dict objects stored in ``self.graph``, so a
         #: mid-run ``passable`` flip is visible through this cache; the cached
@@ -398,18 +406,66 @@ class KapanModel(mesa.Model):
         key = (prefs, start)
         tree = self._route_trees.get(key)
         if tree is None:
-            paths = nx.single_source_dijkstra_path(
+            distances, paths = nx.single_source_dijkstra(
                 self.weighted_graph_for(prefs), start,
                 weight="perceived_cost_m",
             )
             tree = {node: tuple(path) for node, path in paths.items()}
             self._route_trees[key] = tree
+            self._route_dists[key] = distances
+        if self.choice_noise_m > 0 and destination in tree:
+            return self._sample_route(prefs, start, destination)
         path = tree.get(destination)
         if path is None and prefs.route_knowledge < 1.0:
             # A visitor's restricted knowledge must never strand them: the
             # full graph answers for this origin-destination pair.
             return self.find_route(replace(prefs, route_knowledge=1.0), start, destination)
         return list(path) if path is not None else None
+
+    def _sample_route(self, prefs: RoutePreferences, start: str,
+                      destination: str) -> list[str] | None:
+        """Bounded-rational route: a softmax over the options at each junction.
+
+        The local-choice mechanism of Wozniak & Dziecielski (2023) adapted to
+        a graph: at every junction the walker weighs each passable outgoing
+        lane by its perceived cost plus the remaining distance-to-destination,
+        so it sometimes takes a slightly worse lane and recovers later.
+        ``choice_noise_m`` is the logit scale in metres; it is drawn from the
+        model's seeded RNG, so a run stays reproducible. Falls back to the
+        least-cost path when the sampled walk cannot reach the destination.
+        """
+        graph = self.weighted_graph_for(prefs)
+        dist = self._route_dists[(prefs, start)]
+        node, path, seen = start, [start], {start}
+        while node != destination and len(path) <= len(dist) + 5:
+            options = []
+            for neighbour, data in graph[node].items():
+                if neighbour in seen:
+                    continue
+                downstream = dist.get(neighbour)
+                if downstream is None or downstream == float("inf"):
+                    continue
+                options.append(
+                    (float(data["perceived_cost_m"]) + float(downstream), neighbour))
+            if not options:
+                break
+            best = min(cost for cost, _ in options)
+            weights = [math.exp(-(cost - best) / self.choice_noise_m)
+                       for cost, _ in options]
+            draw = float(self.random.random()) * sum(weights)
+            acc = 0.0
+            node = options[-1][1]
+            for (cost, neighbour), weight in zip(options, weights):
+                acc += weight
+                if draw <= acc:
+                    node = neighbour
+                    break
+            seen.add(node)
+            path.append(node)
+        if path[-1] != destination:
+            fallback = self._route_trees[(prefs, start)].get(destination)
+            return list(fallback) if fallback is not None else None
+        return path
 
     def segment_polyline(self, u: str, v: str) -> Polyline:
         """Drawn geometry of segment ``u -> v`` (built once at construction)."""

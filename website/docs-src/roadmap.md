@@ -79,10 +79,12 @@ thesis's evidence level most per unit of effort._
    emergent crowding (`emergent_crowding=True`) for the crowd case, since
    the network has no base crowding. Each must be reported as on/off, not
    silently enabled.
-4. **Bounded-rational route choice** (`later`): routing is currently
-   perfect-knowledge; a logit choice over a few near-shortest alternatives
-   (or perception noise) would match pedestrian behaviour better and give
-   the route-choice figures something to show.
+4. **Bounded-rational route choice** (`done, opt-in`): `choice_noise_m`
+   (default 0 = perfect knowledge) makes each junction choice a softmax over
+   the outgoing lanes' remaining perceived cost - see
+   `notes/impl_bounded_choice.md`. The paper's stuck-turn-back rule is
+   deliberately not ported (documented there: a graph walker only strands
+   when no route exists at all).
 5. **Crossing and junction delay** (`later`): crossings have no mechanism
     today - a signal/wait penalty at major junctions is a small, defensible
    addition once counts exist.
