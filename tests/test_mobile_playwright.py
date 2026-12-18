@@ -397,24 +397,11 @@ def test_satellite_split_pane_closes_by_tap(browser, server_url):
             # 3D Earth is the primary mode: the pane always opens in it
             # (the source button cycles alternatives for the session).
             assert page.evaluate("satSource") == "3d", (name, page.evaluate("satSource"))
-            # No inset on phones: the sheet's Layers fold carries the only
-            # satellite control (the panel's own button in landscape).
-            assert not page.is_visible("#miniMapWrap"), name
-            if name == "landscape844":
-                page.tap("#panelToggle")
-                page.wait_for_function(
-                    "!document.body.classList.contains('panel-collapsed')", timeout=10000)
-            else:
-                page.evaluate("setSheetSnap('half')")
-                page.wait_for_timeout(200)
-            page.tap("#layersBlock summary")
-            page.wait_for_timeout(150)
-            # Tapping below the fold can scroll the window even with
-            # overflow:hidden on the body; put the viewport back.
-            page.evaluate("window.scrollTo(0, 0)")
-            page.tap("#satToggle")
+            # The satellite inset is on from the start at every size; the
+            # inset's expand control opens the side-by-side view.
+            assert page.is_visible("#miniMapWrap"), name
+            page.tap("#miniExpand")
             page.wait_for_function("document.body.classList.contains('splitView')", timeout=10000)
-            page.evaluate("window.scrollTo(0, 0)")
             page.wait_for_timeout(600)
             assert page.is_visible("#satPane"), name
             assert not page.is_visible("#miniMapWrap"), name
@@ -423,8 +410,15 @@ def test_satellite_split_pane_closes_by_tap(browser, server_url):
             page.tap("#satPaneClose", timeout=8000)
             page.wait_for_function("!document.body.classList.contains('splitView')", timeout=10000)
             assert not page.is_visible("#satPane"), name
+            assert page.is_visible("#miniMapWrap"), name
+            # The Layers entry is what hides the inset now.
+            page.evaluate("document.getElementById('satToggle').click()")
+            page.wait_for_function("!document.body.classList.contains('sat-open')", timeout=10000)
             assert not page.is_visible("#miniMapWrap"), name
             assert page.get_attribute("#satToggle", "aria-pressed") == "false", name
+            page.evaluate("document.getElementById('satToggle').click()")
+            page.wait_for_function("document.body.classList.contains('sat-open')", timeout=10000)
+            assert page.is_visible("#miniMapWrap"), name
         finally:
             context.close()
 

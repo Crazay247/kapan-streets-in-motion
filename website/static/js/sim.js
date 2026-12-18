@@ -6279,10 +6279,12 @@ function layoutPhoneBar(){
     if (stats && aside && stats.parentElement !== aside) {
       aside.insertBefore(stats, $("sheetHandle")?.nextSibling || null);
     }
-    // The behaviour editor belongs with People, not in More.
+    // The behaviour editor sits with People (moved here from More): a
+    // wordmark under the fold's title, not a chip in a row of its own.
     if (agents && people) {
       const sum = people.querySelector("summary");
-      agents.textContent = "Edit agent behaviour";
+      agents.innerHTML = '<span class="agBig">Agents</span>' +
+        '<span class="agSub">Edit behaviour <span aria-hidden="true">→</span></span>';
       if (sum && agents.previousElementSibling !== sum) sum.after(agents);
     }
     if (sheetLabel) sheetLabel.textContent = "People & layers";
@@ -6318,26 +6320,20 @@ for (const id of ["viewOrbit", "viewTop", "viewStreet", "viewFollow"]) {
   });
 }
 $("satToggle")?.addEventListener("click", () => {
+  // The inset is on from the start at every size; this entry turns it off.
   const st = $("satToggle");
-  if (isPhoneLayout()) {
-    setSplitView(!document.body.classList.contains("splitView"));
-  } else {
-    const open = document.body.classList.toggle("sat-open");
-    if (st) st.setAttribute("aria-pressed", String(open));
-    mountCesiumHost();
-    markDirty();
-  }
-  closeMenus();
-});
-// The satellite inset is part of the map by default again on desktop and
-// tablet; the Layers entry still hides it. Phones never show the inset -
-// there the same entry opens the side-by-side view instead.
-if (!isPhoneLayout()) {
-  document.body.classList.add("sat-open");
-  $("satToggle")?.setAttribute("aria-pressed", "true");
+  const open = document.body.classList.toggle("sat-open");
+  if (st) st.setAttribute("aria-pressed", String(open));
   mountCesiumHost();
   markDirty();
-}
+  closeMenus();
+});
+// The satellite inset starts visible (phones too); tapping it still opens
+// the side-by-side comparison, and the Layers entry hides it.
+document.body.classList.add("sat-open");
+$("satToggle")?.setAttribute("aria-pressed", "true");
+mountCesiumHost();
+markDirty();
 function perfAutoDetect(){
   const hc = navigator.hardwareConcurrency || 8;
   return hc <= 4 || (navigator.deviceMemory && navigator.deviceMemory <= 4);

@@ -94,9 +94,15 @@
   .case .ct b{display:block;font-size:11.2px;line-height:1.24;font-weight:650}
   .cShort{display:none}
   /* The phone layout moves the cases into the dock (layoutPhoneBar): there
-     they are compact chips without numbers, and the short label shows. */
-  .transport .cases{display:flex;gap:4px}
-  .transport .case{width:auto;min-height:var(--tap);padding:0 8px;gap:5px}
+     they are one segmented container - no per-button borders - with the short
+     label showing. */
+  .transport .cases{display:flex;gap:2px;padding:2px;background:var(--panel);
+    border:1px solid var(--line-2);border-radius:13px}
+  .transport .case{width:auto;min-height:var(--tap);padding:0 8px;gap:5px;
+    border:0;border-radius:10px;background:transparent;box-shadow:none}
+  .transport .case:hover{background:var(--chip);box-shadow:none;transform:none}
+  .transport .case.active{background:var(--ink);color:#fff;box-shadow:none}
+  .transport .case.active:hover{background:#22211d}
   .transport .case .no{display:none}
   .transport .case .cFull{display:none}
   .transport .case .cShort{display:inline}
@@ -925,18 +931,28 @@
     /* App shell: a proper header bar (full width, solid, square) over a
        full-bleed stage; brand truncates, badge is a short pill. */
     header{position:absolute;top:0;left:0;right:0;z-index:30;
-      flex-wrap:nowrap;min-height:52px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;
-      gap:6px;border:0;border-bottom:1px solid var(--line);border-radius:0;
+      flex-wrap:nowrap;min-height:52px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;
+      gap:5px;border:0;border-bottom:1px solid var(--line);border-radius:0;
       background:var(--panel);backdrop-filter:none;box-shadow:none}
-    header .brand{flex:1 1 auto;min-width:0;gap:6px}
+    header .brand{flex:1 1 auto;min-width:0;gap:7px}
     header h1{font-size:0;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     header h1::before{content:"Kapan";font-size:11px}
-    header .docsLink{flex:none;font-size:0;padding:0 10px;min-width:var(--tap);min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center;margin-left:0}
+    /* One family of quiet pills: a soft amber tag, a ghost docs icon and a
+       chip clock with tabular numbers. */
+    header .docsLink{flex:none;font-size:0;padding:0;min-width:var(--tap);min-height:var(--tap);
+      display:inline-flex;align-items:center;justify-content:center;margin-left:0;
+      border:0;background:none;box-shadow:none}
+    header .docsLink svg{width:18px;height:18px}
     header .panelToggle{display:none}
-    header .demoBadge{flex:none;font-size:0;padding:0 8px;white-space:nowrap;min-height:var(--tap);display:inline-flex;align-items:center}
-    header .demoBadge::after{content:"Demo · priors";font-size:10px}
-    header .clock{flex:none;font-size:10px;padding:5px 8px;gap:5px}
-    header .clock b{min-width:0}
+    header .demoBadge{flex:none;font-size:0;padding:0 9px;white-space:nowrap;min-height:var(--tap);
+      display:inline-flex;align-items:center;border-radius:999px;
+      background:rgba(230,159,0,.14);border:1px solid rgba(191,128,0,.28);box-shadow:none}
+    header .demoBadge::after{content:"Demo · priors";font-size:9.5px;font-weight:750;
+      letter-spacing:.02em;color:#7a5200}
+    header .clock{flex:none;font-size:10px;padding:0 10px;min-height:var(--tap);gap:6px;
+      border-radius:999px;background:var(--chip);border:1px solid var(--line);
+      box-shadow:none;font-variant-numeric:tabular-nums}
+    header .clock b{min-width:0;font-weight:700}
     /* Phones: the run-state pill is desktop-only. In the compact phone
        header it forces a third row that collides with the stats chip; the
        start banner, the completion card and the LED carry the state here. */
@@ -968,9 +984,10 @@
     #figureBtn{display:none}
     .northArrow{top:calc(env(safe-area-inset-top,0px) + 160px);right:8px}
     :root{--miniH:104px}
-    /* No inset on phones: the same control opens the side-by-side view. */
-    body.sat-open .miniMapWrap{display:none}
+    /* The inset is on from the start (Layers hides it); tapping it opens
+       the side-by-side view. It steps aside while the sheet is expanded. */
     .miniMapWrap{bottom:124px;right:8px}
+    body.sheet-half .miniMapWrap,body.sheet-full .miniMapWrap{display:none}
     .scaleBar{top:auto;bottom:calc(var(--dockH,57px) + 10px + var(--menuH,0px));left:auto;right:12px}
     body.splitView .miniMapWrap{display:none}
     /* Satellite split on a portrait phone stacks vertically (sim on top,
@@ -1088,11 +1105,18 @@
     .sheetHandle .sheetLabel{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* The stats own the right end of the row now, so the action word goes. */
     .sheetHandle .sheetBtn{display:none}
-    /* The behaviour editor sits with People (moved here from More). */
-    #agentsBtn{display:flex;align-items:center;margin:2px 0 8px auto;min-height:var(--tap);
-      padding:0 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--panel);
-      font:inherit;font-size:11px;font-weight:650;color:var(--ink-soft);cursor:pointer}
-    #agentsBtn:hover{background:var(--chip);color:var(--ink)}
+    /* The behaviour editor sits with People (moved here from More): a
+       wordmark under the fold's title, not a chip in a row of its own. */
+    #agentsBtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+      margin:0 0 10px;padding:4px 0 2px;min-height:var(--tap);
+      border:0;background:none;font:inherit;cursor:pointer;text-align:left}
+    #agentsBtn .agBig{font-size:26px;font-weight:850;letter-spacing:.01em;line-height:1;
+      text-transform:uppercase;color:var(--ink);border-bottom:3px solid var(--brick);
+      padding-bottom:3px;transition:color .16s}
+    #agentsBtn .agSub{font-size:8.5px;font-weight:750;letter-spacing:.2em;
+      text-transform:uppercase;color:var(--muted)}
+    #agentsBtn:hover .agBig{color:var(--brick)}
+    #peopleBlock .legendHead{margin-top:6px}
     /* The offline notice clears the dock + the peek sheet. */
     #offlineBar{bottom:calc(var(--dockH,57px) + 64px);left:8px;right:8px}
     #sidebarBody{flex:1;min-height:0;overflow-y:auto;padding:10px 14px calc(14px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
@@ -1129,7 +1153,6 @@
     body.cam-open #viewOrbit,body.cam-open #viewTop,body.cam-open #viewStreet,body.cam-open #viewFollow{display:block}
     .northArrow{top:calc(env(safe-area-inset-top,0px) + 64px);right:8px}
     :root{--miniH:120px}
-    body.sat-open .miniMapWrap{display:none}
     .miniMapWrap{bottom:76px;right:8px}
     /* Landscape keeps side-by-side panes (each ~half of a wide screen),
        but the close button drops below the floating header pill and the
