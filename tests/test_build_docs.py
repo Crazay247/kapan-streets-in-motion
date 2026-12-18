@@ -838,6 +838,13 @@ def test_reliability_view_markers():
         assert token in sim_html, token
 
 
+def test_export_and_print_markers():
+    sim_html = _sim_sources()
+    for token in ("downloadSvg", "downloadCanvas", "exportChartsCsv",
+                  "@media print", "printHidden"):
+        assert token in sim_html, token
+
+
 def test_charts_controls_are_real_only():
     # Scenario, profile and lane typology are the only controls with data
     # behind them; experiment / run / time-interval selectors are not shipped.

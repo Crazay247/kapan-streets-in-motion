@@ -13,7 +13,7 @@
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to 3D view</button>
-<header>
+<header class="printHidden">
   <div class="brand"><span class="mark" aria-hidden="true"></span><h1>Kapan <span>·</span> Streets in Motion</h1></div>
   <a class="demoBadge" href="/docs/simulation-guide/" aria-label="Demonstration model: priors, not measured behaviour">Demonstration model: priors, not measured behaviour</a>
   <button type="button" class="panelToggle" id="panelToggle" aria-expanded="true" aria-controls="sidebar">Panel</button>
@@ -23,7 +23,7 @@
 </header>
 
 <main>
-  <aside id="sidebar">
+  <aside id="sidebar" class="printHidden">
     <button type="button" class="sheetHandle" id="sheetHandle" aria-expanded="false" aria-controls="sidebarBody">
       <span class="grip" aria-hidden="true"></span>
       <span class="sheetLabel">Cases, people &amp; results</span>
@@ -123,7 +123,7 @@
           <div><dt>Updated</dt><dd id="anUpdated">–</dd></div>
         </dl>
       </div>
-      <div class="analysisControls" id="analysisControls">
+      <div class="analysisControls printHidden" id="analysisControls">
         <label class="ctrl">Scenario
           <select id="ctrlScenario" aria-label="Scenario"></select>
         </label>
@@ -140,7 +140,7 @@
         </label>
         <p class="ctrlNote" id="controlsNote">Experiment, run and time-window selectors are not shown: the app keeps one live run per session, with no stored runs or per-minute series to choose from.</p>
       </div>
-      <div class="analysisNav" id="analysisNav" role="tablist" aria-label="Analysis views">
+      <div class="analysisNav printHidden" id="analysisNav" role="tablist" aria-label="Analysis views">
         <button type="button" role="tab" id="navOverview" data-view="overview" aria-selected="true" aria-controls="view-overview">Overview</button>
         <button type="button" role="tab" id="navMovement" data-view="movement" aria-selected="false" aria-controls="view-movement" tabindex="-1">Movement</button>
         <button type="button" role="tab" id="navMorphology" data-view="morphology" aria-selected="false" aria-controls="view-morphology" tabindex="-1">Morphology</button>
@@ -166,6 +166,7 @@
                 <canvas id="heatChart" width="640" height="600" role="img" aria-label="Grid heat map of lane usage inside the study boundary, from the running simulation"></canvas>
                 <div class="chartKey heatKey" aria-hidden="true"><span class="kHeatFew"><i></i>few walks</span><span class="kHeatMany"><i></i>many walks</span></div>
                 <p class="heatStats" id="heatStats">top 10% of lanes carry 0% of all walking · Gini 0.00</p>
+                <button type="button" class="chartExport" id="exportHeatBtn" aria-disabled="true">Export PNG</button>
               </div>
             </section>
             <section class="profileCharts" aria-labelledby="profileChartsTitle">
@@ -204,6 +205,7 @@
             <div id="spCentrality"></div>
             <div id="spBottlenecks"></div>
           </div>
+          <p class="viewFoot"><button type="button" class="chartExport" id="exportFlowBtn" aria-disabled="true">Export flow SVG</button></p>
         </section>
         <section role="tabpanel" id="view-comparison" aria-labelledby="navComparison" hidden>
           <div class="viewGrid">
@@ -222,7 +224,7 @@
         </section>
       </div>
     </section>
-    <div class="dock" role="group" aria-label="Simulation controls">
+    <div class="dock printHidden" role="group" aria-label="Simulation controls">
       <div class="transport">
         <button class="primary" id="playBtn" type="button" title="Play or pause (Space or P)" aria-label="Play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg></button>
         <button id="resetBtn" type="button" title="Restart the selected case">Reset</button>
@@ -266,13 +268,14 @@
         <div class="stat" id="statStranded"><div class="k">Stranded</div><div class="v" id="stStranded">–</div></div>
         <div class="stat"><div class="k">Mean walk</div><div class="v" id="stMean">–</div></div>
       </div>
-      <div class="viewTabs" role="tablist" aria-label="Stage view">
+      <div class="viewTabs printHidden" role="tablist" aria-label="Stage view">
         <button type="button" id="tabMap" role="tab" aria-selected="true" aria-controls="stage">Map</button>
         <button type="button" id="tabCharts" role="tab" aria-selected="false" aria-controls="chartsPane">Charts</button>
       </div>
     </div>
   </section>
 </main>
+<div id="chartToast" role="status" aria-live="polite" hidden></div>
 <script src="/static/vendor/three.min.js"></script>
 <div class="agentMenuBackdrop" id="agentMenuBackdrop" hidden>
   <div class="agentMenu" role="dialog" aria-modal="true" aria-labelledby="agentMenuTitle">

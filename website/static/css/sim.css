@@ -476,6 +476,28 @@
     border-bottom:1px solid var(--line);font-size:10px;font-variant-numeric:tabular-nums}
   .spRank li:last-child{border-bottom:0}
   .spRank .spName{color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* Chart exports: a quiet button per source, disabled until the source has data. */
+  .chartExport{min-height:26px;margin-top:8px;padding:0 10px;border-radius:999px;border:1px solid var(--line-2);
+    background:var(--panel);color:var(--muted);font:inherit;font-size:9.5px;font-weight:650;cursor:pointer}
+  .chartExport:hover{background:var(--chip);color:var(--ink)}
+  .chartExport[aria-disabled="true"]{opacity:.45;cursor:default}
+  #chartToast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:420;
+    background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 14px;font-size:11px;
+    box-shadow:var(--shadow-sm);pointer-events:none}
+  #chartToast[hidden]{display:none}
+  @media print{
+    /* Paper is the chart, not the app: chrome and controls out, white
+       surfaces in, and every card keeps its caption and source line. */
+    .printHidden, .chartExport, #chartToast{display:none !important}
+    body{background:#fff !important;color:#000 !important}
+    .chartsPane{height:auto !important;overflow:visible !important;border:0 !important;
+      background:#fff !important;box-shadow:none !important}
+    .chartCard, .anBlock, .analysisViews, .viewGrid, .analysisHeader, .routeMini{
+      background:#fff !important;box-shadow:none !important;border-color:#bbb !important}
+    .viewGrid{grid-template-columns:1fr !important}
+    .cardFoot, .cardNote, .anSub{color:#333 !important}
+    .statusChip{border:1px solid #666 !important;color:#000 !important;background:#fff !important}
+  }
   /* Analysis: the live run's numbers, the same definitions as the R pipeline. */
   .analysisCards{grid-column:1 / -1;margin:0;padding:12px 14px;border:1px solid var(--line);
     border-radius:16px;background:var(--panel);box-shadow:var(--shadow-sm)}

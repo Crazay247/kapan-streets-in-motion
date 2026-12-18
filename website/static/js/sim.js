@@ -3035,9 +3035,43 @@ function renderAnalysis(force = false) {
     })
     .finally(() => { anState.busy = false; });
 }
-function anExportCsv() {
-  const a = anState.data;
-  if (!a) return;
+// Exports: one Blob path shared by the CSV and SVG downloads, one data URL
+// for the heat canvas. A source with no data is refused with a short status
+// message, never exported as a blank file.
+function chartToast(msg){
+  const el = $("chartToast");
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(chartToast._t);
+  chartToast._t = setTimeout(() => { el.hidden = true; }, 2200);
+}
+function downloadBlob(url, name){
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+function downloadCsv(rows, name){
+  const csv = rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
+  downloadBlob(url, name);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function downloadSvg(svg, name){
+  if (!svg || !svg.childElementCount) { chartToast("Nothing to export yet"); return; }
+  const xml = new XMLSerializer().serializeToString(svg);
+  const url = URL.createObjectURL(new Blob([xml], {type: "image/svg+xml"}));
+  downloadBlob(url, name.endsWith(".svg") ? name : name + ".svg");
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function downloadCanvas(canvas, name){
+  if (!canvas || !canvas.width || !canvas.height) { chartToast("Nothing to export yet"); return; }
+  downloadBlob(canvas.toDataURL("image/png"), name.endsWith(".png") ? name : name + ".png");
+}
+function analysisCsvRows(a){
   const rows = [["section", "key", "value"]];
   const push = (s, k, v) => rows.push([s, k, v]);
   push("run", "scenario", a.scenario);
@@ -3066,17 +3100,44 @@ function anExportCsv() {
   }
   push("labels", "data", a.labels.data);
   push("labels", "note", a.labels.note);
-  const csv = rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-  const url = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `kapan-analysis-${a.scenario}-t${Math.round(a.minute)}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return rows;
 }
-$("anExport")?.addEventListener("click", anExportCsv);
+function anExportCsv() {
+  const a = anState.data;
+  if (!a) return;
+  downloadCsv(analysisCsvRows(a), `kapan-analysis-${a.scenario}-t${Math.round(a.minute)}.csv`);
+}
+function exportChartsCsv() {
+  const a = anState.data;
+  if (!a) { chartToast("Nothing to export yet"); return; }
+  const rows = analysisCsvRows(a);
+  const push = (s, k, v) => rows.push([s, k, v]);
+  // Overview: the live headline numbers, the same ones the Overview cards show.
+  const st = (snapshot && snapshot.stats) || {};
+  push("overview", "minute", snapshot ? snapshot.minute : "");
+  push("overview", "walking", st.active);
+  push("overview", "arrived", st.arrived);
+  push("overview", "stranded", st.stranded);
+  push("overview", "mean_walk_min", st.mean_travel_min);
+  // Movement: the histogram bins the view draws.
+  for (const key of ["travel", "speed"]) {
+    const h = a.movement[key] || {};
+    (h.bins || []).forEach((b, i) => push(`movement_${key}`, `${b}-${h.bins[i + 1] ?? ""}`, h.counts[i]));
+  }
+  // Spatial: how much of the network the flow map covers.
+  push("spatial", "lanes_used", a.spatial.lanes_used);
+  push("spatial", "lanes", a.spatial.lanes);
+  downloadCsv(rows, `kapan-charts-${a.scenario}-t${Math.round(a.minute)}.csv`);
+}
+$("anExport")?.addEventListener("click", exportChartsCsv);
+$("exportHeatBtn")?.addEventListener("click", () => {
+  if (heatMax() <= 0) { chartToast("No walks to export yet"); return; }
+  downloadCanvas($("heatChart"), "kapan-heat");
+});
+$("exportFlowBtn")?.addEventListener("click", () => {
+  if (!spState.used) { chartToast("No walks to export yet"); return; }
+  downloadSvg(document.querySelector("#spFlow svg"), "kapan-lane-flow");
+});
 
 // ---------------------------------------------------------------------------
 // Path heat: where walkers actually went, as a warm ramp on the 2D map and a
@@ -3123,6 +3184,8 @@ function renderHeat(){
     $("heatStats").textContent =
       `top 10% of lanes carry ${Math.round(top10 * 100)}% of all walking · Gini ${gini.toFixed(2)}`;
   }
+  const heatBtn = $("exportHeatBtn");
+  if (heatBtn) heatBtn.setAttribute("aria-disabled", String(!total));
   window.__heatDebug = {max, total, top10: +top10.toFixed(4), gini: +gini.toFixed(4)};
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cw = canvas.clientWidth || 320, ch = canvas.clientHeight || 150;
@@ -3235,6 +3298,9 @@ function renderSpatialFlow(force = false){
     return `<path class="spLane g${cls}" data-load="${v}" data-kind="${esc((o.e && o.e.kind) || "lane")}" d="${poly(o.pts)}">` +
       `<title>${esc(edgeLabel(o.i))}: ${v} walkers</title></path>`;
   }).join("");
+  spState.used = used.length;
+  const flowBtn = $("exportFlowBtn");
+  if (flowBtn) flowBtn.setAttribute("aria-disabled", String(!maxLoad));
   const barM = spNiceBar(sc), barW = barM * sc, barY = H - 8;
   host.innerHTML = cardHead({
     no: "SPATIAL / 01", title: "Lane flow",
