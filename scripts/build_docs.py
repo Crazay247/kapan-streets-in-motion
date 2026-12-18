@@ -306,11 +306,14 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
 /* Layout additions only (Learn-hub navigation), in the document's own
    visual language: grouped sidebar, a page filter and a hamburger on the
    Menu toggle. Typography and colours stay as they were. */
-nav.sidebar li.group + li.group { margin-top: 18px; }
+nav.sidebar li.group + li.group { margin-top: 12px; }
 nav.sidebar li.group > h2 { margin: 0 0 6px; padding: 0 10px; font-family: var(--serif);
-  font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  font-size: 12.5px; font-weight: 600; letter-spacing: .03em; text-transform: none;
   color: var(--muted); }
 nav.sidebar li.group ul { margin: 0; }
+nav.sidebar a { padding: 5px 10px; line-height: 1.35; }
+nav.sidebar a[aria-current="page"] { border-left-width: 2px; border-radius: 0;
+  background: transparent; }
 .docsFilter { display: block; margin: 0 0 14px; }
 .docsFilter input { width: 100%; min-height: 38px; border: 1px solid var(--line-2);
   border-radius: 8px; padding: 0 10px; font-family: var(--serif); font-size: 15px;

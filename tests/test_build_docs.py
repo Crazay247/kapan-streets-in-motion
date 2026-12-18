@@ -424,6 +424,22 @@ def test_docs_mobile_nav_and_foundations(tmp_path):
         assert token in html, token
 
 
+def test_docs_sidebar_has_compact_academic_hierarchy(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(tmp_path)
+    module.build_docs(
+        repo_root=repo, vault=str(vault), workspace=str(workspace), out_dir=out
+    )
+    html = (out / "index.html").read_text(encoding="utf-8")
+    for token in (
+        "line-height: 1.35",
+        "margin-top: 12px",
+        "border-radius: 0",
+        "text-transform: none",
+    ):
+        assert token in html, token
+
+
 def test_sim_assets_are_split_files():
     static = REPO_ROOT / "website" / "static"
     index = (static / "index.html").read_text(encoding="utf-8")
