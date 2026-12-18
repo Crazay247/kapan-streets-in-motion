@@ -951,7 +951,8 @@ def test_analysis_view_markers():
     # now live in the seven Charts views; Reliability is their honesty home.
     sim_html = _sim_sources()
     for token in ("rlStatement", "renderAnalysis", "exportChartsCsv",
-                  "/api/analysis", "not observed pedestrian behaviour"):
+                  "/api/analysis", "not observed pedestrian behaviour",
+                  "Lane overlap"):
         assert token in sim_html, token
 
 

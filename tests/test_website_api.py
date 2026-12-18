@@ -440,6 +440,14 @@ def test_analysis_endpoint_reports_the_live_run(client):
     assert rho is None or -1 <= rho <= 1
     assert a["compare"]["previous"]["scenario"] == "day"
     assert a["spatial"]["lanes_used"] >= 1
+    lanes = a["compare"]["lanes"]
+    n_edges = len(client.get("/api/meta").json()["edges"])
+    assert len(lanes["baseline"]) == len(lanes["current"]) == n_edges
+    assert sum(lanes["baseline"]) > 0 and sum(lanes["current"]) > 0
+    assert 0 <= lanes["jaccard"] <= 1
+    assert lanes["used_both"] >= 1
+    rho = lanes["spearman"]["rho"]
+    assert rho is None or -1 <= rho <= 1
     # Read-only: asking for the analysis never advances the run.
     before = client.get("/api/state").json()["minute"]
     client.get("/api/analysis")

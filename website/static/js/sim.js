@@ -5956,6 +5956,40 @@ function anPaintView(name, payload){
       `<p class="anLine">Baseline: ${esc(p.scenario)} seed ${p.seed} · ${p.arrived} arrived · mean ${fmt(p.mean_travel_min, 2)} min</p>` +
       `<p class="anLine">Current: ${esc(n.scenario)} seed ${n.seed} · ${n.arrived} arrived · mean ${fmt(n.mean_travel_min, 2)} min</p>` +
       `<p class="anSub">A square is a run, not a judgement: no change is coloured good or bad.</p>`;
+    // Lane overlap: each dot is one lane, its position the two runs' entries.
+    // Colour is categorical (shared / baseline-only / current-only), not a
+    // judgement.
+    const lanes = c.lanes;
+    if (lanes && Array.isArray(lanes.baseline) && lanes.baseline.length) {
+      const W = AN_W, H = 240, pad = 36;
+      const maxL = Math.max(1, ...lanes.baseline, ...lanes.current);
+      const X = v => pad + (v / maxL) * (W - 2 * pad - 10);
+      const Y = v => H - pad - (v / maxL) * (H - 2 * pad);
+      let dots = "";
+      for (let i = 0; i < lanes.baseline.length; i++) {
+        const a = lanes.baseline[i], b = lanes.current[i];
+        if (!a && !b) continue;
+        const tone = a > 0 && b > 0 ? "#009E73" : a > 0 ? "#0072B2" : "#D55E00";
+        dots += `<circle cx="${X(a).toFixed(1)}" cy="${Y(b).toFixed(1)}" r="2.6" style="fill:${tone}" opacity=".75"><title>lane ${i + 1}: baseline ${a} - current ${b}</title></circle>`;
+      }
+      const sp = lanes.spearman || {};
+      chart.innerHTML += cardHead({
+        no: "COMPARISON / 03", title: "Lane overlap",
+        note: "Each dot is one lane: baseline entries on x, current entries on y. Dots on the dashed diagonal were used equally in both runs.",
+        source: "Mesa simulation output", unit: "walker entries",
+      }) +
+        `<svg class="anChart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lane overlap scatter between the baseline and the current run">` +
+        `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(maxL)}" y2="${Y(maxL)}" style="stroke:var(--line-2);stroke-dasharray:4 4"/>` +
+        `<line x1="${pad}" y1="${H - pad}" x2="${W - pad - 10}" y2="${H - pad}" style="stroke:var(--line)"/>` +
+        `<line x1="${pad}" y1="${pad - 12}" x2="${pad}" y2="${H - pad}" style="stroke:var(--line)"/>` +
+        dots +
+        `<text x="${W - pad}" y="${H - 12}" text-anchor="end" style="font-size:11px;fill:var(--muted)">baseline entries →</text>` +
+        `<text x="4" y="${pad - 16}" style="font-size:11px;fill:var(--muted)">current ↑</text>` +
+        `</svg>` +
+        `<p class="anLine">${lanes.used_both} lanes used by both · ${lanes.baseline_only} baseline only · ` +
+        `${lanes.current_only} current only · Jaccard ${lanes.jaccard ?? "–"} · ρ ${sp.rho ?? "–"}</p>` +
+        `<p class="anSub">Green: both runs · blue: baseline only · orange: current only. Rank correlation over lanes: ${sp.rho ?? "–"} (n = ${sp.n ?? 0}).</p>`;
+    }
   }
   if (name === "reliability") {
     const rel = payload.reliability || {};

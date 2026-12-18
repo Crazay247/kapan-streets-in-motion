@@ -1505,6 +1505,29 @@ def _analysis_payload(state: _State, model: KapanModel) -> dict:
                 for key in ("arrived", "mean_travel_min", "minute")
             },
         }
+        # Lane overlap: how much the two runs walk the same lanes. Jaccard
+        # counts lanes (shared / union), the rank correlation says whether
+        # the busy lanes are busy in both, and the raw loads feed the chart.
+        base = prev.get("loads")
+        if base and len(base) == len(EDGES) and not edges.empty:
+            current_by_key = {
+                (row["u"], row["v"]): int(row["count"]) for _, row in edges.iterrows()
+            }
+            cur = [
+                current_by_key.get(
+                    (e["u"], e["v"]) if e["u"] <= e["v"] else (e["v"], e["u"]), 0)
+                for e in EDGES
+            ]
+            both = sum(1 for a, b in zip(base, cur) if a > 0 and b > 0)
+            base_only = sum(1 for a, b in zip(base, cur) if a > 0 and b == 0)
+            cur_only = sum(1 for a, b in zip(base, cur) if b > 0 and a == 0)
+            union = both + base_only + cur_only
+            compare["lanes"] = {
+                "baseline": base, "current": cur,
+                "used_both": both, "baseline_only": base_only, "current_only": cur_only,
+                "jaccard": round(both / union, 4) if union else None,
+                "spearman": _spearman(base, cur),
+            }
     top_density = []
     if not edges.empty:
         for _, row in edges.sort_values("mean_density_per_m2", ascending=False).head(8).iterrows():
