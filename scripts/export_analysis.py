@@ -123,7 +123,8 @@ def run_scenario(key: str, seeds: list[int], trips: list[tuple[str, str]],
     if model_key not in SCENARIOS:
         raise SystemExit(f"Unknown scenario {key!r}. Known: {', '.join(SCENARIOS)}")
     scenario = SCENARIOS[model_key]
-    out: dict[str, list[pd.DataFrame]] = {"trips": [], "timeseries": [], "edges": [], "trajectories": []}
+    out: dict[str, list[pd.DataFrame]] = {"trips": [], "timeseries": [], "edges": [],
+                                           "trajectories": [], "headings": []}
     for seed in seeds:
         # A fresh network per seed: the model mutates edge attributes
         # (lighting, crowding, closures) during a run and seeds must not
@@ -148,6 +149,8 @@ def run_scenario(key: str, seeds: list[int], trips: list[tuple[str, str]],
         out["edges"].append(
             model.edge_counts().assign(run_id=run_id, scenario_id=key, seed=seed,
                                        run_minutes=round(model.clock_min, 3)))
+        out["headings"].append(
+            model.heading_stats().assign(run_id=run_id, scenario_id=key, seed=seed))
         if record:
             out["trajectories"].append(
                 model.trajectory_table().assign(run_id=run_id, scenario_id=key, seed=seed))
@@ -181,7 +184,8 @@ def main(argv: list[str] | None = None) -> int:
         origin_mask=nodes["core"].astype(bool).to_numpy(),
     )
 
-    frames = {"trips": [], "timeseries": [], "edges": [], "trajectories": [], "summary": []}
+    frames = {"trips": [], "timeseries": [], "edges": [], "trajectories": [],
+              "headings": [], "summary": []}
     for key in scenarios:
         result = run_scenario(key, seeds, trips, args.trajectories)
         for name in frames:
