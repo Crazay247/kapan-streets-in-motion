@@ -5539,24 +5539,40 @@ if (sheetHandle) {
     else if (ev.key === "ArrowDown") { ev.preventDefault(); setSheetSnap(sheetSnap === "full" ? "half" : "peek"); }
     else if (ev.key === "Escape") { ev.preventDefault(); setSheetSnap("peek", true); }
   });
-  let dragStart = null;
+  let dragStart = null, dragLast = null;
   sheetHandle.addEventListener("pointerdown", ev => {
     if (!window.matchMedia("(max-width: 600px)").matches) return;
-    dragStart = {y: ev.clientY, h: sidebarEl.offsetHeight};
+    sheetDragMoved = false;
+    dragStart = {y: ev.clientY, h: sidebarEl.offsetHeight, t: performance.now()};
+    dragLast = {y: ev.clientY, t: dragStart.t};
     try { sheetHandle.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointers */ }
   });
   sheetHandle.addEventListener("pointermove", ev => {
     if (!dragStart) return;
     const h = clamp(dragStart.h + (dragStart.y - ev.clientY), 56, window.innerHeight - 160);
     if (Math.abs(ev.clientY - dragStart.y) > 6) sheetDragMoved = true;
+    dragLast = {y: ev.clientY, t: performance.now()};
     sidebarEl.style.height = h + "px";
     if (sidebarBody) sidebarBody.style.visibility = h > 90 ? "" : "hidden";
   });
+  // Snap by direction and speed, not by where the drag happened to end:
+  // one deliberate upward swipe opens the sheet fully, and a downward swipe
+  // steps back down (a flick from full dismisses in one gesture).
   const endSheetDrag = () => {
     if (!dragStart) return;
-    const h = sidebarEl.offsetHeight;
+    const now = performance.now();
+    const dy = dragStart.y - dragLast.y;                 // > 0 means swiped up
+    const speed = Math.abs(dy) / Math.max(1, now - dragStart.t);  // px per ms
+    const from = sheetSnap;
     dragStart = null;
-    setSheetSnap(h < 120 ? "peek" : h < window.innerHeight * 0.68 ? "half" : "full");
+    if (Math.abs(dy) < 32) { sidebarEl.style.height = ""; return; }  // a tap, not a swipe
+    if (dy > 0) {
+      setSheetSnap("full");
+    } else if (from === "full") {
+      setSheetSnap(speed > 0.5 || -dy > 150 ? "peek" : "half");
+    } else {
+      setSheetSnap("peek");
+    }
   };
   sheetHandle.addEventListener("pointerup", endSheetDrag);
   sheetHandle.addEventListener("pointercancel", endSheetDrag);
