@@ -1800,13 +1800,16 @@ function setSpeedIdx(i){
   try { localStorage.setItem("kapanSpeedIdx", String(speedIdx)); } catch (e) {}
 }
 const heldCodes = new Set();
+// Held keys of the 2D map, integrated per frame in flatIntegrate(): holding a
+// key glides, instead of stepping once per OS key repeat.
+const flatHeld = new Map();
 let shiftHeld = false;
 const CAMERA_CODES = new Set([
   "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown",
   "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE",
   "Equal", "Minus", "NumpadAdd", "NumpadSubtract",
 ]);
-function clearHeld(){ heldCodes.clear(); shiftHeld = false; }
+function clearHeld(){ heldCodes.clear(); flatHeld.clear(); shiftHeld = false; }
 window.addEventListener("blur", clearHeld);
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearHeld(); });
 document.addEventListener("keydown", ev => {
@@ -1894,6 +1897,7 @@ document.addEventListener("keydown", ev => {
 document.addEventListener("keyup", ev => {
   if (ev.key === "Shift" || !ev.shiftKey) shiftHeld = false;
   heldCodes.delete(ev.code);
+  flatHeld.delete(ev.code);
 });
 // Q/E tilt buttons: pointer press-and-hold glides via the same held-key
 // integration; a keyboard-activated click (detail 0) steps once.
@@ -4487,15 +4491,34 @@ function flatPan(dx, dy){
 }
 function flatKey(ev){
   const step = 64;
-  // WASD pans exactly like the arrow keys (the 3D fly keys, reused for 2D).
-  if (ev.code === "ArrowLeft" || ev.code === "KeyA") flatPan(step, 0);
-  else if (ev.code === "ArrowRight" || ev.code === "KeyD") flatPan(-step, 0);
-  else if (ev.code === "ArrowUp" || ev.code === "KeyW") flatPan(0, step);
-  else if (ev.code === "ArrowDown" || ev.code === "KeyS") flatPan(0, -step);
-  else if (ev.code === "Equal" || ev.code === "NumpadAdd") flatZoomAt(flat.w / 2, flat.h / 2, 1.2);
-  else if (ev.code === "Minus" || ev.code === "NumpadSubtract") flatZoomAt(flat.w / 2, flat.h / 2, 1 / 1.2);
-  else return false;
+  // The flat view's keys: arrows/WASD pan, +/- zoom, Shift+W/S zoom too.
+  let dx = 0, dy = 0;
+  if (ev.code === "ArrowLeft" || ev.code === "KeyA") dx = 1;
+  else if (ev.code === "ArrowRight" || ev.code === "KeyD") dx = -1;
+  else if (ev.code === "ArrowUp" || ev.code === "KeyW") dy = 1;
+  else if (ev.code === "ArrowDown" || ev.code === "KeyS") dy = -1;
+  const zoom = (ev.code === "Equal" || ev.code === "NumpadAdd") ? 1
+    : (ev.code === "Minus" || ev.code === "NumpadSubtract") ? -1
+    : ev.shiftKey && ev.code === "KeyW" ? 1
+    : ev.shiftKey && ev.code === "KeyS" ? -1 : 0;
+  if (zoom && (ev.code === "KeyW" || ev.code === "KeyS")) { dx = 0; dy = 0; }
+  if (!zoom && !dx && !dy) return false;
+  if (!ev.repeat) {
+    // A tap still nudges one visible step; holding glides in flatIntegrate.
+    if (zoom) flatZoomAt(flat.w / 2, flat.h / 2, zoom > 0 ? 1.12 : 1 / 1.12);
+    else flatPan(dx * step, dy * step);
+  }
+  flatHeld.set(ev.code, {dx, dy, zoom});
   return true;
+}
+// Held keys glide: frame-rate independent pan and zoom while a key is down.
+function flatIntegrate(dt){
+  if (!flatHeld.size) return;
+  let dx = 0, dy = 0, zoom = 0;
+  for (const act of flatHeld.values()) { dx += act.dx; dy += act.dy; zoom += act.zoom; }
+  const panPx = 360 * dt;   // px/s: held motion is faster than a single tap
+  if (dx || dy) flatPan(dx * panPx, dy * panPx);
+  if (zoom) flatZoomAt(flat.w / 2, flat.h / 2, Math.exp(zoom * 1.2 * dt));
 }
 // Glass pill helper shared by the legend and the model readout.
 function flatPill(ctx, x, y, w, h){
@@ -4909,6 +4932,7 @@ function tick(now){
   windTime.value = now / 1000;
   const dt = clamp((now - (lastFrame || now)) / 1000, 0.001, 0.1);
   lastFrame = now;
+  if (viewMode === "2d") flatIntegrate(dt);
   for (const [id, t] of targets) {
     const st = pathState.get(id);
     const d = displayed.get(id);

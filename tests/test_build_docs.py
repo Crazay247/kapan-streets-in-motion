@@ -841,13 +841,19 @@ def test_chart_card_and_status_markers():
 
 
 def test_wasd_pans_the_2d_map():
-    # The 3D fly keys double as 2D pan keys, so a 2D viewer keeps the same
-    # muscle memory as the arrows (the flat view freezes the 3D camera).
+    # The 3D fly keys double as 2D pan keys (the flat view freezes the 3D
+    # camera), Shift+W/S zoom, and held keys glide per frame rather than
+    # stepping once per OS key repeat.
     sim_html = _sim_sources()
     flat_key = sim_html[sim_html.index("function flatKey(ev){"):]
-    flat_key = flat_key[:flat_key.index("return true;")]
+    flat_key = flat_key[:flat_key.index("function flatIntegrate")]
     for key in ("KeyW", "KeyA", "KeyS", "KeyD"):
         assert f'"{key}"' in flat_key, key
+    assert 'ev.shiftKey && ev.code === "KeyW"' in flat_key
+    assert 'ev.shiftKey && ev.code === "KeyS"' in flat_key
+    assert "flatHeld.set(ev.code" in flat_key
+    assert "function flatIntegrate(dt){" in sim_html
+    assert 'if (viewMode === "2d") flatIntegrate(dt);' in sim_html
 
 
 def test_failure_guards_markers():
