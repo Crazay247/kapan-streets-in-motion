@@ -707,11 +707,22 @@ def _reset_model(
     if (state.model is not None and round(state.model.clock_min) > 0
             and (state.scenario != scenario or state.seed != int(seed))):
         prev = state.model
+        _by_key: dict[tuple[str, str], int] = {}
+        for (pu, pv), pcount in prev.traversals.items():
+            _k = (pu, pv) if pu <= pv else (pv, pu)
+            _by_key[_k] = _by_key.get(_k, 0) + int(pcount)
         state.previous_run = {
             "scenario": state.scenario, "seed": state.seed,
             "minute": round(prev.clock_min, 1),
             "arrived": len(prev.arrivals),
             "mean_travel_min": prev.mean_travel_min(),
+            # Per-lane entries, aligned with EDGES: the overlap chart needs
+            # the whole lane picture, not just the headline.
+            "loads": [
+                _by_key.get(
+                    (e["u"], e["v"]) if e["u"] <= e["v"] else (e["v"], e["u"]), 0)
+                for e in EDGES
+            ],
         }
     if scenario == "dusk":
         # Evening case: the class lighting prior holds until 18:00, then the
