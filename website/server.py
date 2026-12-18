@@ -1552,6 +1552,115 @@ def analysis(x_kapan_session: str | None = Header(default=None)) -> dict:
         return _analysis_payload(st, _ensure_model(st))
 
 
+# ---------------------------------------------------------------------------
+# Rhino exchange: one shared geometry slot (Grasshopper sends, site draws)
+# ---------------------------------------------------------------------------
+# The slot is deliberately NOT per-visitor: it is the shared design geometry
+# both sides look at. It lives in memory only (a Render restart clears it,
+# like a run), is capped, and the last POST wins. Coordinates arrive in
+# local metres east/north of the reference point and are served back in
+# absolute UTM metres, like every other layer on the site.
+_RHINO_MAX_FEATURES = 2000
+_RHINO_MAX_POINTS = 200_000
+_RHINO_LOCK = threading.Lock()
+_RHINO_GEOMETRY: dict | None = None
+
+
+def _rhino_convert(payload: dict) -> dict:
+    features_in = payload.get("features") if isinstance(payload, dict) else None
+    if not isinstance(features_in, list) or not features_in:
+        raise HTTPException(status_code=400, detail="features must be a non-empty list.")
+    if len(features_in) > _RHINO_MAX_FEATURES:
+        raise HTTPException(status_code=400,
+                            detail=f"at most {_RHINO_MAX_FEATURES} features per exchange.")
+    origin_e, origin_n = geo.reference_utm()
+    total = 0
+
+    def conv_pair(p) -> list[float]:
+        nonlocal total
+        if not (isinstance(p, (list, tuple)) and len(p) >= 2):
+            raise HTTPException(status_code=400, detail="each coordinate needs [x, y].")
+        try:
+            x, y = float(p[0]), float(p[1])
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="coordinates must be numbers.")
+        if not (math.isfinite(x) and math.isfinite(y)):
+            raise HTTPException(status_code=400, detail="coordinates must be finite.")
+        total += 1
+        if total > _RHINO_MAX_POINTS:
+            raise HTTPException(status_code=400,
+                                detail=f"at most {_RHINO_MAX_POINTS} points per exchange.")
+        return [round(x + origin_e, 3), round(y + origin_n, 3)]
+
+    def conv_line(coords, what: str) -> list:
+        if not isinstance(coords, list) or len(coords) < 2:
+            raise HTTPException(status_code=400, detail=f"{what} needs at least 2 points.")
+        return [conv_pair(p) for p in coords]
+
+    out = []
+    for feature in features_in:
+        geom = (feature or {}).get("geometry") or {}
+        gtype, coords = geom.get("type"), geom.get("coordinates")
+        if gtype == "Point":
+            converted = conv_pair(coords)
+        elif gtype == "MultiPoint":
+            if not isinstance(coords, list) or not coords:
+                raise HTTPException(status_code=400, detail="MultiPoint needs points.")
+            converted = [conv_pair(p) for p in coords]
+        elif gtype == "LineString":
+            converted = conv_line(coords, "LineString")
+        elif gtype == "MultiLineString":
+            if not isinstance(coords, list) or not coords:
+                raise HTTPException(status_code=400, detail="MultiLineString needs lines.")
+            converted = [conv_line(line, "MultiLineString part") for line in coords]
+        elif gtype in ("Polygon", "MultiPolygon"):
+            polys = [coords] if gtype == "Polygon" else coords
+            if not isinstance(polys, list) or not polys:
+                raise HTTPException(status_code=400, detail="Polygon needs rings.")
+            converted = [[conv_pair(p) for p in ring] for poly in polys
+                         if isinstance(poly, list) for ring in poly
+                         if isinstance(ring, list) and len(ring) >= 2]
+            if not converted:
+                raise HTTPException(status_code=400, detail="Polygon rings need points.")
+        else:
+            raise HTTPException(status_code=400,
+                                detail=f"unsupported geometry type {gtype!r}.")
+        props_in = (feature or {}).get("properties") or {}
+        props = {k: str(props_in[k])[:80] for k in ("name", "layer", "kind")
+                 if isinstance(props_in.get(k), str) and props_in.get(k)}
+        props["source"] = "rhino"
+        out.append({"type": "Feature", "properties": props,
+                    "geometry": {"type": gtype, "coordinates": converted}})
+    return {"type": "FeatureCollection", "crs": "EPSG:32645", "features": out}
+
+
+@app.post("/api/rhino-geometry")
+def post_rhino_geometry(payload: dict) -> dict:
+    converted = _rhino_convert(payload)
+    global _RHINO_GEOMETRY
+    with _RHINO_LOCK:
+        _RHINO_GEOMETRY = {**converted, "count": len(converted["features"]),
+                           "updated": time.time()}
+        return {"ok": True, "count": len(converted["features"])}
+
+
+@app.get("/api/rhino-geometry")
+def get_rhino_geometry() -> dict:
+    with _RHINO_LOCK:
+        if _RHINO_GEOMETRY is None:
+            return {"type": "FeatureCollection", "crs": "EPSG:32645",
+                    "features": [], "count": 0, "updated": None}
+        return _RHINO_GEOMETRY
+
+
+@app.delete("/api/rhino-geometry")
+def clear_rhino_geometry() -> dict:
+    global _RHINO_GEOMETRY
+    with _RHINO_LOCK:
+        _RHINO_GEOMETRY = None
+    return {"ok": True, "count": 0}
+
+
 @app.get("/health")
 def health() -> dict:
     """Liveness for Render's health check and cold-start probes.

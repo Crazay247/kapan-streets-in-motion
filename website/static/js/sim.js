@@ -4297,6 +4297,14 @@ $("nightBtn").addEventListener("click", () => { const c = meta.cases.find(x => x
 $("showTrees").addEventListener("change", ev => { if (treesGroup) treesGroup.visible = ev.target.checked && !perfMode; markDirty(); });
 $("showFacilities").addEventListener("change", ev => { if (facilitiesGroup) facilitiesGroup.visible = ev.target.checked; markDirty(); });
 $("showContours").addEventListener("change", ev => { if (contoursGroup) contoursGroup.visible = ev.target.checked && !perfMode; markDirty(); });
+$("showRhino")?.addEventListener("change", async ev => {
+  if (ev.target.checked) {
+    try { await loadRhinoGeometry(); } catch (e) { /* reported already */ }
+    if (rhinoGroup) rhinoGroup.visible = true;
+  } else if (rhinoGroup) rhinoGroup.visible = false;
+  flatDirty = true;
+  markDirty();
+});
 if ($("showHomeColours")) {
   $("showHomeColours").checked = HOME_COLOUR_ENABLED;
   $("showHomeColours").addEventListener("change", ev => {
@@ -4305,6 +4313,73 @@ if ($("showHomeColours")) {
     if (HOME_COLOUR_ENABLED) syncHomeTints();
     else { clearHomeTints(); flatDirty = true; }
   });
+}
+
+// ---------------------------------------------------------------------------
+// Rhino exchange: geometry sent from Grasshopper, drawn as its own layer.
+// The server stores it converted to absolute UTM; the flat cache below
+// carries the same lines in viewer-local space.
+// ---------------------------------------------------------------------------
+let rhinoGroup = null, rhinoLoaded = false, rhinoLoading = null;
+const RHINO_COLOUR = "#8e24aa";
+function buildRhinoGeometry(fc){
+  if (rhinoGroup) scene.remove(rhinoGroup);
+  rhinoGroup = new THREE.Group();
+  flatRings.rhino = [];
+  const pos = [];
+  const addLine = (coords, close = false) => {
+    if (!coords || coords.length < 2) return;
+    const seq = close ? [...coords, coords[0]] : coords;
+    const arr = [];
+    for (const [x, y] of seq) {
+      const v = localVec3(x, y, 0.25);
+      arr.push(v.x, v.y, v.z);
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+    rhinoGroup.add(new THREE.Line(geom, new THREE.LineBasicMaterial({color: RHINO_COLOUR})));
+    flatRings.rhino.push(coords.map(([x, y]) => {
+      const v = localVec3(x, y, 0);
+      return [v.x, v.z];
+    }));
+  };
+  for (const f of (fc && fc.features) || []) {
+    const g = f.geometry;
+    if (!g) continue;
+    const c = g.coordinates || [];
+    if (g.type === "Point") pos.push(c);
+    else if (g.type === "MultiPoint") pos.push(...c);
+    else if (g.type === "LineString") addLine(c);
+    else if (g.type === "MultiLineString") c.forEach(l => addLine(l));
+    else if (g.type === "Polygon") c.forEach(r => addLine(r, true));
+    else if (g.type === "MultiPolygon") (c || []).forEach(p => (p || []).forEach(r => addLine(r, true)));
+  }
+  if (pos.length) {
+    const arr = [];
+    for (const [x, y] of pos) {
+      const v = localVec3(x, y, 0.25);
+      arr.push(v.x, v.y, v.z);
+      const flatPt = localVec3(x, y, 0);
+      flatRings.rhino.push([[flatPt.x, flatPt.z]]);
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+    rhinoGroup.add(new THREE.Points(geom,
+      new THREE.PointsMaterial({color: RHINO_COLOUR, size: 2.2, sizeAttenuation: false})));
+  }
+  rhinoGroup.visible = $("showRhino")?.checked === true;
+  scene.add(rhinoGroup);
+  rhinoLoaded = true;
+  flatDirty = true;
+  markDirty();
+}
+function loadRhinoGeometry(){
+  if (rhinoLoading) return rhinoLoading;
+  rhinoLoading = api("/api/rhino-geometry")
+    .then(fc => { buildRhinoGeometry(fc); return fc; })
+    .catch(e => { reportFailure("Rhino exchange", e); throw e; })
+    .finally(() => { rhinoLoading = null; });
+  return rhinoLoading;
 }
 
 // ---------------------------------------------------------------------------

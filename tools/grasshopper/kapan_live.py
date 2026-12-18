@@ -17,6 +17,8 @@ Grasshopper inputs (create matching params on the component):
     do_reset     bool   reset the session's run first (default True)
     do_step      bool   advance ticks (default True)
     do_analysis  bool   also fetch /api/analysis (default False)
+    geometry     item   Rhino geometry (curves/meshes/points) to send to the site
+    send_rhino   bool   post `geometry` to the website's Rhino layer (default False)
 
 Grasshopper outputs:
     points       Point3d list, local metres at Z=0
@@ -25,6 +27,7 @@ Grasshopper outputs:
     profiles     profile label per point
     statuses     "walking" / "arrived" / "stranded" per point
     state        "minute X - scenario Y" summary text
+    sent         features posted to the website's Rhino layer (0 = none sent)
     error        failure message, "" when the run succeeded
 
 Use Rhino 8's Python 3 (CPython) component, not legacy GhPython/IronPython:
@@ -154,6 +157,114 @@ def snapshot_local_points(snapshot, origin_e=ORIGIN_E, origin_n=ORIGIN_N):
     return out
 
 
+def geometry_to_local_features(items):
+    """Local-metre items -> GeoJSON features the website exchange accepts.
+
+    Each item is {"kind": "point"|"line", "points": [[x, y], ...]} with
+    optional "name"/"layer" labels. Non-finite points are dropped; lines
+    need at least two surviving points.
+    """
+    features = []
+    for item in items or []:
+        pts = []
+        for p in item.get("points") or []:
+            try:
+                x, y = float(p[0]), float(p[1])
+            except Exception:
+                continue
+            if x != x or y != y or x in (float("inf"), float("-inf")) or y in (float("inf"), float("-inf")):
+                continue
+            pts.append([round(x, 3), round(y, 3)])
+        if item.get("kind") == "point" and pts:
+            geom = {"type": "Point", "coordinates": pts[0]}
+        elif len(pts) >= 2:
+            geom = {"type": "LineString", "coordinates": pts}
+        else:
+            continue
+        props = {}
+        for key in ("name", "layer"):
+            if item.get(key):
+                props[key] = str(item[key])[:80]
+        features.append({"type": "Feature", "properties": props, "geometry": geom})
+    return features
+
+
+def send_geometry(base, features, timeout=120):
+    """Post local-metre features to the website's Rhino exchange layer."""
+    if not features:
+        return {"ok": True, "count": 0}
+    return api_request(base, "/api/rhino-geometry", {"features": features},
+                       timeout=timeout)
+
+
+def items_from_geojson(doc):
+    """GeoJSON (or item list) -> local items for geometry_to_local_features."""
+    feats = doc.get("features", []) if isinstance(doc, dict) else doc
+    items = []
+    for f in feats or []:
+        geom = (f or {}).get("geometry") or {}
+        gtype, coords = geom.get("type"), geom.get("coordinates")
+        props = (f or {}).get("properties") or {}
+        base = {k: props[k] for k in ("name", "layer") if isinstance(props.get(k), str)}
+        if gtype == "Point" and coords:
+            items.append(dict(base, kind="point", points=[coords]))
+        elif gtype == "LineString" and coords:
+            items.append(dict(base, kind="line", points=coords))
+        elif gtype == "Polygon" and coords:
+            items.append(dict(base, kind="line", points=coords[0]))
+        elif gtype == "MultiLineString" and coords:
+            for line in coords:
+                items.append(dict(base, kind="line", points=line))
+    return items
+
+
+def _rhino_items(geoms):
+    """Rhino curves/meshes/points -> local items (only inside Rhino)."""
+    items = []
+    if not HAS_RHINO:
+        return items
+    for g in geoms or []:
+        try:
+            if isinstance(g, RG.Point3d):
+                items.append({"kind": "point", "points": [[g.X, g.Y]]})
+                continue
+            if isinstance(g, RG.Mesh):
+                seen, added = set(), 0
+                for face in g.Faces:
+                    idx = [face.A, face.B, face.C]
+                    if face.IsQuad:
+                        idx.append(face.D)
+                    for a, b in zip(idx, idx[1:] + idx[:1]):
+                        key = (min(a, b), max(a, b))
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        va, vb = g.Vertices[a], g.Vertices[b]
+                        items.append({"kind": "line",
+                                      "points": [[va.X, va.Y], [vb.X, vb.Y]]})
+                        added += 1
+                        if added >= 2000:
+                            break
+                    if added >= 2000:
+                        break
+                continue
+            pts = []
+            poly = g.ToPolyline() if hasattr(g, "ToPolyline") else None
+            if poly is not None:
+                try:
+                    raw = poly.GetPoints()
+                except Exception:
+                    raw = [poly.Point(i) for i in range(poly.Count)]
+                pts = [[p.X, p.Y] for p in raw]
+            if len(pts) >= 2:
+                items.append({"kind": "line", "points": pts})
+            elif pts:
+                items.append({"kind": "point", "points": pts[:1]})
+        except Exception:
+            continue
+    return items
+
+
 def run_live(base_url=None, scenario="day", seed=0, trips=1200, ticks=1,
              session_id="grasshopper-1", do_reset=True, do_step=True,
              want_analysis=False, timeout=120):
@@ -183,6 +294,14 @@ def run_live(base_url=None, scenario="day", seed=0, trips=1200, ticks=1,
 # Grasshopper glue (only runs inside Rhino; inputs/outputs are component vars)
 # ---------------------------------------------------------------------------
 if HAS_RHINO:
+    sent = 0
+    _send_error = ""
+    try:
+        if globals().get("send_rhino") and globals().get("geometry") is not None:
+            _feats = geometry_to_local_features(_rhino_items(globals().get("geometry")))
+            sent = int(send_geometry(globals().get("base_url"), _feats).get("count", len(_feats)))
+    except Exception as _exc:
+        _send_error = str(_exc)
     try:
         _result = run_live(
             globals().get("base_url"),
@@ -202,11 +321,11 @@ if HAS_RHINO:
         statuses = [p["status"] for p in _result["points"]]
         state = "minute %s - %s - %d walkers" % (
             _result["minute"], _result["scenario"], len(points))
-        error = ""
+        error = _send_error
     except Exception as _exc:  # a failed call must not break the whole canvas
         points, local_xy, agent_ids, profiles, statuses = [], [], [], [], []
         state = ""
-        error = str(_exc)
+        error = _send_error or str(_exc)
 
 
 if __name__ == "__main__":  # CPython smoke run against any running backend
@@ -220,7 +339,15 @@ if __name__ == "__main__":  # CPython smoke run against any running backend
     _p.add_argument("--ticks", type=int, default=2)
     _p.add_argument("--session", default="grasshopper-cli")
     _p.add_argument("--analysis", action="store_true")
+    _p.add_argument("--geometry-file", default=None,
+                    help="local-metre GeoJSON/items JSON to POST to the Rhino layer, then exit")
     _a = _p.parse_args()
+    if _a.geometry_file:
+        with open(_a.geometry_file, encoding="utf-8") as _fh:
+            _doc = json.load(_fh)
+        _feats = geometry_to_local_features(items_from_geojson(_doc))
+        print(json.dumps(send_geometry(_a.base, _feats), indent=2))
+        raise SystemExit(0)
     _r = run_live(_a.base, _a.scenario, _a.seed, _a.trips, _a.ticks, _a.session,
                  want_analysis=_a.analysis)
     print(json.dumps({

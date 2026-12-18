@@ -80,6 +80,9 @@ def stub():
                 self._send(_snapshot(0))
             elif self.path == "/api/step":
                 self._send(_snapshot(1))
+            elif self.path == "/api/rhino-geometry":
+                body = seen[-1]["body"] or {}
+                self._send({"ok": True, "count": len(body.get("features") or [])})
             else:
                 self.send_error(404)
 
@@ -134,6 +137,33 @@ def test_snapshot_local_points_accepts_dict_rows():
         {"id": 7, "x": 338060.049, "y": 3069000.161, "profile": "P4_pwd", "status": 1}]}
     (point,) = gh.snapshot_local_points(snap)
     assert point == {"id": 7, "profile": "P4_pwd", "status": "arrived", "dx": 0.0, "dy": 0.0}
+
+
+def test_geometry_to_local_features_filters_and_rounds():
+    gh = load_module()
+    feats = gh.geometry_to_local_features([
+        {"kind": "line", "points": [[0.123456, 1.5], [2, 3]], "name": "spine"},
+        {"kind": "point", "points": [[float("nan"), 1.0], [5, 6]]},
+        {"kind": "line", "points": [[1, 1]]},  # dropped: needs two points
+    ])
+    assert len(feats) == 2
+    assert feats[0]["geometry"] == {"type": "LineString",
+                                    "coordinates": [[0.123, 1.5], [2.0, 3.0]]}
+    assert feats[0]["properties"] == {"name": "spine"}
+    assert feats[1]["geometry"] == {"type": "Point", "coordinates": [5.0, 6.0]}
+
+
+def test_send_geometry_posts_features(stub):
+    base, seen = stub
+    seen.clear()
+    gh = load_module()
+    feats = gh.geometry_to_local_features(
+        [{"kind": "line", "points": [[0, 0], [10, 0]], "name": "test line"}])
+    resp = gh.send_geometry(base, feats)
+    assert resp == {"ok": True, "count": 1}
+    posts = [s for s in seen if s["path"] == "/api/rhino-geometry"]
+    assert posts
+    assert posts[0]["body"]["features"][0]["geometry"]["coordinates"] == [[0.0, 0.0], [10.0, 0.0]]
 
 
 def test_unreachable_backend_raises_a_readable_error(stub):

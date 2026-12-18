@@ -446,6 +446,34 @@ def test_analysis_endpoint_reports_the_live_run(client):
     assert client.get("/api/state").json()["minute"] == before
 
 
+def test_rhino_geometry_exchange_round_trip(client, server):
+    client.delete("/api/rhino-geometry")
+    empty = client.get("/api/rhino-geometry").json()
+    assert empty["features"] == [] and empty["count"] == 0
+    e0, n0 = server.geo.reference_utm()
+    payload = {"features": [
+        {"type": "Feature", "properties": {"name": "spine test"},
+         "geometry": {"type": "LineString", "coordinates": [[0, 0], [100, 50]]}},
+        {"type": "Feature", "properties": {},
+         "geometry": {"type": "Point", "coordinates": [10, 10]}},
+    ]}
+    res = client.post("/api/rhino-geometry", json=payload)
+    assert res.status_code == 200 and res.json()["count"] == 2
+    got = client.get("/api/rhino-geometry").json()
+    line, point = got["features"]
+    # Local metres in, absolute UTM out (origin added server-side).
+    flat = [c for pair in line["geometry"]["coordinates"] for c in pair]
+    assert flat == pytest.approx([e0, n0, e0 + 100, n0 + 50], abs=0.01)
+    assert line["properties"]["name"] == "spine test"
+    assert line["properties"]["source"] == "rhino"
+    assert point["geometry"]["coordinates"] == pytest.approx([e0 + 10, n0 + 10], abs=0.01)
+    bad = client.post("/api/rhino-geometry", json={"features": [
+        {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[0, 0]]}}]})
+    assert bad.status_code == 400
+    client.delete("/api/rhino-geometry")
+    assert client.get("/api/rhino-geometry").json()["count"] == 0
+
+
 def test_session_store_is_capped(client, server, monkeypatch):
     monkeypatch.setattr(server, "MAX_SESSIONS", 2)
     for name in ("s1", "s2", "s3"):
