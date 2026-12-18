@@ -954,8 +954,16 @@ function buildBuildings(geojson){
 }
 
 // ---------------------------------------------------------------------------
-// Home reached: the first agent to arrive at a junction repaints its buildings
+// Home reached (hidden feature, off by default): a junction's buildings take
+// the colour of the largest group of walkers that arrived there. Enable with
+// ?homeColour=1 or localStorage kapanHomeColour=1 (reload to apply).
 // ---------------------------------------------------------------------------
+const HOME_COLOUR_ENABLED = (() => {
+  try {
+    return localStorage.getItem("kapanHomeColour") === "1"
+      || /[?&]homeColour=1\b/.test(location.search);
+  } catch (e) { return false; }
+})();
 function paintHome(junction, label){
   const parts = buildingPartsByJunction.get(junction);
   if (!parts) return false;
@@ -1002,6 +1010,7 @@ function clearHomeTints(){
   markDirty();
 }
 function syncHomeTints(){
+  if (!HOME_COLOUR_ENABLED) return;   // hidden: houses never change colour
   let changed = false;
   for (const a of agentList) {
     if (a.status !== 1) continue;  // arrived only

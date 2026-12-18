@@ -709,16 +709,21 @@ def test_lane_labels_and_character_usage_markers():
 
 
 def test_home_reached_shows_the_largest_arriving_group():
-    # A junction's buildings take the colour of the LARGEST group of walkers
+    # Hidden by default: reached-home building colours only run when opted in
+    # (?homeColour=1 or localStorage kapanHomeColour=1). When enabled, a
+    # junction's buildings take the colour of the LARGEST group of walkers
     # that arrived there (repainted when the majority changes), and the 2D
     # view draws a ring in the same colour; cleared when a run restarts.
     sim_html = _sim_sources()
     for token in (
         "buildingPartsByJunction", "buildingColors", "homeTints", "homeCounts",
         "countedArrivals", "majorityLabel", "paintHome", "clearHomeTints",
-        "syncHomeTints", "vertexColors",
+        "syncHomeTints", "vertexColors", "HOME_COLOUR_ENABLED",
+        "kapanHomeColour", "homeColour=1",
     ):
         assert token in sim_html, token
+    # Off by default: the sync entry point returns before counting anything.
+    assert "if (!HOME_COLOUR_ENABLED) return;" in sim_html
     # Every walker is counted once, and the junction repaints only when the
     # majority label actually changes.
     assert "if (countedArrivals.has(a.id)) continue;" in sim_html
