@@ -117,6 +117,7 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   header.top nav a.docsLink svg { width: 18px; height: 18px; }
   .layout { flex-direction: column; }
   .docsNavToggle { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+                   order: -1;
                    border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
                    font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
   nav.sidebar { flex: none; width: 100%; max-height: none; position: static;
@@ -359,7 +360,7 @@ every table and figure above from the new run folder.</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/behaviour">Behaviour &amp; parameters</a><a href="/docs/implementation">Implementation &amp; reproducibility</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-19T13:04:15.593008+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-19T13:21:06.817070+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");
@@ -368,12 +369,47 @@ every table and figure above from the new run folder.</p>
   function setOpen(open) {
     bar.classList.toggle("open", open);
     btn.setAttribute("aria-expanded", String(open));
+    btn.setAttribute("aria-label", (open ? "Close" : "Open") + " documentation menu");
   }
   btn.addEventListener("click", function () { setOpen(!bar.classList.contains("open")); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
   });
   bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+  // Touch: swipe right from the left side of the page to open the menu.
+  var swipe = null;
+  function leftEdgeReached(e) {
+    swipe = null;
+    if (bar.classList.contains("open")) return false;
+    if (window.getComputedStyle(btn).display === "none") return false;
+    if (e.touches.length !== 1) return false;
+    var t = e.touches[0];
+    if (t.clientX > Math.min(96, window.innerWidth * 0.3)) return false;
+    if (e.target.closest && e.target.closest("input, textarea, select, .table-wrap, pre")) return false;
+    swipe = { x: t.clientX, y: t.clientY };
+    return true;
+  }
+  function swipeOpens(t) {
+    if (!swipe) return false;
+    var dx = t.clientX - swipe.x;
+    var dy = t.clientY - swipe.y;
+    if (dx >= 64 && dx > Math.abs(dy) * 1.5) {
+      swipe = null;
+      setOpen(true);
+      return true;
+    }
+    if (dx < -20 || Math.abs(dy) > 90) swipe = null;
+    return false;
+  }
+  document.addEventListener("touchstart", function (e) { leftEdgeReached(e); }, { passive: true });
+  document.addEventListener("touchmove", function (e) {
+    if (e.touches.length === 1) swipeOpens(e.touches[0]);
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (e.changedTouches.length === 1) swipeOpens(e.changedTouches[0]);
+    swipe = null;
+  }, { passive: true });
+  document.addEventListener("touchcancel", function () { swipe = null; }, { passive: true });
   var input = document.getElementById("docsFilter");
   if (input) {
     input.addEventListener("input", function () {

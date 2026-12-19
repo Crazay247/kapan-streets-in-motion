@@ -424,6 +424,22 @@ def test_docs_mobile_nav_and_foundations(tmp_path):
         assert token in html, token
 
 
+def test_docs_mobile_hamburger_sits_left_and_swipe_opens_menu(tmp_path):
+    module = load_build_docs()
+    repo, vault, workspace, out = write_fixture_tree(tmp_path)
+    module.build_docs(
+        repo_root=repo, vault=str(vault), workspace=str(workspace), out_dir=out
+    )
+    html = (out / "index.html").read_text(encoding="utf-8")
+    # Phone/tablet hamburger leading the bar, before the wordmark.
+    assert "order: -1;" in html
+    # Edge-swipe right opens the same menu the button toggles.
+    assert "document.addEventListener(\"touchstart\"" in html
+    assert "function swipeOpens" in html
+    assert "setOpen(true)" in html
+    assert 'Close" : "Open") + " documentation menu"' in html
+
+
 def test_docs_header_matches_the_simulation_header(tmp_path):
     module = load_build_docs()
     repo, vault, workspace, out = write_fixture_tree(tmp_path)
