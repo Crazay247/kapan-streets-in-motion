@@ -38,7 +38,9 @@
   #offlineBar button:hover{background:#fffaf0}
   body.offlineMode .transport button:disabled,body.offlineMode .case:disabled,
   body.offlineMode #moreMenu button:disabled{opacity:.45;cursor:default}
-  .brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+  .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;
+    color:inherit;text-decoration:none;border-radius:8px}
+  .brand:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
   .brand .mark{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--ui-accent),var(--ink));
     box-shadow:4px 4px 0 -1px rgba(15,107,99,.24);flex:none}
   header h1{font-size:clamp(12px,1.6vw,14px);letter-spacing:.14em;margin:0;font-weight:800;text-transform:uppercase}
@@ -991,7 +993,7 @@
       flex-wrap:nowrap;min-height:52px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;
       gap:5px;border:0;border-bottom:1px solid var(--line);border-radius:0;
       background:var(--panel);backdrop-filter:none;box-shadow:none}
-    header .brand{flex:1 1 auto;min-width:0;gap:8px}
+    header .brand{flex:1 1 auto;min-width:0;gap:8px;min-height:var(--tap)}
     header .brand .mark{width:13px;height:13px;border-radius:4px}
     /* Phone title: a big two-tone wordmark - Kapan in ink, ABM in brick. */
     header h1{font-size:0;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1057,16 +1059,15 @@
       padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));gap:6px;min-width:0;
       border-radius:0;background:var(--panel);border:0;border-top:1px solid var(--line);
       box-shadow:none;justify-content:center}
-    /* The Simulation | Analysis switch floats as a compact glass pill under
-       the header, matching its language instead of a full-width capsule. */
-    .viewTabs{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:50%;
-      transform:translateX(-50%);right:auto;z-index:24;margin:0;padding:3px;gap:2px;
-      width:auto;background:var(--glass);-webkit-backdrop-filter:blur(14px);
-      backdrop-filter:blur(14px);border:1px solid var(--glass-line);border-radius:999px;
-      box-shadow:var(--shadow-md)}
-    .viewTabs button{flex:0 0 auto;min-height:var(--tap);min-width:var(--tap);padding:0 18px;
-      font-size:11.5px;font-weight:700;letter-spacing:.01em;border-radius:999px}
-    .viewTabs button[aria-selected="true"]{box-shadow:0 3px 8px -2px rgba(15,107,99,.45)}
+    /* The Simulation | Analysis switch is a proper bar under the header, not
+       a pill: the two segments share the full width, end to end. */
+    .viewTabs{position:fixed;top:calc(52px + env(safe-area-inset-top,0px));left:0;right:0;z-index:24;
+      margin:0;padding:4px 10px;gap:4px;width:auto;background:var(--panel);
+      -webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-bottom:1px solid var(--line);
+      border-radius:0;box-shadow:none}
+    .viewTabs button{flex:1 1 0;min-width:0;min-height:var(--tap);padding:0 10px;
+      font-size:11px;font-weight:700;border-radius:9px}
+    .viewTabs button[aria-selected="true"]{box-shadow:none}
     /* Busiest lanes on a phone: each lane is one row (its id, then the four
        numbers in a grid with micro labels) so the table fits the card with
        no sideways scroll at any phone width. */
@@ -1214,6 +1215,7 @@
       flex-wrap:nowrap;padding:6px 10px;gap:8px;border:1px solid var(--glass-line);border-radius:999px;
       background:var(--glass);backdrop-filter:blur(14px);box-shadow:var(--shadow-md);min-height:0}
     header h1{font-size:11px;letter-spacing:.1em}
+    header .brand{min-height:var(--tap)}
     header .demoBadge{font-size:9.5px;max-width:240px;overflow:hidden;text-overflow:ellipsis}
     header .panelToggle{min-height:var(--tap)}
     .stageCol{position:relative;padding:0;gap:0}

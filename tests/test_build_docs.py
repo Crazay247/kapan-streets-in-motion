@@ -496,6 +496,9 @@ def test_docs_header_matches_the_simulation_header(tmp_path):
     assert "header.top nav a.docsLink" in html
     assert "min-height: 44px" in html
     assert 'aria-label="Simulation home"' in header
+    # The wordmark itself is the way home: it links to the simulation page
+    # from every documentation page.
+    assert '<a class="brand" href="/">' in header
     # No hamburger inside the nav bar: the mobile menu button sits outside
     # the header and floats over the page instead.
     assert "docsNavToggle" not in header
@@ -511,6 +514,17 @@ def test_busiest_lanes_table_is_contained_for_narrow_cards():
     # On phones each lane becomes a stacked card row with micro labels, so
     # the betweenness column fits the card without sideways scrolling.
     assert ".anTableScroll .anTable td:nth-child(5)::before{content:\"betweenness\"}" in sim_sources
+
+
+def test_phone_view_bar_and_brand_home_link():
+    sim_sources = _sim_sources()
+    # The Simulation | Analysis switch is the full-width segmented bar on
+    # phones again (not the floating pill), its two segments sharing the row.
+    assert ".viewTabs{position:fixed;top:calc(52px + env(safe-area-inset-top,0px));left:0;right:0" in sim_sources
+    assert ".viewTabs button{flex:1 1 0;min-width:0;min-height:var(--tap)" in sim_sources
+    assert "transform:translateX(-50%);right:auto" not in sim_sources
+    # The wordmark is a link to the home page (the simulation) everywhere.
+    assert '<a class="brand" href="/">' in sim_sources
     # Lanes are named simply (Lane 1..10) with the junction pair as tooltip.
     assert 'title="${esc(r.u)}-${esc(r.v)}">Lane ${i + 1}' in sim_sources
 
