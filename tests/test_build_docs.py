@@ -424,20 +424,48 @@ def test_docs_mobile_nav_and_foundations(tmp_path):
         assert token in html, token
 
 
-def test_docs_mobile_hamburger_sits_left_and_swipe_opens_menu(tmp_path):
+def test_docs_mobile_contents_button_drawer_and_swipe(tmp_path):
     module = load_build_docs()
     repo, vault, workspace, out = write_fixture_tree(tmp_path)
     module.build_docs(
         repo_root=repo, vault=str(vault), workspace=str(workspace), out_dir=out
     )
     html = (out / "index.html").read_text(encoding="utf-8")
-    # Phone/tablet hamburger leading the bar, before the wordmark.
-    assert "order: -1;" in html
-    # Edge-swipe right opens the same menu the button toggles.
-    assert "document.addEventListener(\"touchstart\"" in html
-    assert "function swipeOpens" in html
+    header = html.split('<header class="top">', 1)[1].split("</header>", 1)[0]
+    # The header keeps only the simulation look (brand + pill); the menu
+    # control lives outside the bar as a floating Contents pill.
+    assert "docsNavToggle" not in header
+    assert "order: -1;" not in html
+    assert (
+        '<button type="button" class="docsNavToggle" id="docsNavToggle" '
+        'aria-label="Open documentation menu" aria-expanded="false" '
+        'aria-controls="docsSidebar">' in html
+    )
+    assert "html.js .docsNavToggle" in html
+    assert "position: fixed; right: calc(16px + env(safe-area-inset-right));" in html
+    assert "bottom: calc(16px + env(safe-area-inset-bottom));" in html
+    # The menu opens as a drawer with a scrim and its own close button.
+    assert 'class="docsDrawerHead"' in html
+    assert 'class="docsDrawerClose" id="docsDrawerClose"' in html
+    assert 'class="docsScrim" id="docsScrim" hidden' in html
+    assert "html.js nav.sidebar.open { display: flex; flex-direction: column;" in html
+    assert "z-index: 60;" in html
+    assert "docsDrawerIn" in html
+    # Button, scrim, close button, Esc and left-edge swipe all drive setOpen.
+    assert "function setOpen(open)" in html
     assert "setOpen(true)" in html
+    assert 'btn.addEventListener("click"' in html
+    assert 'scrim.addEventListener("click"' in html
+    assert 'closeBtn.addEventListener("click"' in html
+    assert 'document.addEventListener("keydown"' in html
+    assert 'document.addEventListener("touchstart"' in html
+    assert "function swipeOpens" in html
+    assert "swallowClick" in html
+    assert "docsMenuOpen" in html
     assert 'Close" : "Open") + " documentation menu"' in html
+    # The page filter hides every non-matching entry of the flat list.
+    assert 'bar.querySelectorAll("li").forEach' in html
+    assert "item.hidden = !hit;" in html
 
 
 def test_docs_header_matches_the_simulation_header(tmp_path):
@@ -465,9 +493,13 @@ def test_docs_header_matches_the_simulation_header(tmp_path):
     assert "letter-spacing: .14em" in html
     assert 'class="brandPhone"' in header
     assert "flex-wrap: nowrap" in html
-    assert "header.top .docsNavToggle" in html
-    assert "height: 44px; min-height: 44px" in html
+    assert "header.top nav a.docsLink" in html
+    assert "min-height: 44px" in html
     assert 'aria-label="Simulation home"' in header
+    # No hamburger inside the nav bar: the mobile menu button sits outside
+    # the header and floats over the page instead.
+    assert "docsNavToggle" not in header
+    assert html.index("</header>") < html.index('id="docsNavToggle"')
 
 
 def test_busiest_lanes_table_is_contained_for_narrow_cards():
@@ -479,6 +511,8 @@ def test_busiest_lanes_table_is_contained_for_narrow_cards():
     # On phones each lane becomes a stacked card row with micro labels, so
     # the betweenness column fits the card without sideways scrolling.
     assert ".anTableScroll .anTable td:nth-child(5)::before{content:\"betweenness\"}" in sim_sources
+    # Lanes are named simply (Lane 1..10) with the junction pair as tooltip.
+    assert 'title="${esc(r.u)}-${esc(r.v)}">Lane ${i + 1}' in sim_sources
 
 
 def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):

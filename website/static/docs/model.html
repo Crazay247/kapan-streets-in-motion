@@ -40,6 +40,7 @@ header.top { display: flex; flex-wrap: wrap; justify-content: space-between; ali
              box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 8px 24px -18px rgba(60,45,25,.35);
              position: relative; z-index: 5; line-height: 1.45; }
 .docsNavToggle { display: none; }
+.docsDrawerHead, .docsScrim { display: none; }
 header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 800;
                     letter-spacing: .14em; text-transform: uppercase;
                     font-size: clamp(12px, 1.6vw, 14px); white-space: nowrap; }
@@ -116,14 +117,46 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
                               min-width: 44px; justify-content: center; }
   header.top nav a.docsLink svg { width: 18px; height: 18px; }
   .layout { flex-direction: column; }
-  .docsNavToggle { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
-                   order: -1;
-                   border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
-                   font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+  html.js .docsNavToggle { display: inline-flex; align-items: center; gap: 8px;
+                   position: fixed; right: calc(16px + env(safe-area-inset-right));
+                   bottom: calc(16px + env(safe-area-inset-bottom));
+                   z-index: 45; min-height: 48px; padding: 0 18px 0 15px;
+                   border: 1px solid var(--line-2); border-radius: 999px;
+                   background: rgba(255,255,255,.94); backdrop-filter: blur(12px);
+                   -webkit-backdrop-filter: blur(12px);
+                   box-shadow: 0 14px 32px -14px rgba(27,23,18,.45), 0 1px 0 rgba(255,255,255,.9) inset;
+                   font-family: var(--sans); font-size: 13px; font-weight: 700;
+                   letter-spacing: .01em; color: var(--ink); cursor: pointer;
+                   -webkit-tap-highlight-color: transparent;
+                   transition: transform .12s ease, border-color .16s ease, background .16s ease; }
+  html.js .docsNavToggle:hover { border-color: #cfcabf; background: #fff; }
+  .docsNavToggle:active { transform: scale(.97); }
   nav.sidebar { flex: none; width: 100%; max-height: none; position: static;
                 border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
   html.js nav.sidebar { display: none; }
-  html.js nav.sidebar.open { display: block; }
+  html.js nav.sidebar.open { display: flex; flex-direction: column;
+                position: fixed; top: 0; left: 0; bottom: 0; z-index: 60;
+                align-self: auto;
+                width: min(320px, 86vw); max-height: none; overflow-y: auto;
+                padding: calc(16px + env(safe-area-inset-top)) 14px
+                         calc(20px + env(safe-area-inset-bottom)) 16px;
+                background: var(--panel); border-right: 1px solid var(--line);
+                box-shadow: 18px 0 48px -24px rgba(27,23,18,.55);
+                animation: docsDrawerIn .22s cubic-bezier(.22,.8,.3,1); }
+  html.js .docsDrawerHead { display: flex; align-items: center; justify-content: space-between;
+                gap: 10px; flex: none; margin: 0 0 14px; padding: 0 0 10px 4px;
+                border-bottom: 1px solid var(--line); }
+  .docsDrawerTitle { font-family: var(--serif); font-size: 20px; font-weight: 700;
+                line-height: 1.2; color: var(--ink); }
+  .docsDrawerClose { display: inline-flex; align-items: center; justify-content: center;
+                flex: none; width: 44px; height: 44px; padding: 0;
+                border: 1px solid var(--line-2); border-radius: 50%; background: var(--panel);
+                font-family: var(--sans); font-size: 24px; line-height: 1; color: var(--ink-soft);
+                cursor: pointer; }
+  .docsScrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 55;
+                background: rgba(27,23,18,.42); }
+  html.docsMenuOpen, html.docsMenuOpen body { overflow: hidden; }
+  footer.stamp { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   nav.sidebar ul { display: block; }
   nav.sidebar li { margin: 2px 0; }
   nav.sidebar a { display: flex; align-items: center; min-height: 44px; border-left: 3px solid transparent;
@@ -156,17 +189,14 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
                            line-height: 1; white-space: nowrap; }
   header.top .brandPhone b { margin-left: 5px; color: var(--ui-accent);
                              font-size: inherit; font-weight: 850; letter-spacing: -.02em; }
-  header.top .docsNavToggle { flex: none; justify-content: center; width: 44px;
-                              min-width: 44px; height: 44px; min-height: 44px;
-                              padding: 0; font-size: 0; }
   header.top nav { flex: none; margin-left: 0; }
   header.top nav a.docsLink { flex: none; width: 44px; min-width: 44px;
                               min-height: 44px; padding: 0;
                               border: 0; background: none; }
 }
 /* Layout additions only, in the document's own visual language: a page
-   filter and a hamburger on the Menu toggle. Typography and colours stay
-   as they were. */
+   filter and a floating Contents button that opens a drawer. Typography
+   and colours stay as they were. */
 nav.sidebar a { padding: 5px 10px; font-size: 15px; line-height: 1.35; }
 nav.sidebar a[aria-current="page"] { border-left-width: 2px; border-radius: 0;
   background: transparent; }
@@ -179,11 +209,17 @@ nav.sidebar a[aria-current="page"] { border-left-width: 2px; border-radius: 0;
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .docsNavToggle .burger { position: relative; display: inline-block; width: 14px;
-  height: 2px; margin-right: 7px; vertical-align: middle; background: currentColor; }
+  height: 2px; margin-right: 0; vertical-align: middle; background: currentColor; }
 .docsNavToggle .burger::before, .docsNavToggle .burger::after { content: "";
   position: absolute; left: 0; width: 14px; height: 2px; background: currentColor; }
 .docsNavToggle .burger::before { top: -4px; }
 .docsNavToggle .burger::after { top: 4px; }
+@keyframes docsDrawerIn { from { transform: translateX(-22px); opacity: .4; }
+                           to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html.js nav.sidebar.open { animation: none; }
+  .docsNavToggle:active { transform: none; }
+}
 </style>
 <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -191,13 +227,17 @@ nav.sidebar a[aria-current="page"] { border-left-width: 2px; border-radius: 0;
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
   <span class="brand"><span class="mark" aria-hidden="true"></span><span class="brandFull">Kapan Agents Based Modelling</span><span class="brandPhone"><span>Kapan</span><b>ABM</b></span></span>
-  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-label="Open documentation menu" aria-expanded="false" aria-controls="docsSidebar"><span class="burger" aria-hidden="true"></span>Menu</button>
   <nav aria-label="Site">
     <a class="docsLink" href="/" aria-label="Simulation home"><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 3.6 5.6 2.4l2.8 1.2 3.2-1.2v8l-3.2 1.2-2.8-1.2-3.2 1.2z"/><path d="M5.6 2.4v8M8.4 3.6v8"/></svg>Simulation</a>
   </nav>
 </header>
+<button type="button" class="docsNavToggle" id="docsNavToggle" aria-label="Open documentation menu" aria-expanded="false" aria-controls="docsSidebar"><span class="burger" aria-hidden="true"></span>Contents</button>
 <div class="layout">
   <nav class="sidebar" id="docsSidebar" aria-label="Documentation">
+    <div class="docsDrawerHead">
+      <span class="docsDrawerTitle">Contents</span>
+      <button type="button" class="docsDrawerClose" id="docsDrawerClose" aria-label="Close documentation menu">&times;</button>
+    </div>
     <label class="docsFilter"><span class="srOnly">Filter pages</span>
       <input type="search" id="docsFilter" placeholder="Filter pages..." autocomplete="off"></label>
     <ul>
@@ -498,26 +538,48 @@ rather than to a thesis draft date.</p>
 <nav class="prevnext" aria-label="Previous and next pages"><a href="/docs/study-area">Study area</a><a href="/docs/data">Data register &amp; layers</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-19T13:21:06.817070+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<div class="docsScrim" id="docsScrim" hidden></div>
+<footer class="stamp">Built 2026-12-19T13:42:52.850003+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");
   var bar = document.getElementById("docsSidebar");
+  var scrim = document.getElementById("docsScrim");
+  var closeBtn = document.getElementById("docsDrawerClose");
   if (!btn || !bar) return;
   function setOpen(open) {
+    var hadFocus = bar.contains(document.activeElement);
     bar.classList.toggle("open", open);
+    document.documentElement.classList.toggle("docsMenuOpen", open);
+    if (scrim) scrim.hidden = !open;
     btn.setAttribute("aria-expanded", String(open));
     btn.setAttribute("aria-label", (open ? "Close" : "Open") + " documentation menu");
+    if (open && closeBtn) closeBtn.focus();
+    else if (!open && hadFocus) btn.focus();
   }
   btn.addEventListener("click", function () { setOpen(!bar.classList.contains("open")); });
+  if (scrim) scrim.addEventListener("click", function () { setOpen(false); });
+  if (closeBtn) closeBtn.addEventListener("click", function () { setOpen(false); });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && bar.classList.contains("open")) { setOpen(false); btn.focus(); }
+    if (!bar.classList.contains("open")) return;
+    if (e.key === "Escape") { setOpen(false); btn.focus(); return; }
+    if (e.key !== "Tab") return;
+    var items = Array.prototype.filter.call(
+      bar.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])'),
+      function (el) { return el.offsetParent !== null; });
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
   bar.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
   // Touch: swipe right from the left side of the page to open the menu.
   var swipe = null;
+  var swipeOpened = false;
+  var swallowClick = false;
   function leftEdgeReached(e) {
     swipe = null;
+    swipeOpened = false;
     if (bar.classList.contains("open")) return false;
     if (window.getComputedStyle(btn).display === "none") return false;
     if (e.touches.length !== 1) return false;
@@ -533,6 +595,7 @@ rather than to a thesis draft date.</p>
     var dy = t.clientY - swipe.y;
     if (dx >= 64 && dx > Math.abs(dy) * 1.5) {
       swipe = null;
+      swipeOpened = true;
       setOpen(true);
       return true;
     }
@@ -545,24 +608,45 @@ rather than to a thesis draft date.</p>
   }, { passive: true });
   document.addEventListener("touchend", function (e) {
     if (e.changedTouches.length === 1) swipeOpens(e.changedTouches[0]);
+    if (swipeOpened) {
+      // Swallow the synthetic click under the finger so the swipe opens the
+      // drawer without activating whatever link it lands on. Only a click at
+      // the lift point is swallowed - the user's next deliberate click
+      // elsewhere (the scrim, a link) must go through.
+      var t = e.changedTouches[0];
+      swallowClick = { x: t.clientX, y: t.clientY, until: Date.now() + 450 };
+      swipeOpened = false;
+    }
     swipe = null;
   }, { passive: true });
-  document.addEventListener("touchcancel", function () { swipe = null; }, { passive: true });
+  document.addEventListener("touchcancel", function () { swipe = null; swipeOpened = false; }, { passive: true });
+  document.addEventListener("click", function (e) {
+    var s = swallowClick;
+    if (!s) return;
+    swallowClick = null;
+    if (Date.now() > s.until) return;
+    if (Math.abs(e.clientX - s.x) > 25 || Math.abs(e.clientY - s.y) > 25) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
   var input = document.getElementById("docsFilter");
   if (input) {
     input.addEventListener("input", function () {
       var q = input.value.trim().toLowerCase();
       var any = false;
+      // Works for the flat page list and for grouped lists alike.
+      bar.querySelectorAll("li").forEach(function (item) {
+        if (!item.querySelector("a")) return;
+        var hit = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
+        item.hidden = !hit;
+        if (hit) any = true;
+      });
       bar.querySelectorAll("li.group").forEach(function (group) {
         var shown = 0;
         group.querySelectorAll("li").forEach(function (item) {
-          if (!item.querySelector("a")) return;
-          var hit = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
-          item.hidden = !hit;
-          if (hit) shown++;
+          if (item.querySelector("a") && !item.hidden) shown++;
         });
         group.hidden = shown === 0;
-        if (shown) any = true;
       });
       var empty = document.getElementById("docsFilterEmpty");
       if (empty) empty.hidden = any;
