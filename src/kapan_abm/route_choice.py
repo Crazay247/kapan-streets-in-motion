@@ -162,11 +162,14 @@ class RoutePreferences:
     blockage_tolerance: float = 0.0
     reroute_speed: float = 1.0
     panic_crowd: float = 0.0
-    #: Narrowest lane (m) this walker will plan through, at any knowledge
-    #: level. 0 = no extra floor: the knowledge filter's own 2.5 m prior
-    #: still applies where it applies. A mobility-limited walker needs a
-    #: wider usable lane than an able-bodied one; see tests/test_model.py.
+    #: Narrowest lane (m) this walker treats as usable without extra cost.
+    #: 0 = off. Below it, narrow_lane_penalty is added to the perceived
+    #: length (or, in the strict sensitivity case, the lane is excluded).
     min_lane_width_m: float = 0.0
+    #: Extra perceived-length share on lanes narrower than min_lane_width_m.
+    #: 3.0 reads as "a 100 m narrow lane is worth 400 m" - a steep but finite
+    #: discouragement: any detour up to 4x the lane is still preferred.
+    narrow_lane_penalty: float = 0.0
     accompanied: bool = False
     source: str = field(default="no behavioural estimate yet (all weights 0.0)")
 
@@ -196,6 +199,10 @@ class RoutePreferences:
         width = float(attrs.get("width_m", 0.0))
         if width > 0:
             m += self.w_width * max(0.0, (WIDTH_REF_M - width) / WIDTH_REF_M)
+            # Below the walker's usable-width floor the lane is priced, not
+            # forbidden: the penalty makes it a last resort, never a wall.
+            if self.min_lane_width_m > 0 and width < self.min_lane_width_m:
+                m += self.narrow_lane_penalty
         # Visibility concern: avoiding being singled out, not generic darkness
         # - a lit, busy, open lane is the conspicuous one.
         if self.w_visibility:

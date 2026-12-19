@@ -498,6 +498,27 @@ def test_rhino_geometry_exchange_round_trip(client, server):
     assert client.get("/api/rhino-geometry").json()["count"] == 0
 
 
+def test_strict_accessibility_is_a_sensitivity_switch(client, server):
+    """The hard width floor is opt-in per run, never the default."""
+    from kapan_abm.profiles import PROFILES
+    _reset(client, scenario="day", trips=60)
+    assert server.STATE.model.strict_accessibility is False
+    r = client.post("/api/reset", json={
+        "scenario": "day", "trips": 60, "seed": 0, "strict_accessibility": True,
+    })
+    assert r.status_code == 200, r.text
+    assert server.STATE.model.strict_accessibility is True
+    # A step that names the identity keeps it; the flag travels with the run.
+    client.post("/api/step", json={
+        "ticks": 1, "scenario": "day", "seed": 0, "trips": 60, "minute": 1,
+        "strict_accessibility": True,
+    })
+    assert server.STATE.model.strict_accessibility is True
+    # Only PWD carries a usable-width floor; its soft penalty is the default.
+    assert PROFILES["P4_pwd"].prefs.min_lane_width_m == 3.0
+    assert PROFILES["P4_pwd"].prefs.narrow_lane_penalty == 3.0
+
+
 def test_timed_events_survive_incremental_stepping(client, server):
     """Regression: stepping minute by minute must not drop a future event.
 

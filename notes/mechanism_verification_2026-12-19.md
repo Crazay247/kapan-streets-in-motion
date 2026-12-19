@@ -141,3 +141,12 @@ bikes and walls, not a code value. Measured effect (250 OD pairs, night):
 stronger instrument than `w_width`: it excludes rather than reprices, so
 whether a third of PWD trips being impossible is intended is an author
 decision to make explicitly.
+
+**Final decision (same day): soft by default, strict as a sensitivity.** The
+default PWD behaviour is now the finite 4x penalty on lanes under 3.0 m
+(`narrow_lane_penalty`), and the hard floor is behind `strict_accessibility`,
+selectable per run. Final numbers, one code state, same demand: soft - 8/250
+route flips, 0 unreachable, PWD 0/41 stranded by day, 6/41 in the quake cut;
+strict - 20/250 flips, 35/250 unreachable (14 %), PWD 12/41 (29 %) by day,
+10/41 in the quake cut. The strict column is a labelled upper bound, not the
+model's PWD behaviour.

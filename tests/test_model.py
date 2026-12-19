@@ -102,7 +102,7 @@ def test_knowledge_rank_keeps_its_own_width_prior():
     assert _knowledge_rank({"kind": "spine", "width_m": 1.2}) == 2
 
 
-def test_pwd_width_floor_excludes_narrower_lanes_at_any_knowledge_level():
+def test_pwd_width_floor_prices_narrow_lanes_by_default():
     from kapan_abm.profiles import PROFILES
     net = build_toy_network()
     u, v = next(iter(net.graph.edges()))
@@ -110,12 +110,28 @@ def test_pwd_width_floor_excludes_narrower_lanes_at_any_knowledge_level():
     model = KapanModel(network=net, trips=[("n01", "n10")], rng=1)
     male_graph = model.weighted_graph_for(PROFILES["P0_male"].prefs)
     pwd_graph = model.weighted_graph_for(PROFILES["P4_pwd"].prefs)
-    assert male_graph.has_edge(u, v) and male_graph.has_edge(v, u)
-    assert not pwd_graph.has_edge(u, v) and not pwd_graph.has_edge(v, u)
-    # PWD is the only profile with an extra floor; the others keep none.
+    # Default: the lane stays usable for PWD, priced with a steep finite penalty.
+    assert male_graph.has_edge(u, v) and pwd_graph.has_edge(u, v)
+    male_cost = male_graph[u][v]["perceived_cost_m"]
+    pwd_cost = pwd_graph[u][v]["perceived_cost_m"]
+    assert pwd_cost > male_cost * 2.5
+    assert pwd_cost < 1e5  # finite: a last resort, not a wall
+    # PWD is the only profile with a floor; the others keep none.
     assert PROFILES["P4_pwd"].prefs.min_lane_width_m == 3.0
+    assert PROFILES["P4_pwd"].prefs.narrow_lane_penalty == 3.0
     for name in ("P0_male", "P1_female", "P2_child", "P3_elderly", "P5_sexual_minority"):
         assert PROFILES[name].prefs.min_lane_width_m == 0.0, name
+
+
+def test_strict_accessibility_excludes_lanes_below_the_floor():
+    from kapan_abm.profiles import PROFILES
+    net = build_toy_network()
+    u, v = next(iter(net.graph.edges()))
+    net.graph[u][v]["width_m"] = 2.8
+    model = KapanModel(network=net, trips=[("n01", "n10")], rng=1,
+                       strict_accessibility=True)
+    pwd_graph = model.weighted_graph_for(PROFILES["P4_pwd"].prefs)
+    assert not pwd_graph.has_edge(u, v) and not pwd_graph.has_edge(v, u)
 
 
 def test_closing_a_segment_strands_a_pedestrian_with_no_alternative():

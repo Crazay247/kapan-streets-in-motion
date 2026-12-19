@@ -81,6 +81,7 @@ class KapanModel(mesa.Model):
         stress_mode: bool = False,
         allowed_edges: Iterable[tuple[str, str]] | None = None,
         choice_noise_m: float = 0.0,
+        strict_accessibility: bool = False,
         record_trajectories: bool = False,
         trajectory_stride: int = 1,
     ) -> None:
@@ -108,6 +109,11 @@ class KapanModel(mesa.Model):
             raise ValueError("lighting_by_time=True needs dusk_minute.")
         self.emergent_crowding = bool(emergent_crowding)
         self._dusk_applied = False
+        #: Sensitivity switch for the usable-width floor: False (default)
+        #: prices lanes below a walker's floor with a steep finite penalty;
+        #: True excludes them outright ("strict wheelchair-accessibility
+        #: assumption"). See notes/impl_route_choice.md.
+        self.strict_accessibility = bool(strict_accessibility)
 
         # Continuous movement (see notes/impl_movement.md). Lanes are a
         # diagrammatic keep-left prior and change no travel time; jitter and
@@ -368,8 +374,10 @@ class KapanModel(mesa.Model):
                     continue
                 # A walker's own usable-width floor (feasibility, not
                 # knowledge): a mobility-limited walker needs a wider lane
-                # than the knowledge prior's 2.5 m. Off by default.
-                if (effective.min_lane_width_m > 0
+                # than the knowledge prior's 2.5 m. By default the floor is
+                # priced in the cost (narrow_lane_penalty); only the strict
+                # accessibility sensitivity case excludes the lanes outright.
+                if (self.strict_accessibility and effective.min_lane_width_m > 0
                         and data.get("kind") != "spine"
                         and float(data.get("width_m", 0.0)) < effective.min_lane_width_m):
                     continue

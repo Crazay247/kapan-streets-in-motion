@@ -143,14 +143,16 @@ def ols_with_ci(y, X, names, alpha: float = 0.05) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # Baseline run
 # ---------------------------------------------------------------------------
-def run_baseline(n_trips: int, seed: int, scenario: str = "day") -> KapanModel:
+def run_baseline(n_trips: int, seed: int, scenario: str = "day",
+                 strict_accessibility: bool = False) -> KapanModel:
     network = fresh_network()
     apply_scenario(network, SCENARIOS[scenario])
     nodes = load_node_table(NODE_CSV)
     trips = gravity_trips(nodes, np.random.default_rng(OD_SEED), n_trips,
                           origin_mask=nodes["core"].astype(bool).to_numpy())
     model = KapanModel(network=network, trips=trips,
-                       profile_mix=SCENARIOS[scenario].mix(), rng=seed)
+                       profile_mix=SCENARIOS[scenario].mix(), rng=seed,
+                       strict_accessibility=strict_accessibility)
     model.run_until_clear(max_steps=720)
     return model
 
@@ -179,8 +181,9 @@ def figure_label(fig) -> None:
              fontsize=6.5, color="#8a8478")
 
 
-def analyse_baseline(out: Path, n_trips: int, seed: int, scenario: str = "day") -> dict:
-    model = run_baseline(n_trips, seed, scenario)
+def analyse_baseline(out: Path, n_trips: int, seed: int, scenario: str = "day",
+                     strict_accessibility: bool = False) -> dict:
+    model = run_baseline(n_trips, seed, scenario, strict_accessibility)
     trips = model.trip_table()
     arrived = trips[trips["arrived"]].copy()
     arrived["unlit_share"] = arrived["unlit_m"] / arrived["travelled_m"].clip(lower=1e-9)
@@ -398,6 +401,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--scenario", default="day",
                         help="baseline scenario key (day, night_spine, ...; default day)")
+    parser.add_argument("--accessibility", choices=("soft", "strict"), default="soft",
+                        help="soft = PWD pays a steep finite penalty on narrow lanes (default); "
+                             "strict = those lanes are excluded (sensitivity, not the main claim)")
     parser.add_argument("--minute", type=int, default=20, help="quake: simulated minute to export")
     parser.add_argument("--out-dir", type=Path, default=OUT_ROOT)
     parser.add_argument("--experiment-id", default=None)
@@ -411,10 +417,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.quake:
         result = export_quake(out, args.trips, args.minute)
     else:
-        result = analyse_baseline(out, args.trips, args.seed, args.scenario)
+        result = analyse_baseline(out, args.trips, args.seed, args.scenario,
+                                  args.accessibility == "strict")
 
     manifest = {"experiment_id": exp_id, "label": LABEL,
                 "scenario": "earthquake" if args.quake else args.scenario,
+                "accessibility": args.accessibility,
                 "seed": args.seed, "trips": args.trips, "result": result}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(json.dumps(manifest, indent=2))

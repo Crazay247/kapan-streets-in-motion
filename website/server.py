@@ -690,6 +690,9 @@ class _State:
         self.seed: int = 0
         self.n_trips: int = 1200
         self.w_unlit: float | None = None
+        #: Strict wheelchair-accessibility sensitivity case (excludes lanes
+        #: under a walker's usable-width floor instead of pricing them).
+        self.strict_accessibility: bool = False
         # Lab overrides of the published priors; empty / None = the published model.
         self.profiles_override: dict[str, dict[str, float]] = {}
         self.shares_override: dict[str, float] | None = None
@@ -798,6 +801,7 @@ def _reset_model(
     w_unlit: float | None,
     profiles: dict[str, dict[str, float]] | None = None,
     shares: dict[str, float] | None = None,
+    strict_accessibility: bool | None = None,
 ) -> KapanModel:
     # Keep the finished run's headline when the visitor switches scenario or
     # seed (a replay of the same run is not a new comparison point).
@@ -902,6 +906,11 @@ def _reset_model(
         # variants per profile plus micro-variation. A labelled prior - no
         # field pedestrian counts exist to calibrate it; 0 is the baseline.
         heterogeneity=0.25,
+        # The strict wheelchair-accessibility sensitivity case (author
+        # decision 2026-12-19): lanes under a walker's usable-width floor are
+        # excluded instead of steeply priced. Not the default behaviour.
+        strict_accessibility=bool(strict_accessibility) if strict_accessibility is not None
+        else state.strict_accessibility,
         **dusk,
     )
     state.model = model
@@ -911,6 +920,8 @@ def _reset_model(
     state.w_unlit = w_unlit
     state.profiles_override = dict(profiles or {})
     state.shares_override = dict(shares) if shares else None
+    if strict_accessibility is not None:
+        state.strict_accessibility = bool(strict_accessibility)
     state.events_key = ()
     return model
 
@@ -1251,10 +1262,13 @@ def _sync_model(state: _State,
                 scenario: str, seed: int, trips: int, w_unlit: float | None,
                 minute: float, events,
                 profiles: dict[str, dict[str, float]] | None = None,
-                shares: dict[str, float] | None = None) -> KapanModel:
+                shares: dict[str, float] | None = None,
+                strict_accessibility: bool | None = None) -> KapanModel:
     target = max(0, int(round(float(minute))))
     key = tuple((int(e.minute), e.u, e.v, bool(e.closed)) for e in events)
     model = state.model
+    strict = (state.strict_accessibility if strict_accessibility is None
+              else bool(strict_accessibility))
     # Nothing cached for this session: the run is about to be rebuilt from the
     # identity the page sends (after a restart, idle expiry or LRU eviction).
     was_empty = model is None
@@ -1264,6 +1278,7 @@ def _sync_model(state: _State,
         and state.seed == int(seed)
         and state.n_trips == int(trips)
         and state.w_unlit == w_unlit
+        and state.strict_accessibility == strict
         and state.profiles_override == (profiles or {})
         and state.shares_override == (shares or None)
         and state.events_key is not None
@@ -1312,6 +1327,9 @@ class ResetRequest(BaseModel):
     # Hidden parameter lab (see LAB_ENABLED). Omit for the published priors.
     profiles: dict[str, dict[str, float]] | None = None
     shares: dict[str, float] | None = None
+    # Sensitivity case: exclude lanes under a walker's usable-width floor
+    # instead of pricing them. The main analysis keeps the default (False).
+    strict_accessibility: bool = False
 
 
 class ClosureEvent(BaseModel):
@@ -1334,6 +1352,8 @@ class StepRequest(BaseModel):
     events: list[ClosureEvent] = []
     profiles: dict[str, dict[str, float]] | None = None
     shares: dict[str, float] | None = None
+    # Sensitivity case identity (see ResetRequest); None keeps the session's.
+    strict_accessibility: bool | None = None
     # True forces every route in the reply (cold-cache recovery); the page
     # otherwise receives only changed routes as pathUpdates.
     full_paths: bool = False
@@ -1355,6 +1375,8 @@ class ExportRequest(BaseModel):
     events: list[ClosureEvent] = []
     profiles: dict[str, dict[str, float]] | None = None
     shares: dict[str, float] | None = None
+    # Sensitivity case identity (see ResetRequest); None keeps the session's.
+    strict_accessibility: bool | None = None
 
 
 @app.get("/api/meta")
@@ -1421,7 +1443,7 @@ def reset(request: ResetRequest, routes: int = 0,
         try:
             model = _reset_model(
                 state, request.scenario, request.seed, request.trips,
-                request.w_unlit, profiles, shares,
+                request.w_unlit, profiles, shares, request.strict_accessibility,
             )
         except Exception as exc:  # keep the API error readable, not a stack trace
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -1446,6 +1468,7 @@ def step(request: StepRequest,
                     request.events,
                     profiles,
                     shares,
+                    request.strict_accessibility,
                 )
             else:
                 model = _ensure_model(state)
@@ -1486,6 +1509,7 @@ def export_run(request: ExportRequest,
                     request.events,
                     profiles,
                     shares,
+                    request.strict_accessibility,
                 )
             else:
                 model = _ensure_model(state)

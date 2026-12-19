@@ -176,3 +176,26 @@ the controlled quake cut strands PWD 10 of 41 (was 6). The floor excludes
 rather than reprices, so it dominates `w_width` for PWD - the open author
 question is whether a hard cut at 3.0 m (or re-drawing unreachable trips from
 accessible origins) is the intended meaning.
+
+**Follow-up, same day (author decision): the hard floor is no longer the
+default.** A categorical exclusion stranded a third of PWD day trips at their
+origin, so the default is now a steep but finite penalty: lanes below
+`min_lane_width_m` cost `narrow_lane_penalty` extra perceived length
+(PWD: 3.0 -> a 4x multiplier). 4x is an author prior - it dominates every
+other weight in the model (the largest elsewhere is w_unlit 1.1) yet still
+prefers a detour up to 4x the lane, so a lane is discouraged, never
+forbidden. The hard-floor version is kept as the explicit sensitivity case
+`strict_accessibility=True` ("strict wheelchair-accessibility assumption"),
+selectable per run through /api/reset and recorded with the run identity.
+
+Final numbers from one code state, same demand (1,200 trips, seed 0):
+
+| check | default (soft) | strict (sensitivity, not the main claim) |
+|---|---|---|
+| 250 night OD pairs, PWD floor vs none | 8 route flips, 0 unreachable | 20 flips, 35 unreachable (14 %) |
+| Day run, PWD | 0/41 stranded, mean 6.88 min | 12/41 stranded (29 %), mean 7.19 min |
+| Quake controlled cut, PWD | 6/41 stranded | 10/41 stranded |
+
+The strict column is an upper bound on what a wheelchair-accessibility
+assumption could do to this network - report it as a sensitivity, not as the
+model's PWD behaviour.

@@ -191,7 +191,13 @@ _EXTENSION_PRIORS: dict[str, dict[str, float]] = {
                             # informal Kapan lane with drains, parked bikes and walls,
                             # 3.0 m is the prior for a lane a wheelchair or stick user
                             # can actually use. A prior, not a code value.
-                            "min_lane_width_m": 3.0},
+                            # By default the floor is a 4x perceived-length penalty
+                            # (1 + 3.0), not an exclusion: a 100 m narrow lane feels
+                            # like 400 m, so a detour up to 4x the lane is still
+                            # preferred. 4x is an author prior chosen to dominate the
+                            # other terms (the largest weight elsewhere is w_unlit 1.1)
+                            # without forbidding the lane; the strict case excludes it.
+                            "min_lane_width_m": 3.0, "narrow_lane_penalty": 3.0},
     "P5_sexual_minority":  {"w_surveillance": 0.45, "w_width": 0.20, "w_visibility": 0.80, "w_fatigue": 0.20,
                             "route_knowledge": 0.85, "route_error_sigma": 0.20, "blockage_tolerance": 0.30,
                             "reroute_speed": 0.85, "panic_crowd": 0.35},
