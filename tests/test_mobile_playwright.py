@@ -413,6 +413,27 @@ def test_satellite_split_pane_closes_by_tap(browser, server_url):
             page.wait_for_function("!document.body.classList.contains('splitView')", timeout=10000)
             assert not page.is_visible("#satPane"), name
             assert not page.is_visible("#miniMapWrap"), name
+            # The pane can also collapse to the mini inset instead of closing,
+            # and the inset (or its expand control) reopens the half screen.
+            page.tap("#moreBtn")
+            page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
+            page.tap("#satToggle")
+            page.wait_for_function("document.body.classList.contains('splitView')", timeout=10000)
+            page.wait_for_timeout(400)
+            assert hit_target(page, "#satMiniBtn") == "self", (name, hit_target(page, "#satMiniBtn"))
+            page.tap("#satMiniBtn", timeout=8000)
+            page.wait_for_function("!document.body.classList.contains('splitView')", timeout=10000)
+            assert page.is_visible("#miniMapWrap"), name
+            page.tap("#miniExpand", timeout=8000)
+            page.wait_for_function("document.body.classList.contains('splitView')", timeout=10000)
+            page.tap("#satPaneClose", timeout=8000)
+            page.wait_for_function("!document.body.classList.contains('splitView')", timeout=10000)
+            # The More tile dismisses the inset for good.
+            page.tap("#moreBtn")
+            page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
+            page.tap("#satToggle")
+            page.wait_for_timeout(300)
+            assert not page.is_visible("#miniMapWrap"), name
         finally:
             context.close()
 

@@ -2653,6 +2653,16 @@ function drawSatPane(){
     drawSatellite(satCtx, satCanvas, cssW, cssH, cam.theta, true);
   }
 }
+function syncSatToggle(){
+  const st = $("satToggle");
+  if (!st) return;
+  // On phones the tile covers both satellite surfaces (mini inset or the
+  // half-screen pane); elsewhere it only toggles the inset.
+  const on = isPhoneLayout()
+    ? document.body.classList.contains("splitView") || document.body.classList.contains("sat-open")
+    : document.body.classList.contains("sat-open");
+  st.setAttribute("aria-pressed", String(on));
+}
 function setSplitView(on){
   document.body.classList.toggle("splitView", on);
   const pane = $("satPane");
@@ -2662,9 +2672,7 @@ function setSplitView(on){
     b.setAttribute("aria-expanded", String(on));
     b.setAttribute("aria-label", on ? "Close side-by-side satellite view" : "Open side-by-side satellite view");
   }
-  // On phones the More-menu satellite action mirrors the split state.
-  const st = $("satToggle");
-  if (st && isPhoneLayout()) st.setAttribute("aria-pressed", String(on));
+  syncSatToggle();
   miniNeedsDraw = true;
   markDirty();
   if (on) {
@@ -2679,6 +2687,15 @@ function setSplitView(on){
     mountCesiumHost();
   }
 }
+// Collapse the half screen into the small inset instead of closing it.
+$("satMiniBtn")?.addEventListener("click", () => {
+  setSplitView(false);
+  document.body.classList.add("sat-open");
+  mountCesiumHost();
+  syncSatToggle();
+  markDirty();
+  $("miniExpand")?.focus();
+});
 miniCanvas?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
 $("miniCesiumHost")?.addEventListener("click", () => setSplitView(true));
 $("miniExpand")?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
@@ -6477,14 +6494,20 @@ for (const id of ["viewOrbit", "viewTop", "viewStreet", "viewFollow"]) {
   });
 }
 $("satToggle")?.addEventListener("click", () => {
-  const st = $("satToggle");
   if (isPhoneLayout()) {
-    // Phones have no inset: the same entry opens the side-by-side view.
-    setSplitView(!document.body.classList.contains("splitView"));
+    // Phones: the tile steers both satellite surfaces - close the pane,
+    // dismiss the mini inset, or open the half screen.
+    if (document.body.classList.contains("splitView")) setSplitView(false);
+    else if (document.body.classList.contains("sat-open")) {
+      document.body.classList.remove("sat-open");
+      mountCesiumHost();
+      syncSatToggle();
+      markDirty();
+    } else setSplitView(true);
   } else {
-    const open = document.body.classList.toggle("sat-open");
-    if (st) st.setAttribute("aria-pressed", String(open));
+    document.body.classList.toggle("sat-open");
     mountCesiumHost();
+    syncSatToggle();
     markDirty();
   }
   closeMenus();
