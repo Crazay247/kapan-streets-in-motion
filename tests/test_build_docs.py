@@ -535,7 +535,7 @@ def test_map_2d_numbers_the_busiest_lanes():
     sim_sources = _sim_sources()
     assert "function flatBusiestLanes(n){" in sim_sources
     assert "function flatLanePoint(pts, f){" in sim_sources
-    assert '["#1b1712", "busiest lane no.", null]' in sim_sources
+    assert '["#0f6b63", "busiest lane no.", null]' in sim_sources
 
 
 def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):

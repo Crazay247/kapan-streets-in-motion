@@ -5118,7 +5118,7 @@ function flatLegend(ctx, w, h){
   // Mesa-style agent legend: each profile with its live walking count.
   const ps = (snapshot && snapshot.stats && snapshot.stats.profiles) || {};
   const items = personas.map(p => [p.tone, p.name, ps[p.label] ? (ps[p.label].active || 0) : 0])
-    .concat([["#c8102e", "closed lane", null], ["#1b1712", "busiest lane no.", null]]);
+    .concat([["#c8102e", "closed lane", null], ["#0f6b63", "busiest lane no.", null]]);
   const rowH = 14, cols = 2, pad = 8, colW = 104;
   const rows = Math.ceil(items.length / cols);
   const boxW = cols * colW + pad * 2, boxH = rows * rowH + pad * 2;
@@ -5129,8 +5129,9 @@ function flatLegend(ctx, w, h){
   items.forEach(([tone, name, count], i) => {
     const cx = x + pad + (i % cols) * colW;
     const cy = y + pad + Math.floor(i / cols) * rowH + rowH / 2;
-    if (name === "closed lane") {
-      ctx.strokeStyle = tone; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+    if (name === "closed lane" || name === "busiest lane no.") {
+      ctx.strokeStyle = tone; ctx.lineWidth = 2;
+      ctx.setLineDash(name === "closed lane" ? [4, 3] : []);
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 10, cy); ctx.stroke();
       ctx.setLineDash([]);
     } else {
@@ -5446,17 +5447,30 @@ function flatDraw(){
     ctx.beginPath(); ctx.arc(sx, sy, 2, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Busiest lanes: a small numbered dot at each lane's midpoint, the same
-  // numbers as Analysis > Busiest lanes (Lane 1 = most walkers). Kept quiet
-  // so the streets and the walkers stay the map's subject.
+  // Busiest lanes: the whole lane segment is traced in the interface teal
+  // and numbered at its clearest point - the same numbers as Analysis >
+  // Busiest lanes (Lane 1 = most walkers). Kept quiet so the streets and the
+  // walkers stay the map's subject.
   const busy = flatBusiestLanes(10);
   if (busy.length) {
-    ctx.font = "700 7.5px system-ui, sans-serif";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(15,107,99,.7)";
+    ctx.lineWidth = 2.2;
+    for (const {o} of busy) {
+      ctx.beginPath();
+      o.pts.forEach(([x, z], k) => {
+        const [sx, sy] = flatToScreen(x, z);
+        k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy);
+      });
+      ctx.stroke();
+    }
+    ctx.font = "700 9px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const placed = [];
     busy.forEach(({o}, k) => {
-      // Slide along the lane until the dot clears the ones already drawn,
+      // Slide along the lane until the number clears the ones already drawn,
       // so a cluster of busy lanes stays legible; if the lane is entirely
       // inside a cluster, take its clearest spot rather than drop the number.
       let at = null, best = null, bestD = -1;
@@ -5465,17 +5479,17 @@ function flatDraw(){
         const [sx, sy] = flatToScreen(mx, mz);
         if (sx < -10 || sy < -10 || sx > w + 10 || sy > h + 10) continue;
         const d = placed.length ? Math.min(...placed.map(([px, py]) => Math.hypot(px - sx, py - sy))) : Infinity;
-        if (d >= 16) { at = [sx, sy]; break; }
+        if (d >= 14) { at = [sx, sy]; break; }
         if (d > bestD) { bestD = d; best = [sx, sy]; }
       }
       at = at || best;
       if (!at) return;
       placed.push(at);
       const [sx, sy] = at;
-      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(27,23,18,.62)"; ctx.fill();
-      ctx.strokeStyle = "rgba(251,250,247,.8)"; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = "rgba(251,250,247,.95)";
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "rgba(251,250,247,.9)";
+      ctx.strokeText(String(k + 1), sx, sy + 0.5);
+      ctx.fillStyle = "#0f6b63";
       ctx.fillText(String(k + 1), sx, sy + 0.5);
     });
     flat.busyPlaced = placed.length;
