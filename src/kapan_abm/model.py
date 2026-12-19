@@ -366,6 +366,13 @@ class KapanModel(mesa.Model):
                 # could know: level 0 spine only, level 1 spine + wide lanes.
                 if level < 2 and _knowledge_rank(data) < (2 if level == 0 else 1):
                     continue
+                # A walker's own usable-width floor (feasibility, not
+                # knowledge): a mobility-limited walker needs a wider lane
+                # than the knowledge prior's 2.5 m. Off by default.
+                if (effective.min_lane_width_m > 0
+                        and data.get("kind") != "spine"
+                        and float(data.get("width_m", 0.0)) < effective.min_lane_width_m):
+                    continue
                 for a, b in ((u, v), (v, u)):
                     arc = dict(data)
                     arc["gradient_pct"] = (

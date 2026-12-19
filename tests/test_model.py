@@ -94,6 +94,30 @@ def test_different_seeds_give_different_trips():
     assert list(a.trip_table()["route"]) != list(b.trip_table()["route"])
 
 
+def test_knowledge_rank_keeps_its_own_width_prior():
+    from kapan_abm.model import _knowledge_rank
+    assert _knowledge_rank({"kind": "lane", "width_m": 2.4}) == 0
+    assert _knowledge_rank({"kind": "lane", "width_m": 2.5}) == 1
+    # A spine is known regardless of width.
+    assert _knowledge_rank({"kind": "spine", "width_m": 1.2}) == 2
+
+
+def test_pwd_width_floor_excludes_narrower_lanes_at_any_knowledge_level():
+    from kapan_abm.profiles import PROFILES
+    net = build_toy_network()
+    u, v = next(iter(net.graph.edges()))
+    net.graph[u][v]["width_m"] = 2.8
+    model = KapanModel(network=net, trips=[("n01", "n10")], rng=1)
+    male_graph = model.weighted_graph_for(PROFILES["P0_male"].prefs)
+    pwd_graph = model.weighted_graph_for(PROFILES["P4_pwd"].prefs)
+    assert male_graph.has_edge(u, v) and male_graph.has_edge(v, u)
+    assert not pwd_graph.has_edge(u, v) and not pwd_graph.has_edge(v, u)
+    # PWD is the only profile with an extra floor; the others keep none.
+    assert PROFILES["P4_pwd"].prefs.min_lane_width_m == 3.0
+    for name in ("P0_male", "P1_female", "P2_child", "P3_elderly", "P5_sexual_minority"):
+        assert PROFILES[name].prefs.min_lane_width_m == 0.0, name
+
+
 def test_closing_a_segment_strands_a_pedestrian_with_no_alternative():
     model = KapanModel(network=line_network(), n_pedestrians=1, trips=[("A", "C")], rng=1)
     model.close_edges([("B", "C")])

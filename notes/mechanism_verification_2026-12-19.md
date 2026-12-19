@@ -123,3 +123,21 @@ PWD walker should have a wider *feasibility* floor than a male walker (a
 wheelchair is limited by width regardless of knowing the lane), but that is
 an accessibility constraint, not knowledge, and changing it is an author
 decision - recorded here, not implemented.
+
+**Correction (later the same day):** the sentence above was wrong about the
+levels - `knowledge_level()` is `int(route_knowledge * 3)`, so only the child
+(0.5) is level 1; male/female/elderly/PWD/minority (0.8-0.9) are level 2 and
+unfiltered. The 2.5 m knowledge floor therefore applies to the child alone,
+and the width cost does act on all 397 lanes for everyone else.
+
+The author then decided on a PWD-specific floor: `min_lane_width_m = 3.0`
+for PWD (0 = no extra floor for the other five), applied at every knowledge
+level as a *feasibility* constraint. Source note: an accessible route needs
+0.9 m clear (36 in, ADA Standards 2010 s403.5.1) and 1.5 m where chairs pass;
+3.0 m is a usability prior for an informal Kapan lane with drains, parked
+bikes and walls, not a code value. Measured effect (250 OD pairs, night):
+1 route flip, **54 pairs now unreachable**, and in the day baseline 12 of
+41 PWD trips strand at departure (they were 0 before). The floor is a much
+stronger instrument than `w_width`: it excludes rather than reprices, so
+whether a third of PWD trips being impossible is intended is an author
+decision to make explicitly.

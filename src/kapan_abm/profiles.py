@@ -184,7 +184,14 @@ _EXTENSION_PRIORS: dict[str, dict[str, float]] = {
                             "reroute_speed": 0.60, "panic_crowd": 0.50},
     "P4_pwd":              {"w_surveillance": 0.30, "w_width": 1.20, "w_visibility": 0.05, "w_fatigue": 0.60,
                             "route_knowledge": 0.80, "route_error_sigma": 0.10, "blockage_tolerance": 0.05,
-                            "reroute_speed": 0.55, "panic_crowd": 0.60},
+                            "reroute_speed": 0.55, "panic_crowd": 0.60,
+                            # Usable-width floor (author decision 2026-12-19). The ADA
+                            # accessible route needs 0.9 m clear (36 in, 2010 ADA
+                            # Standards 403.5.1) and 1.5 m where chairs pass; on an
+                            # informal Kapan lane with drains, parked bikes and walls,
+                            # 3.0 m is the prior for a lane a wheelchair or stick user
+                            # can actually use. A prior, not a code value.
+                            "min_lane_width_m": 3.0},
     "P5_sexual_minority":  {"w_surveillance": 0.45, "w_width": 0.20, "w_visibility": 0.80, "w_fatigue": 0.20,
                             "route_knowledge": 0.85, "route_error_sigma": 0.20, "blockage_tolerance": 0.30,
                             "reroute_speed": 0.85, "panic_crowd": 0.35},

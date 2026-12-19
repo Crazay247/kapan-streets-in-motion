@@ -159,3 +159,20 @@ Sensitivity, stated plainly: the stranded split depends on the severity prior
 (0.25). At severity 0.15 the elderly and child would cross too; at 1.0 nobody
 crosses. Nothing here is calibrated; the range 0.1-0.5 belongs in the
 sensitivity sweep.
+
+## Usable-width floor (author decision 2026-12-19)
+
+`RoutePreferences.min_lane_width_m` (default 0 = no extra floor) removes lanes
+narrower than the walker's floor from planning at every knowledge level. Only
+`P4_pwd` sets it (3.0 m): an accessible route needs 0.9 m clear (ADA Standards
+2010 s403.5.1) and 1.5 m where chairs pass; 3.0 m is a usability prior for an
+informal lane with drains, bikes and walls - not a code value. It is a
+feasibility constraint (can this walker use the lane), separate from the
+knowledge prior (would they know it).
+
+Measured effect, 250 OD pairs at night, PWD with 3.0 m vs no floor: 1 route
+flip, 54 pairs unreachable; day baseline PWD stranding 12 of 41 at departure;
+the controlled quake cut strands PWD 10 of 41 (was 6). The floor excludes
+rather than reprices, so it dominates `w_width` for PWD - the open author
+question is whether a hard cut at 3.0 m (or re-drawing unreachable trips from
+accessible origins) is the intended meaning.

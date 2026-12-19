@@ -162,6 +162,11 @@ class RoutePreferences:
     blockage_tolerance: float = 0.0
     reroute_speed: float = 1.0
     panic_crowd: float = 0.0
+    #: Narrowest lane (m) this walker will plan through, at any knowledge
+    #: level. 0 = no extra floor: the knowledge filter's own 2.5 m prior
+    #: still applies where it applies. A mobility-limited walker needs a
+    #: wider usable lane than an able-bodied one; see tests/test_model.py.
+    min_lane_width_m: float = 0.0
     accompanied: bool = False
     source: str = field(default="no behavioural estimate yet (all weights 0.0)")
 
