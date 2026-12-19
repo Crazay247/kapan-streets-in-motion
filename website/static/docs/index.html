@@ -15,7 +15,7 @@
      plain white page, Times New Roman text, centred measure. */
   --paper:#ffffff; --panel:#ffffff; --ink:#1b1712; --ink-soft:#45403a;
   --muted:#5f5a52; --line:#e5e3dc; --line-2:#d4d0c6; --chip:#f5f5f2;
-  --brick:#b3402a; --river:#0e5aa8;
+  --brick:#b3402a; --ui-accent:#0f6b63; --river:#0e5aa8;
   --shadow-sm:0 1px 2px rgba(0,0,0,.05);
   --sans:ui-sans-serif,"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --serif:"Times New Roman",Times,Georgia,serif;
@@ -36,24 +36,23 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--brick); outline
                    display: inline-flex; align-items: center; min-height: 44px; }
 header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
              gap: 8px 14px; min-height: 54px; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; background: var(--panel);
-             border-bottom: 1px solid var(--line); }
+             border-bottom: 1px solid var(--line);
+             box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 8px 24px -18px rgba(60,45,25,.35);
+             position: relative; z-index: 5; line-height: 1.45; }
 .docsNavToggle { display: none; }
 header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 800;
                     letter-spacing: .14em; text-transform: uppercase;
                     font-size: clamp(12px, 1.6vw, 14px); white-space: nowrap; }
-header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg,var(--brick),var(--ink));
-                    box-shadow: 4px 4px 0 -1px rgba(179,64,42,.28); flex: none; }
+header.top .brandPhone { display: none; }
+header.top .brand .mark { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg,var(--ui-accent),var(--ink));
+                    box-shadow: 4px 4px 0 -1px rgba(15,107,99,.24); flex: none; }
 header.top nav { display: flex; gap: 8px; margin-left: auto; }
 header.top nav a { font-size: 11px; font-weight: 650; color: var(--ink-soft);
              text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px;
              padding: 6px 12px; background: var(--panel); white-space: nowrap; }
 header.top nav a:hover { color: var(--ink); border-color: #cfcabf; background: var(--chip); }
-header.top .demoBadge { display: inline-flex; align-items: center; font-size: 10px;
-             font-weight: 700; letter-spacing: .03em; color: #8a5a00; background: #fff2d1;
-             border: 1px solid #efd39a; border-radius: 999px; padding: 5px 10px;
-             text-decoration: none; white-space: nowrap; }
-header.top .demoBadge:hover { background: #ffedc2; }
-header.top nav a.docsLink { display: inline-flex; align-items: center; gap: 6px; }
+header.top nav a.docsLink { display: inline-flex; align-items: center; gap: 6px;
+             transition: border-color .16s, color .16s, background .16s; }
 header.top .docsLink svg { width: 11px; height: 11px; flex: none; opacity: .8; }
 .layout { display: flex; align-items: stretch; justify-content: center; }
 nav.sidebar { flex: 0 0 248px; position: sticky; top: 0; align-self: flex-start;
@@ -113,7 +112,6 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   header.top nav { flex-wrap: wrap; }
   header.top nav a { min-height: 44px; display: inline-flex; align-items: center; }
   header.top .brand { font-size: 11px; letter-spacing: .08em; }
-  header.top .demoBadge { display: none; }
   header.top nav a.docsLink { font-size: 0; gap: 0; padding: 0;
                               min-width: 44px; justify-content: center; }
   header.top nav a.docsLink svg { width: 18px; height: 18px; }
@@ -144,6 +142,27 @@ footer.stamp { padding: 14px 18px; border-top: 1px solid var(--line);
   .table-wrap th:first-child { background: var(--chip); }
   main pre { max-width: 100%; }
 }
+@media (max-width: 600px) {
+  header.top { flex-wrap: nowrap; justify-content: flex-start; gap: 5px;
+               min-height: 52px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px;
+               box-shadow: none; }
+  header.top .brand { flex: 1 1 auto; min-width: 0; gap: 8px;
+                      font-size: 0; letter-spacing: 0; text-transform: none; }
+  header.top .brand .mark { width: 13px; height: 13px; border-radius: 4px; }
+  header.top .brandFull { display: none; }
+  header.top .brandPhone { display: inline-flex; align-items: baseline;
+                           font-size: 21px; font-weight: 850; letter-spacing: -.03em;
+                           line-height: 1; white-space: nowrap; }
+  header.top .brandPhone b { margin-left: 5px; color: var(--ui-accent);
+                             font-size: inherit; font-weight: 850; letter-spacing: -.02em; }
+  header.top .docsNavToggle { flex: none; justify-content: center; width: 44px;
+                              min-width: 44px; height: 44px; min-height: 44px;
+                              padding: 0; font-size: 0; }
+  header.top nav { flex: none; margin-left: 0; }
+  header.top nav a.docsLink { flex: none; width: 44px; min-width: 44px;
+                              min-height: 44px; padding: 0;
+                              border: 0; background: none; }
+}
 /* Layout additions only, in the document's own visual language: a page
    filter and a hamburger on the Menu toggle. Typography and colours stay
    as they were. */
@@ -170,11 +189,10 @@ nav.sidebar a[aria-current="page"] { border-left-width: 2px; border-radius: 0;
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
-  <span class="brand"><span class="mark" aria-hidden="true"></span>Kapan Agents Based Modelling</span>
-  <a class="demoBadge" href="/docs/simulation-guide" aria-label="Demonstration model: priors, not measured behaviour">Demonstration model: priors, not measured behaviour</a>
-  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-expanded="false" aria-controls="docsSidebar"><span class="burger" aria-hidden="true"></span>Menu</button>
+  <span class="brand"><span class="mark" aria-hidden="true"></span><span class="brandFull">Kapan Agents Based Modelling</span><span class="brandPhone"><span>Kapan</span><b>ABM</b></span></span>
+  <button type="button" class="docsNavToggle" id="docsNavToggle" aria-label="Open documentation menu" aria-expanded="false" aria-controls="docsSidebar"><span class="burger" aria-hidden="true"></span>Menu</button>
   <nav aria-label="Site">
-    <a class="docsLink" href="/"><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 3.6 5.6 2.4l2.8 1.2 3.2-1.2v8l-3.2 1.2-2.8-1.2-3.2 1.2z"/><path d="M5.6 2.4v8M8.4 3.6v8"/></svg>Simulation</a>
+    <a class="docsLink" href="/" aria-label="Simulation home"><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 3.6 5.6 2.4l2.8 1.2 3.2-1.2v8l-3.2 1.2-2.8-1.2-3.2 1.2z"/><path d="M5.6 2.4v8M8.4 3.6v8"/></svg>Simulation</a>
   </nav>
 </header>
 <div class="layout">
@@ -278,7 +296,7 @@ shows a short notice instead of an error.</p>
 <nav class="prevnext" aria-label="Previous and next pages"><span></span><a href="/docs/thesis">Thesis &amp; proposal</a></nav>
   </main>
 </div>
-<footer class="stamp">Built 2026-12-18T19:58:29.936838+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-19T13:04:15.593008+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");

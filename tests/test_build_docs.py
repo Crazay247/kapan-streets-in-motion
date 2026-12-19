@@ -432,15 +432,32 @@ def test_docs_header_matches_the_simulation_header(tmp_path):
     )
     html = (out / "index.html").read_text(encoding="utf-8")
     header = html.split('<header class="top">', 1)[1].split("</header>", 1)[0]
-    # The same lockup as the simulation page: mark + wordmark, the amber
-    # demonstration badge, and one pill linking back to the simulation.
+    # The same lockup as the simulation page: mark + wordmark and one pill
+    # linking back to the simulation. The demonstration badge is not repeated
+    # in the documentation header.
     assert 'class="mark" aria-hidden="true"' in header
-    assert 'class="demoBadge"' in header
-    assert "Demonstration model: priors, not measured behaviour" in header
+    assert "demoBadge" not in header
+    assert "demoBadge" not in html
+    assert "Demonstration model: priors, not measured behaviour" not in header
     assert 'class="docsLink" href="/"' in header
     assert ">Simulation</a>" in header
-    # The wordmark is uppercase and letter-spaced like the map page's.
+    # Same header chrome as the simulation page: teal accent, inset/shadowed
+    # bar and the uppercase letter-spaced wordmark.
+    assert "--ui-accent:#0f6b63" in html
+    assert "var(--ui-accent)" in html
+    assert "0 8px 24px -18px rgba(60,45,25,.35)" in html
     assert "letter-spacing: .14em" in html
+    assert 'class="brandPhone"' in header
+    assert "flex-wrap: nowrap" in html
+    assert "header.top .docsNavToggle" in html
+    assert "height: 44px; min-height: 44px" in html
+    assert 'aria-label="Simulation home"' in header
+
+
+def test_busiest_lanes_table_is_contained_for_narrow_cards():
+    sim_sources = _sim_sources()
+    assert 'class="anTableScroll" role="region" aria-label="Busiest lanes table; scroll horizontally" tabindex="0"><table class="anTable"' in sim_sources
+    assert ".anTableScroll{display:block;width:100%;max-width:100%;overflow-x:auto" in sim_sources
 
 
 def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):
