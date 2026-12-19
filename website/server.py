@@ -61,10 +61,11 @@ if _SRC_DIR.is_dir() and str(_SRC_DIR) not in sys.path:
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from pyproj import Transformer
 from starlette.middleware.gzip import GZipMiddleware
 
@@ -154,6 +155,26 @@ CORE_BOX_WGS84 = geo.CORE_BOX_WGS84
 # docs_url=None: /docs serves the research documentation pages (below),
 # not FastAPI's Swagger UI, which is unused by this demo.
 app = FastAPI(title="Kapan Agents Based Modelling Simulation", docs_url=None)
+
+
+@app.exception_handler(MemoryError)
+async def _out_of_memory(request, exc):
+    # Request sizes are capped (trips <= 3600), but if the host is still
+    # exhausted, answer this one request with a readable error instead of
+    # letting the worker die and take every session with it.
+    return JSONResponse(status_code=503, content={"detail":
+        "The simulation server is out of memory for this run; "
+        "try fewer walkers or retry in a moment."})
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalid_request(request, exc):
+    # One readable sentence instead of FastAPI's list of error objects: the
+    # page shows `detail` verbatim in its failure strip.
+    first = (exc.errors() or [{}])[0]
+    loc = ".".join(str(p) for p in first.get("loc", ()) if p != "body")
+    msg = first.get("msg", "invalid request")
+    return JSONResponse(status_code=400, content={"detail": f"{loc}: {msg}" if loc else msg})
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
@@ -675,6 +696,10 @@ class _State:
         #: Headline of the visitor's previous run, kept when the scenario or
         #: seed changes so the Analysis view can show what moved.
         self.previous_run: dict | None = None
+        #: Set when a request had to rebuild the run from its identity because
+        #: the session was gone (server restart, idle expiry, LRU eviction).
+        #: Read once by the next snapshot so the page can say the run came back.
+        self.restored: bool = False
 
     def containment(self) -> tuple[np.ndarray, list[tuple[str, str]]]:
         if self.allowed_edges is None:
@@ -1211,6 +1236,9 @@ def _sync_model(state: _State,
     target = max(0, int(round(float(minute))))
     key = tuple((int(e.minute), e.u, e.v, bool(e.closed)) for e in events)
     model = state.model
+    # Nothing cached for this session: the run is about to be rebuilt from the
+    # identity the page sends (after a restart, idle expiry or LRU eviction).
+    was_empty = model is None
     params_match = (
         model is not None
         and state.scenario == scenario
@@ -1240,6 +1268,8 @@ def _sync_model(state: _State,
         )
         _advance_to(model, target, events)
     state.events_key = key
+    if was_empty:
+        state.restored = True
     return model
 
 
@@ -1249,7 +1279,11 @@ def _sync_model(state: _State,
 class ResetRequest(BaseModel):
     scenario: str = "day"
     seed: int = 0
-    trips: int = 1200
+    # 3600 is the measured capacity ceiling (3x the published 1,200-trip
+    # demo): one model at 3,600 trips holds ~53 MB, so five sessions stay
+    # inside Render's 512 MB instance. Beyond it the API refuses clearly
+    # instead of letting the process run out of memory and drop every session.
+    trips: int = Field(default=1200, ge=1, le=3600)
     w_unlit: float | None = None
     # Hidden parameter lab (see LAB_ENABLED). Omit for the published priors.
     profiles: dict[str, dict[str, float]] | None = None
@@ -1270,7 +1304,7 @@ class StepRequest(BaseModel):
     # scenario/minute are absent the legacy in-process behaviour applies.
     scenario: str | None = None
     seed: int | None = None
-    trips: int | None = None
+    trips: int | None = Field(default=None, ge=1, le=3600)
     w_unlit: float | None = None
     minute: float | None = None
     events: list[ClosureEvent] = []
@@ -1291,7 +1325,7 @@ class ExportRequest(BaseModel):
     # stateless hosts too. Omit scenario/minute to export the in-memory run.
     scenario: str | None = None
     seed: int | None = None
-    trips: int | None = None
+    trips: int | None = Field(default=None, ge=1, le=3600)
     w_unlit: float | None = None
     minute: float | None = None
     events: list[ClosureEvent] = []
@@ -1399,10 +1433,15 @@ def step(request: StepRequest,
             if not model.n_active:
                 break
             model.step()
-        return _snapshot(
+        payload = _snapshot(
             state, model, routes_sample=max(0, int(request.routes)),
             full_paths=bool(request.full_paths),
         )
+        if state.restored:
+            # Once only: the page says the run survived a server reset.
+            state.restored = False
+            payload["restored"] = True
+        return payload
 
 
 @app.post("/api/export")
@@ -1430,6 +1469,7 @@ def export_run(request: ExportRequest,
             raise
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        state.restored = False  # export never reports a restore; keep it for step
         overridden = bool(
             state.profiles_override
             or state.shares_override

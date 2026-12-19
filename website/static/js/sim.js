@@ -137,6 +137,21 @@ function reportFailure(where, err){
 }
 window.addEventListener("error", ev => reportFailure("page error", ev.error || ev.message));
 window.addEventListener("unhandledrejection", ev => reportFailure("request failed", ev.reason));
+// The server rebuilt this run from the identity the page sends (it had
+// restarted or freed the session): the run continues, and the page says why.
+function showRestoredNote(){
+  let el = document.getElementById("restoredNote");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "restoredNote";
+    el.className = "restoredNote";
+    el.setAttribute("role", "status");
+    document.body.appendChild(el);
+  }
+  el.textContent = "Your run was restored after a server reset (restart or idle timeout) - nothing was lost.";
+  clearTimeout(el._hide);
+  el._hide = setTimeout(() => el.remove(), 10000);
+}
 // Run one renderer; a failed chart must not abort the rest of the snapshot.
 function safe(name, fn){
   try { fn(); } catch (e) { reportFailure(name, e); }
@@ -290,7 +305,15 @@ function resizeGL(){
   camera.updateProjectionMatrix();
 }
 new ResizeObserver(resizeGL).observe(wrap);
-window.addEventListener("resize", resizeGL);
+// A drag-resize fires hundreds of events; resizing the GL buffer on each is
+// wasted work. Draw immediately on the first event, then settle once at the
+// end - the settle call is exact, so no size is ever left stale.
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  if (!resizeTimer) resizeGL();
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { resizeTimer = 0; resizeGL(); }, 120);
+});
 
 function placeCamera(){
   const sp = Math.sin(cam.phi);
@@ -1879,7 +1902,7 @@ function bindPointerControls(){
           runEvents.push(event);
           try { await applyApi("/api/step", stateParams({ticks: 0, routes: 0})); }
           catch (err) {
-            console.error(err);
+            reportFailure("lane toggle", err);
             runEvents = runEvents.filter(ev => ev !== event);
           }
           if (touchLike) {
@@ -3244,7 +3267,7 @@ function renderAnalysis(force = false) {
     if (profileView) renderAgentPanel(profileView, true);
   })
     .catch(e => {
-      console.error(e);
+      reportFailure("analysis", e);
       // A failed analysis call never stops the run: every card drops the
       // previous payload instead of keeping old numbers under a new run.
       for (const view of ["movement", "morphology", "behaviour", "spatial", "comparison", "reliability"]) anPaintView(view, {});
@@ -3731,6 +3754,7 @@ function applySnapshot(snap, {freshRun = false} = {}){
   lastRawSnapshot = snap;
   saveOfflineState();
   snap = decodeSnapshot(snap);
+  if (snap.restored) showRestoredNote();
   const prevMinute = snapshot ? snapshot.minute : -1;
   snapshot = snap;
   agentList = snap.agents;
@@ -3897,7 +3921,7 @@ async function runCase(c){
       w_unlit: null,
     }, labIdentity()), {freshRun: true});
     lastApiError = "";
-  } catch (e) { console.error(e); lastApiError = String((e && e.message) || e); }
+  } catch (e) { reportFailure("case run", e); lastApiError = String((e && e.message) || e); }
   resetting = false;
   $("resetBtn").disabled = false; $("stepBtn").disabled = false;
   setPlaying(true);
@@ -4074,7 +4098,7 @@ async function stepOnce(fromButton){
       ticks: 1,
       routes: $("showRoutes").checked ? 120 : 0,
     }));
-  } catch (e) { console.error(e); }
+  } catch (e) { reportFailure("step", e); }
   stepping = false; $("stepBtn").disabled = false;
 }
 $("playBtn").addEventListener("click", () => {
@@ -4106,7 +4130,7 @@ async function exportRun(){
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } catch (e) { console.error(e); }
+  } catch (e) { reportFailure("export", e); }
   exporting = false;
   btn.disabled = false;
 }
@@ -6642,27 +6666,43 @@ if ("serviceWorker" in navigator) {
 // ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
+// A short health ping before the heavy boot call: a sleeping Render
+// instance answers nothing, so the "waking" message follows a real signal
+// instead of an arbitrary timer. An HTTP answer of any kind means the host
+// is up (a static host has no /health route and 404s). Never throws.
+async function pingHealth(timeoutMs = 3500){
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(API_BASE + "/health", {signal: controller.signal, cache: "no-store"});
+    return res.ok || res.status === 404;
+  } catch (e) { return false; }
+  finally { clearTimeout(timer); }
+}
 (async function init(){
-  // A free Render instance sleeps when idle and takes ~a minute to wake:
-  // say so instead of looking frozen, and retry transient failures.
-  const wakeTimer = setTimeout(() => {
+  // A free Render instance sleeps when idle and takes ~half a minute to
+  // wake: say so instead of looking frozen, and retry with a growing wait.
+  const wakeMsg = "Waking the simulation server (it sleeps when idle) - usually under a minute…";
+  const showWake = () => {
     const el = $("loading");
-    if (el && el.style.display !== "none") {
-      el.textContent = "Waking the simulation server (it sleeps when idle)…";
-    }
-  }, 4000);
+    if (el && el.style.display !== "none") el.textContent = wakeMsg;
+  };
+  if (!(await pingHealth())) showWake();
   let lastError = null;
   // With no network at all, do not sit through the retry waits: restore now.
-  const attempts = navigator.onLine === false ? 1 : 3;
+  const attempts = navigator.onLine === false ? 1 : 4;
   for (let attempt = 0; attempt < attempts && !meta; attempt++) {
     try {
       meta = await api("/api/meta");
     } catch (e) {
       lastError = e;
-      if (attempt < attempts - 1) await new Promise(r => setTimeout(r, 5000));
+      if (attempt < attempts - 1) {
+        showWake();
+        // Growing waits, never a tight poll: a sleeping instance is shared.
+        await new Promise(r => setTimeout(r, 4000 * (attempt + 1)));
+      }
     }
   }
-  clearTimeout(wakeTimer);
   if (!meta) {
     const saved = loadOfflineState();
     if (saved) {

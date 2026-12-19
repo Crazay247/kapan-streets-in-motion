@@ -387,6 +387,10 @@
     border:1px solid var(--glass-line);background:rgba(16,22,29,.72);color:#fff;font-size:15px;
     line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
   .miniClose:hover{background:rgba(16,22,29,.92)}
+  .restoredNote{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%);
+    z-index:60;max-width:min(420px,calc(100vw - 24px));padding:8px 12px;border-radius:10px;
+    background:#e7f1ef;border:1px solid #b9d6d1;color:#0b544e;font-size:11px;line-height:1.4;text-align:center}
+  @media (max-width:600px){ .restoredNote{top:calc(env(safe-area-inset-top,0px) + 118px)} }
   /* Charts view: a full-size reading of the same run, crossfaded with the map. */
   .chartsPane{display:none;flex:1;min-height:0;overflow-y:auto;flex-direction:column;gap:12px;
     padding:2px}

@@ -731,3 +731,44 @@ def test_contained_walkers_never_leave_the_boundary(client, server):
         for row in snap["agents"]:
             x, y = float(row[1]), float(row[2])
             assert x0 <= x <= x1 and y0 <= y <= y1, row
+
+def test_trips_are_capped_with_a_readable_error(client):
+    # The request model caps a run at the measured 3,600-trip ceiling (3x the
+    # published 1,200): one visitor cannot exhaust the 512 MB instance and
+    # take every session down with it. The refusal is one readable sentence.
+    res = client.post("/api/reset", json={"scenario": "day", "seed": 0, "trips": 5000})
+    assert res.status_code == 400
+    detail = res.json()["detail"]
+    assert "trips" in detail and "3600" in detail
+    assert client.post("/api/reset", json={"scenario": "day", "trips": 0}).status_code == 400
+
+
+def test_a_step_after_session_loss_reports_the_run_restored(client, server):
+    headers = {"X-Kapan-Session": "restore-test-1"}
+    snap = client.post(
+        "/api/reset", json={"scenario": "day", "seed": 0, "trips": 20}, headers=headers
+    ).json()
+    first = client.post("/api/step", json=_identity(snap, ticks=2), headers=headers).json()
+    assert "restored" not in first
+    # Simulate the LRU dropping the session (or the process restarting).
+    with server._SESSIONS_LOCK:
+        server._SESSION_STATES.pop("restore-test-1")
+    after = client.post("/api/step", json=_identity(first, ticks=1), headers=headers).json()
+    assert after["restored"] is True
+    # The run itself is rebuilt from its identity: same minute, same walkers.
+    assert after["minute"] > first["minute"]
+    assert len(after["agents"]) == len(first["agents"])
+    again = client.post("/api/step", json=_identity(after, ticks=1), headers=headers).json()
+    assert "restored" not in again
+
+
+def test_network_resilience_markers():
+    # The wake message is driven by a real /health signal, a restored run is
+    # announced, and drag-resizes settle instead of resizing every event.
+    sim = _sim_sources()
+    assert "async function pingHealth(timeoutMs = 3500){" in sim
+    assert "if (!(await pingHealth())) showWake();" in sim
+    assert 'fetch(API_BASE + "/health"' in sim
+    assert "function showRestoredNote(){" in sim
+    assert "if (snap.restored) showRestoredNote();" in sim
+    assert "resizeTimer = setTimeout(() => { resizeTimer = 0; resizeGL(); }, 120);" in sim
