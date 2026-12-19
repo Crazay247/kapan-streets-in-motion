@@ -158,3 +158,42 @@ lever is the initial WebGL/geometry work, which needs a real phone to judge.
 
 (recorded at the end of the session - the background probe waits 21 min for
 the instance to sleep, then times `/health` and `/api/meta`)
+
+## Follow-ups (same day, closing the review)
+
+1. **The capacity cap is user-visible - PASS.** No shipped UI path can send
+   more than 1,200 trips (every case is fixed; the lab edits weights, not
+   trips), so the cap only matters for API callers. If a 400 does come back,
+   the page shows it: with `/api/reset` answered 400 the failure strip read
+   "Something failed (case run: trips: Input should be less than or equal to
+   3600). The simulation keeps running."
+2. **503 is its own message - PASS.** With `/api/step` answered 503 the strip
+   read "Something failed (step: The simulation server is out of memory for
+   this run; try fewer walkers or retry in a moment.)" - the "waking" wording
+   exists only in the boot sequence, never for a mid-run 503. The two states
+   ask for different user actions and read differently.
+3. **Next Lighthouse contributor - TBT (answer, no further work).** Weighted
+   gap ranking from the saved JSON: total-blocking-time 9.95 s (weight 30,
+   score 0), speed-index 9.9 s (10, 0.1), LCP 2.9 s (25, 0.8), FCP 2.9 s
+   (10, 0.52). `bootup-time` attributes 20.2 s of scripting to `sim.js`
+   itself (scene build + WebGL init under SwiftShader), not to the render
+   loop, so the 13-point gain over the baseline is the cumulative perf pass
+   (gzip, delta snapshots, deferred layers, render-on-demand), not the
+   render loop alone. The original byte-weight items are only partly
+   addressed and are now small: unminified JS 29 KiB, unused JS 111 KiB,
+   unminified CSS 4 KiB, unused CSS 15 KiB (three.js is gzipped by the
+   server, 608 KB on disk). Per the author's instruction, the score is not
+   iterated further; the remaining TBT is a boot-cost question for real
+   hardware, and the quake/blockage semantics work is the higher priority.
+4. **Cold-start number - DEFERRED.** The 21-minute idle probe against the
+   live Render instance was still sleeping when this note was written (a
+   redeploy from this same push reset the idle clock once, so the window
+   had to restart). The current copy already says "usually under a minute";
+   when the measured number lands it is folded in only if it differs
+   meaningfully.
+5. **The restore note cannot fire falsely - PASS.** `_State.restored` is set
+   only when `state.model is None` at sync time, i.e. the session really was
+   gone. Verified in the browser: two plain refreshes of a live session
+   showed no note; a response carrying the flag showed it. A case switch
+   (different seed) rebuilds the model but is not a recovery - pinned by a
+   new assertion in `test_a_step_after_session_loss_reports_the_run_restored`.

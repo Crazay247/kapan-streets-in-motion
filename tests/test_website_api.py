@@ -760,6 +760,12 @@ def test_a_step_after_session_loss_reports_the_run_restored(client, server):
     assert len(after["agents"]) == len(first["agents"])
     again = client.post("/api/step", json=_identity(after, ticks=1), headers=headers).json()
     assert "restored" not in again
+    # A different run identity rebuilds the model too - that is a case switch,
+    # not a recovery, and it must not claim one.
+    switched = client.post(
+        "/api/step", json=dict(_identity(again, ticks=1), seed=7), headers=headers
+    ).json()
+    assert "restored" not in switched
 
 
 def test_network_resilience_markers():
