@@ -6050,12 +6050,12 @@ function anPaintView(name, payload){
       const top = [...lanes].sort((a, b) => b.count - a.count).slice(0, 10);
       host.innerHTML = cardHead({
         no: "MORPHOLOGY / 03", title: "Busiest lanes",
-        note: "The ten lanes with the most walkers, with their modelled width (OSM-measured where tagged, class fallback otherwise) and density.",
+        note: "The ten lanes with the most walkers, with their modelled width (OSM-measured where tagged, class fallback otherwise) and density. Hover a lane for its junction pair.",
         source: "Mesa simulation output", unit: "walkers · m · walkers/m²",
       }) + (top.length
         ? `<div class="anTableScroll"><table class="anTable"><thead><tr><th>Lane</th><th>width</th><th>walkers</th>` +
           `<th>density</th><th>betweenness</th></tr></thead><tbody>` +
-          top.map(r => `<tr><td>${esc(r.u)}-${esc(r.v)}</td><td>${r.width}</td>` +
+          top.map((r, i) => `<tr><td title="${esc(r.u)}-${esc(r.v)}">Lane ${i + 1}</td><td>${r.width}</td>` +
             `<td>${r.count}</td><td>${r.density}</td><td>${r.betweenness}</td></tr>`).join("") +
           `</tbody></table></div>`
         : `<p class="cardNote" data-empty>No lane has carried a walker yet.</p>`);
