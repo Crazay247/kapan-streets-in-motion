@@ -5446,17 +5446,17 @@ function flatDraw(){
     ctx.beginPath(); ctx.arc(sx, sy, 2, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Busiest lanes: a numbered badge at each lane's midpoint, the same
-  // numbers as Analysis > Busiest lanes (Lane 1 = most walkers). Drawn over
-  // the walkers so the number is never buried under the dots.
+  // Busiest lanes: a small numbered dot at each lane's midpoint, the same
+  // numbers as Analysis > Busiest lanes (Lane 1 = most walkers). Kept quiet
+  // so the streets and the walkers stay the map's subject.
   const busy = flatBusiestLanes(10);
   if (busy.length) {
-    ctx.font = "700 9.5px system-ui, sans-serif";
+    ctx.font = "700 7.5px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const placed = [];
     busy.forEach(({o}, k) => {
-      // Slide along the lane until the badge clears the ones already drawn,
+      // Slide along the lane until the dot clears the ones already drawn,
       // so a cluster of busy lanes stays legible; if the lane is entirely
       // inside a cluster, take its clearest spot rather than drop the number.
       let at = null, best = null, bestD = -1;
@@ -5465,17 +5465,17 @@ function flatDraw(){
         const [sx, sy] = flatToScreen(mx, mz);
         if (sx < -10 || sy < -10 || sx > w + 10 || sy > h + 10) continue;
         const d = placed.length ? Math.min(...placed.map(([px, py]) => Math.hypot(px - sx, py - sy))) : Infinity;
-        if (d >= 19) { at = [sx, sy]; break; }
+        if (d >= 16) { at = [sx, sy]; break; }
         if (d > bestD) { bestD = d; best = [sx, sy]; }
       }
       at = at || best;
       if (!at) return;
       placed.push(at);
       const [sx, sy] = at;
-      ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI * 2);
-      ctx.fillStyle = "#1b1712"; ctx.fill();
-      ctx.strokeStyle = "#fbfaf7"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = "#fbfaf7";
+      ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(27,23,18,.62)"; ctx.fill();
+      ctx.strokeStyle = "rgba(251,250,247,.8)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "rgba(251,250,247,.95)";
       ctx.fillText(String(k + 1), sx, sy + 0.5);
     });
     flat.busyPlaced = placed.length;
