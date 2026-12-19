@@ -1153,6 +1153,15 @@
     }
     .dock>*{min-width:0}
     .transport{display:contents}
+    /* The dock is one line at every phone width: compact controls, and the
+       case strip scrolls (it never wraps) if a very narrow screen runs out. */
+    .dock{gap:3px;padding:6px;flex-wrap:nowrap}
+    .dock .transport .case{padding:0 4px;gap:2px;font-size:10px}
+    .dock .transport button.primary{min-width:44px}
+    .dock .simSpeedWrap select{min-width:44px;padding:0 2px}
+    .dock .cases{flex:0 1 auto;min-width:0;display:flex;flex-wrap:nowrap;gap:2px;
+      overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+    .dock .cases::-webkit-scrollbar{display:none}
     /* The popovers open upward from the floating bottom bar. */
     body.layers-open #togglesGroup,body.more-open #moreMenu{top:auto;bottom:calc(100% + 8px);
       left:0;right:0;z-index:30;gap:6px;padding:10px;border-radius:18px;
