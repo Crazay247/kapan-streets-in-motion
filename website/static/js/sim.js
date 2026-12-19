@@ -6053,7 +6053,7 @@ function anPaintView(name, payload){
         note: "The ten lanes with the most walkers, with their modelled width (OSM-measured where tagged, class fallback otherwise) and density.",
         source: "Mesa simulation output", unit: "walkers · m · walkers/m²",
       }) + (top.length
-        ? `<div class="anTableScroll" role="region" aria-label="Busiest lanes table; scroll horizontally" tabindex="0"><table class="anTable"><thead><tr><th>Lane</th><th>width</th><th>walkers</th>` +
+        ? `<div class="anTableScroll"><table class="anTable"><thead><tr><th>Lane</th><th>width</th><th>walkers</th>` +
           `<th>density</th><th>betweenness</th></tr></thead><tbody>` +
           top.map(r => `<tr><td>${esc(r.u)}-${esc(r.v)}</td><td>${r.width}</td>` +
             `<td>${r.count}</td><td>${r.density}</td><td>${r.betweenness}</td></tr>`).join("") +

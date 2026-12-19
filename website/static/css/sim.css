@@ -728,8 +728,7 @@
   .anSub{margin:4px 0 0;font-size:10px;line-height:1.45;color:var(--faint)}
   .anChart{display:block;width:100%;height:auto;max-width:720px;margin:4px auto 0}
   .anAxis{font-size:11px;fill:var(--faint);font-variant-numeric:tabular-nums}
-  .anTableScroll{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
-    overscroll-behavior-x:contain;scrollbar-width:thin}
+  .anTableScroll{display:block;width:100%;max-width:100%}
   .anTable{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
   .anTable th{text-align:left;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line);padding:4px 6px}
   .anTable td{padding:4px 6px;border-bottom:1px dashed var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
@@ -1058,11 +1057,36 @@
       padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));gap:6px;min-width:0;
       border-radius:0;background:var(--panel);border:0;border-top:1px solid var(--line);
       box-shadow:none;justify-content:center}
-    /* The Map | Charts switch is a proper bar under the header, not a pill. */
-    .viewTabs{position:fixed;top:calc(52px + env(safe-area-inset-top,0px));left:0;right:0;z-index:24;
-      margin-left:0;background:var(--panel);backdrop-filter:none;padding:4px 10px;gap:4px;
-      border-bottom:1px solid var(--line)}
-    .viewTabs button{flex:1;min-height:var(--tap);min-width:var(--tap);padding:0 10px;font-size:11px;border-radius:9px}
+    /* The Simulation | Analysis switch floats as a compact glass pill under
+       the header, matching its language instead of a full-width capsule. */
+    .viewTabs{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:50%;
+      transform:translateX(-50%);right:auto;z-index:24;margin:0;padding:3px;gap:2px;
+      width:auto;background:var(--glass);-webkit-backdrop-filter:blur(14px);
+      backdrop-filter:blur(14px);border:1px solid var(--glass-line);border-radius:999px;
+      box-shadow:var(--shadow-md)}
+    .viewTabs button{flex:0 0 auto;min-height:var(--tap);min-width:var(--tap);padding:0 18px;
+      font-size:11.5px;font-weight:700;letter-spacing:.01em;border-radius:999px}
+    .viewTabs button[aria-selected="true"]{box-shadow:0 3px 8px -2px rgba(15,107,99,.45)}
+    /* Busiest lanes on a phone: each lane is one row (its id, then the four
+       numbers in a grid with micro labels) so the table fits the card with
+       no sideways scroll at any phone width. */
+    .anTableScroll .anTable{display:block}
+    .anTableScroll .anTable thead{position:absolute;width:1px;height:1px;overflow:hidden;
+      clip-path:inset(50%);white-space:nowrap}
+    .anTableScroll .anTable tbody{display:grid}
+    .anTableScroll .anTable tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:3px 6px;padding:8px 2px;border-bottom:1px solid var(--line);background:transparent}
+    .anTableScroll .anTable tr:last-child{border-bottom:0}
+    .anTableScroll .anTable td{display:block;min-width:0;max-width:none;padding:0;border:0;
+      text-align:left;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+    .anTableScroll .anTable td:first-child{grid-column:1/-1;padding-bottom:4px;
+      font-size:11.5px;font-weight:700;color:var(--ink)}
+    .anTableScroll .anTable td:not(:first-child)::before{display:block;margin-bottom:1px;
+      font-size:clamp(7px,2.1vw,8px);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+    .anTableScroll .anTable td:nth-child(2)::before{content:"width"}
+    .anTableScroll .anTable td:nth-child(3)::before{content:"walkers"}
+    .anTableScroll .anTable td:nth-child(4)::before{content:"density"}
+    .anTableScroll .anTable td:nth-child(5)::before{content:"betweenness"}
     /* In split view the pane's close button owns that corner. */
     body.splitView .viewTabs{display:none}
     /* Charts on a phone: one column, each category only as tall as its
@@ -1096,7 +1120,7 @@
       .stat{padding:0 5px}
       .stat .v{font-size:11px}
       .stat .k{font-size:7.5px}
-      .viewTabs button{padding:4px 8px;font-size:10px}
+      .viewTabs button{padding:0 12px;font-size:11px}
       /* 320: the dock row (Play, three cases, speed, More) needs ~45px less. */
       .dock .transport .case{padding:0 4px;gap:2px;font-size:10px}
       .dock .transport button.primary{min-width:44px}
@@ -1213,8 +1237,10 @@
       border-radius:22px;background:rgba(255,253,248,.94);border:1px solid var(--glass-line);
       box-shadow:var(--shadow-md);justify-content:center}
     .viewTabs{position:fixed;top:calc(env(safe-area-inset-top,0px) + 66px);right:12px;z-index:24;
-      margin-left:0;background:var(--glass);backdrop-filter:blur(10px);padding:2px}
-    .viewTabs button{min-height:var(--tap);min-width:var(--tap);padding:0 10px;font-size:10.5px}
+      margin-left:0;padding:3px;gap:2px;background:var(--glass);-webkit-backdrop-filter:blur(14px);
+      backdrop-filter:blur(14px);border:1px solid var(--glass-line);border-radius:999px;
+      box-shadow:var(--shadow-sm)}
+    .viewTabs button{min-height:var(--tap);min-width:var(--tap);padding:0 14px;font-size:11px}
     body.splitView .viewTabs{display:none}
     /* Charts in short landscape: same 12-column intrinsic spans as tablet,
        pane padded clear of the floating header + view pills. */

@@ -472,8 +472,13 @@ def test_docs_header_matches_the_simulation_header(tmp_path):
 
 def test_busiest_lanes_table_is_contained_for_narrow_cards():
     sim_sources = _sim_sources()
-    assert 'class="anTableScroll" role="region" aria-label="Busiest lanes table; scroll horizontally" tabindex="0"><table class="anTable"' in sim_sources
-    assert ".anTableScroll{display:block;width:100%;max-width:100%;overflow-x:auto" in sim_sources
+    assert 'class="anTableScroll"><table class="anTable"' in sim_sources
+    assert ".anTableScroll{display:block;width:100%;max-width:100%}" in sim_sources
+    assert ".anTableScroll{display:block;width:100%;max-width:100%;overflow-x" not in sim_sources
+    assert "scroll horizontally" not in sim_sources
+    # On phones each lane becomes a stacked card row with micro labels, so
+    # the betweenness column fits the card without sideways scrolling.
+    assert ".anTableScroll .anTable td:nth-child(5)::before{content:\"betweenness\"}" in sim_sources
 
 
 def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):
