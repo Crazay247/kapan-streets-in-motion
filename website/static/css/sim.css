@@ -1122,6 +1122,12 @@
       .stat .v{font-size:11px}
       .stat .k{font-size:7.5px}
       .viewTabs button{padding:0 12px;font-size:11px}
+      /* 320: keep every More tile on one line with a smaller switch. */
+      #moreMenu > button,#moreMenu .tog{font-size:10.5px;padding:0 8px;gap:6px;white-space:nowrap}
+      #moreMenu button[aria-pressed]::after{width:22px;height:15px;
+        background:radial-gradient(circle at 4px 50%,#fff 0 4px,transparent 4.5px) var(--line-2)}
+      #moreMenu button[aria-pressed="true"]::after{
+        background:radial-gradient(circle at 18px 50%,#fff 0 4px,transparent 4.5px) var(--ui-accent)}
       /* 320: the dock row (Play, three cases, speed, More) needs ~45px less. */
       .dock .transport .case{padding:0 4px;gap:2px;font-size:10px}
       .dock .transport button.primary{min-width:44px}
@@ -1146,7 +1152,30 @@
     /* More is a small grid now: Reset, Step, Download, ?, Agents, Performance.
        Camera speed and the Day/Night quick view are dropped (the cases sit on
        the dock) and the layer toggles moved into the sheet. */
-    body.more-open #moreMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    /* More on a phone: a tidy two-column pad of equal tiles. Actions read
+       plain; stateful toggles carry a small switch; the satellite action
+       spans the last row with an arrow (it opens a pane, not a state). */
+    body.more-open #moreMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:8px;padding:12px;border-radius:20px}
+    #moreMenu > button,#moreMenu .tog{display:flex;align-items:center;justify-content:flex-start;
+      gap:8px;border-radius:12px;
+      padding:0 12px;font-weight:600;color:var(--ink);background:var(--chip);border:1px solid transparent;
+      transition:background .16s,border-color .16s,transform .12s}
+    #moreMenu > button:hover,#moreMenu .tog:hover{background:var(--panel);border-color:var(--line-2)}
+    #moreMenu > button:active,#moreMenu .tog:active{transform:scale(.97)}
+    /* The shortcut panel stays desktop-only on phones (the map explains
+       itself), even though the tiles above set display. */
+    #moreMenu #helpBtn{display:none}
+    #moreMenu button[aria-pressed]::after{content:"";margin-left:auto;flex:none;
+      width:28px;height:16px;border-radius:999px;transition:background .18s;
+      background:radial-gradient(circle at 7px 50%,#fff 0 4.5px,transparent 5px) var(--line-2)}
+    #moreMenu button[aria-pressed="true"]{background:rgba(15,107,99,.10);border-color:rgba(15,107,99,.30)}
+    #moreMenu button[aria-pressed="true"]::after{
+      background:radial-gradient(circle at 21px 50%,#fff 0 4.5px,transparent 5px) var(--ui-accent)}
+    #moreMenu #satToggle{grid-column:1/-1}
+    #moreMenu #satToggle::after{content:"\2197";display:inline-flex;align-items:center;justify-content:center;
+      margin-left:auto;flex:none;width:28px;height:16px;font-size:13px;line-height:1;
+      color:var(--muted);background:none}
     #moreMenu .speed,#moreMenu .modeGroup,#moreMenu #figureBtn{display:none}
     /* Layers in the sheet: one fold, two columns of chips. */
     #layersBlock{margin-top:12px}
