@@ -651,6 +651,10 @@ def _open_space_nodes(network) -> list[str]:
 # The earthquake case's two aftershocks close the first two diagnostic lanes
 # at t+1 and t+8 min (the page sends them as timed closure events). Filled
 # here because CLOSURE_SEGMENTS is resolved above and CASES is this list.
+#: Severity of a timed aftershock closure (0-1 blockage scale): debris that
+#: can be crossed by a tolerant walker, not a collapsed structure. A prior,
+#: not a measurement - see notes/impl_route_choice.md.
+AFTERSHOCK_BLOCKAGE = 0.25
 for _case in CASES:
     if _case["key"] == "earthquake":
         for _event, _pair in zip(_case["events"], CLOSURE_SEGMENTS):
@@ -1210,7 +1214,11 @@ def _apply_event(model: KapanModel, event) -> None:
     if key is None:
         raise ValueError(f"No such segment: {event.u!r}-{event.v!r}.")
     if event.closed:
-        model.close_edges([key])
+        # A timed aftershock cuts a lane with debris, not a collapsed
+        # structure: severity 0.25 on the 0-1 blockage scale is an
+        # author-defined prior (no field measure exists), so high-tolerance
+        # walkers can still cross slowly while low-tolerance ones give up.
+        model.close_edges([key], blockage=AFTERSHOCK_BLOCKAGE)
     else:
         model.reopen_edges([key])
 

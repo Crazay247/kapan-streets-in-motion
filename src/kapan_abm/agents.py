@@ -136,6 +136,7 @@ class Pedestrian(CellAgent):
         self.stranded = False
         self.reroutes = 0
         self._reroute_wait = 0
+        self._seg_factor = 1.0
 
         self.path: list[str] = []
         self._path_index = 0
@@ -224,27 +225,30 @@ class Pedestrian(CellAgent):
             self.s_m = 0.0
             self._sync_position()
 
-    def _reroute_from_here(self) -> bool:
-        """Replan from the current junction after a segment became impassable."""
+    def _reroute_from_here(self, blocked: tuple[str, str] | None = None) -> bool:
+        """Replan from the current junction after a segment became impassable.
+
+        ``blocked`` is the closed segment being faced: a plan that starts by
+        walking straight back onto it is not an alternative, so it is
+        rejected (the caller then applies the walker's blockage decision).
+        Returns True only when a genuinely different route was adopted.
+        """
         if self.stranded:
             return False
         if self._path_index >= len(self.path) - 1:
             return True
         current = self.path[self._path_index]
-        self.path = self.path[self._path_index:]
+        remainder = self.model.find_route(self.prefs, current, self.destination)
+        if remainder is None:
+            return False
+        if blocked is not None and tuple(remainder[:2]) == tuple(blocked):
+            return False
+        self.path = remainder
         self._path_index = 0
         self._seg = None
         self.s_m = 0.0
         self.reroutes += 1
         self.model.record_reroute()
-        remainder = self.model.find_route(self.prefs, current, self.destination)
-        if remainder is None:
-            self.stranded = True
-            self._sync_position()
-            self.model.record_stranding(self)
-            return False
-        self.path = remainder
-        self._path_index = 0
         self._sync_position()
         return True
 
@@ -313,30 +317,49 @@ class Pedestrian(CellAgent):
                 segment = self.model.graph[u][v]
 
             # Only the segment ahead is gated by closure: a walker already on
-            # a segment finishes it (no teleporting back to the junction). A
-            # blockage-tolerant walker attempts it anyway, and a slow
-            # re-planner stands at the junction for a tick or two first.
-            if (self.s_m <= 0.0 and not segment.get("passable", True)
-                    and self.prefs.blockage_tolerance <= 0):
+            # a segment finishes it (no teleporting back to the junction).
+            #
+            # Blockage semantics (2026-12-19): every walker first tries to
+            # re-plan around the closed lane after a profile-dependent wait
+            # (reroute_speed). With no alternative, the closure's severity
+            # decides: a walker may attempt it only when its blockage
+            # tolerance covers the severity, crossing slowly; otherwise it
+            # gives up and is stranded. Tolerance is a capacity, not a
+            # probability - the outcome is deterministic and reproducible.
+            factor = 1.0
+            closed = not segment.get("passable", True)
+            if closed and self.s_m <= 0.0:
                 if self._reroute_wait > 0:
                     self._reroute_wait -= 1
                     self._budget_m = 0.0
                     return
                 self._reroute_wait = int(round((1.0 - self.prefs.reroute_speed) * 3))
-                if not self._reroute_from_here():
+                if self._reroute_from_here(blocked=(u, v)):
+                    continue
+                blockage = float(segment.get("blockage", 1.0))
+                if self.prefs.blockage_tolerance < blockage:
+                    self.stranded = True
+                    self._sync_position()
+                    self.model.record_stranding(self)
                     return
-                continue
 
             if self._seg != (u, v):
                 self._seg = (u, v)
                 self.s_m = 0.0
+                # The debris slowdown is fixed when the crossing starts and
+                # holds for its whole length; a lane closed under a walker
+                # who is already on it is finished at normal speed.
+                self._seg_factor = (
+                    self.prefs.blockage_tolerance / (
+                        self.prefs.blockage_tolerance + float(segment.get("blockage", 1.0)))
+                    if closed else 1.0)
+            factor = self._seg_factor
 
             segment_m = float(segment["length_m"])
             # Gradient slows/speeds the walk (Tobler prior). The budget is
             # flat-equivalent metres, so the segment consumes
             # length/factor of it; with no terrain (or coarse terrain the
             # model has refused) the factor is 1 and the baseline stands.
-            factor = 1.0
             if getattr(self.model, "terrain_enabled", True):
                 factor = tobler_speed_factor(
                     directional_gradient_pct(segment, u, v) / 100.0

@@ -477,15 +477,21 @@ class KapanModel(mesa.Model):
             self._segments[(u, v)] = line
         return line
 
-    def close_edges(self, edges: Iterable[tuple[str, str]]) -> None:
+    def close_edges(self, edges: Iterable[tuple[str, str]], blockage: float = 1.0) -> None:
         """Make segments impassable (earthquake scenario, lane closure).
+
+        ``blockage`` is the obstruction's severity on a 0-1 scale (1.0 = a
+        full structural block). A walker's ``blockage_tolerance`` is the
+        highest severity it can get past; see :meth:`Pedestrian.advance`.
 
         Existing pedestrians replan from their current junction on their next
         tick; see :meth:`Pedestrian.step`.
         """
+        blockage = min(1.0, max(0.0, float(blockage)))
         for u, v in edges:
             if self.graph.has_edge(u, v):
                 self.graph[u][v]["passable"] = False
+                self.graph[u][v]["blockage"] = blockage
             else:
                 raise ValueError(f"Cannot close {u!r}-{v!r}: not in the network.")
         self.invalidate_route_graph()
@@ -493,6 +499,7 @@ class KapanModel(mesa.Model):
     def reopen_edges(self, edges: Iterable[tuple[str, str]]) -> None:
         for u, v in edges:
             self.graph[u][v]["passable"] = True
+            self.graph[u][v].pop("blockage", None)
         self.invalidate_route_graph()
 
     def set_crowding(self, by_kind: dict[str, float]) -> None:

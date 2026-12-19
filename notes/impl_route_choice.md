@@ -117,3 +117,45 @@ particular women or particular older people.
   These priors are for mechanism and sensitivity tests only; no survey estimates
   or calibration are claimed. See `outputs/demo/full/run.json` for the exact
   weights used by the full demonstration.
+
+## Blockage semantics (reversed 2026-12-19)
+
+The old rule was a zero/non-zero split: `blockage_tolerance <= 0` walkers
+rerouted or stranded at a closed lane; every walker with a tolerance above
+zero simply walked through it. Every profile prior is above zero (0.05-0.30),
+so in practice no run could ever reroute or strand anyone from a closure, and
+`blockage_tolerance` itself had no effect on the outcome - it only scaled a
+planning penalty (`1 + (1 - tolerance) * 999` on re-added closed arcs). That
+made the group-difference question about blockage untestable.
+
+The rule now (`agents.py`, `Blockage semantics` comment; `model.close_edges`):
+
+1. A closed lane carries a `blockage` severity on a 0-1 scale (1.0 = a full
+   structural block, the default). Timed aftershock events in the earthquake
+   case are debris closures with severity **0.25** (`AFTERSHOCK_BLOCKAGE` in
+   `website/server.py` - an author-defined prior, no field measure).
+2. At the junction every walker first tries to re-plan around the lane, after
+   a wait derived from `reroute_speed`; a plan that starts back onto the same
+   lane does not count as an alternative. Successful re-plans are counted as
+   reroutes.
+3. With no alternative, the walker crosses only if
+   `blockage_tolerance >= blockage`, at speed factor
+   `tolerance / (tolerance + blockage)`; otherwise it gives up and is
+   stranded.
+
+So tolerance is now a **capacity**, not a probability - deterministic and
+reproducible. Toy-network tests: `tests/test_blockage.py`.
+
+What it produces on the Kapan network (earthquake case, 1,200 trips, seed 0,
+aftershocks at t+1/t+8): the case's own aftershock lanes change no profile's
+outcome (those lanes are not on any walker's remaining path when they close).
+A controlled closure on the busiest evacuation lane at t+2 does differentiate:
+0 % stranded for male/female/sexual minority (tolerance 0.30 crosses the
+0.25 debris), 11.3 % child, 13.8 % elderly, 14.6 % PWD stranded. Reroutes stay
+0 in both runs because every used lane in the evacuation is a bridge (no
+alternative path exists at all) - a topology fact, not a gating bug.
+
+Sensitivity, stated plainly: the stranded split depends on the severity prior
+(0.25). At severity 0.15 the elderly and child would cross too; at 1.0 nobody
+crosses. Nothing here is calibrated; the range 0.1-0.5 belongs in the
+sensitivity sweep.

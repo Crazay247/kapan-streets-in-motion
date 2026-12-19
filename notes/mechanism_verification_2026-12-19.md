@@ -1,5 +1,11 @@
 # Mechanism verification - 2026-12-19 (pre-survey, priors only)
 
+> **Addendum, later the same day.** The blockage finding below ("tolerance
+> above zero gates the reroute branch") was fixed: closure severity,
+> reroute-first and attempt-or-give-up are now one deterministic rule. See
+> "Blockage semantics (reversed 2026-12-19)" in `impl_route_choice.md` and
+> `tests/test_blockage.py`. The other three items stand.
+
 Why this note exists: an export review asked whether four mechanisms actually
 do anything, or merely exist in the UI. Each item below is answered with a
 number produced on the real Kapan network, not with a reading of the code.
