@@ -538,6 +538,18 @@ def test_map_2d_numbers_the_busiest_lanes():
     assert '["#0f6b63", "busiest lane no.", null]' in sim_sources
 
 
+def test_mini_map_can_be_hidden_and_is_remembered():
+    # The inset has its own × and the choice survives a reload; the Layers
+    # entry (More on phones) brings it back.
+    sim_sources = _sim_sources()
+    assert 'id="miniClose" aria-label="Hide the mini map"' in sim_sources
+    assert 'localStorage.setItem("kapanMiniMap"' in sim_sources
+    assert 'localStorage.getItem("kapanMiniMap")' in sim_sources
+    assert "function setMiniMap(open" in sim_sources
+    # Cesium renders on demand, not in a continuous second WebGL loop.
+    assert "viewer.scene.requestRenderMode = true;" in sim_sources
+
+
 def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):
     module = load_build_docs()
     repo, vault, workspace, out = write_fixture_tree(tmp_path)

@@ -383,6 +383,10 @@
   .miniMapWrap canvas{cursor:pointer}
   .miniExpand{position:absolute;top:6px;left:6px;z-index:2;width:44px;height:44px;border-radius:10px;
     border:1px solid var(--glass-line);background:rgba(16,22,29,.72);color:#fff;font-size:16px;cursor:pointer}
+  .miniClose{position:absolute;top:6px;right:6px;z-index:2;width:26px;height:26px;border-radius:9px;
+    border:1px solid var(--glass-line);background:rgba(16,22,29,.72);color:#fff;font-size:15px;
+    line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .miniClose:hover{background:rgba(16,22,29,.92)}
   /* Charts view: a full-size reading of the same run, crossfaded with the map. */
   .chartsPane{display:none;flex:1;min-height:0;overflow-y:auto;flex-direction:column;gap:12px;
     padding:2px}
@@ -1037,7 +1041,7 @@
     /* The shortcut panel is desktop-only on phones: the map explains itself. */
     #helpBtn{display:none}
     #figureBtn{display:none}
-    .northArrow{top:calc(env(safe-area-inset-top,0px) + 160px);right:8px}
+    .northArrow{top:calc(env(safe-area-inset-top,0px) + 112px);right:8px}
     :root{--miniH:104px}
     /* The inset is on from the start (Layers hides it); tapping it opens
        the side-by-side view. It steps aside while the sheet is expanded. */
@@ -1254,7 +1258,7 @@
     #camBtn{display:inline-flex;align-items:center;justify-content:center}
     #viewOrbit,#viewTop,#viewStreet,#viewFollow{display:none}
     body.cam-open #viewOrbit,body.cam-open #viewTop,body.cam-open #viewStreet,body.cam-open #viewFollow{display:block}
-    .northArrow{top:calc(env(safe-area-inset-top,0px) + 64px);right:8px}
+    .northArrow{top:calc(env(safe-area-inset-top,0px) + 120px);right:8px}
     :root{--miniH:120px}
     .miniMapWrap{bottom:76px;right:8px}
     /* Landscape keeps side-by-side panes (each ~half of a wide screen),

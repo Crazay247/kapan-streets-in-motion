@@ -2561,6 +2561,11 @@ function initCesium(){
   }));
   viewer.scene.screenSpaceCameraController.enableInputs = false;
   viewer.scene.globe.enableLighting = false;
+  // Render only when something changes. Cesium renders continuously by
+  // default; a second always-on WebGL loop in a 168 px inset is what makes
+  // the map feel janky. Camera syncs, resizes and tile loads request frames.
+  viewer.scene.requestRenderMode = true;
+  viewer.scene.maximumRenderTimeChange = Infinity;
   if (camera) viewer.camera.fov = THREE.MathUtils.degToRad(camera.fov);
   cesiumViewer = viewer;
   window.__cesiumViewer = viewer;
@@ -2601,6 +2606,7 @@ function syncCesium(){
   if (sizeKey !== cesiumSizeKey) {
     cesiumSizeKey = sizeKey;
     cesiumViewer.resize();
+    cesiumViewer.scene.requestRender();
   }
   const ov = sat2dView();
   if (ov) {
@@ -2663,6 +2669,18 @@ function syncSatToggle(){
     : document.body.classList.contains("sat-open");
   st.setAttribute("aria-pressed", String(on));
 }
+// Show or hide the satellite mini map. The choice is remembered across
+// reloads; the Layers entry (More on phones) restores it at any time.
+function setMiniMap(open, {persist = true} = {}){
+  document.body.classList.toggle("sat-open", open);
+  if (persist) { try { localStorage.setItem("kapanMiniMap", open ? "1" : "0"); } catch (e) {} }
+  // Nothing will show the viewer once the inset is hidden outside the split
+  // pane, so free its WebGL context rather than leave it parked off-screen.
+  if (!open && !document.body.classList.contains("splitView")) destroyCesium();
+  syncSatToggle();
+  mountCesiumHost();
+  markDirty();
+}
 function setSplitView(on){
   document.body.classList.toggle("splitView", on);
   const pane = $("satPane");
@@ -2699,6 +2717,7 @@ $("satMiniBtn")?.addEventListener("click", () => {
 miniCanvas?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
 $("miniCesiumHost")?.addEventListener("click", () => setSplitView(true));
 $("miniExpand")?.addEventListener("click", () => setSplitView(!document.body.classList.contains("splitView")));
+$("miniClose")?.addEventListener("click", ev => { ev.stopPropagation(); setMiniMap(false); });
 $("satPaneClose")?.addEventListener("click", () => setSplitView(false));
 function updateMiniMap(){
   if (!miniCtx && !satCtx) return;
@@ -5132,58 +5151,73 @@ function flatPill(ctx, x, y, w, h){
   ctx.fill(); ctx.stroke();
 }
 function flatLegend(ctx, w, h){
-  // Mesa-style agent legend: each profile with its live walking count.
+  // One calm glass key instead of stacked pills: path heat on top, the six
+  // walker classes in the middle, lane styles at the foot.
   const ps = (snapshot && snapshot.stats && snapshot.stats.profiles) || {};
-  const items = personas.map(p => [p.tone, p.name, ps[p.label] ? (ps[p.label].active || 0) : 0])
-    .concat([["#c8102e", "closed lane", null], ["#0f6b63", "busiest lane no.", null]]);
-  const rowH = 14, cols = 2, pad = 8, colW = 104;
-  const rows = Math.ceil(items.length / cols);
-  const boxW = cols * colW + pad * 2, boxH = rows * rowH + pad * 2;
+  const people = personas.map(p => [p.tone, p.name, ps[p.label] ? (ps[p.label].active || 0) : 0]);
+  const hasHeat = heatMax() > 0;
+  const pad = 10, colW = 96, cols = 2, rowH = 15;
+  const rows = Math.ceil(people.length / cols);
+  const boxW = cols * colW + pad * 2;
+  const boxH = pad + (hasHeat ? 12 + 7 + 8 + 1 + 7 : 0) + rows * rowH + 4 + 1 + 7 + 12 + pad;
   const x = w - boxW - 10, y = h - flat.dockInset - boxH - (flatPhoneMQ.matches ? 26 : 0);
   flatPill(ctx, x, y, boxW, boxH);
-  ctx.font = "600 9.5px system-ui, sans-serif";
+  const gx = x + pad, gw = boxW - pad * 2;
+  let cy = y + pad;
   ctx.textBaseline = "middle";
-  items.forEach(([tone, name, count], i) => {
-    const cx = x + pad + (i % cols) * colW;
-    const cy = y + pad + Math.floor(i / cols) * rowH + rowH / 2;
-    if (name === "closed lane" || name === "busiest lane no.") {
-      ctx.strokeStyle = tone; ctx.lineWidth = 2;
-      ctx.setLineDash(name === "closed lane" ? [4, 3] : []);
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 10, cy); ctx.stroke();
-      ctx.setLineDash([]);
-    } else {
-      ctx.fillStyle = tone;
-      ctx.beginPath(); ctx.arc(cx + 3, cy, 3, 0, Math.PI * 2); ctx.fill();
-    }
+  if (hasHeat) {
+    ctx.font = "700 8px system-ui, sans-serif";
+    ctx.fillStyle = "#8a8478";
+    ctx.textAlign = "left";
+    ctx.fillText("PATH HEAT", gx, cy + 6);
+    ctx.textAlign = "right";
+    ctx.font = "600 8px system-ui, sans-serif";
+    ctx.fillText("few → many", gx + gw, cy + 6);
+    cy += 12;
+    const grad = ctx.createLinearGradient(gx, 0, gx + gw, 0);
+    HEAT_RAMP.forEach((c, i) => grad.addColorStop(i / (HEAT_RAMP.length - 1), c));
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(gx, cy, gw, 7, 3.5);
+    else ctx.rect(gx, cy, gw, 7);
+    ctx.fill();
+    cy += 7 + 8;
+    ctx.strokeStyle = "rgba(27,23,18,.10)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(gx, cy + 0.5); ctx.lineTo(gx + gw, cy + 0.5); ctx.stroke();
+    cy += 1 + 7;
+  }
+  ctx.font = "600 9.5px system-ui, sans-serif";
+  people.forEach(([tone, name, count], i) => {
+    const cx = gx + (i % cols) * colW;
+    const yy = cy + Math.floor(i / cols) * rowH + rowH / 2;
+    ctx.fillStyle = tone;
+    ctx.beginPath(); ctx.arc(cx + 3, yy, 3, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#3a352c";
     ctx.textAlign = "left";
-    ctx.fillText(name, cx + 10, cy + 0.5);
-    if (count != null) {
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#5b564c";
-      ctx.fillText(String(count), cx + colW - 8, cy + 0.5);
-    }
+    ctx.fillText(name, cx + 11, yy + 0.5);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#5b564c";
+    ctx.fillText(String(count), cx + colW - 8, yy + 0.5);
   });
-  return boxH;
-}
-// Warm-ramp legend for the path heat, stacked above the agent legend.
-function flatHeatLegend(ctx, w, h, legendH){
-  if (!heatMax()) return;
-  const bw = 150, bh = 30;
-  const x = w - bw - 10, y = h - flat.dockInset - (legendH || 0) - 6 - bh - (flatPhoneMQ.matches ? 26 : 0);
-  flatPill(ctx, x, y, bw, bh);
-  const gx = x + 8, gy = y + 7, gw = bw - 16, gh = 8;
-  const grad = ctx.createLinearGradient(gx, 0, gx + gw, 0);
-  HEAT_RAMP.forEach((c, i) => grad.addColorStop(i / (HEAT_RAMP.length - 1), c));
-  ctx.fillStyle = grad;
-  ctx.fillRect(gx, gy, gw, gh);
-  ctx.fillStyle = "#3a352c";
+  cy += rows * rowH + 4;
+  ctx.strokeStyle = "rgba(27,23,18,.10)";
+  ctx.beginPath(); ctx.moveTo(gx, cy + 0.5); ctx.lineTo(gx + gw, cy + 0.5); ctx.stroke();
+  cy += 1 + 7;
   ctx.font = "600 8.5px system-ui, sans-serif";
   ctx.textBaseline = "middle";
-  ctx.textAlign = "left";
-  ctx.fillText("path heat", gx, gy + 18);
-  ctx.textAlign = "right";
-  ctx.fillText("few → many", gx + gw, gy + 18);
+  [["#c8102e", [4, 3], "closed lane"], ["#0f6b63", [], "busiest lane #"]].forEach(([tone, dash, label], i) => {
+    const cx = gx + i * colW;
+    const yy = cy + 5;
+    ctx.strokeStyle = tone; ctx.lineWidth = 2;
+    ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(cx, yy); ctx.lineTo(cx + 10, yy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#5b564c";
+    ctx.textAlign = "left";
+    ctx.fillText(label, cx + 14, yy + 0.5);
+  });
+  return boxH;
 }
 // The heat itself: cumulative walker count per lane, drawn under the walkers.
 function drawFlatHeat(ctx){
@@ -5513,8 +5547,7 @@ function flatDraw(){
   }
 
   flatReadout(ctx, w, h);
-  const legendH = flatLegend(ctx, w, h);
-  flatHeatLegend(ctx, w, h, legendH);
+  flatLegend(ctx, w, h);
   updateScaleBar(1 / flat.scale);
 }
 function setViewMode(mode, {persist = true} = {}){
@@ -6469,9 +6502,9 @@ function layoutPhoneBar(){
     if (cases) { cases.setAttribute("aria-labelledby", "casesTitle"); cases.removeAttribute("aria-label"); }
     if (satToggleBtn && satToggleBtn.parentElement === more) toggles.appendChild(satToggleBtn);
     if (satToggleBtn) {
-      satToggleBtn.textContent = "Satellite inset";
-      satToggleBtn.title = "Satellite inset";
-      satToggleBtn.setAttribute("aria-label", "Satellite inset");
+      satToggleBtn.textContent = "Mini map";
+      satToggleBtn.title = "Satellite mini map";
+      satToggleBtn.setAttribute("aria-label", "Satellite mini map");
     }
     if (layersBlock) layersBlock.hidden = true;
     if (toggles.parentElement === layersHost && dockEl) dockEl.insertBefore(toggles, more);
@@ -6505,17 +6538,17 @@ $("satToggle")?.addEventListener("click", () => {
       markDirty();
     } else setSplitView(true);
   } else {
-    document.body.classList.toggle("sat-open");
-    mountCesiumHost();
-    syncSatToggle();
-    markDirty();
+    setMiniMap(!document.body.classList.contains("sat-open"));
   }
   closeMenus();
 });
 // The satellite inset is part of the map by default on desktop and tablet;
-// the Layers entry still hides it. Phones never show the inset - there the
-// same entry (inside More) opens the side-by-side view instead.
-if (!isPhoneLayout()) {
+// the Layers entry still hides it (and the hide is remembered). Phones never
+// show the inset - there the same entry (inside More) opens the side-by-side
+// view instead.
+let miniPref = "1";
+try { miniPref = localStorage.getItem("kapanMiniMap") || "1"; } catch (e) {}
+if (!isPhoneLayout() && miniPref !== "0") {
   document.body.classList.add("sat-open");
   $("satToggle")?.setAttribute("aria-pressed", "true");
   mountCesiumHost();

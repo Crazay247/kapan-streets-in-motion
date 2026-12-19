@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Kapan ABM">
 <meta name="theme-color" content="#f3efe6">
 <title>Kapan Agents Based Modelling</title>
-<link rel="stylesheet" href="/static/css/sim.css?v=qa26">
+<link rel="stylesheet" href="/static/css/sim.css?v=qa28">
 <!-- API origin, filled in by the server ("" = same origin). Kept as a
      quoted token so an un-injected page degrades to same-origin safely. -->
 <script>window.KAPAN_API_BASE = "__KAPAN_API_BASE__";</script>
@@ -111,6 +111,7 @@
         <div id="miniCesiumHost" aria-hidden="true"></div>
         <canvas id="miniMap" width="336" height="336" role="img" aria-label="Satellite mini-map centred on the current view. Imagery: Esri, Maxar, Earthstar Geographics." title="Click for side-by-side satellite comparison"></canvas>
         <button type="button" class="miniExpand" id="miniExpand" aria-expanded="false" aria-controls="satPane" aria-label="Open side-by-side satellite view" title="Side-by-side satellite view">⤢</button>
+        <button type="button" class="miniClose" id="miniClose" aria-label="Hide the mini map" title="Hide the mini map">×</button>
         <div class="miniMapAttr">Satellite imagery © Esri, Maxar, Earthstar Geographics — as captured, not live</div>
       </div>
     </section>
@@ -253,7 +254,7 @@
         <div class="useLegend" id="buildingUseLegend" aria-hidden="true"></div>
         <label class="tog" title="Colour a junction's houses by its largest arriving group (off by default)"><input type="checkbox" id="showHomeColours" aria-label="Home colours"> Home colours</label>
         <label class="tog" title="Geometry sent from Rhino/Grasshopper (live exchange)"><input type="checkbox" id="showRhino" aria-label="Rhino exchange"> Rhino</label>
-        <button type="button" class="tog" id="satToggle" aria-pressed="false" title="Satellite inset (on phones: the side-by-side view)">Satellite inset</button>
+        <button type="button" class="tog" id="satToggle" aria-pressed="false" title="Satellite mini map (on phones: the side-by-side view)">Mini map</button>
       </div>
       <div class="moreMenu" id="moreMenu" role="group" aria-label="More controls">
         <button id="stepBtn" type="button" title="Advance one tick">Step</button>
@@ -312,6 +313,6 @@
     </div>
   </div>
 </div>
-<script src="/static/js/sim.js?v=qa26"></script>
+<script src="/static/js/sim.js?v=qa28"></script>
 </body>
 </html>
