@@ -6,6 +6,7 @@ commit message.
 
 | File | Answers |
 |---|---|
+| `mechanism_verification_2026-12-19.md` | Which mechanisms actually do something (terrain, blockage, lighting, width) and the numbers that prove it. |
 | `impl_route_choice.md` | What the behavioural weights are, where their values come from, and what is still a placeholder. **Read this before touching `route_choice.py`.** |
 | `impl_network.md` | How the study block becomes a graph: QGIS digitising, the edge-CSV contract, and the mistakes that silently produce nonsense routes. |
 
