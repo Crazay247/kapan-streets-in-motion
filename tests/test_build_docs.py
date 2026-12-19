@@ -515,6 +515,15 @@ def test_busiest_lanes_table_is_contained_for_narrow_cards():
     assert 'title="${esc(r.u)}-${esc(r.v)}">Lane ${i + 1}' in sim_sources
 
 
+def test_map_2d_numbers_the_busiest_lanes():
+    # The 2D map badges its ten busiest lanes with the same numbers as the
+    # Analysis > Busiest lanes table, and the legend says what they mean.
+    sim_sources = _sim_sources()
+    assert "function flatBusiestLanes(n){" in sim_sources
+    assert "function flatLanePoint(pts, f){" in sim_sources
+    assert '["#1b1712", "busiest lane no.", null]' in sim_sources
+
+
 def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):
     module = load_build_docs()
     repo, vault, workspace, out = write_fixture_tree(tmp_path)

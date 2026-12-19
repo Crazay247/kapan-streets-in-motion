@@ -5118,11 +5118,11 @@ function flatLegend(ctx, w, h){
   // Mesa-style agent legend: each profile with its live walking count.
   const ps = (snapshot && snapshot.stats && snapshot.stats.profiles) || {};
   const items = personas.map(p => [p.tone, p.name, ps[p.label] ? (ps[p.label].active || 0) : 0])
-    .concat([["#c8102e", "closed lane", null]]);
+    .concat([["#c8102e", "closed lane", null], ["#1b1712", "busiest lane no.", null]]);
   const rowH = 14, cols = 2, pad = 8, colW = 104;
   const rows = Math.ceil(items.length / cols);
   const boxW = cols * colW + pad * 2, boxH = rows * rowH + pad * 2;
-  const x = w - boxW - 10, y = h - flat.dockInset - boxH;
+  const x = w - boxW - 10, y = h - flat.dockInset - boxH - (flatPhoneMQ.matches ? 26 : 0);
   flatPill(ctx, x, y, boxW, boxH);
   ctx.font = "600 9.5px system-ui, sans-serif";
   ctx.textBaseline = "middle";
@@ -5152,7 +5152,7 @@ function flatLegend(ctx, w, h){
 function flatHeatLegend(ctx, w, h, legendH){
   if (!heatMax()) return;
   const bw = 150, bh = 30;
-  const x = w - bw - 10, y = h - flat.dockInset - (legendH || 0) - 6 - bh;
+  const x = w - bw - 10, y = h - flat.dockInset - (legendH || 0) - 6 - bh - (flatPhoneMQ.matches ? 26 : 0);
   flatPill(ctx, x, y, bw, bh);
   const gx = x + 8, gy = y + 7, gw = bw - 16, gh = 8;
   const grad = ctx.createLinearGradient(gx, 0, gx + gw, 0);
@@ -5190,6 +5190,31 @@ function drawFlatHeat(ctx){
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+}
+// A point on a lane polyline at arclength fraction f, for placing a label.
+function flatLanePoint(pts, f){
+  let total = 0;
+  for (let k = 1; k < pts.length; k++) total += Math.hypot(pts[k][0] - pts[k-1][0], pts[k][1] - pts[k-1][1]);
+  let want = total * f;
+  for (let k = 1; k < pts.length; k++) {
+    const d = Math.hypot(pts[k][0] - pts[k-1][0], pts[k][1] - pts[k-1][1]);
+    if (want <= d) {
+      const t = d ? want / d : 0;
+      return [pts[k-1][0] + (pts[k][0] - pts[k-1][0]) * t, pts[k-1][1] + (pts[k][1] - pts[k-1][1]) * t];
+    }
+    want -= d;
+  }
+  return pts[pts.length - 1];
+}
+// The ten busiest lanes, in the same order as Analysis > Busiest lanes, so
+// the numbers on the map and in the table name the same lane.
+function flatBusiestLanes(n){
+  const loads = (snapshot && snapshot.loads) || [];
+  return flat.edges
+    .map(o => ({o, load: loads[o.i] || 0}))
+    .filter(r => r.load > 0)
+    .sort((a, b) => b.load - a.load)
+    .slice(0, n);
 }
 // Model state line, the way a Mesa visualiser carries model metrics.
 function flatReadout(ctx, w, h){
@@ -5419,6 +5444,41 @@ function flatDraw(){
     ctx.beginPath(); ctx.arc(sx, sy, 5.5, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = tone;
     ctx.beginPath(); ctx.arc(sx, sy, 2, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Busiest lanes: a numbered badge at each lane's midpoint, the same
+  // numbers as Analysis > Busiest lanes (Lane 1 = most walkers). Drawn over
+  // the walkers so the number is never buried under the dots.
+  const busy = flatBusiestLanes(10);
+  if (busy.length) {
+    ctx.font = "700 9.5px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const placed = [];
+    busy.forEach(({o}, k) => {
+      // Slide along the lane until the badge clears the ones already drawn,
+      // so a cluster of busy lanes stays legible; if the lane is entirely
+      // inside a cluster, take its clearest spot rather than drop the number.
+      let at = null, best = null, bestD = -1;
+      for (const f of [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9]) {
+        const [mx, mz] = flatLanePoint(o.pts, f);
+        const [sx, sy] = flatToScreen(mx, mz);
+        if (sx < -10 || sy < -10 || sx > w + 10 || sy > h + 10) continue;
+        const d = placed.length ? Math.min(...placed.map(([px, py]) => Math.hypot(px - sx, py - sy))) : Infinity;
+        if (d >= 19) { at = [sx, sy]; break; }
+        if (d > bestD) { bestD = d; best = [sx, sy]; }
+      }
+      at = at || best;
+      if (!at) return;
+      placed.push(at);
+      const [sx, sy] = at;
+      ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#1b1712"; ctx.fill();
+      ctx.strokeStyle = "#fbfaf7"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#fbfaf7";
+      ctx.fillText(String(k + 1), sx, sy + 0.5);
+    });
+    flat.busyPlaced = placed.length;
   }
 
   flatReadout(ctx, w, h);
