@@ -530,12 +530,12 @@ def test_phone_view_bar_and_brand_home_link():
 
 
 def test_map_2d_numbers_the_busiest_lanes():
-    # The 2D map badges its ten busiest lanes with the same numbers as the
-    # Analysis > Busiest lanes table, and the legend says what they mean.
+    # The 2D map traces its ten busiest lanes as whole segments carrying the
+    # same numbers as the Analysis > Busiest lanes table.
     sim_sources = _sim_sources()
     assert "function flatBusiestLanes(n){" in sim_sources
     assert "function flatLanePoint(pts, f){" in sim_sources
-    assert '["#0f6b63", "busiest lane no.", null]' in sim_sources
+    assert 'ctx.strokeStyle = "rgba(15,107,99,.7)";' in sim_sources
 
 
 def test_mini_map_can_be_hidden_and_is_remembered():
