@@ -548,6 +548,8 @@ def test_mini_map_can_be_hidden_and_is_remembered():
     assert "function setMiniMap(open" in sim_sources
     # Cesium renders on demand, not in a continuous second WebGL loop.
     assert "viewer.scene.requestRenderMode = true;" in sim_sources
+    # The inset shows the 3D Earth on every screen - no width gate.
+    assert "miniCesiumMQ.matches" not in sim_sources
 
 
 def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):
