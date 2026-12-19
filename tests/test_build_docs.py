@@ -560,6 +560,8 @@ def test_touch_polish_baseline_and_pressed_states():
     assert "touch-action:manipulation" in sim_sources
     assert ".pressed{transform:scale(.97)}" in sim_sources
     assert 'document.addEventListener("pointerdown"' in sim_sources
+    for release in ("pointerup", "pointercancel", "pointerleave"):
+        assert f'document.addEventListener("{release}", clearPressed' in sim_sources
     # Layout-shifting hovers only on real pointer devices.
     assert "@media (hover:hover) and (pointer:fine){" in sim_sources
     assert "overscroll-behavior:contain" in sim_sources

@@ -2022,6 +2022,8 @@ const clearPressed = () =>
   document.querySelectorAll(".pressed").forEach(el => el.classList.remove("pressed"));
 document.addEventListener("pointerup", clearPressed, {passive: true});
 document.addEventListener("pointercancel", clearPressed, {passive: true});
+// A finger sliding off the control while held ends its press too.
+document.addEventListener("pointerleave", clearPressed, {passive: true});
 document.addEventListener("keydown", ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;  // leave browser shortcuts alone
   const t = ev.target;

@@ -115,3 +115,28 @@ phone viewport: `aside` and `#moreMenu` report `contain`.
 3. Screenshot matrix at the five viewport sizes - no overlap regressions.
 4. Failure strip and open panels/sheet coexist without collision
    (measured, not assumed).
+
+## Follow-ups (same day, closing the review)
+
+1. **`.pressed` clearing - PASS after one addition.** It was cleared on
+   `pointerup` and `pointercancel`; `pointerleave` is now handled too (a
+   finger sliding off a control while held ends its press). Measured with a
+   CDP touch hold: the class is present while held (`held: ["perfToggle"]`)
+   and gone after release; Chromium's touch pointers use implicit pointer
+   capture, so `pointerleave` only fires at release in that flow - the
+   up/cancel handlers are what guarantee no stuck state, and the extra
+   `pointerleave` listener covers the non-captured cases.
+2. **No double-fire - PASS.** The listener only adds/removes a class; it
+   dispatches nothing. Event log for one touch on a control:
+   `pointerdown -> pointerup -> click` - exactly one click (one
+   `change` per checkbox click, verified with a counter). The pressed look
+   is feedback, not a second trigger.
+3. **Stack above the strip - checked, one gap closed.** Elements at or
+   above z 60 in the shipped CSS/JS: skip link (60, top-left, only while
+   focused), restored note (60, top), offline bar (70), agent dialog
+   backdrop (80), chart toast (420). There is no confirm dialog (no
+   `confirm()` in the page; the agent dialog is the only modal, and it is
+   above the strip by design). The one collision the check found: the
+   offline bar (70) is bottom-anchored like the strip and would cover it -
+   fixed with `body.offlineMode .failureStrip{bottom: ... + 78px}`, so both
+   stay readable in offline mode.

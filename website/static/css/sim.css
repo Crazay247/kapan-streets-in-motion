@@ -1357,3 +1357,6 @@
   @media (max-width:600px){
     .failureStrip{left:8px;right:8px;max-width:none}
   }
+  /* Offline bar (z 70) owns the bottom edge while it is up: the strip steps
+     above it so both stay readable. */
+  body.offlineMode .failureStrip{bottom:calc(var(--dockH,0px) + var(--menuH,0px) + 78px)}
