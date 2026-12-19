@@ -728,6 +728,8 @@
   .anSub{margin:4px 0 0;font-size:10px;line-height:1.45;color:var(--faint)}
   .anChart{display:block;width:100%;height:auto;max-width:720px;margin:4px auto 0}
   .anAxis{font-size:11px;fill:var(--faint);font-variant-numeric:tabular-nums}
+  .anTableScroll{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
+    overscroll-behavior-x:contain;scrollbar-width:thin}
   .anTable{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
   .anTable th{text-align:left;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line);padding:4px 6px}
   .anTable td{padding:4px 6px;border-bottom:1px dashed var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}

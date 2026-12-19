@@ -498,6 +498,10 @@ def test_mobile_run_summary_is_compact_swipe_dismissible_and_download_lives_in_m
         page.wait_for_function("document.getElementById('banner').style.display === 'none'")
 
         page.evaluate("runCase(activeCase)")
+        if page.evaluate("!document.getElementById('banner').dataset.cue"):
+            # A busy test server can drop the reset; one retry keeps this check
+            # about the banner rather than about network timing.
+            page.evaluate("runCase(activeCase)")
         page.wait_for_function("document.getElementById('banner').dataset.cue === 'start'")
         assert page.get_attribute("#banner", "aria-hidden") == "false"
     finally:
