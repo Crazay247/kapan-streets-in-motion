@@ -106,7 +106,9 @@
   .case{display:flex;align-items:center;gap:7px;text-align:left;width:100%;
     border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 9px;cursor:pointer;
     min-height:40px;transition:border-color .16s,background .16s,color .16s,box-shadow .16s,transform .12s}
-  .case:hover{border-color:var(--line-2);background:#fbf7ee;box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+  @media (hover:hover) and (pointer:fine){
+    .case:hover{border-color:var(--line-2);background:#fbf7ee;box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+  }
   .case:active{transform:scale(.985)}
   .case .no{font-size:9px;letter-spacing:.12em;color:var(--faint);font-weight:700;flex:none;
     font-variant-numeric:tabular-nums;line-height:1.15}
@@ -1315,4 +1317,43 @@
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
       transition-duration:.001ms!important}
+  }
+
+  /* ---------- touch polish ---------- */
+  /* Controls carry their own pressed or selected look, so the OS tap flash
+     is suppressed on them - not on the page at large, where it is still the
+     only feedback - and double-tap zoom is left to the map canvases
+     (touch-action: none) rather than every control. */
+  a,button,[role="button"],input,select,summary,.tog{
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  /* The same pressed pattern as the transport and the cases, everywhere a
+     control had no pressed state of its own. */
+  .stagebar button:active,.tog:active,.speed button:active,.modeGroup button:active,
+  .analysisNav button:active,.viewTabs button:active,header .docsLink:active,
+  header .panelToggle:active,.agent:active,.useLegend .uKey:active,
+  .mlRows button:active,.chartExport:active,#anExport:active,#runDone button:active,
+  #agentPanelClose:active,#agentMenuClose:active,.labActions button:active,
+  .miniClose:active,.miniExpand:active,#satSourceBtn:active,#satKeyBtn:active,#satMiniBtn:active,
+  #layersBtn:active,#moreBtn:active,#exportBtn:active,.sheetHandle:active{
+    transform:scale(.97);
+  }
+  /* The same press, applied by script while a finger is down (touch never
+     fires :active reliably - see the pointerdown listener in sim.js). */
+  .pressed{transform:scale(.97)}
+  /* Scrollable panels stop the scroll at their edge: no page rubber-band
+     behind them on iOS. */
+  aside,.chartsPane,#togglesGroup,#moreMenu,.agentMenuList,.agentMenuBody,#sidebarBody{
+    overscroll-behavior:contain;
+  }
+  .analysisNav{overscroll-behavior-x:contain}
+  /* The failure strip pairs with the controls, never covers them: on a
+     phone it sits above the dock (and an open menu); on desktop the bottom
+     edge is free of controls. */
+  .failureStrip{position:fixed;left:12px;bottom:calc(var(--dockH,0px) + var(--menuH,0px) + 26px);
+    z-index:60;max-width:420px;padding:8px 12px;border-radius:10px;background:#fff2d1;
+    border:1px solid #efd39a;color:#6b4a00;font-size:11px;line-height:1.4}
+  @media (max-width:600px){
+    .failureStrip{left:8px;right:8px;max-width:none}
   }

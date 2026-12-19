@@ -125,10 +125,8 @@ function reportFailure(where, err){
   if (!el) {
     el = document.createElement("div");
     el.id = "errorStrip";
+    el.className = "failureStrip";
     el.setAttribute("role", "alert");
-    el.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:60;max-width:420px;" +
-      "padding:8px 12px;border-radius:10px;background:#fff2d1;border:1px solid #efd39a;" +
-      "color:#6b4a00;font-size:11px;line-height:1.4";
     document.body.appendChild(el);
   }
   el.textContent = `Something failed (${message}). The simulation keeps running.`;
@@ -2011,6 +2009,19 @@ const CAMERA_CODES = new Set([
 function clearHeld(){ heldCodes.clear(); flatHeld.clear(); shiftHeld = false; }
 window.addEventListener("blur", clearHeld);
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearHeld(); });
+// Touch has no reliable :active for most controls (measured in Chromium: a
+// held finger never triggers it inside scrollable menus), so the pressed look
+// the OS tap flash used to give is applied by hand while a finger is down.
+const PRESSABLE = "a,button,[role='button'],.tog,summary";
+document.addEventListener("pointerdown", ev => {
+  if (ev.pointerType !== "touch") return;
+  const el = ev.target.closest?.(PRESSABLE);
+  if (el) el.classList.add("pressed");
+}, {passive: true});
+const clearPressed = () =>
+  document.querySelectorAll(".pressed").forEach(el => el.classList.remove("pressed"));
+document.addEventListener("pointerup", clearPressed, {passive: true});
+document.addEventListener("pointercancel", clearPressed, {passive: true});
 document.addEventListener("keydown", ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;  // leave browser shortcuts alone
   const t = ev.target;

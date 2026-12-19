@@ -552,6 +552,22 @@ def test_mini_map_can_be_hidden_and_is_remembered():
     assert "miniCesiumMQ.matches" not in sim_sources
 
 
+def test_touch_polish_baseline_and_pressed_states():
+    # No OS tap flash on controls - a pressed look replaces it - and panel
+    # scrolls stay inside their panel.
+    sim_sources = _sim_sources()
+    assert "-webkit-tap-highlight-color:transparent" in sim_sources
+    assert "touch-action:manipulation" in sim_sources
+    assert ".pressed{transform:scale(.97)}" in sim_sources
+    assert 'document.addEventListener("pointerdown"' in sim_sources
+    # Layout-shifting hovers only on real pointer devices.
+    assert "@media (hover:hover) and (pointer:fine){" in sim_sources
+    assert "overscroll-behavior:contain" in sim_sources
+    # The failure strip is positioned by its class above the dock, not inline.
+    assert 'el.className = "failureStrip";' in sim_sources
+    assert ".failureStrip{position:fixed" in sim_sources
+
+
 def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):
     module = load_build_docs()
     repo, vault, workspace, out = write_fixture_tree(tmp_path)
