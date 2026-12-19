@@ -22,7 +22,6 @@
   /* ---------- header ---------- */
   header{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;min-height:54px;padding:calc(8px + env(safe-area-inset-top,0px)) 18px 8px;background:var(--panel);
     border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 8px 24px -18px rgba(60,45,25,.35);position:relative;z-index:5}
-  header .demoBadge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.03em;color:#8a5a00;background:#fff2d1;border:1px solid #efd39a;border-radius:999px;padding:5px 10px;text-decoration:none;white-space:nowrap}
   header .panelToggle,.sheetHandle{display:none}
   .dataNote{margin:10px 2px 2px;font-size:11px;line-height:1.55;color:var(--muted)}
   /* Offline view (PWA): the shell opened from the cache and the last state is
@@ -758,11 +757,11 @@
   .satPane canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2}
   .satPaneAttr{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .satPaneBtns{display:inline-flex;gap:6px;flex:none}
-  #satSourceBtn,#satKeyBtn{background:rgba(255,255,255,.10);color:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.22);
+  #satSourceBtn,#satKeyBtn,#satMiniBtn{background:rgba(255,255,255,.10);color:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.22);
     border-radius:999px;padding:2px 10px;font-size:9.5px;font-weight:650;cursor:pointer;min-height:28px;flex:none;
     transition:background .16s,border-color .16s}
-  #satSourceBtn:hover,#satKeyBtn:hover{background:rgba(255,255,255,.20);border-color:rgba(255,255,255,.38)}
-  #satSourceBtn:focus-visible,#satKeyBtn:focus-visible{outline:2px solid #fff;outline-offset:1px}
+  #satSourceBtn:hover,#satKeyBtn:hover,#satMiniBtn:hover{background:rgba(255,255,255,.20);border-color:rgba(255,255,255,.38)}
+  #satSourceBtn:focus-visible,#satKeyBtn:focus-visible,#satMiniBtn:focus-visible{outline:2px solid #fff;outline-offset:1px}
   .satPaneClose{position:absolute;top:8px;right:8px;z-index:2;width:44px;height:44px;border-radius:12px;
     border:1px solid var(--glass-line);background:rgba(16,22,29,.78);color:#fff;font-size:15px;cursor:pointer}
   .facLegend{position:absolute;right:12px;top:12px;z-index:6;background:var(--glass);
@@ -958,7 +957,6 @@
     .transport button,.tog,.speed button,.modeGroup button,.stagebar button,header .docsLink{min-height:var(--tap)}
     .transport button,.speed button{min-width:var(--tap)}
     .modeGroup button,button.tog{min-width:var(--tap)}
-    header .demoBadge{min-height:var(--tap)}
     .stagebar button{padding:8px 13px;font-size:11px}
     .stagebar button.viewBtn{min-width:var(--tap)}
     .stagebar button#tiltUpBtn,.stagebar button#tiltDownBtn{min-width:var(--tap)}
@@ -1006,7 +1004,6 @@
       border:0;background:none;box-shadow:none}
     header .docsLink svg{width:18px;height:18px}
     header .panelToggle{display:none}
-    header .demoBadge{display:none}
     header .clock{flex:none;font-size:10px;padding:0 10px;min-height:var(--tap);gap:6px;
       border-radius:999px;background:var(--chip);border:1px solid var(--line);
       box-shadow:none;font-variant-numeric:tabular-nums}
@@ -1052,8 +1049,12 @@
        satellite below): side-by-side panes are ~183px slivers where the
        floating header/stats/dock chrome collides with every control --
        the pane close button ended up underneath the header pill. */
-    body.splitView .stageRow{flex-direction:column}
-    body.splitView .satPane{padding-bottom:132px}  /* footer clears the floating dock pill */
+    /* Satellite over the map: the imagery reads on top, the simulation
+       (and its dock) keep the lower half. */
+    body.splitView .stageRow{flex-direction:column-reverse}
+    /* The pane now starts at the top of the stage, under the fixed header. */
+    body.splitView .satPane{padding-bottom:0}
+    body.splitView .satPaneClose{top:calc(env(safe-area-inset-top,0px) + 62px)}
     #satSourceBtn,#satKeyBtn{min-height:var(--tap)}
     .dock{position:absolute;left:0;right:0;bottom:0;z-index:25;
       padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));gap:6px;min-width:0;
@@ -1245,7 +1246,6 @@
       background:var(--glass);backdrop-filter:blur(14px);box-shadow:var(--shadow-md);min-height:0}
     header h1{font-size:11px;letter-spacing:.1em}
     header .brand{min-height:var(--tap)}
-    header .demoBadge{font-size:9.5px;max-width:240px;overflow:hidden;text-overflow:ellipsis}
     header .panelToggle{min-height:var(--tap)}
     .stageCol{position:relative;padding:0;gap:0}
     .stageRow{flex:1;min-height:0}
@@ -1298,9 +1298,11 @@
     #banner.runSummary{gap:5px;padding:5px 6px}
     #banner.runSummary .summaryMinute{display:none}
   }
-  /* Phones use the satellite pane from More instead of a floating inset. */
+  /* Phones open the satellite pane from More; the small inset is an option
+     (the pane's Mini map button), so it only shows once sat-open is set. */
   @media (max-width:600px), (max-height:500px) and (min-width:601px){
-    .miniMapWrap{display:none!important}
+    body:not(.sat-open) .miniMapWrap{display:none!important}
+    body.splitView .miniMapWrap{display:none!important}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;

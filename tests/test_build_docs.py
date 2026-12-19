@@ -583,7 +583,7 @@ def test_mobile_foundations_sheet_and_badge():
         "setSheetSnap",
         "panelToggle",
         "panel-collapsed",
-        "Demonstration model: priors, not measured behaviour",
+        "expert priors, not measured",
         "illustrative",
         "layersBtn",
         "layers-open",
@@ -622,6 +622,9 @@ def test_satellite_minimap_sources():
                   "satGoogle", "setSatSource", "handballLocalTarget", "depthM",
                   "cesiumWrap", "syncCesium", "createGooglePhotorealistic3DTileset", "satKeyBtn",
                   "createWorldTerrainAsync", "fromIonAssetId", "kapanIonToken",
+                  # The pane collapses to the mini inset on request; portrait
+                  # phones stack the imagery above the map.
+                  "satMiniBtn", "syncSatToggle", "column-reverse",
                   # Esri World Imagery has no real tiles above z19 (it serves a
                   # grey "Map data not yet available" placeholder); the Cesium
                   # layer must be capped there, as the canvas mini-map is.
