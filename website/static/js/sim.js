@@ -2395,13 +2395,14 @@ function syncSatGoogle(r){
 }
 let cesiumViewer = null, cesiumLoading = null, cesiumTileset = null, cesiumSizeKey = "";
 const satPaneBody = document.querySelector(".satPaneBody");
-//: Whether the inset wants the 3D Earth: desktop only (phones keep the light
-//: tile inset - Cesium loads there only when the full pane is opened), 3D
-//: source only, and never while the split pane is showing the same viewer.
+//: Whether the inset wants the 3D Earth: the 3D source, while the inset is
+//: showing and the split pane is not (one viewer, wherever it is displayed).
+//: Every screen gets the 3D Earth in the inset - a phone's inset is the same
+//: picture as its full satellite pane, never a flat tile substitute.
 const miniCesiumMQ = window.matchMedia("(min-width: 601px)");
 let cesiumFailed = false, miniCesiumKick = false;
 function miniWantsCesium(){
-  return satSource === "3d" && miniCesiumMQ.matches &&
+  return satSource === "3d" &&
     document.body.classList.contains("sat-open") &&
     !document.body.classList.contains("splitView");
 }
@@ -5156,7 +5157,7 @@ function flatLegend(ctx, w, h){
   const ps = (snapshot && snapshot.stats && snapshot.stats.profiles) || {};
   const people = personas.map(p => [p.tone, p.name, ps[p.label] ? (ps[p.label].active || 0) : 0]);
   const hasHeat = heatMax() > 0;
-  const pad = 10, colW = 96, cols = 2, rowH = 15;
+  const pad = 10, colW = 108, cols = 2, rowH = 15;
   const rows = Math.ceil(people.length / cols);
   const boxW = cols * colW + pad * 2;
   const boxH = pad + (hasHeat ? 12 + 7 + 8 + 1 + 7 : 0) + rows * rowH + 4 + 1 + 7 + 12 + pad;
@@ -5278,7 +5279,16 @@ function flatReadout(ctx, w, h){
   ctx.font = "600 10.5px system-ui, sans-serif";
   const tw = ctx.measureText(txt).width;
   const pw = tw + 20, ph = 22;
-  const x = 10, y = h - flat.dockInset - ph;
+  const x = 10;
+  // Phones: the bottom corners already hold the view switcher and the map key,
+  // so the readout sits top-left, just under the Simulation | Analysis bar.
+  let y = h - flat.dockInset - ph;
+  if (flatPhoneMQ.matches && flatCanvas) {
+    const tr = document.querySelector(".viewTabs");
+    const cr = flatCanvas.getBoundingClientRect();
+    const barBottom = tr ? tr.getBoundingClientRect().bottom - cr.top : 0;
+    y = Math.max(10, barBottom + 8);
+  }
   flatPill(ctx, x, y, pw, ph);
   ctx.fillStyle = "#3a352c";
   ctx.textAlign = "left";
