@@ -318,12 +318,11 @@ Child's schoolbag, Elderly's walking cane, PWD's cap, Sexual Minority's
 briefcase. Click a legend row (or focus it and press Enter) for that
 character's traits. The numbers behind every line are on the Behaviour &amp;
 parameters page.</p>
-<h2>The two cases</h2>
+<h2>The cases</h2>
 <p>Each case is a real model lever combination — a scenario, a trip count
 and a seed — not invented physics. The page opens on case 01, playing.
-Day and night only for now (author decision); the other scenarios (all
-lanes lit, closure, dusk, the six-profile showcase) still exist in the
-model and are reachable through the API and the CLI.</p>
+Other scenarios (all lanes lit, closure, dusk, the six-profile showcase)
+still exist in the model and are reachable through the API and the CLI.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -331,6 +330,7 @@ model and are reachable through the API and the CLI.</p>
 <th>Case</th>
 <th>Scenario</th>
 <th style="text-align: right;">Trips</th>
+<th>What it is for</th>
 </tr>
 </thead>
 <tbody>
@@ -339,15 +339,40 @@ model and are reachable through the API and the CLI.</p>
 <td>Normal day</td>
 <td><code>day</code></td>
 <td style="text-align: right;">1,200</td>
+<td>Ordinary midday movement.</td>
 </tr>
 <tr>
 <td>02</td>
 <td>Night</td>
 <td><code>night_spine</code></td>
 <td style="text-align: right;">1,200</td>
+<td>After dark under the spine-only lighting prior.</td>
+</tr>
+<tr>
+<td>03</td>
+<td>Earthquake</td>
+<td><code>earthquake</code></td>
+<td style="text-align: right;">1,200</td>
+<td>Evacuation to open space with two diagnostic lane cuts from the published demonstration run.</td>
+</tr>
+<tr>
+<td>04</td>
+<td>Core lane cut</td>
+<td><code>earthquake</code></td>
+<td style="text-align: right;">1,200</td>
+<td>The same evacuation with the busiest evacuation lane cut at t+2 — the cut every walker on that lane must face.</td>
 </tr>
 </tbody>
 </table></div>
+<p>The two earthquake cases are a deliberate pair. Case 03 cuts two lanes chosen
+by the completed demonstration run; measured on this network they sit off
+every evacuation route, so no walker's outcome changes (an honest null, kept
+because it is what the published lanes actually do). Case 04 cuts the lane
+with the most evacuation traversals, which has no parallel route: a walker
+whose blockage tolerance covers the closure severity (0.25) crosses the
+debris slowly, and everyone else gives up and is stranded. That is where the
+per-profile difference appears, and it is a property of the priors, not a
+measurement of Kapan.</p>
 <h2>Controls</h2>
 <ul>
 <li><strong>Play / pause / step / reset.</strong> One Mesa tick = 1 model minute.
@@ -603,7 +628,7 @@ model is a demonstration (see Overview).</p>
   </main>
 </div>
 <div class="docsScrim" id="docsScrim" hidden></div>
-<footer class="stamp">Built 2026-12-19T14:14:37.868162+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
+<footer class="stamp">Built 2026-12-19T17:12:51.084439+00:00 from vault D:\00) ARCHITECTURE\8) MASTERS\4th Sem\Masters Thesis Vault\Urban Thesis Vault\Masters Thesis — generated file, do not edit by hand.</footer>
 <script>
 (function () {
   var btn = document.getElementById("docsNavToggle");

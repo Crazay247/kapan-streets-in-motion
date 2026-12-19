@@ -99,3 +99,27 @@ and profile effects at equal distance versus male: child +3.45 min
 
     uv run python scripts/analysis_extras.py --scenario night_spine
     uv run python scripts/analysis_extras.py --quake
+
+## Addendum (same day): structural redundancy, and the width floor
+
+**No evacuation redundancy in the mapped network.** In the 1,200-trip
+evacuation every lane any walker used is a *bridge*: removing it disconnects
+its endpoints (checked edge by edge on the full graph, not the route graph).
+The network as a whole is not treelike - it has 57 independent cycles
+(E - V + C = 397 - 341 + 1) - but none of them lies on an evacuation route.
+This is a reportable conclusion-section finding: **under the mapped street
+network, evacuation has no structural redundancy - any single lane cut on a
+route forces either a debris crossing or giving up**. Caveat: it holds for
+the digital twin. Whether the real alley fabric has informal connections OSM
+misses is a field question; 222 inferred-alley candidates (3.3 km, 69
+connected at both ends) are deliberately not merged into the model pending
+QGIS review, and merging some could introduce cycles.
+
+**Width's floor is profile-blind.** `_knowledge_rank` excludes lanes under
+2.5 m by *knowledge* level, which is the same for all six profiles (all at
+level 1), so lanes < 2.5 m never reach the width cost of any profile - the
+width term can only act on the 22 lanes between 2.5 and 3.0 m. Plausibly a
+PWD walker should have a wider *feasibility* floor than a male walker (a
+wheelchair is limited by width regardless of knowing the lane), but that is
+an accessibility constraint, not knowledge, and changing it is an author
+decision - recorded here, not implemented.

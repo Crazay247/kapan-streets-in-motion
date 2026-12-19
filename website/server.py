@@ -598,11 +598,22 @@ CASES: list[dict] = [
     {
         "key": "earthquake", "no": "03", "name": "Earthquake",
         "scenario": "earthquake", "trips": 1200, "seed": 0,
-        "brief": "Midday earthquake: everyone runs from the buildings to the nearest mapped open space, and two aftershocks cut lanes in the first 15 minutes.",
-        "watch": "A running walker covers ~100 m in the first minute; can the block reach open ground before an aftershock strands it?",
+        "brief": "Midday earthquake: everyone runs from the buildings to the nearest mapped open space, and two diagnostic lanes (from the full demonstration run) are cut at t+1 and t+8.",
+        "watch": "On this network those two lanes sit off the evacuation routes, so outcomes barely move - the Core lane cut case shows a cut walkers must cross.",
         "events": [
             {"minute": 1, "u": None, "v": None, "closed": True},  # filled from CLOSURE_SEGMENTS below
             {"minute": 8, "u": None, "v": None, "closed": True},
+        ],
+    },
+    {
+        "key": "quake_core", "no": "04", "name": "Core lane cut",
+        "scenario": "earthquake", "trips": 1200, "seed": 0,
+        "brief": "The same earthquake with one controlled cut: the busiest lane of the evacuation (184 walkers in the default run) is closed at t+2.",
+        "watch": "Tolerance decides - peers cross the debris slowly, while child, elderly and PWD walkers give up and strand.",
+        "events": [
+            # Chosen by demand, not by outcome: the lane with the most
+            # evacuation traversals in the default run (1,200 trips, seed 0).
+            {"minute": 2, "u": "j2169426541", "v": "j2169426588", "closed": True},
         ],
     },
     # Day and night only for now (author decision). The other scenarios
@@ -1261,10 +1272,15 @@ def _sync_model(state: _State,
     if params_match:
         old = state.events_key
         assert old is not None and model is not None
+        clock = int(round(model.clock_min))
+        # Events not yet reached at the current clock must travel along: the
+        # key records what was submitted, so skipping them here would mark
+        # them applied and they would never fire (regression: the browser's
+        # per-minute stepping silently dropped every timed closure).
         if old == key:
-            _advance_to(model, target, [])
+            _advance_to(model, target, [e for e in events if int(e.minute) >= clock])
         elif len(old) <= len(key) and key[:len(old)] == old:
-            _advance_to(model, target, events[len(old):])
+            _advance_to(model, target, [e for e in events[len(old):] if int(e.minute) >= clock])
         else:
             model = _reset_model(
                 state, scenario, int(seed), int(trips), w_unlit, profiles, shares

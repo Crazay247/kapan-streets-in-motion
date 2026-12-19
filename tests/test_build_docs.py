@@ -1306,7 +1306,7 @@ def test_docs_src_final_pages_markers():
     assert "impl_mesa_performance" in implementation
 
     guide = _read_src("simulation-guide.md")
-    for case_title in ("Normal day", "Night"):
+    for case_title in ("Normal day", "Night", "Earthquake", "Core lane cut"):
         assert case_title in guide
     # Day and night only for now: the trimmed cases must not come back
     # into the guide without the author's decision.

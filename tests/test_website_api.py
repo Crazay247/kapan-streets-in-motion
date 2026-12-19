@@ -498,6 +498,26 @@ def test_rhino_geometry_exchange_round_trip(client, server):
     assert client.get("/api/rhino-geometry").json()["count"] == 0
 
 
+def test_timed_events_survive_incremental_stepping(client, server):
+    """Regression: stepping minute by minute must not drop a future event.
+
+    The stateless sync records submitted events as applied; with per-minute
+    calls (what the browser does) an event at t+2 sent at t+1 used to be
+    skipped for ever, so closures silently never happened during playback.
+    """
+    meta = client.get("/api/meta").json()
+    ev = next(c for c in meta["cases"] if c["key"] == "earthquake")["events"][0]
+    _reset(client, scenario="earthquake", trips=200)
+    snap = None
+    for minute in range(1, int(ev["minute"]) + 3):
+        snap = client.post("/api/step", json={
+            "ticks": 0, "scenario": "earthquake", "seed": 0, "trips": 200,
+            "minute": minute, "events": [ev],
+        }).json()
+    closed = {tuple(sorted(c)) for c in snap["closed"]}
+    assert (ev["u"], ev["v"]) in closed or (ev["v"], ev["u"]) in closed
+
+
 def test_earthquake_case_evacuates_to_open_space_with_aftershocks(client, server):
     meta = client.get("/api/meta").json()
     cases = {c["key"]: c for c in meta["cases"]}
@@ -595,9 +615,20 @@ def test_cases_carry_outcome_names_and_briefs(client):
     cases = {c["key"]: c for c in meta["cases"]}
     assert cases["midday"]["name"] == "Normal day"
     assert cases["evening"]["name"] == "Night"
-    # Day and night, plus the earthquake diagnostic (author decisions).
-    assert list(cases) == ["midday", "evening", "earthquake"]
+    # Day and night, plus the two earthquake diagnostics (author decisions):
+    # the published aftershocks and the controlled core-lane cut.
+    assert list(cases) == ["midday", "evening", "earthquake", "quake_core"]
     assert cases["earthquake"]["name"] == "Earthquake"
+    assert cases["quake_core"]["name"] == "Core lane cut"
+    # The pair is labelled for what each shows, and the controlled cut is a
+    # real lane the evacuation uses, not one of the aftershock lanes.
+    quake_events = {(e["u"], e["v"]) for e in cases["earthquake"]["events"]}
+    core_events = cases["quake_core"]["events"]
+    assert len(core_events) == 1
+    assert (core_events[0]["u"], core_events[0]["v"]) not in quake_events
+    assert core_events[0]["minute"] == 2
+    assert "controlled cut" in cases["quake_core"]["brief"]
+    assert "off the evacuation routes" in cases["earthquake"]["watch"]
     for case in cases.values():
         assert case["name"] and case["brief"] and case["watch"]
         # The button is one outcome label: the old second descriptor line is gone.

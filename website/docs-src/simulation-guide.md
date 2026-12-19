@@ -29,18 +29,29 @@ briefcase. Click a legend row (or focus it and press Enter) for that
 character's traits. The numbers behind every line are on the Behaviour &
 parameters page.
 
-## The two cases
+## The cases
 
 Each case is a real model lever combination — a scenario, a trip count
 and a seed — not invented physics. The page opens on case 01, playing.
-Day and night only for now (author decision); the other scenarios (all
-lanes lit, closure, dusk, the six-profile showcase) still exist in the
-model and are reachable through the API and the CLI.
+Other scenarios (all lanes lit, closure, dusk, the six-profile showcase)
+still exist in the model and are reachable through the API and the CLI.
 
-| No. | Case | Scenario | Trips |
-|---|---|---|---:|
-| 01 | Normal day | `day` | 1,200 |
-| 02 | Night | `night_spine` | 1,200 |
+| No. | Case | Scenario | Trips | What it is for |
+|---|---|---|---:|---|
+| 01 | Normal day | `day` | 1,200 | Ordinary midday movement. |
+| 02 | Night | `night_spine` | 1,200 | After dark under the spine-only lighting prior. |
+| 03 | Earthquake | `earthquake` | 1,200 | Evacuation to open space with two diagnostic lane cuts from the published demonstration run. |
+| 04 | Core lane cut | `earthquake` | 1,200 | The same evacuation with the busiest evacuation lane cut at t+2 — the cut every walker on that lane must face. |
+
+The two earthquake cases are a deliberate pair. Case 03 cuts two lanes chosen
+by the completed demonstration run; measured on this network they sit off
+every evacuation route, so no walker's outcome changes (an honest null, kept
+because it is what the published lanes actually do). Case 04 cuts the lane
+with the most evacuation traversals, which has no parallel route: a walker
+whose blockage tolerance covers the closure severity (0.25) crosses the
+debris slowly, and everyone else gives up and is stranded. That is where the
+per-profile difference appears, and it is a property of the priors, not a
+measurement of Kapan.
 
 ## Controls
 

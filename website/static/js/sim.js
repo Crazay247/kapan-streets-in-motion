@@ -160,6 +160,9 @@ function safe(name, fn){
 async function applyApi(path, body, opts){
   const seq = ++requestSeq;
   const snap = await api(path, body);
+  // Any answered request refreshes the server's idle clock for this session.
+  lastServerAt = Date.now(); idleWarned = false;
+  document.getElementById("idleToast")?.remove();
   if (seq < appliedSeq) return null;
   appliedSeq = seq;
   applySnapshot(snap, opts);
@@ -174,6 +177,7 @@ let playing = false, playTimer = null;
 let stepping = false, resetting = false;
 let requestSeq = 0, appliedSeq = 0;
 let lastApiError = "";
+let lastServerAt = Date.now(), idleWarned = false;
 let displayed = new Map(), targets = new Map();
 let nodeUtm = [], pathState = new Map();
 let pathCache = new Map();
@@ -3336,14 +3340,14 @@ function inlineSvgStyles(svg){
   return clone;
 }
 function downloadSvg(svg, name){
-  if (!svg || !svg.childElementCount) { chartToast("Nothing to export yet"); return; }
+  if (!svg || !svg.childElementCount) { chartToast("Nothing to export yet - run the simulation first."); return; }
   const xml = new XMLSerializer().serializeToString(inlineSvgStyles(svg));
   const url = URL.createObjectURL(new Blob([xml], {type: "image/svg+xml"}));
   downloadBlob(url, name.endsWith(".svg") ? name : name + ".svg");
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function downloadCanvas(canvas, name){
-  if (!canvas || !canvas.width || !canvas.height) { chartToast("Nothing to export yet"); return; }
+  if (!canvas || !canvas.width || !canvas.height) { chartToast("Nothing to export yet - run the simulation first."); return; }
   downloadBlob(canvas.toDataURL("image/png"), name.endsWith(".png") ? name : name + ".png");
 }
 function analysisCsvRows(a){
@@ -3379,7 +3383,7 @@ function analysisCsvRows(a){
 }
 function exportChartsCsv() {
   const a = anState.data;
-  if (!a) { chartToast("Nothing to export yet"); return; }
+  if (!a) { chartToast("Nothing to export yet - run the simulation first."); return; }
   const rows = analysisCsvRows(a);
   const push = (s, k, v) => rows.push([s, k, v]);
   // Overview: the live headline numbers, the same ones the Overview cards show.
@@ -3401,11 +3405,11 @@ function exportChartsCsv() {
 }
 $("anExport")?.addEventListener("click", exportChartsCsv);
 $("exportHeatBtn")?.addEventListener("click", () => {
-  if (heatMax() <= 0) { chartToast("No walks to export yet"); return; }
+  if (heatMax() <= 0) { chartToast("No walks to export yet - let the walkers move first."); return; }
   downloadCanvas($("heatChart"), "kapan-heat");
 });
 $("exportFlowBtn")?.addEventListener("click", () => {
-  if (!spState.used) { chartToast("No walks to export yet"); return; }
+  if (!spState.used) { chartToast("No walks to export yet - let the walkers move first."); return; }
   downloadSvg(document.querySelector("#spFlow svg"), "kapan-lane-flow");
 });
 
@@ -6670,11 +6674,76 @@ async function retryOnline(){
 window.addEventListener("online", () => { if (offlineMode) retryOnline(); });
 // The 2 s throttle may skip the newest snapshot; keep it when the page leaves.
 window.addEventListener("pagehide", () => { if (!offlineMode) { offlineSavedAt = 0; saveOfflineState(); } });
+// One small notice at a time (update available, idle warning): the text plus
+// one action button, styled by its variant class.
+function toastNote(id, cls, text, actionLabel, action){
+  let el = document.getElementById(id);
+  if (!el) {
+    el = document.createElement("div");
+    el.id = id;
+    el.className = "toastNote " + cls;
+    el.setAttribute("role", "status");
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `<span>${esc(text)}</span>` +
+    (actionLabel ? `<button type="button">${esc(actionLabel)}</button>` : "");
+  if (actionLabel) el.querySelector("button").addEventListener("click", () => { action(); el.remove(); });
+  return el;
+}
+// The worker updates itself in the background (skipWaiting + claim); the open
+// page keeps its old code until it reloads, so offer the reload instead of
+// looking stale. sw.js's CACHE name is bumped in the same deploy.
+function showUpdatePrompt(){
+  toastNote("updateToast", "updateToast", "A new version of the simulation is available.",
+    "Refresh", () => location.reload());
+}
 if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(e => console.warn("Offline cache unavailable", e));
   });
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    // clients.claim() also fires this on the very first install: ignore it.
+    if (hadController) showUpdatePrompt();
+  });
 }
+// First visit: one short orientation card, dismissed for good. It says what
+// the page is (a live run, priors not measurements) before the map does.
+(function firstVisit(){
+  let seen = true;
+  try { seen = localStorage.getItem("kapanIntroSeen") === "1"; } catch (e) { seen = true; }
+  if (seen) return;
+  const el = document.createElement("div");
+  el.id = "introCard";
+  el.className = "introCard";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "About this simulation");
+  el.innerHTML = `<b>This is a live simulation, not a recording.</b>` +
+    `<p>Press play to run it, switch scenarios in the panel, and open Layers for what the map draws. ` +
+    `Behaviour comes from expert priors - not measured Kapan walking.</p>` +
+    `<button type="button" id="introOk">Got it</button>`;
+  document.body.appendChild(el);
+  $("introOk").addEventListener("click", () => {
+    try { localStorage.setItem("kapanIntroSeen", "1"); } catch (e) {}
+    el.remove();
+  });
+})();
+
+// The server frees a session after 30 idle minutes; a paused tab makes no
+// requests, so warn before the reset and let one tap keep the run alive
+// (a warning beats the "restored after a reset" note that follows a loss).
+const IDLE_WARN_MS = 25 * 60 * 1000;
+function checkIdle(){
+  if (document.hidden || idleWarned || offlineMode || !snapshot) return;
+  if (Date.now() - lastServerAt < IDLE_WARN_MS) return;
+  idleWarned = true;
+  toastNote("idleToast", "idleToast", "Still there? Your run will be freed after 30 idle minutes.",
+    "Keep my run", async () => {
+      try { await api("/api/state"); lastServerAt = Date.now(); idleWarned = false; }
+      catch (e) { idleWarned = false; }
+    });
+}
+setInterval(checkIdle, 60 * 1000);
 
 // ---------------------------------------------------------------------------
 // Boot
@@ -6746,7 +6815,8 @@ async function pingHealth(timeoutMs = 3500){
   const caseList = $("caseList");
   // The dock on a phone shows the cases as short chips; the full name stays
   // the accessible name and the sheet keeps it on wider screens.
-  const caseShort = c => c.name === "Normal day" ? "Day" : c.name === "Earthquake" ? "Quake" : c.name;
+  const caseShort = c => c.name === "Normal day" ? "Day" : c.name === "Earthquake" ? "Quake"
+    : c.name === "Core lane cut" ? "Cut" : c.name;
   for (const c of meta.cases) {
     const b = document.createElement("button");
     b.className = "case"; b.dataset.key = c.key; b.type = "button";
