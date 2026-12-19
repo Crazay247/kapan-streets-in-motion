@@ -570,6 +570,23 @@ def test_touch_polish_baseline_and_pressed_states():
     assert ".failureStrip{position:fixed" in sim_sources
 
 
+def test_qol_polish_markers():
+    # SW update prompt with a versioned shell cache; idle warning before the
+    # session is freed; first-visit orientation remembered; export guards
+    # that say what would make export available.
+    sim_sources = _sim_sources()
+    sw = (REPO_ROOT / "website" / "static" / "sw.js").read_text(encoding="utf-8")
+    assert 'const CACHE = "kapan-shell-' in sw
+    assert "controllerchange" in sim_sources
+    assert 'toastNote("updateToast"' in sim_sources
+    assert "function checkIdle(){" in sim_sources
+    assert "Your run will be freed after 30 idle minutes." in sim_sources
+    assert 'localStorage.getItem("kapanIntroSeen")' in sim_sources
+    assert "This is a live simulation, not a recording." in sim_sources
+    assert "run the simulation first" in sim_sources
+    assert "let the walkers move first" in sim_sources
+
+
 def test_docs_sidebar_is_flat_and_lists_the_survey(tmp_path):
     module = load_build_docs()
     repo, vault, workspace, out = write_fixture_tree(tmp_path)

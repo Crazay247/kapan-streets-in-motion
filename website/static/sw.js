@@ -5,7 +5,11 @@
    (every request still goes to the server); offline serves the last copy and,
    for a navigation, the cached shell. The page then restores the last received
    state read-only (see the offline block in sim.js). */
-const CACHE = "kapan-shell-v2";
+/* Bump CACHE whenever the shell list below (or a cached asset's meaning)
+   changes, in the same deploy - the activate handler drops every other cache.
+   Online loads always go to the network first and refresh the cached copies,
+   so this number only decides what a returning OFFLINE visitor opens. */
+const CACHE = "kapan-shell-v3";
 const SHELL = [
   "/",
   "/manifest.webmanifest",

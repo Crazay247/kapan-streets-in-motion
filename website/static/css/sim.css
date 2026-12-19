@@ -1360,3 +1360,27 @@
   /* Offline bar (z 70) owns the bottom edge while it is up: the strip steps
      above it so both stay readable. */
   body.offlineMode .failureStrip{bottom:calc(var(--dockH,0px) + var(--menuH,0px) + 78px)}
+  /* Small notices and the first-visit card: the same quiet language as the
+     restored note, each in its own corner so nothing stacks on a control. */
+  .toastNote{position:fixed;left:50%;transform:translateX(-50%);z-index:65;display:flex;align-items:center;
+    gap:10px;padding:8px 12px;border-radius:12px;font-size:12px;line-height:1.4;
+    box-shadow:var(--shadow-md);max-width:min(430px,calc(100vw - 24px))}
+  .toastNote button{flex:none;min-height:var(--tap);padding:0 12px;border-radius:999px;border:1px solid currentColor;
+    background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+  .toastNote button:active{transform:scale(.97)}
+  .updateToast{bottom:calc(var(--dockH,0px) + var(--menuH,0px) + 74px);
+    background:#e7f1ef;border:1px solid #b9d6d1;color:#0b544e}
+  .idleToast{top:calc(env(safe-area-inset-top,0px) + 70px);
+    background:#fff2d1;border:1px solid #efd39a;color:#6b4a00}
+  @media (max-width:600px){ .idleToast{top:calc(env(safe-area-inset-top,0px) + 118px)} }
+  .introCard{position:fixed;left:12px;bottom:calc(var(--dockH,0px) + var(--menuH,0px) + 74px);z-index:55;
+    width:min(340px,calc(100vw - 24px));padding:12px 14px;border-radius:14px;background:var(--panel);
+    border:1px solid var(--line-2);box-shadow:var(--shadow-md);font-size:12px;line-height:1.5;color:var(--ink-soft);
+    pointer-events:none}  /* a hint must never block the map under it */
+  .introCard button{pointer-events:auto}
+  .introCard b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:4px}
+  .introCard p{margin:0 0 9px}
+  .introCard button{min-height:var(--tap);padding:0 14px;border-radius:999px;border:1px solid var(--ui-accent);
+    background:var(--ui-accent);color:#fff;font-weight:650;font-size:12px;cursor:pointer}
+  .introCard button:active{transform:scale(.97)}
+  @media (max-width:600px){ .introCard{left:8px;right:8px;width:auto;top:calc(env(safe-area-inset-top,0px) + 118px);bottom:auto} }
