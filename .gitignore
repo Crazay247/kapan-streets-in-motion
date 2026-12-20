@@ -29,3 +29,7 @@ Thumbs.db
 
 # Local-only QGIS appraisal project (large working data, never deployed)
 kapan-appraisal/
+
+# Private thesis archive (default location when run locally)
+thesis-archive/
+*_audit.log

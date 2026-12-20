@@ -29,3 +29,22 @@ services:
       # Optional: concurrent visitor sessions held in memory (default 4).
       - key: KAPAN_MAX_SESSIONS
         value: "4"
+      # Private thesis archive (/admin). Off unless BOTH the password hash
+      # and an existing archive folder are set - generate the hash locally
+      # with `python website/admin.py` and paste it in the dashboard only
+      # (never commit it).
+      - key: THESIS_ADMIN_USER
+        sync: false
+      - key: THESIS_ADMIN_PASSWORD_HASH
+        sync: false
+      - key: THESIS_ARCHIVE_DIR
+        value: /var/data/thesis-archive
+      - key: THESIS_ADMIN_MAX_UPLOAD_MB
+        value: "200"
+    # Uploads need a persistent disk (Render disks are a paid add-on; on the
+    # free plan the archive does not survive redeploys). The dashboard service
+    # must also mount it at /var/data.
+    disk:
+      name: thesis-archive
+      mountPath: /var/data
+      sizeGB: 1

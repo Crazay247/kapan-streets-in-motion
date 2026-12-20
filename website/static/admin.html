@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Thesis archive - private</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="/admin/app.css">
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <span class="mark" aria-hidden="true"></span>
+    <div class="topText">
+      <h1>Thesis archive</h1>
+      <p class="sub">Private - thesis documents, data and outputs. Not part of the public site.</p>
+    </div>
+  </header>
+
+  <section id="loginView" class="card" hidden>
+    <h2>Sign in</h2>
+    <form id="loginForm">
+      <label>Username
+        <input id="username" name="username" autocomplete="username" required>
+      </label>
+      <label>Password
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" id="loginBtn">Sign in</button>
+      <p class="err" id="loginErr" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="browserView" class="card" hidden>
+    <div class="toolbar">
+      <nav class="crumbs" id="crumbs" aria-label="Folder"></nav>
+      <div class="actions">
+        <label class="btn uploadBtn">Upload
+          <input type="file" id="fileInput" multiple hidden>
+        </label>
+        <button id="mkdirBtn" type="button" class="btn ghost">New folder</button>
+        <button id="logoutBtn" type="button" class="btn ghost">Sign out</button>
+      </div>
+    </div>
+    <form id="mkdirForm" class="mkdirRow" hidden>
+      <input id="mkdirName" placeholder="Folder name" maxlength="80" required>
+      <button type="submit" class="btn">Create</button>
+    </form>
+    <div id="dropzone" class="drop">Drop files here to upload into this folder.</div>
+    <ul id="fileList" class="files"></ul>
+    <p class="empty" id="emptyNote" hidden>This folder is empty.</p>
+    <p class="note" id="note" role="status"></p>
+  </section>
+</main>
+<script src="/admin/app.js"></script>
+</body>
+</html>

@@ -80,6 +80,14 @@ from kapan_abm.network import attach_node_table, load_from_csv
 from kapan_abm.profiles import PROFILES, escorted
 from kapan_abm.route_choice import directional_gradient_pct
 from kapan_abm.scenarios import SCENARIOS, apply_scenario
+# The private thesis-archive panel (website/admin.py). Imported relatively
+# under uvicorn and from the file's own directory when loaded as a plain file.
+try:
+    from . import admin as thesis_admin
+except ImportError:  # pragma: no cover - script / importlib spec mode
+    if str(Path(__file__).resolve().parent) not in sys.path:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import admin as thesis_admin  # type: ignore[no-redef]
 
 PROJECT = Path(__file__).resolve().parents[1]
 DATA = PROJECT / "data" / "processed"
@@ -155,6 +163,8 @@ CORE_BOX_WGS84 = geo.CORE_BOX_WGS84
 # docs_url=None: /docs serves the research documentation pages (below),
 # not FastAPI's Swagger UI, which is unused by this demo.
 app = FastAPI(title="Kapan Agents Based Modelling Simulation", docs_url=None)
+# Private thesis archive: /admin (login-protected, fail-closed; see admin.py).
+app.include_router(thesis_admin.router)
 
 
 @app.exception_handler(MemoryError)
