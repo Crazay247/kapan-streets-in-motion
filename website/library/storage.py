@@ -52,6 +52,11 @@ def _validate_key(key: str) -> list[str]:
     parts = key.split("/")
     if any(part in ("", ".", "..") for part in parts):
         raise ValueError(f"invalid storage key: {key!r}")
+    if any(":" in part for part in parts):
+        # A segment like "C:x.txt" or "C:" is a Windows drive-relative
+        # reference: Path.joinpath would re-anchor at that drive and
+        # escape the storage root. Object keys never contain ":".
+        raise ValueError(f"invalid storage key: {key!r}")
     if parts[0] == ".meta":
         # Reserved namespace for LocalStorage sidecars (see LocalStorage).
         raise ValueError(f"invalid storage key: {key!r}")
@@ -83,11 +88,20 @@ class LocalStorage:
     def __init__(self, root: Path):
         self.root = Path(root)
 
+    def _contained(self, *parts: str) -> Path:
+        """Join *parts* under the root, asserting containment after
+        resolution (defence in depth behind `_validate_key`, e.g.
+        against symlinked prefixes inside the root)."""
+        path = self.root.joinpath(*parts)
+        if not path.resolve().is_relative_to(self.root.resolve()):
+            raise ValueError(f"storage key escapes its root: {parts!r}")
+        return path
+
     def _path(self, key: str) -> Path:
-        return self.root.joinpath(*_validate_key(key))
+        return self._contained(*_validate_key(key))
 
     def _sidecar(self, key: str) -> Path:
-        return self.root.joinpath(".meta", *_validate_key(key))
+        return self._contained(".meta", *_validate_key(key))
 
     def _content_type(self, key: str) -> str:
         try:
@@ -254,9 +268,20 @@ class R2Storage:
         info = self.head(key)
         if info is None:
             raise KeyError(key)
-        kwargs: dict = {"Bucket": self.bucket, "Key": key}
+        # Clamp to the object size — the same contract as LocalStorage.
+        # Forwarding an out-of-bounds start would make R2 answer
+        # 416 InvalidRange instead of yielding an empty body.
+        first = start or 0
+        last = info.size - 1 if end is None else min(end, info.size - 1)
         if start is not None or end is not None:
-            kwargs["Range"] = f"bytes={start or 0}-{end if end is not None else ''}"
+            if first > last:
+                return iter(()), info
+            range_header = f"bytes={first}-{last}"
+        else:
+            range_header = None
+        kwargs: dict = {"Bucket": self.bucket, "Key": key}
+        if range_header is not None:
+            kwargs["Range"] = range_header
         try:
             response = self._client.get_object(**kwargs)
         except Exception as exc:
