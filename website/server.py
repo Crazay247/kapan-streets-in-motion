@@ -96,6 +96,13 @@ try:
 except ImportError:  # pragma: no cover - script / importlib spec mode
     from library import api as library_api  # type: ignore[no-redef]
 
+# The public share router (website/library/share.py): a read-only showcase
+# behind an expiring token, no session - the token is the only credential.
+try:
+    from .library import share as library_share
+except ImportError:  # pragma: no cover - script / importlib spec mode
+    from library import share as library_share  # type: ignore[no-redef]
+
 PROJECT = Path(__file__).resolve().parents[1]
 DATA = PROJECT / "data" / "processed"
 #: Prefer the terrain-enriched network when a DEM build has produced it;
@@ -174,6 +181,8 @@ app = FastAPI(title="Kapan Agents Based Modelling Simulation", docs_url=None)
 app.include_router(thesis_admin.router)
 # Library API: /admin/api/library, upload, items, files, collections.
 app.include_router(library_api.router)
+# Public share page: /s/{token} (read-only showcase, token is the credential).
+app.include_router(library_share.router)
 
 
 @app.exception_handler(MemoryError)
