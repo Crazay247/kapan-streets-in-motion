@@ -33,23 +33,56 @@
   </section>
 
   <section id="browserView" class="card" hidden>
-    <div class="toolbar">
-      <nav class="crumbs" id="crumbs" aria-label="Folder"></nav>
+    <div class="bar">
+      <nav class="cats" id="categories" aria-label="Archive sections"></nav>
+      <button id="logoutBtn" type="button" class="btn ghost">Sign out</button>
+    </div>
+
+    <div id="dashView">
+      <section class="thesisCard" id="thesisCard" aria-label="Thesis"></section>
+      <div class="dashGrid" id="dashGrid"></div>
+      <div class="otherHead">
+        <h3>Other collections</h3>
+        <button id="newCollectionBtn" type="button" class="btn ghost">New collection</button>
+      </div>
+      <form id="newCollectionForm" class="mkdirRow" hidden>
+        <input id="newCollectionName" placeholder="Collection name" maxlength="80" required>
+        <button type="submit" class="btn">Create</button>
+      </form>
+      <div class="dashGrid" id="otherGrid"></div>
+      <p class="meta" id="dashTotal"></p>
+    </div>
+
+    <div id="sectionView" hidden>
+      <div class="toolbar">
+        <div class="secHead">
+          <h2 id="sectionTitle"></h2>
+          <p class="sub" id="sectionSub"></p>
+        </div>
+        <div class="actions">
+          <label class="btn uploadBtn">Upload
+            <input type="file" id="fileInput" multiple hidden>
+          </label>
+        </div>
+      </div>
+      <div id="dropzone" class="drop">Drop files here to upload into this section.</div>
+      <ul id="fileList" class="files"></ul>
+      <p class="empty" id="emptyNote" hidden>This section is empty.</p>
+    </div>
+
+    <div id="editBox" class="editBox" hidden>
+      <h3>Edit item</h3>
+      <label>Title <input id="editTitle" type="text" maxlength="200"></label>
+      <label>Description <input id="editDesc" type="text" maxlength="400"></label>
+      <label>Tags <input id="editTags" type="text" placeholder="comma, separated"></label>
+      <label>Collection <select id="editCollection"></select></label>
+      <label class="check"><input id="editPinned" type="checkbox"> Pinned</label>
       <div class="actions">
-        <label class="btn uploadBtn">Upload
-          <input type="file" id="fileInput" multiple hidden>
-        </label>
-        <button id="mkdirBtn" type="button" class="btn ghost">New folder</button>
-        <button id="logoutBtn" type="button" class="btn ghost">Sign out</button>
+        <button id="editSave" type="button" class="btn">Save</button>
+        <button id="editCancel" type="button" class="btn ghost">Cancel</button>
       </div>
     </div>
-    <form id="mkdirForm" class="mkdirRow" hidden>
-      <input id="mkdirName" placeholder="Folder name" maxlength="80" required>
-      <button type="submit" class="btn">Create</button>
-    </form>
-    <div id="dropzone" class="drop">Drop files here to upload into this folder.</div>
-    <ul id="fileList" class="files"></ul>
-    <p class="empty" id="emptyNote" hidden>This folder is empty.</p>
+
     <p class="note" id="note" role="status"></p>
   </section>
 </main>
