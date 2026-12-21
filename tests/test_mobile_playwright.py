@@ -353,10 +353,10 @@ def test_mobile_app_shell(browser, server_url):
             )
             assert share >= min_share, (name, share)
             assert page.is_visible(".stats")
-            # Phone bar: Play, the two cases, Speed and More - the layer
+            # Phone bar: Play, the four cases, Speed and More - the layer
             # toggles live in the sheet now.
             assert page.is_visible("#moreBtn") and not page.is_visible("#layersBtn")
-            assert page.evaluate("[...document.querySelectorAll('.transport .case')].length") == 3
+            assert page.evaluate("[...document.querySelectorAll('.transport .case')].length") == 4
             page.tap("#moreBtn")
             page.wait_for_function("document.body.classList.contains('more-open')", timeout=10000)
             assert page.get_attribute("#moreBtn", "aria-expanded") == "true"

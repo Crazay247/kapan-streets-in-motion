@@ -972,6 +972,7 @@
     header .panelToggle{display:inline-flex;align-items:center;min-height:var(--tap);padding:8px 12px;border:1px solid var(--line-2);border-radius:999px;background:var(--panel);font-size:11px;font-weight:650;cursor:pointer;color:var(--ink-soft)}
     .orbitHint{display:none}
     .transport button,.tog,.speed button,.modeGroup button,.stagebar button,header .docsLink{min-height:var(--tap)}
+    header .loginLink{min-width:var(--tap);min-height:var(--tap)}
     .transport button,.speed button{min-width:var(--tap)}
     .modeGroup button,button.tog{min-width:var(--tap)}
     .stagebar button{padding:8px 13px;font-size:11px}
