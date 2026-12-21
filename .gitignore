@@ -33,3 +33,4 @@ kapan-appraisal/
 # Private thesis archive (default location when run locally)
 thesis-archive/
 *_audit.log
+thesis-admin.env
