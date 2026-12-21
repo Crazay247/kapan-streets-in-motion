@@ -188,3 +188,50 @@ def test_cli_archive_wins_over_r2_credentials(tmp_path, monkeypatch):
     assert code == 0
     items = Library(LocalStorage(archive)).snapshot()["items"]
     assert "a.pdf" in [item["filename"] for item in items]
+
+
+def test_cli_exits_one_when_no_storage_is_configured(tmp_path, monkeypatch, capsys):
+    for name in ("THESIS_R2_ACCOUNT_ID", "THESIS_R2_ACCESS_KEY_ID",
+                 "THESIS_R2_SECRET_ACCESS_KEY", "THESIS_R2_BUCKET",
+                 "THESIS_ARCHIVE_DIR"):
+        monkeypatch.delenv(name, raising=False)
+    code = library_import.main(
+        ["--dry-run", "--r2-env", str(tmp_path / "missing.env")])
+    assert code == 1
+    assert "No library storage configured" in capsys.readouterr().err
+
+
+def test_cli_exits_one_when_an_import_fails(tmp_path, monkeypatch):
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    monkeypatch.setattr(
+        library_import, "run_import",
+        lambda library, specs, dry_run=False: {
+            "added": [], "skipped": [],
+            "failed": [{"filename": "x.pdf", "error": "boom"}],
+        })
+    code = library_import.main(
+        ["--archive", str(archive), "--r2-env", str(tmp_path / "missing.env")])
+    assert code == 1
+
+
+def test_load_env_file_parses_and_keeps_existing_values(tmp_path, monkeypatch, capsys):
+    env = tmp_path / "creds.env"
+    env.write_text(
+        "# a comment\n\n"
+        'THESIS_R2_BUCKET="my bucket"\n'
+        "THESIS_R2_ACCOUNT_ID='abc123'\n"
+        "EXISTING=from-file\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("EXISTING", "from-env")
+    for name in ("THESIS_R2_BUCKET", "THESIS_R2_ACCOUNT_ID"):
+        monkeypatch.delenv(name, raising=False)
+    assert library_import.load_env_file(env) is True
+    assert library_import.os.environ["THESIS_R2_BUCKET"] == "my bucket"
+    assert library_import.os.environ["THESIS_R2_ACCOUNT_ID"] == "abc123"
+    assert library_import.os.environ["EXISTING"] == "from-env"
+    printed = capsys.readouterr()
+    assert "my bucket" not in printed.out + printed.err
+    assert "abc123" not in printed.out + printed.err
+    assert library_import.load_env_file(tmp_path / "nope.env") is False

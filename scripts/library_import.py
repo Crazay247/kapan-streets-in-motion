@@ -345,12 +345,15 @@ def main(argv: list[str] | None = None) -> int:
               "--papers-dir and --figures-dir paths.", file=sys.stderr)
         return 1
 
-    run_import(Library(storage), specs, dry_run=args.dry_run)
+    result = run_import(Library(storage), specs, dry_run=args.dry_run)
     if args.dry_run:
         try:
             print("Dry run — nothing written.")
         except UnicodeEncodeError:  # a legacy console code page
             print("Dry run - nothing written.")
+    if result.get("failed"):
+        # A partial import must not look like success to a shell or automation.
+        return 1
     return 0
 
 
