@@ -1,6 +1,8 @@
 # Runtime dependencies for the live website (serverless/Vercel and local installs).
 # Keep in step with pyproject.toml: main dependencies + the `web` extra.
+boto3>=1.34
 fastapi>=0.115
+markdown>=3.6
 mesa>=3.5,<4
 networkx>=3.3
 numpy>=1.26
