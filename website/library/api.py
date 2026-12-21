@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import re
 import tempfile
 from pathlib import Path
@@ -35,6 +36,7 @@ try:
 except ImportError:  # pragma: no cover - script / importlib spec mode
     import admin as admin_module  # type: ignore[no-redef]
 
+from .charts import charts_payload
 from .render import render_markdown
 from .service import UNFILED_ID, Library, LibraryError, get_library
 from .storage import Storage
@@ -92,6 +94,20 @@ def _json(payload: dict, request: Request, status: int = 200) -> JSONResponse:
 async def _body(request: Request) -> dict:
     try:
         value = await request.json()
+    except Exception:  # noqa: BLE001 - any parse failure is the same 400
+        raise HTTPException(status_code=400, detail="Expected a JSON object.") from None
+    if not isinstance(value, dict):
+        raise HTTPException(status_code=400, detail="Expected a JSON object.")
+    return value
+
+
+async def _optional_body(request: Request) -> dict:
+    """Like :func:`_body`, but an empty request body means ``{}``."""
+    raw = await request.body()
+    if not raw.strip():
+        return {}
+    try:
+        value = json.loads(raw)
     except Exception:  # noqa: BLE001 - any parse failure is the same 400
         raise HTTPException(status_code=400, detail="Expected a JSON object.") from None
     if not isinstance(value, dict):
@@ -440,3 +456,155 @@ def delete_collection(
         _raise_library_error(exc)
     admin_module.audit("collection_delete", request, collection_id)
     return _json({"ok": True}, request)
+
+
+# ---------------------------------------------------------------------------
+# Thesis
+# ---------------------------------------------------------------------------
+#: The thesis fields a client may send; anything else in the body is ignored.
+_THESIS_KEYS = ("title", "subtitle", "overview_md", "chapters", "pinned")
+
+
+@router.get("/admin/api/thesis")
+def get_thesis(
+    request: Request,
+    user: str = Depends(admin_module.require_session),
+) -> JSONResponse:
+    thesis = _library().snapshot().get("thesis") or {}
+    return _json({"thesis": thesis}, request)
+
+
+@router.post("/admin/api/thesis")
+async def save_thesis(
+    request: Request,
+    user: str = Depends(admin_module.require_session),
+    _csrf: None = Depends(admin_module.require_csrf),
+) -> JSONResponse:
+    library = _library()
+    body = await _body(request)
+    patch = {key: body[key] for key in _THESIS_KEYS if key in body}
+    try:
+        thesis = library.save_thesis(patch)
+    except LibraryError as exc:
+        _raise_library_error(exc)
+    admin_module.audit("thesis_save", request, ", ".join(sorted(patch)))
+    return _json({"thesis": thesis}, request)
+
+
+# ---------------------------------------------------------------------------
+# Showcases and shares
+# ---------------------------------------------------------------------------
+#: The showcase fields a client may send; anything else in the body is ignored.
+_SHOWCASE_KEYS = ("id", "title", "subtitle", "sections")
+
+
+def _check_section_items(library: Library, sections: object) -> None:
+    """Refuse a showcase that points at items the library does not hold.
+
+    Malformed sections are left to the service, which answers its own 400.
+    """
+    if not isinstance(sections, list):
+        return
+    for raw in sections:
+        if not isinstance(raw, dict):
+            continue
+        item_ids = raw.get("item_ids") or []
+        if not isinstance(item_ids, list):
+            continue
+        for item_id in item_ids:
+            if library.item(str(item_id)) is None:
+                raise HTTPException(
+                    status_code=400, detail=f"Unknown item id: {item_id}."
+                )
+
+
+@router.post("/admin/api/showcases")
+async def save_showcase(
+    request: Request,
+    user: str = Depends(admin_module.require_session),
+    _csrf: None = Depends(admin_module.require_csrf),
+) -> JSONResponse:
+    library = _library()
+    body = await _body(request)
+    payload = {key: body[key] for key in _SHOWCASE_KEYS if key in body}
+    _check_section_items(library, payload.get("sections"))
+    try:
+        showcase = library.save_showcase(payload)
+    except LibraryError as exc:
+        _raise_library_error(exc)
+    admin_module.audit("showcase_save", request, showcase["id"])
+    return _json({"showcase": showcase}, request)
+
+
+@router.post("/admin/api/showcases/{showcase_id}/delete")
+def delete_showcase(
+    showcase_id: str,
+    request: Request,
+    user: str = Depends(admin_module.require_session),
+    _csrf: None = Depends(admin_module.require_csrf),
+) -> JSONResponse:
+    library = _library()
+    try:
+        library.delete_showcase(showcase_id)
+    except LibraryError as exc:
+        _raise_library_error(exc)
+    admin_module.audit("showcase_delete", request, showcase_id)
+    return _json({"ok": True}, request)
+
+
+@router.post("/admin/api/showcases/{showcase_id}/share")
+async def create_share(
+    showcase_id: str,
+    request: Request,
+    user: str = Depends(admin_module.require_session),
+    _csrf: None = Depends(admin_module.require_csrf),
+) -> JSONResponse:
+    library = _library()
+    body = await _optional_body(request)
+    try:
+        share, token = library.create_share(
+            showcase_id,
+            days=body.get("days", 14),
+            allow_download=body.get("allow_download", False),
+        )
+    except LibraryError as exc:
+        _raise_library_error(exc)
+    admin_module.audit("share_create", request, f"{showcase_id}/{share['id']}")
+    # The raw token leaves the server exactly once; only its hash is stored.
+    return _json(
+        {
+            "id": share["id"],
+            "token": token,
+            "url": f"/s/{token}",
+            "expires_at": share["expires_at"],
+        },
+        request,
+    )
+
+
+@router.post("/admin/api/showcases/{showcase_id}/shares/{share_id}/revoke")
+def revoke_share(
+    showcase_id: str,
+    share_id: str,
+    request: Request,
+    user: str = Depends(admin_module.require_session),
+    _csrf: None = Depends(admin_module.require_csrf),
+) -> JSONResponse:
+    library = _library()
+    try:
+        library.revoke_share(showcase_id, share_id)
+    except LibraryError as exc:
+        _raise_library_error(exc)
+    admin_module.audit("share_revoke", request, f"{showcase_id}/{share_id}")
+    return _json({"ok": True}, request)
+
+
+# ---------------------------------------------------------------------------
+# Charts
+# ---------------------------------------------------------------------------
+@router.get("/admin/api/charts")
+def charts(
+    request: Request,
+    user: str = Depends(admin_module.require_session),
+) -> JSONResponse:
+    return _json({"charts": charts_payload(_library())}, request)
