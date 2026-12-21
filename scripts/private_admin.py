@@ -25,6 +25,13 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ENV_FILE = REPO_ROOT / "thesis-admin.env"
+R2_ENV_VARS = (
+    "THESIS_R2_ACCOUNT_ID",
+    "THESIS_R2_ACCESS_KEY_ID",
+    "THESIS_R2_SECRET_ACCESS_KEY",
+    "THESIS_R2_BUCKET",
+    "THESIS_R2_PREFIX",
+)
 sys.path.insert(0, str(REPO_ROOT / "website"))
 
 from admin import hash_password  # noqa: E402
@@ -66,6 +73,15 @@ def init(args: argparse.Namespace) -> int:
     print("\nFor the deployed copy, set this in the Render dashboard:\n")
     print(f"THESIS_ADMIN_USER={args.user}")
     print(f"THESIS_ADMIN_PASSWORD_HASH={hashed}")
+    print("\nLibrary storage (Cloudflare R2) - set the same values in the Render")
+    print("dashboard (see render.yaml) and in a git-ignored thesis-r2.env here:\n")
+    for name in R2_ENV_VARS:
+        print(name)
+    print("\nThen fill the library from the local thesis folders (200 MB cap;")
+    print("--dry-run writes nothing):\n")
+    print("  python scripts/library_import.py --dry-run")
+    print("  python scripts/library_import.py")
+    print("\nSee notes/impl_private_admin.md for the R2 setup steps.")
     return 0
 
 

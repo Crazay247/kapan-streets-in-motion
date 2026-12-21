@@ -1,8 +1,23 @@
-# Private thesis archive (`/admin`) - security register
+# Private research workspace (`/admin`) - security and operations register
 
-A single-user, login-protected file manager for thesis documents, raw data
-and outputs that must never be public. It is the one private surface of the
-site; the public simulation never links to it.
+A single-user, login-protected research workspace for thesis documents, raw
+data and outputs that must never be public. It is the one private surface of
+the site; the public simulation never links to it.
+
+The workspace has four faces behind the same login:
+
+- **Library** - every reference paper, study paper, figure, report, note, doc
+  and data file, in collections, searchable, previewed in place.
+- **Figures** - a gallery of imported figures plus three live charts drawn
+  from the real analysis CSVs (with honest empty states when a CSV has not
+  been imported).
+- **Thesis** - an editable overview, chapter list and pinned documents above
+  the auto-indexed notes and docs.
+- **Showcase** - curated collections that can be presented full-screen or
+  shared through an expiring, revocable read-only link.
+
+Share links are the only surface that works without a session, and each is
+scoped to one showcase.
 
 ## How it is enabled (fail closed)
 
@@ -11,14 +26,147 @@ Nothing exists unless BOTH are set in the environment:
 - `THESIS_ADMIN_PASSWORD_HASH` - generate locally with
   `python website/admin.py` (prompts for the password, prints the env lines).
   Never commit the output.
-- `THESIS_ARCHIVE_DIR` - an existing directory (Render disk mount in
-  production, any folder locally).
+- One storage backend: either all of `THESIS_R2_ACCOUNT_ID`,
+  `THESIS_R2_ACCESS_KEY_ID`, `THESIS_R2_SECRET_ACCESS_KEY` and
+  `THESIS_R2_BUCKET` (Cloudflare R2), or an existing `THESIS_ARCHIVE_DIR`
+  (local fallback for dev and tests).
 
-Optional: `THESIS_ADMIN_USER` (default `admin`), `THESIS_ADMIN_MAX_UPLOAD_MB`
-(default 200). Without the two required variables `/admin` answers 404.
-On Vercel they are not set, so the panel does not exist there.
+Optional: `THESIS_ADMIN_USER` (default `admin`), `THESIS_R2_PREFIX` (default
+`thesis`), `THESIS_ADMIN_MAX_UPLOAD_MB` (default 200). Without the two required
+pieces `/admin` answers 404, and so do share links (`/s/<token>`). On Vercel
+they are not set, so the panel does not exist there.
 
-## Security decisions (each line is a test in tests/test_private_admin.py)
+## Architecture
+
+```
+browser ── HTTPS ──► Render (FastAPI)
+                      ├─ /admin        SPA shell (login + workspace)
+                      ├─ /admin/api/*  authenticated JSON + file streaming
+                      ├─ /s/<token>    public read-only showcase
+                      └─ website/library/
+                           ├─ storage.py    R2Storage | LocalStorage
+                           ├─ manifest.py   library.json (cached, write-through)
+                           ├─ service.py    Library: items, collections, showcases, sharing
+                           ├─ charts.py     CSV → chart payloads
+                           └─ render.py     safe markdown rendering
+```
+
+- **One process, one auth.** The library routes mount on the existing
+  `thesis_admin` router; the share routes are a sibling router with their own
+  guard.
+- **The browser never talks to R2.** Every byte is proxied by the server; no
+  presigned URLs, no bucket host, no keys in the page.
+- **Local mode.** When R2 is not configured but `THESIS_ARCHIVE_DIR` is set,
+  `LocalStorage` backs the same interface, so tests and local runs work
+  offline. R2 wins when both are configured.
+- **Frontend.** `website/static/admin.html` + `admin.css` + `admin.js`:
+  vanilla, no build step, served under the existing strict CSP (no inline
+  script or style).
+
+## Storage and object keys
+
+`Storage` is a small protocol (`put`, `get` with Range, `head`, `delete`).
+
+- `R2Storage` - boto3 S3 client against
+  `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`, signature
+  v4, 64 KB streaming bodies. `boto3` is imported lazily, so local runs do not
+  need it.
+- `LocalStorage` - files under `THESIS_ARCHIVE_DIR`, atomic temp-file writes
+  with `os.replace`; the content type lives in a sidecar under the reserved
+  `.meta/` namespace.
+
+Keys are **server-generated only**:
+
+- files: `<prefix>/files/<sha256>/<safe-name>`
+- manifest: `<prefix>/meta/library.json`
+
+The client never supplies a key, so traversal is impossible by construction.
+The storage layer still validates every key (no absolute keys, no `..`/`.`/empty
+segments, no drive letters, NUL, backslash or the `.meta` namespace) and
+`LocalStorage` asserts containment after resolution.
+
+Deletes remove the manifest entry first, then the object; a failed object
+delete leaves an orphan in R2 (logged as a warning), never a listed item with
+no bytes.
+
+## Manifest and audit behaviour
+
+`<prefix>/meta/library.json` is one JSON document holding every item,
+collection, showcase (with its shares), the thesis outline and the audit tail
+(shape in the workspace design, §6). It is small enough to keep in memory but
+is the single source of truth, so writes are careful:
+
+- Cached in memory; a mutation is applied to a **copy**, persisted, and only
+  then swapped into the cache. One retry on a backend failure; a second
+  failure fails the request and the cache keeps the previous version. An item
+  can never appear saved while its bytes or its entry are missing.
+- The in-process lock serialises concurrent requests. Last-write-wins across
+  two devices editing at the same instant is accepted (single user, low write
+  rate).
+- The payload sent to the browser strips storage keys and share token hashes,
+  and carries only the last 50 audit lines.
+- Audit lines append in memory and are written through at most once per 15 s;
+  any successful mutation persists the whole document, flushing pending lines
+  with it. The stored tail is capped at 300 entries. A failed audit write is
+  deliberately not raised - it is a log line, never a reason to fail a
+  request.
+- In local mode the same lines also go to `<archive>_audit.log` beside the
+  archive (never inside it). In R2 mode the manifest audit tail is the record.
+
+## Cloudflare R2 setup (once)
+
+1. Cloudflare → R2 → create the bucket `abm-thesis`.
+2. R2 → Manage API tokens → create a token with **Object Read & Write** on
+   that bucket; note the Account ID, Access Key ID and Secret Access Key.
+3. Render → the service's environment: the admin variables plus the five R2
+   variables below.
+4. Local: write `thesis-r2.env` beside the repo (git-ignored, same keys) so
+   the import script can reach the bucket.
+5. Redeploy Render. `render.yaml` declares the R2 slots (`sync: false` except
+   the prefix) and no longer asks for a persistent disk.
+
+| Variable | Meaning |
+|---|---|
+| `THESIS_ADMIN_USER` | login name (default `admin`) |
+| `THESIS_ADMIN_PASSWORD_HASH` | PBKDF2 hash (required) |
+| `THESIS_R2_ACCOUNT_ID` | Cloudflare account id (endpoint host) |
+| `THESIS_R2_ACCESS_KEY_ID` / `THESIS_R2_SECRET_ACCESS_KEY` | R2 API token |
+| `THESIS_R2_BUCKET` | bucket name (`abm-thesis`) |
+| `THESIS_R2_PREFIX` | key prefix (default `thesis`) |
+| `THESIS_ARCHIVE_DIR` | local storage root (dev/tests only; ignored when R2 is complete) |
+| `THESIS_ADMIN_MAX_UPLOAD_MB` | upload cap (default 200) |
+
+## Importing the local folders
+
+`scripts/library_import.py` is the managed-archive filler: one idempotent,
+hash-skipping pass over the local thesis folders (§10 of the design).
+
+```
+python scripts/library_import.py --dry-run     # list, write nothing
+python scripts/library_import.py               # import into R2
+```
+
+- Credentials come from `--r2-env` (default `thesis-r2.env`, git-ignored) or
+  the environment; `--archive DIR` imports into a local archive instead.
+- `--references-dir`, `--papers-dir`, `--figures-dir` override where the
+  source folders live.
+- Existing SHA-256 hashes are skipped, so a second run adds nothing; a
+  version change mid-run re-reads and re-applies (add-only merge).
+- `*-export.zip` bundles, hidden files and files over 200 MB are skipped.
+  Originals are never moved or modified.
+
+## Share links
+
+A share is a 256-bit random token in the URL; the manifest stores only its
+sha256 and lookup compares in constant time. Expiry 1-90 days (default 14),
+revocable immediately. The share page resolves items only through that
+showcase's sections - no manifest endpoint, no listing, no other items.
+Download is gated by `allow_download` (default off) while inline PDF/image
+viewing works without it. Headers: same strict CSP, `X-Robots-Tag: noindex,
+nofollow`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`. The owner
+sees views and last-viewed per share.
+
+## Security decisions (each line is a test in tests/)
 
 | Decision | Why |
 |---|---|
@@ -26,24 +174,36 @@ On Vercel they are not set, so the panel does not exist there.
 | Server-side sessions (random id in an HttpOnly, SameSite=Strict cookie; Secure behind HTTPS; 30 min idle / 8 h absolute) | Logout and expiry are real revocations, not cookie deletion |
 | Lockout after 5 failures, 60 s doubling to 15 min, applies even to the correct password | Slows guessing; state is in memory and documented |
 | `X-Thesis-Admin: 1` header required on every mutation + Origin check | CSRF defence beyond SameSite |
-| Paths resolved against the archive root; `..`, absolute paths, dot-files and symlinks refused | No traversal, no hidden-file leak, no link escape |
-| Uploads streamed to a temp file with a hard cap, atomically renamed | No partial files, bounded disk use |
+| Server-generated storage keys; the storage layer rejects traversal, absolute keys, drive letters and the `.meta` namespace | No traversal, no hidden-file leak; the browser never receives a key |
+| Uploads streamed to a temp file with a hard cap, stored before the manifest entry | No partial files, bounded disk use, no entry without bytes |
 | Inline view only for `%PDF`-verified PDFs and raster images; everything else downloads as `application/octet-stream` | An uploaded HTML/SVG can never run as a page |
+| Markdown re-emitted through a tag whitelist, escaped text, http/https/mailto links only | An imported file cannot inject markup or script |
+| Share tokens stored as sha256 only; expiring, revocable, scoped to one showcase | A leaked manifest cannot replay a link; a link cannot reach other items |
 | Strict CSP (no inline), `frame-ancestors 'none'`, nosniff, no-store, no-referrer | Limits what a mistake in the page could do |
-| Audit log `<archive>_audit.log` beside (never inside) the archive | Traceability without exposing it through the browser |
+| Audit log beside the local archive and in the manifest tail | Traceability without exposing it through the browser |
 
 ## Limits, stated honestly
 
-- Single user, no password change UI: rotate by regenerating the hash and
-  updating the env var.
+- Single user, single manifest; two devices writing at the same instant can
+  lose one edit (last write wins).
+- No full-text search inside PDFs in v1 (titles, tags and descriptions only).
+- Share links are bearer tokens; screenshots and the viewer's own save cannot
+  be prevented - send them only to people you trust until they expire.
+- R2's free tier (10 GB storage, zero egress) comfortably fits the expected
+  ~250 MB; growth beyond that is billed by Cloudflare.
+- Deletions in R2 are immediate; the local folders remain the originals.
+- No PDF text extraction, OCR or thumbnail generation in v1; PDF previews use
+  the browser viewer.
 - Sessions and lockouts live in memory: a restart signs everyone out (fine
   for one user).
-- The deployed archive needs a Render persistent disk (paid add-on). On the
-  free plan uploads do not survive redeploys; the panel still works locally.
-- Two-factor auth is not implemented.
+- No password-change UI and no two-factor auth: rotate by regenerating the
+  hash and updating the env var.
 
 ## Tests
 
-`tests/test_private_admin.py` covers fail-closed, lockout, cookie flags,
-CSRF, traversal, symlinks, HTML/fake-PDF serving, size caps, duplicates,
-security headers, the audit log and an upload/download/delete round trip.
+`tests/test_private_admin.py` (auth, fail-closed, lockout, cookie flags, CSRF,
+upload caps, headers, the library endpoints), `tests/test_library_*.py`
+(storage and Range, manifest persistence, service behaviour, charts, render,
+API, showcases), `tests/test_share.py` (token hashing, expiry, revocation,
+scope, download gating, headers, view counter) and `tests/test_library_import.py`
+(the import script).

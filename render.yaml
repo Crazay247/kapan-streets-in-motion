@@ -29,22 +29,27 @@ services:
       # Optional: concurrent visitor sessions held in memory (default 4).
       - key: KAPAN_MAX_SESSIONS
         value: "4"
-      # Private thesis archive (/admin). Off unless BOTH the password hash
-      # and an existing archive folder are set - generate the hash locally
-      # with `python website/admin.py` and paste it in the dashboard only
+      # Private research workspace (/admin). Off unless BOTH the password
+      # hash and a storage backend are set - generate the hash locally with
+      # `python website/admin.py` and paste it in the dashboard only
       # (never commit it).
       - key: THESIS_ADMIN_USER
         sync: false
       - key: THESIS_ADMIN_PASSWORD_HASH
         sync: false
-      - key: THESIS_ARCHIVE_DIR
-        value: /var/data/thesis-archive
       - key: THESIS_ADMIN_MAX_UPLOAD_MB
         value: "200"
-    # Uploads need a persistent disk (Render disks are a paid add-on; on the
-    # free plan the archive does not survive redeploys). The dashboard service
-    # must also mount it at /var/data.
-    disk:
-      name: thesis-archive
-      mountPath: /var/data
-      sizeGB: 1
+      # Library storage on Cloudflare R2 (no Render disk: the service stays
+      # stateless). Fill the dashboard values, never git; the local import
+      # reads the same keys from a git-ignored thesis-r2.env. See
+      # notes/impl_private_admin.md for the setup steps.
+      - key: THESIS_R2_ACCOUNT_ID
+        sync: false
+      - key: THESIS_R2_ACCESS_KEY_ID
+        sync: false
+      - key: THESIS_R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: THESIS_R2_BUCKET
+        sync: false
+      - key: THESIS_R2_PREFIX
+        value: thesis
