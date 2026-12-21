@@ -1,8 +1,8 @@
 """Security tests for the private thesis archive (/admin, website/admin.py).
 
 Every test pins one promise of the security model: fail-closed without
-configuration, lockout, cookie flags, CSRF, path containment, safe serving
-of uploads, and a working upload/download/delete round trip.
+configuration, lockout, cookie flags, CSRF, safe serving of uploads, and a
+working upload/download/delete round trip through the library API.
 """
 
 from __future__ import annotations
@@ -61,12 +61,21 @@ def login(client, password="correct horse", username="rajay"):
     return client.post("/admin/api/login", json={"username": username, "password": password})
 
 
+def upload(client, name="chapter 3.pdf", data=b"%PDF-1.7\nprivate thesis chapter\n",
+           content_type="application/pdf"):
+    return client.post("/admin/api/upload", params={"name": name},
+                       content=data, headers={**CSRF, "Content-Type": content_type})
+
+
 def test_fails_closed_without_configuration(client, admin, monkeypatch):
     monkeypatch.delenv("THESIS_ADMIN_PASSWORD_HASH", raising=False)
     monkeypatch.delenv("THESIS_ARCHIVE_DIR", raising=False)
+    for name in ("THESIS_R2_ACCOUNT_ID", "THESIS_R2_ACCESS_KEY_ID",
+                 "THESIS_R2_SECRET_ACCESS_KEY", "THESIS_R2_BUCKET"):
+        monkeypatch.delenv(name, raising=False)
     assert client.get("/admin").status_code == 404
     assert login(client).status_code == 404
-    assert client.get("/admin/api/files").status_code == 404
+    assert client.get("/admin/api/library").status_code == 404
 
 
 def test_login_rejects_wrong_password_and_locks_out(archive, admin, client):
@@ -104,102 +113,70 @@ def test_logout_revokes_the_session(archive, client):
 
 def test_mutations_require_the_csrf_header(archive, client):
     login(client)
-    res = client.post("/admin/api/mkdir", json={"path": "notes"})
+    res = client.post("/admin/api/collections", json={"name": "notes"})
     assert res.status_code == 403
-    res = client.post("/admin/api/mkdir", json={"path": "notes"},
+    res = client.post("/admin/api/collections", json={"name": "notes"},
                       headers={"X-Thesis-Admin": "1", "Origin": "https://evil.example"})
     assert res.status_code == 403
-    res = client.post("/admin/api/mkdir", json={"path": "notes"}, headers=CSRF)
+    res = client.post("/admin/api/collections", json={"name": "notes"}, headers=CSRF)
     assert res.status_code == 200
 
 
 def test_unauthenticated_requests_are_refused(archive, client):
-    assert client.get("/admin/api/files").status_code == 401
-    assert client.post("/admin/api/mkdir", json={"path": "x"}, headers=CSRF).status_code == 401
+    assert client.get("/admin/api/library").status_code == 401
+    assert client.post("/admin/api/collections", json={"name": "x"}, headers=CSRF).status_code == 401
 
 
 def test_upload_download_delete_round_trip(archive, client):
     login(client)
     payload = b"%PDF-1.7\nprivate thesis chapter\n"
-    res = client.post("/admin/api/upload?path=&name=chapter 3.pdf",
-                      content=payload, headers={**CSRF, "Content-Type": "application/pdf"})
+    res = upload(client, data=payload)
     assert res.status_code == 200, res.text
-    listing = client.get("/admin/api/files").json()["entries"]
-    assert [e["name"] for e in listing] == ["chapter 3.pdf"]
-    got = client.get("/admin/api/download", params={"path": "chapter 3.pdf"})
+    item = res.json()["item"]
+    listing = client.get("/admin/api/library").json()["items"]
+    assert [e["filename"] for e in listing] == ["chapter 3.pdf"]
+    got = client.get(f"/admin/api/items/{item['id']}/file")
     assert got.status_code == 200
     assert got.content == payload
     assert got.headers["content-disposition"].startswith("attachment")
     # A verified PDF can be shown inline.
-    view = client.get("/admin/api/view", params={"path": "chapter 3.pdf"})
+    view = client.get(f"/admin/api/items/{item['id']}/file", params={"inline": 1})
     assert view.status_code == 200 and view.headers["content-type"] == "application/pdf"
-    assert client.post("/admin/api/delete", json={"path": "chapter 3.pdf"}, headers=CSRF).status_code == 200
-    assert client.get("/admin/api/files").json()["entries"] == []
-
-
-def test_folders_and_nested_uploads(archive, client):
-    login(client)
-    assert client.post("/admin/api/mkdir", json={"path": "data"}, headers=CSRF).status_code == 200
-    res = client.post("/admin/api/upload?path=data&name=counts.csv",
-                      content=b"a,b\n1,2\n", headers={**CSRF, "Content-Type": "text/csv"})
-    assert res.status_code == 200
-    entries = client.get("/admin/api/files", params={"path": "data"}).json()["entries"]
-    assert [e["name"] for e in entries] == ["counts.csv"]
-
-
-@pytest.mark.parametrize("bad", ["../outside.txt", "..\\outside.txt", "/etc/passwd",
-                                "data/../../outside.txt", ".secret", "data/.hidden"])
-def test_path_traversal_and_hidden_entries_are_refused(archive, client, bad):
-    (archive.parent / "outside.txt").write_text("secret", encoding="utf-8")
-    login(client)
-    assert client.get("/admin/api/download", params={"path": bad}).status_code in (400, 404)
-    assert client.get("/admin/api/files", params={"path": bad}).status_code in (400, 404)
-
-
-def test_symlinks_are_refused(archive, client):
-    outside = archive.parent / "outside.txt"
-    outside.write_text("secret", encoding="utf-8")
-    link = archive / "sneaky.txt"
-    try:
-        link.symlink_to(outside)
-    except OSError:
-        pytest.skip("symlinks need developer mode on this Windows account")
-    login(client)
-    assert client.get("/admin/api/download", params={"path": "sneaky.txt"}).status_code == 400
-    assert client.get("/admin/api/files").json()["entries"] == []
+    assert client.post(f"/admin/api/items/{item['id']}/delete", headers=CSRF).status_code == 200
+    assert client.get("/admin/api/library").json()["items"] == []
 
 
 def test_html_uploads_can_never_run_as_a_page(archive, client):
     login(client)
     evil = b"<script>alert(1)</script>"
-    assert client.post("/admin/api/upload?path=&name=evil.html",
-                       content=evil, headers={**CSRF, "Content-Type": "text/html"}).status_code == 200
-    got = client.get("/admin/api/download", params={"path": "evil.html"})
+    assert upload(client, name="evil.html", data=evil, content_type="text/html").status_code == 200
+    item = client.get("/admin/api/library").json()["items"][0]
+    got = client.get(f"/admin/api/items/{item['id']}/file")
     assert got.headers["content-type"].startswith("application/octet-stream")
     assert got.headers["content-disposition"].startswith("attachment")
     # Inline view is refused for it...
-    assert client.get("/admin/api/view", params={"path": "evil.html"}).status_code == 400
+    assert client.get(f"/admin/api/items/{item['id']}/file", params={"inline": 1}).status_code == 400
     # ...and a fake PDF (wrong magic bytes) is demoted to a download.
-    assert client.post("/admin/api/upload?path=&name=fake.pdf",
-                       content=evil, headers={**CSRF, "Content-Type": "application/pdf"}).status_code == 200
-    fake = client.get("/admin/api/view", params={"path": "fake.pdf"})
-    assert fake.headers["content-type"].startswith("application/octet-stream")
-    assert fake.headers["content-disposition"].startswith("attachment")
+    fake_bytes = evil + b"<!-- not a pdf -->"
+    assert upload(client, name="fake.pdf", data=fake_bytes, content_type="application/pdf").status_code == 200
+    fake = [e for e in client.get("/admin/api/library").json()["items"] if e["filename"] == "fake.pdf"][0]
+    fake_res = client.get(f"/admin/api/items/{fake['id']}/file", params={"inline": 1})
+    assert fake_res.headers["content-type"].startswith("application/octet-stream")
+    assert fake_res.headers["content-disposition"].startswith("attachment")
 
 
 def test_upload_size_cap(archive, client, monkeypatch):
     monkeypatch.setenv("THESIS_ADMIN_MAX_UPLOAD_MB", "0.001")
     login(client)
-    res = client.post("/admin/api/upload?path=&name=big.bin",
-                      content=b"x" * 4096, headers=CSRF)
+    res = upload(client, name="big.bin", data=b"x" * 4096)
     assert res.status_code == 413
-    assert client.get("/admin/api/files").json()["entries"] == []
+    assert client.get("/admin/api/library").json()["items"] == []
 
 
 def test_duplicate_upload_is_refused(archive, client):
     login(client)
-    assert client.post("/admin/api/upload?path=&name=same.txt", content=b"one", headers=CSRF).status_code == 200
-    assert client.post("/admin/api/upload?path=&name=same.txt", content=b"one", headers=CSRF).status_code == 409
+    assert upload(client, name="same.txt", data=b"one").status_code == 200
+    assert upload(client, name="same.txt", data=b"one").status_code == 409
 
 
 def test_admin_page_carries_security_headers(archive, client):
@@ -215,11 +192,11 @@ def test_admin_page_carries_security_headers(archive, client):
 
 def test_audit_log_records_actions_outside_the_archive(archive, client):
     login(client)
-    client.post("/admin/api/mkdir", json={"path": "evidence"}, headers=CSRF)
+    client.post("/admin/api/collections", json={"name": "evidence"}, headers=CSRF)
     log = archive.parent / (archive.name + "_audit.log")
     assert log.is_file()
     text = log.read_text(encoding="utf-8")
     assert '"action": "login"' in text
-    assert '"action": "mkdir"' in text
+    assert '"action": "collection_create"' in text
     # The log is never inside the browsable archive.
     assert not any(p.name.endswith("_audit.log") for p in archive.rglob("*"))

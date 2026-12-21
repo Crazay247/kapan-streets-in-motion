@@ -89,6 +89,13 @@ except ImportError:  # pragma: no cover - script / importlib spec mode
         sys.path.insert(0, str(Path(__file__).resolve().parent))
     import admin as thesis_admin  # type: ignore[no-redef]
 
+# The library API (website/library/api.py): items, files and collections on
+# the same authenticated /admin surface, with the admin module's guards.
+try:
+    from .library import api as library_api
+except ImportError:  # pragma: no cover - script / importlib spec mode
+    from library import api as library_api  # type: ignore[no-redef]
+
 PROJECT = Path(__file__).resolve().parents[1]
 DATA = PROJECT / "data" / "processed"
 #: Prefer the terrain-enriched network when a DEM build has produced it;
@@ -165,6 +172,8 @@ CORE_BOX_WGS84 = geo.CORE_BOX_WGS84
 app = FastAPI(title="Kapan Agents Based Modelling Simulation", docs_url=None)
 # Private thesis archive: /admin (login-protected, fail-closed; see admin.py).
 app.include_router(thesis_admin.router)
+# Library API: /admin/api/library, upload, items, files, collections.
+app.include_router(library_api.router)
 
 
 @app.exception_handler(MemoryError)

@@ -8,8 +8,9 @@ Security model (every choice is a line item because this protects real
 private documents):
 
 * **Fail closed.** Nothing exists unless ``THESIS_ADMIN_PASSWORD_HASH`` is set
-  and ``THESIS_ARCHIVE_DIR`` is a writable directory: without them ``/admin``
-  answers 404. There is no default password, ever.
+  and a storage backend is configured (R2 credentials or a writable
+  ``THESIS_ARCHIVE_DIR``): without them ``/admin`` answers 404. There is no
+  default password, ever.
 * **Password storage.** Only a PBKDF2-HMAC-SHA256 hash lives in the
   environment (``pbkdf2_sha256$<iterations>$<salt_hex>$<hash_hex>``). Generate
   it with ``python website/admin.py``. Comparison is constant-time, and a
@@ -25,17 +26,20 @@ private documents):
 * **CSRF.** SameSite=Strict plus, on every mutating call, a required
   ``X-Thesis-Admin: 1`` header (cross-site forms cannot set headers) and an
   Origin check when the browser sends one.
-* **Path safety.** Every requested path is resolved against the archive root
-  and refused unless it stays inside it; symlinks and dot-files are never
-  listed and never served.
-* **Uploads.** Streamed to a temp file with a hard size cap, then atomically
-  renamed. Inline display is allowed only for verified PDF magic bytes and
-  raster images; anything else (HTML, SVG, ...) is forced to download as
-  ``application/octet-stream`` so an uploaded file can never run as a page.
+* **Path safety.** Storage keys are server-generated (``<prefix>/files/
+  <sha256>/<safe-name>``) and the storage layer refuses anything that could
+  escape its root; the browser never receives a key at all.
+* **Uploads.** The library API streams the body into a spooled temp file with
+  a hard size cap before anything is stored, so an interrupted or oversized
+  upload leaves neither an object nor a manifest entry. Inline display is
+  allowed only for verified PDF magic bytes and raster images; anything else
+  (HTML, SVG, ...) is forced to download as ``application/octet-stream`` so an
+  uploaded file can never run as a page.
 * **Headers.** Every admin response carries a strict CSP (no inline script),
   ``frame-ancestors 'none'``, ``nosniff`` and no referrer.
-* **Audit trail.** Logins, failures, uploads, downloads and deletions append
-  a line to ``<archive>_audit.log`` beside the archive (never inside it).
+* **Audit trail.** Logins, failures and every library mutation append a line
+  to ``<archive>_audit.log`` beside a local archive (never inside it) and to
+  the library manifest's audit tail.
 """
 
 from __future__ import annotations
@@ -50,10 +54,14 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+
+try:
+    from .library.storage import local_root, storage_configured
+except ImportError:  # pragma: no cover - script / importlib spec mode
+    from library.storage import local_root, storage_configured  # type: ignore[no-redef]
 
 # ---------------------------------------------------------------------------
 # Configuration (read per call so tests and deploys can set env freely)
@@ -82,15 +90,11 @@ def password_hash() -> str:
 
 
 def archive_root() -> Path | None:
-    raw = _env("THESIS_ARCHIVE_DIR")
-    if not raw:
-        return None
-    root = Path(raw).expanduser()
-    return root if root.is_dir() else None
+    return local_root()
 
 
 def enabled() -> bool:
-    return bool(password_hash()) and archive_root() is not None
+    return bool(password_hash()) and storage_configured()
 
 
 def max_upload_bytes() -> int:
@@ -221,55 +225,34 @@ def clear_failures(ip: str, user: str) -> None:
 # ---------------------------------------------------------------------------
 def audit(action: str, request: Request, detail: str = "", ok: bool = True) -> None:
     root = archive_root()
-    if root is None:
-        return
-    line = json.dumps({
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "action": action, "ok": ok, "ip": _client_ip(request),
-        "detail": detail,
-    }, ensure_ascii=False)
+    if root is not None:
+        line = json.dumps({
+            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "action": action, "ok": ok, "ip": _client_ip(request),
+            "detail": detail,
+        }, ensure_ascii=False)
+        try:
+            with open(root.parent / (root.name + "_audit.log"), "a", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+        except OSError:
+            pass  # an unwritable log must never break the request
+    # Mirror the line into the library manifest's audit tail (best effort:
+    # an audit entry is a log line, never a reason to fail a request).
     try:
-        with open(root.parent / (root.name + "_audit.log"), "a", encoding="utf-8") as fh:
-            fh.write(line + "\n")
-    except OSError:
-        pass  # an unwritable log must never break the request
+        try:
+            from .library.service import get_library
+        except ImportError:
+            from library.service import get_library  # type: ignore[no-redef]
+        library = get_library()
+        if library is not None:
+            library.audit(action, detail=detail, ok=ok, ip=_client_ip(request))
+    except Exception:  # noqa: BLE001 - never recurse into audit() or break the call
+        pass
 
 
 # ---------------------------------------------------------------------------
-# Paths
+# File names (display only - storage keys are server-generated)
 # ---------------------------------------------------------------------------
-def _clean_rel(rel: str) -> str:
-    rel = (rel or "").replace("\\", "/").strip()
-    rel = rel.strip("/")
-    if "\x00" in rel:
-        raise HTTPException(status_code=400, detail="Invalid path.")
-    parts = [p for p in rel.split("/") if p not in ("", ".")]
-    if any(p == ".." for p in parts):
-        raise HTTPException(status_code=400, detail="Invalid path.")
-    if any(p.startswith(".") for p in parts):
-        raise HTTPException(status_code=400, detail="Hidden entries are not served.")
-    return "/".join(parts)
-
-
-def resolve_path(rel: str) -> Path:
-    root = archive_root()
-    if root is None:
-        raise HTTPException(status_code=404)
-    root = root.resolve()
-    clean = _clean_rel(rel)
-    # Refuse symlinks anywhere on the requested chain: a link can point
-    # outside the archive even when its own path looks innocent.
-    probe = root
-    for part in clean.split("/") if clean else []:
-        probe = probe / part
-        if probe.is_symlink():
-            raise HTTPException(status_code=400, detail="Symlinks are not served.")
-    target = (root / clean).resolve() if clean else root
-    if target != root and root not in target.parents:
-        raise HTTPException(status_code=400, detail="Invalid path.")
-    return target
-
-
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._ -]+")
 
 
@@ -331,6 +314,12 @@ def _json(payload: dict, status: int = 200, request: Request | None = None) -> J
     return _security_headers(response)
 
 
+# Public names for the library API (website/library/api.py), which builds its
+# responses with the same headers and JSON envelope.
+security_headers = _security_headers
+json_response = _json
+
+
 def _set_cookie(response: Any, request: Request, sid: str | None) -> None:
     secure = (request.headers.get("x-forwarded-proto") or request.url.scheme) == "https"
     if sid is None:
@@ -340,17 +329,6 @@ def _set_cookie(response: Any, request: Request, sid: str | None) -> None:
         COOKIE_NAME, sid, max_age=int(SESSION_IDLE_MIN * 60), path="/admin",
         httponly=True, samesite="strict", secure=secure,
     )
-
-
-def _entry(path: Path, root: Path) -> dict:
-    stat = path.stat()
-    return {
-        "name": path.name,
-        "path": str(path.relative_to(root)).replace("\\", "/"),
-        "dir": path.is_dir(),
-        "size": 0 if path.is_dir() else int(stat.st_size),
-        "mtime": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(timespec="seconds"),
-    }
 
 
 @router.get("/admin")
@@ -429,128 +407,6 @@ def session_state(request: Request) -> Any:
         raise HTTPException(status_code=404)
     user = session_user(request)
     return _json({"authenticated": user is not None, "user": user}, request=request)
-
-
-@router.get("/admin/api/files")
-def list_files(path: str = "", user: str = Depends(require_session)) -> Any:
-    target = resolve_path(path)
-    if not target.is_dir():
-        raise HTTPException(status_code=404)
-    root = archive_root().resolve()
-    entries = []
-    for child in sorted(target.iterdir(), key=lambda c: (not c.is_dir(), c.name.lower())):
-        if child.name.startswith("."):
-            continue
-        if child.is_symlink():
-            continue
-        entries.append(_entry(child, root))
-    return _json({"path": _clean_rel(path), "entries": entries})
-
-
-@router.post("/admin/api/mkdir")
-async def make_dir(request: Request, user: str = Depends(require_session),
-                   _csrf: None = Depends(require_csrf)) -> Any:
-    body = await request.json()
-    target = resolve_path(str(body.get("path") or ""))
-    if target.exists():
-        raise HTTPException(status_code=409, detail="Already exists.")
-    target.mkdir(parents=False)
-    audit("mkdir", request, str(target.relative_to(archive_root())))
-    return _json({"ok": True}, request=request)
-
-
-@router.post("/admin/api/upload")
-async def upload(request: Request, path: str = "", name: str = "",
-                 user: str = Depends(require_session),
-                 _csrf: None = Depends(require_csrf)) -> Any:
-    # The raw body is the file (the page posts the File object directly), so
-    # no multipart parser is needed on this surface.
-    folder = resolve_path(path)
-    if not folder.is_dir():
-        raise HTTPException(status_code=404, detail="Folder not found.")
-    filename = safe_filename(name)
-    target = folder / filename
-    if target.exists():
-        raise HTTPException(status_code=409, detail="A file with that name exists.")
-    limit = max_upload_bytes()
-    temp = folder / (".upload-" + secrets.token_hex(8))
-    written = 0
-    try:
-        with open(temp, "wb") as fh:
-            async for chunk in request.stream():
-                written += len(chunk)
-                if written > limit:
-                    raise HTTPException(status_code=413, detail="File too large.")
-                fh.write(chunk)
-        os.replace(temp, target)
-    finally:
-        if temp.exists():
-            temp.unlink(missing_ok=True)
-    audit("upload", request, f"{target.relative_to(archive_root())} ({written} bytes)")
-    return _json({"ok": True, "name": filename, "size": written}, request=request)
-
-
-_INLINE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-                 ".webp": "image/webp", ".gif": "image/gif"}
-
-
-def _serve(target: Path, inline: bool) -> Any:
-    if not target.is_file():
-        raise HTTPException(status_code=404)
-    disposition = "inline" if inline else "attachment"
-    media = "application/octet-stream"
-    if inline:
-        if target.suffix.lower() == ".pdf":
-            with open(target, "rb") as fh:
-                if fh.read(4) != b"%PDF":
-                    inline = False
-                    disposition = "attachment"
-            if inline:
-                media = "application/pdf"
-        elif target.suffix.lower() in _INLINE_TYPES:
-            media = _INLINE_TYPES[target.suffix.lower()]
-        else:
-            raise HTTPException(status_code=400, detail="This type only downloads.")
-    response = FileResponse(target, media_type=media)
-    quoted = target.name.replace('"', "_")
-    response.headers["Content-Disposition"] = (
-        f"{disposition}; filename=\"{quoted}\"; "
-        f"filename*=UTF-8''{quote(target.name)}")
-    return _security_headers(response)
-
-
-@router.get("/admin/api/download")
-def download(request: Request, path: str, user: str = Depends(require_session)) -> Any:
-    target = resolve_path(path)
-    audit("download", request, _clean_rel(path))
-    return _serve(target, inline=False)
-
-
-@router.get("/admin/api/view")
-def view(request: Request, path: str, user: str = Depends(require_session)) -> Any:
-    target = resolve_path(path)
-    return _serve(target, inline=True)
-
-
-@router.post("/admin/api/delete")
-async def delete(request: Request, user: str = Depends(require_session),
-                 _csrf: None = Depends(require_csrf)) -> Any:
-    body = await request.json()
-    rel = _clean_rel(str(body.get("path") or ""))
-    if not rel:
-        raise HTTPException(status_code=400, detail="Refusing to delete the archive root.")
-    target = resolve_path(rel)
-    if target.is_dir():
-        try:
-            target.rmdir()  # only an empty folder
-        except OSError as exc:
-            raise HTTPException(status_code=409, detail="Folder is not empty.") from exc
-    elif target.is_file():
-        target.unlink()
-    else:
-        raise HTTPException(status_code=404)
-    audit("delete", request, rel)
-    return _json({"ok": True}, request=request)
 
 
 def reset_state_for_tests() -> None:
