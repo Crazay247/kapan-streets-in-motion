@@ -100,7 +100,7 @@ def test_unreadable_storage_is_an_honest_empty_state(tmp_path):
         def get(self, key, start=None, end=None):
             if key.endswith("library.json"):
                 return super().get(key, start, end)
-            raise RuntimeError("backend offline")
+            raise RuntimeError(f"backend offline: invalid storage key: {key!r}")
 
     meta = tmp_path / "thesis" / "meta" / "library.json"
     meta.parent.mkdir(parents=True)
@@ -117,7 +117,11 @@ def test_unreadable_storage_is_an_honest_empty_state(tmp_path):
     }), encoding="utf-8")
     payload = {c["id"]: c for c in charts_payload(Library(BrokenObjectStorage(tmp_path)))}
     assert payload["scenario"]["available"] is False
-    assert "backend offline" in payload["scenario"]["reason"]
+    assert payload["scenario"]["reason"] == (
+        "scenario_summary.csv could not be read from storage."
+    )
+    assert "backend offline" not in payload["scenario"]["reason"]
+    assert "thesis/files" not in payload["scenario"]["reason"]
 
 
 def test_charts_payload_reads_the_real_exports_through_storage(tmp_path):

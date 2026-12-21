@@ -26,9 +26,12 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 from dataclasses import dataclass
 
 from .service import Library
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -247,11 +250,11 @@ def _find_item(library: Library, source: _Source) -> dict | None:
 def _chart(library: Library, source: _Source, build) -> dict:
     try:
         item = _find_item(library, source)
-    except Exception as exc:  # noqa: BLE001 - a broken manifest must not fail
+    except Exception:  # noqa: BLE001 - a broken manifest must not fail the page
+        log.exception("library manifest lookup failed for %s", source.filename)
         return _payload(
             source,
-            reason=f"{source.filename} could not be looked up in the library "
-            f"({exc}).",
+            reason=f"{source.filename} could not be looked up in the library.",
         )
     if item is None:
         return _payload(source, reason=f"{source.filename} has not been imported yet.")
@@ -267,9 +270,10 @@ def _chart(library: Library, source: _Source, build) -> dict:
             reason=f"{source.filename} is listed in the library but its stored "
             "file is missing.",
         )
-    except Exception as exc:  # noqa: BLE001 - unreadable storage is an empty state
+    except Exception:  # noqa: BLE001 - unreadable storage is an empty state
+        log.exception("could not read %s from storage", source.filename)
         return _payload(
-            source, reason=f"{source.filename} could not be read from storage ({exc})."
+            source, reason=f"{source.filename} could not be read from storage."
         )
     try:
         text = raw.decode("utf-8-sig")
