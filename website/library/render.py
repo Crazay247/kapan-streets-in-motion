@@ -71,10 +71,18 @@ def _safe_href(value: str) -> str | None:
 class _Sanitizer(HTMLParser):
     """Re-emit whitelisted tags and escape everything else."""
 
+    #: ``script``/``style`` contents are parsed as ordinary markup instead of
+    #: HTMLParser's RAWTEXT mode: RAWTEXT silently discards everything after
+    #: an unclosed element, while here the text can be held, dropped when the
+    #: element closes, or recovered when it never does. The whitelist keeps
+    #: the result safe either way.
+    CDATA_CONTENT_ELEMENTS: tuple[str, ...] = ()
+
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self._parts: list[str] = []
         self._suppressed = 0
+        self._held: list[str] = []
 
     def output(self) -> str:
         return "".join(self._parts)
@@ -84,6 +92,9 @@ class _Sanitizer(HTMLParser):
         tag = tag.lower()
         if tag in SUPPRESSED_TAGS:
             self._suppressed += 1
+            return
+        if self._suppressed:
+            self._held.append(f"<{tag}>")
             return
         if tag not in ALLOWED_TAGS:
             return
@@ -104,14 +115,28 @@ class _Sanitizer(HTMLParser):
         self._parts.append(f"<{tag}{''.join(kept)}>")
 
     def handle_startendtag(self, tag, attrs):
+        tag = tag.lower()
+        if self._suppressed:
+            if tag not in SUPPRESSED_TAGS:
+                self._held.append(f"<{tag}>")
+            return
+        if tag in SUPPRESSED_TAGS:
+            # ``<script/>``/``<style/>`` hold no content, so they must not
+            # open suppression - otherwise every later text would vanish.
+            return
         self.handle_starttag(tag, attrs)
-        if tag.lower() not in VOID_TAGS and tag.lower() in ALLOWED_TAGS:
+        if tag not in VOID_TAGS and tag in ALLOWED_TAGS:
             self.handle_endtag(tag)
 
     def handle_endtag(self, tag):
         tag = tag.lower()
         if tag in SUPPRESSED_TAGS:
             self._suppressed = max(0, self._suppressed - 1)
+            if not self._suppressed:
+                self._held.clear()
+            return
+        if self._suppressed:
+            self._held.append(f"</{tag}>")
             return
         if tag in ALLOWED_TAGS and tag not in VOID_TAGS:
             self._parts.append(f"</{tag}>")
@@ -119,6 +144,7 @@ class _Sanitizer(HTMLParser):
     # -- text ---------------------------------------------------------
     def handle_data(self, data):
         if self._suppressed:
+            self._held.append(data)
             return
         self._parts.append(html.escape(data, quote=False))
 
@@ -129,6 +155,24 @@ class _Sanitizer(HTMLParser):
     def handle_charref(self, name):
         if not self._suppressed:
             self._parts.append(html.escape(f"&#{name};", quote=False))
+
+    def finalize(self) -> None:
+        """Recover text held by a suppressed element that never closed.
+
+        An unclosed ``<script>`` (or ``<style>``) would otherwise swallow
+        the rest of the document. The held text is re-fed through this same
+        sanitizer, so it comes out escaped unless it is itself well-formed
+        markup; a still-unclosed element inside it is recovered the same
+        way, a few levels deep at most, and then dropped.
+        """
+        for _ in range(5):
+            if not self._suppressed:
+                return
+            held = "".join(self._held)
+            self._held.clear()
+            self._suppressed = 0
+            self.feed(held)
+            self.close()
 
 
 def render_markdown(text: str) -> str:
@@ -141,4 +185,5 @@ def render_markdown(text: str) -> str:
     sanitizer = _Sanitizer()
     sanitizer.feed(rendered)
     sanitizer.close()
+    sanitizer.finalize()
     return sanitizer.output()

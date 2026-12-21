@@ -1,3 +1,5 @@
+import pytest
+
 from library.render import render_markdown
 
 def test_raw_html_is_removed():
@@ -60,3 +62,49 @@ def test_unlisted_tags_are_dropped_but_their_text_kept():
 def test_void_tags_are_not_closed():
     html = render_markdown("a  \nb")
     assert "<br" in html and "</br>" not in html
+
+
+def test_self_closing_script_does_not_swallow_the_rest():
+    html = render_markdown("a <script/>b")
+    assert "<script" not in html.lower()
+    assert "b" in html
+
+
+def test_unclosed_script_does_not_truncate_the_document():
+    html = render_markdown("a <script>b")
+    assert "<script" not in html.lower()
+    assert "b" in html
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "javascript:alert(1)",
+        "JaVaScRiPt:alert(1)",
+        "java&#x73;cript:alert(1)",
+        "&#106;avascript:alert(1)",
+        " javascript:alert(1)",
+        "\x01javascript:alert(1)",
+        "java\tscript:alert(1)",
+        "data:text/html;base64,PHNjcmlwdD4=",
+        "vbscript:msgbox(1)",
+    ],
+)
+def test_unsafe_href_payloads_are_refused(payload):
+    html = render_markdown(f'<a href="{payload}">x</a>')
+    assert "href=" not in html
+    assert "javascript" not in html.lower()
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "<!-- javascript:alert(1) -->",
+        "<!DOCTYPE javascript>",
+        "<![CDATA[javascript:alert(1)]]>",
+    ],
+)
+def test_comments_doctypes_and_cdata_are_dropped(raw):
+    html = render_markdown(raw)
+    assert "javascript" not in html.lower()
+    assert "<!" not in html
