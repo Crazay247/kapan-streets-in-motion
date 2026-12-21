@@ -52,6 +52,13 @@
     transition:border-color .16s,color .16s,background .16s}
   header .docsLink:hover{color:var(--ink);border-color:#cfcabf;background:var(--chip)}
   header .docsLink svg{width:11px;height:11px;flex:none;opacity:.8}
+  header .loginLink{display:inline-flex;align-items:center;justify-content:center;flex:none;
+    width:27px;height:27px;color:var(--ink-soft);text-decoration:none;border:1px solid var(--line-2);
+    border-radius:999px;background:var(--panel);
+    transition:border-color .16s,color .16s,background .16s}
+  header .loginLink:hover{color:var(--ink);border-color:#cfcabf;background:var(--chip)}
+  header .loginLink:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+  header .loginLink svg{width:13px;height:13px;flex:none}
   header .clock{margin-left:0;display:flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.12em;
     font-weight:650;color:var(--ink-soft);border:1px solid var(--line-2);border-radius:999px;
     padding:6px 12px 6px 10px;background:var(--chip);white-space:nowrap}
@@ -1013,6 +1020,9 @@
       display:inline-flex;align-items:center;justify-content:center;margin-left:0;
       border:0;background:none;box-shadow:none}
     header .docsLink svg{width:18px;height:18px}
+    header .loginLink{min-width:var(--tap);min-height:var(--tap);width:auto;height:auto;
+      border:0;background:none;border-radius:0}
+    header .loginLink svg{width:19px;height:19px}
     header .panelToggle{display:none}
     header .clock{flex:none;font-size:10px;padding:0 10px;min-height:var(--tap);gap:6px;
       border-radius:999px;background:var(--chip);border:1px solid var(--line);
