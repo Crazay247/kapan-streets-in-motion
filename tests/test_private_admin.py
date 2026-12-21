@@ -185,9 +185,25 @@ def test_admin_page_carries_security_headers(archive, client):
     csp = res.headers["content-security-policy"]
     assert "frame-ancestors 'none'" in csp
     assert "script-src 'self'" in csp and "unsafe-inline" not in csp
+    assert "font-src 'self'" in csp
     assert res.headers["x-frame-options"] == "DENY"
     assert res.headers["x-content-type-options"] == "nosniff"
     assert res.headers["cache-control"] == "no-store"
+
+
+def test_admin_fonts_are_self_hosted_and_allowlisted(archive, client):
+    res = client.get("/admin/fonts/poppins-latin-800.woff2")
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("font/woff2")
+    assert res.headers["x-content-type-options"] == "nosniff"
+    # Only the explicit allowlist resolves; nothing outside static/fonts/ leaks.
+    assert client.get("/admin/fonts/..%2f..%2fserver.py").status_code == 404
+    assert client.get("/admin/fonts/nope.woff2").status_code == 404
+    css = client.get("/admin/app.css")
+    assert css.status_code == 200
+    for name in ("inter-latin-var.woff2", "poppins-latin-600.woff2",
+                 "poppins-latin-700.woff2", "poppins-latin-800.woff2"):
+        assert f"/admin/fonts/{name}" in css.text
 
 
 def test_audit_log_records_actions_outside_the_archive(archive, client):

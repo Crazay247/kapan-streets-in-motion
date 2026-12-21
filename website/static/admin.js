@@ -12,6 +12,13 @@
   // today into its future. Each is a collection of the same name; the
   // Dashboard is the overview of all of them.
   var SECTIONS = ["Literature", "Case Studies", "Simulation", "Analysis"];
+  var SECTION_ICONS = {
+    "Dashboard": "🗂️",
+    "Literature": "📚",
+    "Case Studies": "🏙️",
+    "Simulation": "🧪",
+    "Analysis": "📊"
+  };
 
   function say(text) { note.textContent = text || ""; }
   function fmtSize(n) {
@@ -24,6 +31,22 @@
     if (!iso) return "";
     var d = new Date(iso);
     return isNaN(d) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  }
+  function isSectionName(name) {
+    var n = (name || "").toLowerCase();
+    return SECTIONS.some(function (s) { return s.toLowerCase() === n; });
+  }
+  function iconFor(name) {
+    if (SECTION_ICONS[name]) return SECTION_ICONS[name];
+    var key = (name || "").toLowerCase();
+    if (key.indexOf("reference") !== -1 || key.indexOf("paper") !== -1) return "🔖";
+    if (key.indexOf("extra") !== -1) return "✨";
+    if (key.indexOf("note") !== -1) return "📝";
+    if (key.indexOf("figure") !== -1) return "🖼️";
+    if (key.indexOf("doc") !== -1) return "📄";
+    if (key.indexOf("data") !== -1) return "🗃️";
+    if (key.indexOf("report") !== -1) return "📑";
+    return "📁";
   }
 
   function api(path, options) {
@@ -53,6 +76,7 @@
   function show(authed) {
     loginView.hidden = authed;
     browserView.hidden = !authed;
+    if (!authed) $("password").value = "";
   }
 
   function collections() { return (snapshot && snapshot.collections) || []; }
@@ -96,58 +120,132 @@
     });
   }
 
+  function setPageHead(title, sub) {
+    $("pageTitle").textContent = title;
+    $("pageSub").textContent = sub;
+  }
+
   function render() {
     renderCategories();
     var inSection = current !== "";
     $("dashView").hidden = inSection;
     $("sectionView").hidden = !inSection;
-    if (inSection) renderSection(); else renderDashboard();
+    if (inSection) {
+      var col = collections().filter(function (c) { return c.id === current; })[0];
+      setPageHead(col ? col.name : "Section",
+        (col && col.description) ||
+        "Everything filed under " + (col ? col.name : "this section") + " - upload, open or edit each item.");
+      renderSection();
+    } else {
+      setPageHead("Dashboard", "Overview of the thesis, its study sections and collections.");
+      renderDashboard();
+    }
   }
 
   function renderCategories() {
     var nav = $("categories");
     nav.textContent = "";
-    [{ label: "Dashboard", id: "" }].concat(SECTIONS.map(function (n) {
-      var c = byName(n);
-      return { label: n, id: c ? c.id : "missing:" + n };
-    })).forEach(function (c) {
+    function addLabel(text) {
+      var l = document.createElement("div");
+      l.className = "sb-label";
+      l.textContent = text;
+      nav.appendChild(l);
+    }
+    function addItem(label, id, icon, disabled) {
       var b = document.createElement("button");
       b.type = "button";
-      b.textContent = c.label;
-      if (c.id === current) b.setAttribute("aria-current", "true");
+      b.className = "sb-item";
+      b.dataset.id = id;
+      var ic = document.createElement("span");
+      ic.className = "ic";
+      ic.setAttribute("aria-hidden", "true");
+      ic.textContent = icon;
+      var tx = document.createElement("span");
+      tx.className = "sb-tx";
+      tx.textContent = label;
+      b.appendChild(ic);
+      b.appendChild(tx);
+      if (id === current) {
+        b.classList.add("active");
+        b.setAttribute("aria-current", "true");
+      }
+      if (disabled) b.disabled = true;
       b.addEventListener("click", function () {
-        if (c.id.indexOf("missing:") === 0) return;
-        current = c.id;
+        if (id.indexOf("missing:") === 0) return;
+        if (id !== current) closeEdit();
+        current = id;
         render();
       });
       nav.appendChild(b);
+    }
+    addLabel("Study");
+    addItem("Dashboard", "", iconFor("Dashboard"), false);
+    SECTIONS.forEach(function (n) {
+      var c = byName(n);
+      addItem(n, c ? c.id : "missing:" + n, iconFor(n), !c);
     });
+    var other = collections().filter(function (c) { return !isSectionName(c.name); });
+    if (other.length) {
+      addLabel("Archive");
+      other.forEach(function (c) { addItem(c.name, c.id, iconFor(c.name), false); });
+    }
   }
 
-  function card(title, meta, extra, onOpen) {
-    var el = document.createElement("div");
-    el.className = "dashCard";
-    var t = document.createElement("button");
-    t.type = "button"; t.className = "dashTitle"; t.textContent = title;
-    if (onOpen) t.addEventListener("click", onOpen);
-    var m = document.createElement("p");
-    m.className = "meta"; m.textContent = meta;
-    el.appendChild(t); el.appendChild(m);
-    if (extra) el.appendChild(extra);
-    return el;
+  function card(title, meta, count, onOpen) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "dashCard";
+    var top = document.createElement("span");
+    top.className = "dc-top";
+    var ic = document.createElement("span");
+    ic.className = "dc-icon";
+    ic.setAttribute("aria-hidden", "true");
+    ic.textContent = iconFor(title);
+    var arrow = document.createElement("span");
+    arrow.className = "dc-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "→";
+    top.appendChild(ic);
+    top.appendChild(arrow);
+    var c = document.createElement("span");
+    c.className = "dc-count";
+    c.textContent = count;
+    var t = document.createElement("span");
+    t.className = "dc-title";
+    t.textContent = title;
+    var m = document.createElement("span");
+    m.className = "dc-meta";
+    m.textContent = meta;
+    b.appendChild(top);
+    b.appendChild(c);
+    b.appendChild(t);
+    b.appendChild(m);
+    if (onOpen) {
+      b.setAttribute("aria-label", title + ", " + count + (count === "1" ? " item" : " items") + ", " + meta);
+      b.addEventListener("click", onOpen);
+    } else {
+      b.disabled = true;
+      b.setAttribute("aria-label", title + ", not available yet");
+    }
+    return b;
   }
 
   function renderDashboard() {
     var thesis = (snapshot && snapshot.thesis) || {};
     var card1 = $("thesisCard");
     card1.textContent = "";
+    var kicker = document.createElement("div");
+    kicker.className = "eyebrow";
+    kicker.textContent = "Thesis on record";
+    card1.appendChild(kicker);
     var h = document.createElement("h2");
     h.textContent = thesis.title || "Thesis archive";
     card1.appendChild(h);
     var sub = document.createElement("p");
     sub.className = "sub";
+    var chapterCount = (thesis.chapters || []).length;
     sub.textContent = (thesis.subtitle || "The living archive of the study - documents, data and outputs, now and as it grows.") +
-      " " + ((thesis.chapters || []).length) + " chapters on record.";
+      " " + chapterCount + (chapterCount === 1 ? " chapter" : " chapters") + " on record.";
     card1.appendChild(sub);
 
     var grid = $("dashGrid");
@@ -159,33 +257,37 @@
       var latest = list.map(function (i) { return i.added_at || ""; }).sort().pop();
       totalItems += list.length; totalBytes += bytesOf(list);
       var meta = col
-        ? (list.length + (list.length === 1 ? " item" : " items") + " · " + fmtSize(bytesOf(list)) +
-           (latest ? " · latest " + fmtDate(latest) : ""))
+        ? (fmtSize(bytesOf(list)) + (latest ? " · latest " + fmtDate(latest) : " · no files yet"))
         : "not available yet";
-      grid.appendChild(card(name, meta, null, col ? function () { current = col.id; render(); } : null));
+      grid.appendChild(card(name, meta, col ? String(list.length) : "–", col ? function () {
+        closeEdit();
+        current = col.id;
+        render();
+      } : null));
     });
 
-    var other = collections().filter(function (c) { return SECTIONS.indexOf(c.name) === -1; });
+    var other = collections().filter(function (c) { return !isSectionName(c.name); });
     var og = $("otherGrid");
     og.textContent = "";
     other.forEach(function (c) {
       var list = itemsIn(c.id);
       totalItems += list.length; totalBytes += bytesOf(list);
-      og.appendChild(card(c.name, list.length + (list.length === 1 ? " item" : " items") + " · " + fmtSize(bytesOf(list)),
-        null, function () { current = c.id; render(); }));
+      og.appendChild(card(c.name, fmtSize(bytesOf(list)), String(list.length), function () {
+        closeEdit();
+        current = c.id;
+        render();
+      }));
     });
 
-    $("dashTotal").textContent = totalItems + " items · " + fmtSize(totalBytes) +
-      " · updated " + fmtDate(snapshot && snapshot.updated_at) +
-      " · storage " + (((snapshot || {}).storage || {}).kind || "unknown");
+    var snap = snapshot || {};
+    var totalBits = [totalItems + (totalItems === 1 ? " item" : " items"), fmtSize(totalBytes)];
+    if (snap.updated_at) totalBits.push("updated " + fmtDate(snap.updated_at));
+    totalBits.push("storage " + (((snap.storage || {}).kind) || "unknown"));
+    $("dashTotal").textContent = totalBits.join(" · ");
   }
 
   function renderSection() {
-    var col = collections().filter(function (c) { return c.id === current; })[0];
     var list = itemsIn(current);
-    $("sectionTitle").textContent = col ? col.name : "Section";
-    $("sectionSub").textContent = (col && col.description) ||
-      "Everything filed under " + (col ? col.name : "this section") + " - upload, open or edit each item.";
     fileList.textContent = "";
     list.forEach(function (item) {
       var li = document.createElement("li");
@@ -199,8 +301,11 @@
       actions.className = "row-actions";
       function action(label, fn, cls) {
         var b = document.createElement("button");
-        b.type = "button"; b.textContent = label; if (cls) b.className = cls;
-        b.addEventListener("click", fn); actions.appendChild(b);
+        b.type = "button";
+        b.textContent = label;
+        b.className = "btn btn-sm " + (cls === "danger" ? "btn-danger" : "btn-ghost");
+        b.addEventListener("click", fn);
+        actions.appendChild(b);
       }
       action("View", function () {
         window.open("/admin/api/items/" + encodeURIComponent(item.id) + "/file?inline=1", "_blank", "noopener");
@@ -215,6 +320,7 @@
       action("Delete", function () {
         if (!window.confirm("Delete \"" + (item.title || item.filename) + "\"? This cannot be undone.")) return;
         api("/admin/api/items/" + encodeURIComponent(item.id) + "/delete", { method: "POST" }).then(function () {
+          if (editing && editing.id === item.id) closeEdit();
           say("Deleted " + (item.title || item.filename));
           return refresh();
         }).catch(function (err) { say(err.message); });
@@ -292,6 +398,14 @@
   // ---- collections ----------------------------------------------------------
   $("newCollectionBtn").addEventListener("click", function () {
     var form = $("newCollectionForm");
+    if (current !== "") {
+      closeEdit();
+      current = "";
+      render();
+      form.hidden = false;
+      $("newCollectionName").focus();
+      return;
+    }
     form.hidden = !form.hidden;
     if (!form.hidden) $("newCollectionName").focus();
   });
@@ -332,7 +446,11 @@
 
   $("logoutBtn").addEventListener("click", function () {
     api("/admin/api/logout", { method: "POST" }).then(function () {
+      closeEdit();
       current = ""; snapshot = null;
+      $("newCollectionForm").hidden = true;
+      $("loginErr").textContent = "";
+      say("");
       show(false);
     }).catch(function (err) { say(err.message); });
   });

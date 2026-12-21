@@ -294,7 +294,7 @@ def require_csrf(request: Request,
 router = APIRouter()
 
 _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; "
-        "img-src 'self' data:; connect-src 'self'; form-action 'self'; "
+        "font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; "
         "frame-ancestors 'none'; base-uri 'none'")
 
 
@@ -353,6 +353,24 @@ def admin_css() -> Any:
         raise HTTPException(status_code=404)
     path = Path(__file__).resolve().parent / "static" / "admin.css"
     return _security_headers(FileResponse(path, media_type="text/css"))
+
+
+# Self-hosted fonts (the CSP allows only same-origin assets, never Google Fonts).
+# An explicit allowlist keeps this route immune to path traversal.
+_ADMIN_FONTS = {
+    "inter-latin-var.woff2",
+    "poppins-latin-600.woff2",
+    "poppins-latin-700.woff2",
+    "poppins-latin-800.woff2",
+}
+
+
+@router.get("/admin/fonts/{name}")
+def admin_font(name: str) -> Any:
+    if not enabled() or name not in _ADMIN_FONTS:
+        raise HTTPException(status_code=404)
+    path = Path(__file__).resolve().parent / "static" / "fonts" / name
+    return _security_headers(FileResponse(path, media_type="font/woff2"))
 
 
 @router.post("/admin/api/login")
