@@ -192,20 +192,22 @@ def test_admin_page_carries_security_headers(archive, client):
 
 
 def test_admin_fonts_are_self_hosted_and_allowlisted(archive, client):
-    res = client.get("/admin/fonts/inter-latin-var.woff2")
+    res = client.get("/admin/fonts/league-spartan-latin-var.woff2")
     assert res.status_code == 200
     assert res.headers["content-type"].startswith("font/woff2")
     assert res.headers["x-content-type-options"] == "nosniff"
-    # The retired display face is gone from disk, the allowlist and the CSS.
-    for name in ("poppins-latin-600.woff2", "poppins-latin-700.woff2",
-                 "poppins-latin-800.woff2"):
+    # Retired faces are gone from disk, the allowlist and the CSS.
+    for name in ("inter-latin-var.woff2", "poppins-latin-600.woff2",
+                 "poppins-latin-700.woff2", "poppins-latin-800.woff2"):
         assert client.get(f"/admin/fonts/{name}").status_code == 404
     # Only the explicit allowlist resolves; nothing outside static/fonts/ leaks.
     assert client.get("/admin/fonts/..%2f..%2fserver.py").status_code == 404
     assert client.get("/admin/fonts/nope.woff2").status_code == 404
     css = client.get("/admin/app.css")
     assert css.status_code == 200
-    assert "/admin/fonts/inter-latin-var.woff2" in css.text
+    assert "/admin/fonts/league-spartan-latin-var.woff2" in css.text
+    assert "League Spartan" in css.text
+    assert "Inter" not in css.text and "Times New Roman" not in css.text
     assert "Poppins" not in css.text and "poppins" not in css.text
 
 

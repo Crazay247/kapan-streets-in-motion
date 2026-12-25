@@ -358,7 +358,7 @@ def admin_css() -> Any:
 # Self-hosted fonts (the CSP allows only same-origin assets, never Google Fonts).
 # An explicit allowlist keeps this route immune to path traversal.
 _ADMIN_FONTS = {
-    "inter-latin-var.woff2",
+    "league-spartan-latin-var.woff2",
 }
 
 

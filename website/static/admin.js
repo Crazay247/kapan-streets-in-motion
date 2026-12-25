@@ -18,6 +18,26 @@
     "Simulation": "Model code, scenarios and experiment runs.",
     "Analysis": "Results, tables and statistical outputs."
   };
+  var SECTION_ICONS = {
+    "Dashboard": "🗂️",
+    "Literature": "📚",
+    "Case Studies": "🏙️",
+    "Simulation": "🧪",
+    "Analysis": "📊"
+  };
+
+  function iconFor(name) {
+    if (SECTION_ICONS[name]) return SECTION_ICONS[name];
+    var key = (name || "").toLowerCase();
+    if (key.indexOf("reference") !== -1 || key.indexOf("paper") !== -1) return "🔖";
+    if (key.indexOf("extra") !== -1) return "✨";
+    if (key.indexOf("note") !== -1) return "📝";
+    if (key.indexOf("figure") !== -1) return "🖼️";
+    if (key.indexOf("doc") !== -1) return "📄";
+    if (key.indexOf("data") !== -1) return "🗃️";
+    if (key.indexOf("report") !== -1) return "📑";
+    return "📁";
+  }
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -158,22 +178,16 @@
   function renderCategories() {
     var nav = $("categories");
     nav.textContent = "";
-    var sel = $("navSelect");
-    sel.textContent = "";
     function addLabel(text) {
       nav.appendChild(el("div", "sb-label", text));
     }
-    function addOption(group, label, id) {
-      var o = document.createElement("option");
-      o.value = id;
-      o.textContent = label;
-      if (id === current) o.selected = true;
-      group.appendChild(o);
-    }
-    function addItem(label, id, group, disabled) {
+    function addItem(label, id, icon, disabled) {
       var b = el("button", "sb-item");
       b.type = "button";
       b.dataset.id = id;
+      var ic = el("span", "ic", icon);
+      ic.setAttribute("aria-hidden", "true");
+      b.appendChild(ic);
       b.appendChild(el("span", "sb-tx", label));
       if (id === current) {
         b.classList.add("active");
@@ -185,71 +199,41 @@
         go(id);
       });
       nav.appendChild(b);
-      if (!disabled) addOption(group, label, id);
     }
-    var study = document.createElement("optgroup");
-    study.label = "Study";
     addLabel("Study");
-    addItem("Dashboard", "", study, false);
+    addItem("Dashboard", "", iconFor("Dashboard"), false);
     SECTIONS.forEach(function (n) {
       var c = byName(n);
-      addItem(n, c ? c.id : "missing:" + n, study, !c);
+      addItem(n, c ? c.id : "missing:" + n, iconFor(n), !c);
     });
-    sel.appendChild(study);
     var other = otherCollections();
     if (other.length) {
       addLabel("Archive");
-      var archive = document.createElement("optgroup");
-      archive.label = "Archive";
-      other.forEach(function (c) { addItem(c.name, c.id, archive, false); });
-      sel.appendChild(archive);
+      other.forEach(function (c) { addItem(c.name, c.id, iconFor(c.name), false); });
     }
-    sel.value = current;
   }
 
-  function studyCard(name) {
-    var col = byName(name);
-    var list = col ? itemsIn(col.id) : [];
-    var metaText = !col
-      ? "Not available yet"
-      : (list.length === 0
-        ? "Empty \u2014 open to upload"
-        : list.length + (list.length === 1 ? " item" : " items") + " \u00B7 " + fmtSize(bytesOf(list)));
-    var b = el("button", "dashCard studyCard");
+  function card(title, meta, count, onOpen) {
+    var b = el("button", "dashCard");
     b.type = "button";
-    if (col) b.dataset.id = col.id;
-    b.appendChild(el("span", "dc-title", name));
-    b.appendChild(el("span", "dc-desc", (col && col.description) || SECTION_DESC[name] || ""));
-    var foot = el("span", "dc-foot");
-    foot.appendChild(el("span", "dc-meta", metaText));
-    foot.appendChild(el("span", "dc-arrow", "Open \u2192"));
-    b.appendChild(foot);
-    if (col) {
-      b.setAttribute("aria-label", name + ", " + metaText + ", open");
-      b.addEventListener("click", function () { go(col.id); });
+    var top = el("span", "dc-top");
+    var ic = el("span", "dc-icon", iconFor(title));
+    ic.setAttribute("aria-hidden", "true");
+    var arrow = el("span", "dc-arrow", "→");
+    arrow.setAttribute("aria-hidden", "true");
+    top.appendChild(ic);
+    top.appendChild(arrow);
+    b.appendChild(top);
+    b.appendChild(el("span", "dc-count", count));
+    b.appendChild(el("span", "dc-title", title));
+    b.appendChild(el("span", "dc-meta", meta));
+    if (onOpen) {
+      b.setAttribute("aria-label", title + ", " + count + (count === "1" ? " item" : " items") + ", " + meta);
+      b.addEventListener("click", onOpen);
     } else {
       b.disabled = true;
-      b.setAttribute("aria-label", name + ", not available yet");
+      b.setAttribute("aria-label", title + ", not available yet");
     }
-    return b;
-  }
-
-  function collectionCard(c) {
-    var list = itemsIn(c.id);
-    var latest = list.map(function (i) { return i.added_at || ""; }).sort().pop();
-    var bits = [
-      String(list.length) + (list.length === 1 ? " item" : " items"),
-      fmtSize(bytesOf(list))
-    ];
-    bits.push(latest ? "latest " + fmtDate(latest) : "no files yet");
-    var metaText = bits.join(" \u00B7 ");
-    var b = el("button", "dashCard colCard");
-    b.type = "button";
-    b.dataset.id = c.id;
-    b.appendChild(el("span", "dc-title", c.name));
-    b.appendChild(el("span", "dc-meta", metaText));
-    b.setAttribute("aria-label", c.name + ", " + metaText + ", open");
-    b.addEventListener("click", function () { go(c.id); });
     return b;
   }
 
@@ -287,13 +271,24 @@
 
     var grid = $("dashGrid");
     grid.textContent = "";
-    SECTIONS.forEach(function (name) { grid.appendChild(studyCard(name)); });
+    SECTIONS.forEach(function (name) {
+      var col = byName(name);
+      var list = col ? itemsIn(col.id) : [];
+      var latest = list.map(function (i) { return i.added_at || ""; }).sort().pop();
+      var meta = col
+        ? (fmtSize(bytesOf(list)) + (latest ? " \u00B7 latest " + fmtDate(latest) : " \u00B7 no files yet"))
+        : "not available yet";
+      grid.appendChild(card(name, meta, col ? String(list.length) : "\u2013", col ? function () { go(col.id); } : null));
+    });
 
     var other = otherCollections();
     $("otherCount").textContent = other.length + (other.length === 1 ? " collection" : " collections");
     var og = $("otherGrid");
     og.textContent = "";
-    other.forEach(function (c) { og.appendChild(collectionCard(c)); });
+    other.forEach(function (c) {
+      var list = itemsIn(c.id);
+      og.appendChild(card(c.name, fmtSize(bytesOf(list)), String(list.length), function () { go(c.id); }));
+    });
   }
 
   function renderSection() {
@@ -423,10 +418,6 @@
       $("newCollectionForm").hidden = true;
       return refresh();
     }).catch(function (err) { say(err.message); });
-  });
-
-  $("navSelect").addEventListener("change", function (ev) {
-    go(ev.target.value);
   });
 
   // ---- auth -----------------------------------------------------------------
