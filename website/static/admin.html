@@ -82,6 +82,17 @@
               <input type="file" id="fileInput" class="srFile" multiple>
             </label>
           </div>
+          <section id="galleryWrap" class="galleryWrap" aria-label="Image gallery" hidden>
+            <div class="galleryHead">
+              <h3>Gallery</h3>
+              <span class="headNote" id="galleryCount"></span>
+            </div>
+            <ul id="gallery" class="gallery"></ul>
+          </section>
+          <div class="galleryHead filesHead" id="filesHead" hidden>
+            <h3>Files</h3>
+            <span class="headNote" id="filesCount"></span>
+          </div>
           <ul id="fileList" class="files"></ul>
           <p class="empty" id="emptyNote" hidden>This section is empty. Drop files above or choose Upload files to add the first one.</p>
         </div>
@@ -114,6 +125,30 @@
       </div>
 
       <p class="note" id="note" role="status"></p>
+
+      <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbTitle" hidden>
+        <div class="lb-shell">
+          <div class="lb-bar">
+            <div class="lb-caption">
+              <div class="lb-title" id="lbTitle"></div>
+              <div class="lb-meta" id="lbMeta"></div>
+            </div>
+            <span class="lb-count" id="lbCount"></span>
+            <button id="lbClose" type="button" class="lb-icon-btn" aria-label="Close preview">×</button>
+          </div>
+          <div class="lb-stage">
+            <button id="lbPrev" type="button" class="lb-icon-btn lb-nav lb-prev" aria-label="Previous image">‹</button>
+            <img id="lbImg" class="lb-img" alt="">
+            <button id="lbNext" type="button" class="lb-icon-btn lb-nav lb-next" aria-label="Next image">›</button>
+          </div>
+          <div class="lb-actions">
+            <button id="lbOpen" type="button" class="btn btn-sm btn-open">Open ↗</button>
+            <button id="lbDownload" type="button" class="btn btn-sm btn-ghost">Download</button>
+            <button id="lbEdit" type="button" class="btn btn-sm btn-ghost">Edit</button>
+            <button id="lbDelete" type="button" class="btn btn-sm btn-danger">Delete</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </main>

@@ -7,6 +7,7 @@
   var loginView = $("loginView"), browserView = $("browserView");
   var fileList = $("fileList"), note = $("note");
   var snapshot = null, editing = null;
+  var lightbox = $("lightbox"), lbList = [], lbIndex = 0, lbOpener = null;
 
   // The study's sections, in the study's own order: the archive's map from
   // today into its future. Each is a collection of the same name; the
@@ -69,6 +70,35 @@
     return ext.toUpperCase();
   }
 
+  // Only raster images the file endpoint can serve inline get a thumbnail.
+  var IMAGE_EXT = /\.(png|jpe?g|webp|gif)$/i;
+  function isImage(item) {
+    var mime = String((item && item.mime) || "").toLowerCase();
+    if (mime.indexOf("image/") !== 0) return false;
+    return IMAGE_EXT.test(String((item && item.filename) || ""));
+  }
+  function itemUrl(item, inline) {
+    return "/admin/api/items/" + encodeURIComponent(item.id) + "/file" + (inline ? "?inline=1" : "");
+  }
+  function openItem(item) {
+    window.open(itemUrl(item, true), "_blank", "noopener");
+  }
+  function downloadItem(item) {
+    var a = document.createElement("a");
+    a.href = itemUrl(item, false);
+    a.download = item.filename || "item";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function deleteItem(item) {
+    if (!window.confirm("Delete \"" + (item.title || item.filename) + "\"? This cannot be undone.")) return;
+    api("/admin/api/items/" + encodeURIComponent(item.id) + "/delete", { method: "POST" }).then(function () {
+      if (editing && editing.id === item.id) closeEdit();
+      if (!lightbox.hidden) closeLightbox(false);
+      say("Deleted " + (item.title || item.filename));
+      return refresh();
+    }).catch(function (err) { say(err.message); });
+  }
+
   function api(path, options) {
     options = options || {};
     var headers = options.headers || {};
@@ -117,6 +147,7 @@
 
   function go(id) {
     if (id === current) return;
+    if (!lightbox.hidden) closeLightbox(false);
     closeEdit();
     current = id;
     render();
@@ -291,10 +322,121 @@
     });
   }
 
+  // ---- gallery + lightbox ---------------------------------------------------
+  function renderGallery(images) {
+    var gallery = $("gallery");
+    gallery.textContent = "";
+    $("galleryWrap").hidden = images.length === 0;
+    if (!images.length) return;
+    $("galleryCount").textContent = images.length + (images.length === 1 ? " image" : " images");
+    images.forEach(function (item, index) {
+      var li = document.createElement("li");
+      li.className = "g-item";
+      var b = el("button", "g-card");
+      b.type = "button";
+      b.setAttribute("aria-haspopup", "dialog");
+      b.setAttribute("aria-label", "Preview " + (item.title || item.filename || "image"));
+      var thumb = el("span", "g-thumb");
+      var img = document.createElement("img");
+      img.setAttribute("loading", "lazy");
+      img.setAttribute("decoding", "async");
+      img.alt = "";
+      img.src = itemUrl(item, true);
+      thumb.appendChild(img);
+      b.appendChild(thumb);
+      b.appendChild(el("span", "g-title", item.title || item.filename || item.id));
+      b.appendChild(el("span", "g-meta",
+        (item.filename ? item.filename + " \u00B7 " : "") + fmtSize(item.size) + " \u00B7 " + fmtDate(item.added_at)));
+      b.addEventListener("click", function () { openLightbox(images, index, b); });
+      li.appendChild(b);
+      gallery.appendChild(li);
+    });
+  }
+
+  function lbItem() { return lbList[lbIndex]; }
+  function showLightboxItem() {
+    var item = lbItem();
+    if (!item) return;
+    var title = item.title || item.filename || "Image";
+    $("lbTitle").textContent = title;
+    var bits = [];
+    if (item.filename) bits.push(item.filename);
+    bits.push(fmtSize(item.size));
+    var d = fmtDate(item.added_at);
+    if (d) bits.push(d);
+    $("lbMeta").textContent = bits.join(" \u00B7 ");
+    $("lbCount").textContent = lbList.length > 1 ? (lbIndex + 1) + " of " + lbList.length : "";
+    var img = $("lbImg");
+    img.src = itemUrl(item, true);
+    img.alt = title;
+    $("lbPrev").hidden = lbList.length < 2;
+    $("lbNext").hidden = lbList.length < 2;
+  }
+  function openLightbox(list, index, opener) {
+    lbList = list.slice();
+    lbIndex = index;
+    lbOpener = opener || null;
+    showLightboxItem();
+    lightbox.hidden = false;
+    document.body.classList.add("lb-open");
+    $("lbClose").focus();
+  }
+  function closeLightbox(restoreFocus) {
+    if (lightbox.hidden) return;
+    var opener = lbOpener;
+    lightbox.hidden = true;
+    document.body.classList.remove("lb-open");
+    $("lbImg").removeAttribute("src");
+    lbList = [];
+    lbIndex = 0;
+    lbOpener = null;
+    if (restoreFocus !== false && opener && document.body.contains(opener)) opener.focus();
+  }
+  function stepLightbox(delta) {
+    if (lbList.length < 2) return;
+    lbIndex = (lbIndex + delta + lbList.length) % lbList.length;
+    showLightboxItem();
+  }
+  $("lbClose").addEventListener("click", function () { closeLightbox(true); });
+  $("lbPrev").addEventListener("click", function () { stepLightbox(-1); });
+  $("lbNext").addEventListener("click", function () { stepLightbox(1); });
+  lightbox.addEventListener("click", function (ev) {
+    if (ev.target === lightbox) closeLightbox(true);
+  });
+  $("lbOpen").addEventListener("click", function () { var item = lbItem(); if (item) openItem(item); });
+  $("lbDownload").addEventListener("click", function () { var item = lbItem(); if (item) downloadItem(item); });
+  $("lbEdit").addEventListener("click", function () {
+    var item = lbItem();
+    if (!item) return;
+    closeLightbox(false);
+    openEdit(item);
+    if ($("editBox").scrollIntoView) $("editBox").scrollIntoView({ block: "nearest" });
+  });
+  $("lbDelete").addEventListener("click", function () { var item = lbItem(); if (item) deleteItem(item); });
+  document.addEventListener("keydown", function (ev) {
+    if (lightbox.hidden) return;
+    if (ev.key === "Escape") { ev.preventDefault(); closeLightbox(true); return; }
+    if (ev.key === "ArrowLeft") { ev.preventDefault(); stepLightbox(-1); return; }
+    if (ev.key === "ArrowRight") { ev.preventDefault(); stepLightbox(1); return; }
+    if (ev.key === "Tab") {
+      var focusables = Array.prototype.filter.call(
+        lightbox.querySelectorAll("button"),
+        function (b) { return !b.hidden && !b.disabled; }
+      );
+      if (!focusables.length) return;
+      var first = focusables[0], last = focusables[focusables.length - 1];
+      if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+    }
+  });
+
   function renderSection() {
     var list = itemsIn(current);
+    var images = list.filter(isImage);
+    var files = list.filter(function (i) { return !isImage(i); });
+    renderGallery(images);
     fileList.textContent = "";
-    list.forEach(function (item) {
+    files.forEach(function (item) {
       var li = document.createElement("li");
       li.appendChild(el("span", "ftag", fileType(item)));
       li.appendChild(el("span", "name", item.title || item.filename || item.id));
@@ -307,27 +449,16 @@
         b.addEventListener("click", fn);
         actions.appendChild(b);
       }
-      action("Open", function () {
-        window.open("/admin/api/items/" + encodeURIComponent(item.id) + "/file?inline=1", "_blank", "noopener");
-      }, "btn-open");
-      action("Download", function () {
-        var a = document.createElement("a");
-        a.href = "/admin/api/items/" + encodeURIComponent(item.id) + "/file";
-        a.download = item.filename || "item";
-        document.body.appendChild(a); a.click(); a.remove();
-      });
+      action("Open", function () { openItem(item); }, "btn-open");
+      action("Download", function () { downloadItem(item); });
       action("Edit", function () { openEdit(item); });
-      action("Delete", function () {
-        if (!window.confirm("Delete \"" + (item.title || item.filename) + "\"? This cannot be undone.")) return;
-        api("/admin/api/items/" + encodeURIComponent(item.id) + "/delete", { method: "POST" }).then(function () {
-          if (editing && editing.id === item.id) closeEdit();
-          say("Deleted " + (item.title || item.filename));
-          return refresh();
-        }).catch(function (err) { say(err.message); });
-      }, "btn-danger");
+      action("Delete", function () { deleteItem(item); }, "btn-danger");
       li.appendChild(actions);
       fileList.appendChild(li);
     });
+    var mixed = images.length > 0 && files.length > 0;
+    $("filesHead").hidden = !mixed;
+    $("filesCount").textContent = files.length + (files.length === 1 ? " file" : " files");
     $("emptyNote").hidden = list.length > 0;
   }
 

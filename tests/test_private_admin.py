@@ -191,6 +191,37 @@ def test_admin_page_carries_security_headers(archive, client):
     assert res.headers["cache-control"] == "no-store"
 
 
+def test_gallery_view_and_lightbox_markers(archive, client):
+    """Image items render as a thumbnail gallery with a CSP-safe lightbox."""
+    res = client.get("/admin")
+    page = res.text
+    js = client.get("/admin/app.js").text
+    css = client.get("/admin/app.css").text
+    # Markup: gallery container, mixed-collection files heading and the viewer.
+    for token in ('id="galleryWrap"', 'id="gallery"', 'id="filesHead"',
+                  'id="lightbox"', 'id="lbImg"', 'id="lbClose"',
+                  'id="lbPrev"', 'id="lbNext"', 'id="lbOpen"',
+                  'id="lbDownload"', 'id="lbEdit"', 'id="lbDelete"'):
+        assert token in page, token
+    assert 'style="' not in page  # strict CSP: no inline styles
+    # JS: image detection, thumbnail tiles, lazy loading and viewer controls.
+    for token in ("isImage", "renderGallery", "openLightbox", "closeLightbox",
+                  "stepLightbox", 'setAttribute("loading", "lazy")',
+                  "?inline=1", "ArrowLeft", "ArrowRight", "Escape"):
+        assert token in js, token
+    assert ".style" not in js  # CSP: no inline style writes
+    # CSS: whole figures stay visible in tiles; the viewer fits the viewport.
+    for token in (".gallery", ".g-card", ".g-thumb", "object-fit: contain",
+                  ".lightbox", ".lb-shell", ".lb-stage", ".lb-img"):
+        assert token in css, token
+    # The viewer is fixed to the viewport, so the app column's max-width cap
+    # must not clamp it to the sidebar-offset column.
+    assert ".appwrap > :not(.lightbox)" in css
+    assert ".appwrap > * {" not in css
+    assert "max-width: none;" in css.split(".lightbox {", 1)[1].split("}", 1)[0]
+    assert "img-src 'self'" in res.headers["content-security-policy"]
+
+
 def test_admin_fonts_are_self_hosted_and_allowlisted(archive, client):
     res = client.get("/admin/fonts/league-spartan-latin-var.woff2")
     assert res.status_code == 200
