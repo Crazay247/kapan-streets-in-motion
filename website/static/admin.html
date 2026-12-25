@@ -10,9 +10,12 @@
 </head>
 <body>
 <header class="topnav">
-  <div class="wrap topnav-in">
-    <div class="brand"><span class="brand-badge" aria-hidden="true">T</span><span>Thesis archive</span></div>
-    <a class="back" href="/">← Public site</a>
+  <div class="topnav-in">
+    <a class="brand" href="/admin" aria-label="Kapan thesis archive">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-word">Kapan <span class="brand-acc">Thesis archive</span></span>
+    </a>
+    <a class="back" href="/">Public site ↗</a>
   </div>
 </header>
 
@@ -36,9 +39,14 @@
 
   <div id="browserView" hidden>
     <nav class="admin-sidebar" id="categories" aria-label="Archive sections"></nav>
+    <div class="mobnav">
+      <label for="navSelect">Browse archive</label>
+      <select id="navSelect" aria-label="Browse archive"></select>
+    </div>
     <div class="wrap appwrap">
       <div class="dash-header">
         <div class="dash-head">
+          <div class="eyebrow" id="pageKicker">Thesis archive</div>
           <h2 id="pageTitle">Dashboard</h2>
           <p id="pageSub">Overview of the thesis, its study sections and collections.</p>
         </div>
@@ -49,20 +57,22 @@
       </div>
 
       <div id="dashView" class="dash-body">
+        <div class="summaryStrip" id="dashTotal" aria-label="Archive summary"></div>
         <section class="panel thesisPanel" id="thesisCard" aria-label="Thesis"></section>
         <div class="gridHead">
           <h3>Study sections</h3>
+          <span class="headNote">The four rooms of the study</span>
         </div>
-        <div class="dashGrid" id="dashGrid"></div>
+        <div class="dashGrid studyGrid" id="dashGrid"></div>
         <div class="otherHead">
-          <h3>Other collections</h3>
+          <h3>Archive collections</h3>
+          <span class="headNote" id="otherCount"></span>
         </div>
         <form id="newCollectionForm" class="mkdirRow" hidden>
           <input id="newCollectionName" placeholder="Collection name" maxlength="80" aria-label="Collection name" required>
           <button type="submit" class="btn btn-primary btn-sm">Create</button>
         </form>
-        <div class="dashGrid" id="otherGrid"></div>
-        <p class="meta dashTotal" id="dashTotal"></p>
+        <div class="dashGrid colGrid" id="otherGrid"></div>
       </div>
 
       <div id="sectionView" class="dash-body" hidden>
@@ -73,7 +83,7 @@
               <span><strong>Drop files here</strong> to upload into this section.</span>
             </div>
             <label class="btn btn-primary uploadBtn">Upload files
-              <input type="file" id="fileInput" multiple hidden>
+              <input type="file" id="fileInput" class="srFile" multiple>
             </label>
           </div>
           <ul id="fileList" class="files"></ul>

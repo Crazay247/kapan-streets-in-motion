@@ -359,9 +359,6 @@ def admin_css() -> Any:
 # An explicit allowlist keeps this route immune to path traversal.
 _ADMIN_FONTS = {
     "inter-latin-var.woff2",
-    "poppins-latin-600.woff2",
-    "poppins-latin-700.woff2",
-    "poppins-latin-800.woff2",
 }
 
 
