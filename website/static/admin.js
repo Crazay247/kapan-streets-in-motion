@@ -77,8 +77,11 @@
     if (mime.indexOf("image/") !== 0) return false;
     return IMAGE_EXT.test(String((item && item.filename) || ""));
   }
-  function itemUrl(item, inline) {
-    return "/admin/api/items/" + encodeURIComponent(item.id) + "/file" + (inline ? "?inline=1" : "");
+  function itemUrl(item, inline, thumb) {
+    var url = "/admin/api/items/" + encodeURIComponent(item.id) + "/file";
+    if (inline) url += "?inline=1";
+    if (inline && thumb) url += "&thumb=1";
+    return url;
   }
   function openItem(item) {
     window.open(itemUrl(item, true), "_blank", "noopener");
@@ -341,7 +344,7 @@
       img.setAttribute("loading", "lazy");
       img.setAttribute("decoding", "async");
       img.alt = "";
-      img.src = itemUrl(item, true);
+      img.src = itemUrl(item, true, true);
       thumb.appendChild(img);
       b.appendChild(thumb);
       b.appendChild(el("span", "g-title", item.title || item.filename || item.id));

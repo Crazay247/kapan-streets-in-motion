@@ -746,6 +746,7 @@ dependencies = [
     { name = "networkx" },
     { name = "numpy" },
     { name = "pandas" },
+    { name = "pillow" },
     { name = "pyproj" },
 ]
 
@@ -793,6 +794,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=1.26" },
     { name = "osmnx", marker = "extra == 'gis'", specifier = ">=2.0" },
     { name = "pandas", specifier = ">=2.2" },
+    { name = "pillow", specifier = ">=10" },
     { name = "playwright", marker = "extra == 'dev'", specifier = ">=1.40" },
     { name = "pyproj", specifier = ">=3.6" },
     { name = "pyproj", marker = "extra == 'gis'", specifier = ">=3.6" },

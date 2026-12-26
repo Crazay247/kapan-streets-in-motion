@@ -12,6 +12,7 @@ dependencies = [
     "numpy>=1.26",
     "pandas>=2.2",
     "matplotlib>=3.8",
+    "pillow>=10",
     "pyproj>=3.6",
 ]
 

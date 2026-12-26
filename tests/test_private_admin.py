@@ -207,8 +207,12 @@ def test_gallery_view_and_lightbox_markers(archive, client):
     # JS: image detection, thumbnail tiles, lazy loading and viewer controls.
     for token in ("isImage", "renderGallery", "openLightbox", "closeLightbox",
                   "stepLightbox", 'setAttribute("loading", "lazy")',
-                  "?inline=1", "ArrowLeft", "ArrowRight", "Escape"):
+                  "?inline=1", "&thumb=1", "itemUrl(item, true, true)",
+                  "ArrowLeft", "ArrowRight", "Escape"):
         assert token in js, token
+    # The gallery grid asks for small thumbnails; the lightbox keeps the original.
+    assert "img.src = itemUrl(item, true, true);" in js
+    assert "img.src = itemUrl(item, true);" in js
     assert ".style" not in js  # CSP: no inline style writes
     # CSS: whole figures stay visible in tiles; the viewer fits the viewport.
     for token in (".gallery", ".g-card", ".g-thumb", "object-fit: contain",

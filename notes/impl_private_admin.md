@@ -89,6 +89,31 @@ Deletes remove the manifest entry first, then the object; a failed object
 delete leaves an orphan in R2 (logged as a warning), never a listed item with
 no bytes.
 
+## Gallery thumbnails
+
+Image items in a collection render as a gallery grid (`admin.js` `isImage`,
+`renderGallery`), and the tiles request
+`GET /admin/api/items/<id>/file?inline=1&thumb=1` instead of the full
+original. The full original is still what the lightbox, `Open` and `Download`
+use.
+
+- The server resizes raster images (PNG/JPEG/WebP/GIF, first frame only,
+  EXIF orientation applied) to a 640 px longest edge, flattens alpha onto the
+  tile's paper tone, and answers a WebP preview (quality 78) via Pillow.
+- Previews are kept in a bounded in-process LRU (`_ThumbCache`, 256 entries /
+  32 MB, keyed by storage key + size + version). Originals are immutable
+  content-addressed objects, so a preview never goes stale.
+- A thumbnail response keeps every security header and swaps `Cache-Control`
+  to `private, max-age=86400` (the browser may keep a preview for a day; all
+  other admin responses stay `no-store`).
+- Any decode/encode failure, an undecodable file, a > 40 MB source, a missing
+  Pillow install or a non-raster file falls back to the normal `stream_item`
+  response - thumbnails can never turn a good download into an error.
+  Range requests never take the thumbnail path.
+- `pillow>=10` is a runtime dependency (`requirements.txt` + `pyproject.toml`);
+  it is imported lazily inside the thumbnail helper so the rest of the site
+  still runs without it.
+
 ## Manifest and audit behaviour
 
 `<prefix>/meta/library.json` is one JSON document holding every item,
@@ -192,8 +217,9 @@ sees views and last-viewed per share.
 - R2's free tier (10 GB storage, zero egress) comfortably fits the expected
   ~250 MB; growth beyond that is billed by Cloudflare.
 - Deletions in R2 are immediate; the local folders remain the originals.
-- No PDF text extraction, OCR or thumbnail generation in v1; PDF previews use
-  the browser viewer.
+- No PDF text extraction, OCR or PDF thumbnails; PDF previews use the browser
+  viewer. Gallery thumbnails are raster-only WebP previews, generated lazily
+  on first request (see Gallery thumbnails above).
 - Sessions and lockouts live in memory: a restart signs everyone out (fine
   for one user).
 - No password-change UI and no two-factor auth: rotate by regenerating the

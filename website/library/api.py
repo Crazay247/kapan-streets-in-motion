@@ -15,7 +15,9 @@ the whole HTTP file contract here: a single ``Range`` header (``bytes=a-b``,
 ``bytes=a-``, ``bytes=-n``) answers 206, an unsatisfiable one 416 with
 ``Content-Range: bytes */size``, a malformed or multi-range one is ignored
 and the whole file is served with 200 (RFC 9110). Inline display is only ever
-allowed for verified ``%PDF`` bytes or raster images.
+allowed for verified ``%PDF`` bytes or raster images. Inline raster images can
+also ask for ``thumb=1``: a small cached WebP preview for the gallery grid
+(the lightbox and Open keep the full original).
 """
 
 from __future__ import annotations
@@ -25,6 +27,8 @@ import io
 import json
 import re
 import tempfile
+import threading
+from collections import OrderedDict
 from pathlib import Path
 from urllib.parse import quote
 
@@ -57,6 +61,15 @@ _RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
 
 _UPLOAD_SPOOL_MAX = 8 * 1024 * 1024
 _PREVIEW_LIMIT = 2 * 1024 * 1024
+
+# Gallery thumbnails: a 2-3 MB figure becomes a ~20-60 KB WebP preview.
+_THUMB_MAX = 640  # longest edge; tiles are ~205 px wide, so this stays sharp at 3x
+_THUMB_QUALITY = 78
+_THUMB_VERSION = "1"  # bump to invalidate every cached preview after a code change
+_THUMB_SOURCE_MAX = 40 * 1024 * 1024  # larger originals are served untouched
+_THUMB_PAPER = (241, 239, 234)  # admin.css --paper, for transparent figures
+_THUMB_CACHE_ENTRIES = 256
+_THUMB_CACHE_BYTES = 32 * 1024 * 1024
 
 
 class _Unsatisfiable(Exception):
@@ -280,11 +293,106 @@ def _range(size: int, header: str | None) -> tuple[int, int] | None:
     return max(0, size - suffix), size - 1
 
 
+# ---------------------------------------------------------------------------
+# Thumbnails
+# ---------------------------------------------------------------------------
+class _ThumbCache:
+    """Bounded LRU of generated thumbnails, keyed by storage key and size.
+
+    Originals are immutable (their keys embed the sha256), so a cached preview
+    never goes stale. Bounded by count and total bytes so a large library
+    cannot grow the Render process without limit.
+    """
+
+    def __init__(self, max_entries: int = _THUMB_CACHE_ENTRIES,
+                 max_bytes: int = _THUMB_CACHE_BYTES) -> None:
+        self._max_entries = max_entries
+        self._max_bytes = max_bytes
+        self._lock = threading.Lock()
+        self._data: OrderedDict[tuple, bytes] = OrderedDict()
+        self._bytes = 0
+
+    def get(self, key: tuple) -> bytes | None:
+        with self._lock:
+            value = self._data.get(key)
+            if value is not None:
+                self._data.move_to_end(key)
+            return value
+
+    def put(self, key: tuple, value: bytes) -> None:
+        with self._lock:
+            old = self._data.pop(key, None)
+            if old is not None:
+                self._bytes -= len(old)
+            if len(value) > self._max_bytes:
+                return
+            self._data[key] = value
+            self._bytes += len(value)
+            while len(self._data) > self._max_entries or self._bytes > self._max_bytes:
+                _old_key, dropped = self._data.popitem(last=False)
+                self._bytes -= len(dropped)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._data.clear()
+            self._bytes = 0
+
+
+_THUMB_CACHE = _ThumbCache()
+
+
+def _thumbnail_bytes(raw: bytes) -> bytes | None:
+    """A small WebP preview of *raw* raster bytes, or None if undecodable.
+
+    Pillow is imported lazily so a host without it still serves the original
+    image (the gallery just loads slower) instead of failing the request.
+    """
+    try:
+        from PIL import Image, ImageOps
+    except Exception:  # noqa: BLE001 - missing or broken Pillow = no preview
+        return None
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            if getattr(source, "is_animated", False):
+                source.seek(0)  # first frame only
+            img = ImageOps.exif_transpose(source)
+            try:
+                img.thumbnail((_THUMB_MAX, _THUMB_MAX), Image.Resampling.LANCZOS)
+                if img.mode in ("RGBA", "LA") or (
+                    img.mode == "P" and "transparency" in img.info
+                ):
+                    rgba = img.convert("RGBA")
+                    flat = Image.new("RGB", rgba.size, _THUMB_PAPER)
+                    flat.paste(rgba, mask=rgba.getchannel("A"))
+                    img = flat
+                elif img.mode != "RGB":
+                    img = img.convert("RGB")
+                out = io.BytesIO()
+                img.save(out, format="WEBP", quality=_THUMB_QUALITY, method=4)
+                return out.getvalue()
+            finally:
+                img.close()
+    except Exception:  # noqa: BLE001 - any decode/encode failure = no preview
+        return None
+
+
+def _thumbnail_response(data: bytes) -> Response:
+    response = admin_module.security_headers(
+        Response(content=data, media_type="image/webp")
+    )
+    # A preview derives from an immutable, content-addressed original; let the
+    # browser keep it for a day instead of re-fetching on every gallery visit.
+    response.headers["Cache-Control"] = "private, max-age=86400"
+    return response
+
+
 def stream_item(
     storage: Storage,
     item: dict,
     inline: bool,
     range_header: str | None,
+    *,
+    thumb: bool = False,
 ) -> Response:
     """One item's bytes as an HTTP response (200/206/416), safely typed.
 
@@ -292,6 +400,10 @@ def stream_item(
     ``.pdf`` that is not one is demoted to a download, any other type is a
     400. Attachments always go out as ``application/octet-stream`` so an
     uploaded file can never run as a page.
+
+    With ``thumb=True`` an inline raster image is answered with a cached WebP
+    preview instead of the original; undecodable or huge files fall back to
+    the normal original response.
     """
     key = str(item.get("key") or "")
     filename = str(item.get("filename") or "file")
@@ -299,11 +411,24 @@ def stream_item(
     if info is None:
         raise HTTPException(status_code=404, detail="File not found.")
     size = int(info.size)
+    ext = Path(filename).suffix.lower()
+
+    if thumb and inline and range_header is None and ext in _RASTER_TYPES:
+        cache_key = (key, size, _THUMB_VERSION)
+        cached = _THUMB_CACHE.get(cache_key)
+        if cached is not None:
+            return _thumbnail_response(cached)
+        if 0 < size <= _THUMB_SOURCE_MAX:
+            raw_chunks, _info = storage.get(key)
+            preview = _thumbnail_bytes(b"".join(raw_chunks))
+            if preview is not None:
+                _THUMB_CACHE.put(cache_key, preview)
+                return _thumbnail_response(preview)
+            # Undecodable bytes: fall through and serve the original inline.
 
     media = "application/octet-stream"
     disposition = "inline" if inline else "attachment"
     if inline:
-        ext = Path(filename).suffix.lower()
         if ext in _RASTER_TYPES:
             media = _RASTER_TYPES[ext]
         else:
@@ -355,6 +480,7 @@ def item_file(
     item_id: str,
     request: Request,
     inline: int = 0,
+    thumb: int = 0,
     user: str = Depends(admin_module.require_session),
 ) -> Response:
     library = _library()
@@ -364,7 +490,8 @@ def item_file(
     if not inline and not range_header:
         admin_module.audit("download", request, str(item.get("filename") or item_id))
     return stream_item(
-        library.storage, item, inline=bool(inline), range_header=range_header
+        library.storage, item, inline=bool(inline), range_header=range_header,
+        thumb=bool(thumb),
     )
 
 
