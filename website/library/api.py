@@ -25,6 +25,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import logging
 import re
 import tempfile
 import threading
@@ -40,10 +41,13 @@ try:
 except ImportError:  # pragma: no cover - script / importlib spec mode
     import admin as admin_module  # type: ignore[no-redef]
 
+from . import thumbs
 from .charts import charts_payload
 from .render import render_markdown
 from .service import UNFILED_ID, Library, LibraryError, get_library
 from .storage import Storage
+
+log = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -62,12 +66,8 @@ _RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
 _UPLOAD_SPOOL_MAX = 8 * 1024 * 1024
 _PREVIEW_LIMIT = 2 * 1024 * 1024
 
-# Gallery thumbnails: a 2-3 MB figure becomes a ~20-60 KB WebP preview.
-_THUMB_MAX = 640  # longest edge; tiles are ~205 px wide, so this stays sharp at 3x
-_THUMB_QUALITY = 78
-_THUMB_VERSION = "1"  # bump to invalidate every cached preview after a code change
-_THUMB_SOURCE_MAX = 40 * 1024 * 1024  # larger originals are served untouched
-_THUMB_PAPER = (241, 239, 234)  # admin.css --paper, for transparent figures
+# Gallery thumbnails: the in-process LRU hot path for previews. Generation
+# limits (serialized decode, pixel cap) and persistence live in thumbs.py.
 _THUMB_CACHE_ENTRIES = 256
 _THUMB_CACHE_BYTES = 32 * 1024 * 1024
 
@@ -341,39 +341,31 @@ class _ThumbCache:
 _THUMB_CACHE = _ThumbCache()
 
 
-def _thumbnail_bytes(raw: bytes) -> bytes | None:
-    """A small WebP preview of *raw* raster bytes, or None if undecodable.
+def _thumbnail_stored(storage: Storage, key: str) -> bytes | None:
+    """The persisted preview for *key*, if present and a real WebP."""
+    thumb_key = thumbs.thumb_key_for(key)
+    if not thumb_key:
+        return None
+    try:
+        info = storage.head(thumb_key)
+        if info is None or not (0 < int(info.size) <= thumbs.THUMB_FILE_MAX):
+            return None
+        chunks, _info = storage.get(thumb_key)
+        data = b"".join(chunks)
+    except Exception:  # noqa: BLE001 - a storage hiccup just means regenerate
+        return None
+    return data if thumbs.is_webp(data) else None
 
-    Pillow is imported lazily so a host without it still serves the original
-    image (the gallery just loads slower) instead of failing the request.
-    """
+
+def _thumbnail_store(storage: Storage, key: str, preview: bytes) -> None:
+    """Persist *preview* beside its original; best effort, never raises."""
+    thumb_key = thumbs.thumb_key_for(key)
+    if not thumb_key:
+        return
     try:
-        from PIL import Image, ImageOps
-    except Exception:  # noqa: BLE001 - missing or broken Pillow = no preview
-        return None
-    try:
-        with Image.open(io.BytesIO(raw)) as source:
-            if getattr(source, "is_animated", False):
-                source.seek(0)  # first frame only
-            img = ImageOps.exif_transpose(source)
-            try:
-                img.thumbnail((_THUMB_MAX, _THUMB_MAX), Image.Resampling.LANCZOS)
-                if img.mode in ("RGBA", "LA") or (
-                    img.mode == "P" and "transparency" in img.info
-                ):
-                    rgba = img.convert("RGBA")
-                    flat = Image.new("RGB", rgba.size, _THUMB_PAPER)
-                    flat.paste(rgba, mask=rgba.getchannel("A"))
-                    img = flat
-                elif img.mode != "RGB":
-                    img = img.convert("RGB")
-                out = io.BytesIO()
-                img.save(out, format="WEBP", quality=_THUMB_QUALITY, method=4)
-                return out.getvalue()
-            finally:
-                img.close()
-    except Exception:  # noqa: BLE001 - any decode/encode failure = no preview
-        return None
+        storage.put(thumb_key, io.BytesIO(preview), len(preview), "image/webp")
+    except Exception:  # noqa: BLE001 - the LRU still answers this worker
+        log.warning("could not persist thumbnail for %s", key, exc_info=True)
 
 
 def _thumbnail_response(data: bytes) -> Response:
@@ -414,17 +406,34 @@ def stream_item(
     ext = Path(filename).suffix.lower()
 
     if thumb and inline and range_header is None and ext in _RASTER_TYPES:
-        cache_key = (key, size, _THUMB_VERSION)
+        cache_key = (key, size, thumbs.THUMB_VERSION)
         cached = _THUMB_CACHE.get(cache_key)
         if cached is not None:
             return _thumbnail_response(cached)
-        if 0 < size <= _THUMB_SOURCE_MAX:
-            raw_chunks, _info = storage.get(key)
-            preview = _thumbnail_bytes(b"".join(raw_chunks))
-            if preview is not None:
-                _THUMB_CACHE.put(cache_key, preview)
-                return _thumbnail_response(preview)
-            # Undecodable bytes: fall through and serve the original inline.
+        if 0 < size <= thumbs.THUMB_SOURCE_MAX:
+            stored = _thumbnail_stored(storage, key)
+            if stored is not None:
+                _THUMB_CACHE.put(cache_key, stored)
+                return _thumbnail_response(stored)
+            # A cold preview decodes a full original, so only a couple are
+            # generated at once (thumbs.LIMITER): a burst of gallery tiles
+            # queues here instead of exhausting a small worker's memory.
+            # Waiting requests re-check the cache first, so duplicate tiles
+            # share one decode.
+            with thumbs.LIMITER:
+                cached = _THUMB_CACHE.get(cache_key)
+                if cached is None:
+                    stored = _thumbnail_stored(storage, key)
+                    if stored is not None:
+                        _THUMB_CACHE.put(cache_key, stored)
+                        return _thumbnail_response(stored)
+                    raw_chunks, _info = storage.get(key)
+                    preview = thumbs.thumbnail_bytes(b"".join(raw_chunks))
+                    if preview is not None:
+                        _thumbnail_store(storage, key, preview)
+                        _THUMB_CACHE.put(cache_key, preview)
+                        return _thumbnail_response(preview)
+            # Undecodable or over the limits: serve the original inline.
 
     media = "application/octet-stream"
     disposition = "inline" if inline else "attachment"

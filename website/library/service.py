@@ -34,6 +34,7 @@ from typing import BinaryIO
 
 from .manifest import ManifestStore, strip_for_client
 from .storage import Storage, build_storage, storage_prefix, storage_signature
+from .thumbs import thumb_key_for
 
 log = logging.getLogger(__name__)
 
@@ -543,6 +544,11 @@ class Library:
         key = removed.get("key")
         if key:
             self._delete_object(key)
+            # The persisted gallery preview (if one was ever generated) lives
+            # under a derived key; remove it with the original.
+            thumb_key = thumb_key_for(key)
+            if thumb_key:
+                self._delete_object(thumb_key)
 
     # -- collections ------------------------------------------------------
 

@@ -179,3 +179,190 @@ def test_thumbnail_cache_is_bounded_and_lru():
     assert byte_cache.get("one") is None and byte_cache.get("two") == b"5678"
     byte_cache.clear()
     assert byte_cache.get("two") is None
+
+
+def _noise_png(size=(1400, 900), seed=80):
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.effect_noise(size, seed).convert("RGB").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def test_thumbnail_is_persisted_and_reused_without_redecoding(api, monkeypatch):
+    from library import api as library_api, service, thumbs
+
+    client, _ = api
+    item = upload(client, name="figure.png", data=_noise_png()).json()["item"]
+    url = f"/admin/api/items/{item['id']}/file"
+    first = client.get(url, params={"inline": 1, "thumb": 1})
+    assert first.status_code == 200 and first.headers["content-type"] == "image/webp"
+
+    # The preview is stored beside the original under a derived key.
+    library = service.get_library()
+    item_key = library.manifest.read()["items"][item["id"]]["key"]
+    thumb_key = thumbs.thumb_key_for(item_key)
+    assert thumb_key is not None
+    stored = library.storage.head(thumb_key)
+    assert stored is not None and stored.size == len(first.content)
+
+    # With the in-process cache emptied, the stored preview answers the next
+    # request without decoding the original again.
+    library_api._THUMB_CACHE.clear()
+
+    def boom(raw):
+        raise AssertionError("thumbnail was regenerated instead of reused")
+
+    monkeypatch.setattr(thumbs, "thumbnail_bytes", boom)
+    again = client.get(url, params={"inline": 1, "thumb": 1})
+    assert again.status_code == 200 and again.content == first.content
+    assert again.headers["content-type"] == "image/webp"
+    assert again.headers["cache-control"] == "private, max-age=86400"
+
+
+def test_thumbnail_generation_is_bounded_and_serialized(api, monkeypatch):
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from library import api as library_api, service, thumbs
+
+    client, _ = api
+    uploads = []
+    for i in range(6):
+        uploads.append(
+            upload(client, name=f"burst{i}.png", data=_noise_png(seed=40 + i)).json()["item"]
+        )
+    library = service.get_library()
+    items = [library.manifest.read()["items"][u["id"]] for u in uploads]
+
+    lock = threading.Lock()
+    state = {"active": 0, "peak": 0}
+    real = thumbs.thumbnail_bytes
+
+    def tracked(raw):
+        with lock:
+            state["active"] += 1
+            state["peak"] = max(state["peak"], state["active"])
+        try:
+            time.sleep(0.08)
+            return real(raw)
+        finally:
+            with lock:
+                state["active"] -= 1
+
+    monkeypatch.setattr(thumbs, "thumbnail_bytes", tracked)
+    library_api._THUMB_CACHE.clear()
+
+    def fetch(item):
+        res = library_api.stream_item(library.storage, item, True, None, thumb=True)
+        return res.status_code, res.media_type, len(res.body)
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(fetch, items))
+    assert all(code == 200 and media == "image/webp" and size > 0 for code, media, size in results)
+    assert thumbs.THUMB_CONCURRENCY <= 2
+    assert state["peak"] <= thumbs.THUMB_CONCURRENCY
+
+
+def test_thumbnail_pixel_cap_falls_back_to_original(api, monkeypatch):
+    from library import service, thumbs
+
+    client, _ = api
+    original = _noise_png()
+    item = upload(client, name="huge.png", data=original).json()["item"]
+    monkeypatch.setattr(thumbs, "THUMB_MAX_PIXELS", 1_000_000)
+    url = f"/admin/api/items/{item['id']}/file"
+    res = client.get(url, params={"inline": 1, "thumb": 1})
+    assert res.status_code == 200
+    assert res.headers["content-type"] == "image/png"
+    assert res.content == original
+    assert res.headers["cache-control"] == "no-store"
+    library = service.get_library()
+    item_key = library.manifest.read()["items"][item["id"]]["key"]
+    assert library.storage.head(thumbs.thumb_key_for(item_key)) is None
+
+
+def test_deleting_item_removes_its_persisted_thumbnail(api):
+    from library import service, thumbs
+
+    client, _ = api
+    item = upload(client, name="deleteme.png", data=_noise_png((800, 600), 70)).json()["item"]
+    got = client.get(f"/admin/api/items/{item['id']}/file", params={"inline": 1, "thumb": 1})
+    assert got.status_code == 200 and got.headers["content-type"] == "image/webp"
+    library = service.get_library()
+    item_key = library.manifest.read()["items"][item["id"]]["key"]
+    thumb_key = thumbs.thumb_key_for(item_key)
+    assert thumb_key and library.storage.head(thumb_key) is not None
+    assert client.post(f"/admin/api/items/{item['id']}/delete", headers=CSRF).status_code == 200
+    assert library.storage.head(item_key) is None
+    assert library.storage.head(thumb_key) is None
+
+
+def test_corrupt_persisted_thumbnail_is_ignored_and_replaced(api):
+    import io
+
+    from PIL import Image
+    from library import api as library_api, service, thumbs
+
+    client, _ = api
+    item = upload(client, name="fig.png", data=_noise_png((900, 600), 55)).json()["item"]
+    url = f"/admin/api/items/{item['id']}/file"
+    first = client.get(url, params={"inline": 1, "thumb": 1})
+    assert first.headers["content-type"] == "image/webp"
+    library = service.get_library()
+    item_key = library.manifest.read()["items"][item["id"]]["key"]
+    thumb_key = thumbs.thumb_key_for(item_key)
+    garbage = b"not a webp at all"
+    library.storage.put(thumb_key, io.BytesIO(garbage), len(garbage), "image/webp")
+    library_api._THUMB_CACHE.clear()
+    again = client.get(url, params={"inline": 1, "thumb": 1})
+    assert again.status_code == 200 and again.headers["content-type"] == "image/webp"
+    with Image.open(io.BytesIO(again.content)) as img:
+        assert img.format == "WEBP"
+    assert library.storage.head(thumb_key).size == len(again.content)
+
+
+def test_thumbnail_key_is_derived_from_library_file_keys():
+    from library import thumbs
+
+    key = "thesis/files/abc123/figure 01.png"
+    assert (
+        thumbs.thumb_key_for(key)
+        == f"thesis/thumbs/abc123/figure 01.png.thumb-{thumbs.THUMB_VERSION}.webp"
+    )
+    # A nested storage prefix is preserved.
+    assert thumbs.thumb_key_for("a/b/files/abc123/x.png") == (
+        f"a/b/thumbs/abc123/x.png.thumb-{thumbs.THUMB_VERSION}.webp"
+    )
+    # Anything that is not a library file key has no derived preview key.
+    assert thumbs.thumb_key_for("") is None
+    assert thumbs.thumb_key_for("thesis/papers/abc/x.png") is None
+    assert thumbs.thumb_key_for("files/abc/x.png") is None
+    assert thumbs.thumb_key_for("thesis/files//x.png") is None
+
+
+def test_thumbnail_source_byte_cap_falls_back_without_decoding(api, monkeypatch):
+    from library import thumbs
+
+    client, _ = api
+    original = _noise_png((800, 600), 50)
+    item = upload(client, name="big.png", data=original).json()["item"]
+    # One byte under the original's size: the source cap refuses it up front.
+    monkeypatch.setattr(thumbs, "THUMB_SOURCE_MAX", len(original) - 1)
+    calls: list[int] = []
+    real = thumbs.thumbnail_bytes
+
+    def tracked(raw):
+        calls.append(len(raw))
+        return real(raw)
+
+    monkeypatch.setattr(thumbs, "thumbnail_bytes", tracked)
+    res = client.get(f"/admin/api/items/{item['id']}/file",
+                     params={"inline": 1, "thumb": 1})
+    assert res.status_code == 200 and res.headers["content-type"] == "image/png"
+    assert res.content == original
+    assert res.headers["cache-control"] == "no-store"
+    assert calls == []  # never decoded, never buffered for a preview

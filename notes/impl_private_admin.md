@@ -98,18 +98,33 @@ original. The full original is still what the lightbox, `Open` and `Download`
 use.
 
 - The server resizes raster images (PNG/JPEG/WebP/GIF, first frame only,
-  EXIF orientation applied) to a 640 px longest edge, flattens alpha onto the
-  tile's paper tone, and answers a WebP preview (quality 78) via Pillow.
-- Previews are kept in a bounded in-process LRU (`_ThumbCache`, 256 entries /
-  32 MB, keyed by storage key + size + version). Originals are immutable
-  content-addressed objects, so a preview never goes stale.
+  EXIF orientation applied in place) to a 640 px longest edge, flattens alpha
+  onto the tile's paper tone, and answers a WebP preview (quality 78) via
+  Pillow. JPEGs are opened through `draft()` at the smallest DCT scale that
+  still covers the preview, so a 6-megapixel photo never decodes at full size.
+- Generation is bounded (`library/thumbs.py`): a process-wide
+  `THUMB_CONCURRENCY` (2) semaphore wraps fetch + decode + encode, so a burst
+  of cold gallery tiles queues instead of decoding every original at once
+  (the unbounded v1 pass peaked at ~500 MB RSS on Render's 512 MB free
+  instance and crashed the worker). Requests waiting for a slot re-check the
+  cache first, so duplicate tiles share one decode.
+- Previews are persisted in storage beside the original under a derived key,
+  `<prefix>/thumbs/<sha256>/<name>.thumb-<version>.webp` (`thumb_key_for`;
+  served after one `head`, before any decode). A restart or second visit
+  reuses the stored WebP; a corrupt or oversized (> 2 MB) stored preview is
+  ignored and regenerated. Deleting an item removes the original and its
+  persisted preview; bumping `THUMB_VERSION` invalidates both.
+- The in-process LRU (`_ThumbCache`, 256 entries / 32 MB, keyed by storage key
+  + size + version) is the hot path in front of storage. Originals are
+  immutable content-addressed objects, so a preview never goes stale.
 - A thumbnail response keeps every security header and swaps `Cache-Control`
   to `private, max-age=86400` (the browser may keep a preview for a day; all
   other admin responses stay `no-store`).
-- Any decode/encode failure, an undecodable file, a > 40 MB source, a missing
-  Pillow install or a non-raster file falls back to the normal `stream_item`
-  response - thumbnails can never turn a good download into an error.
-  Range requests never take the thumbnail path.
+- Any decode/encode failure, an undecodable file, a source over 16 MB or
+  12 megapixels, a failed preview store, a missing Pillow install or a
+  non-raster file falls back to the normal `stream_item` response -
+  thumbnails can never turn a good download into an error. Range requests
+  never take the thumbnail path.
 - `pillow>=10` is a runtime dependency (`requirements.txt` + `pyproject.toml`);
   it is imported lazily inside the thumbnail helper so the rest of the site
   still runs without it.
@@ -219,7 +234,7 @@ sees views and last-viewed per share.
 - Deletions in R2 are immediate; the local folders remain the originals.
 - No PDF text extraction, OCR or PDF thumbnails; PDF previews use the browser
   viewer. Gallery thumbnails are raster-only WebP previews, generated lazily
-  on first request (see Gallery thumbnails above).
+  on first request and persisted in storage (see Gallery thumbnails above).
 - Sessions and lockouts live in memory: a restart signs everyone out (fine
   for one user).
 - No password-change UI and no two-factor auth: rotate by regenerating the
