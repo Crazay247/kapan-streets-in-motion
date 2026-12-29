@@ -7,3 +7,5 @@
 - Synthetic market — done: added a seeded 200-plot WGS84 dataset with SYNTHETIC labels and manifest, spatial helpers, a Mesa seller/buyer/broker market, and a paired scenario runner with configurable bonus and fade distance.
 - Synthetic market — verified: 48 Khusibu tests passed. The 100-seed comparison ran with a 20% maximum willingness-to-pay bonus fading at 250 m. Summary, per-seed results and metadata are in the local outputs/khusibu_synthetic/ folder. All results are synthetic and uncalibrated.
 - Synthetic market — next: review sensitivity to the assumed budget, bargaining and distance parameters. Calibrate only when authorized real inputs and reference definitions are available.
+
+- Competition — EXPERIMENTAL: kept off by default and excluded from web exports. Losing buyers cannot retry within the same round, sharply reducing sales. Do not use the competition results for the park effect. Historical exports are in outputs/khusibu_experimental/.

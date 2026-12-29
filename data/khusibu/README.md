@@ -277,25 +277,14 @@ The market visits buyers sequentially and allows one purchase per buyer.
 It does not run an auction or collect competing bids for a plot.
 All data, profiles and results are SYNTHETIC.
 
-### SYNTHETIC buyer competition
+### EXPERIMENTAL buyer competition
 
-`buyers_compete=False` preserves sequential matching. With competition on,
-each active buyer chooses one plot using the availability at the start of the
-round. For each plot, the buyer with the highest willingness to pay, capped
-by their budget, negotiates with the seller. A successful negotiated price
-is raised to the second-highest buyer limit if that limit is higher. The
-winning buyer's limit caps the price. A failed negotiation produces no sale.
-Equal limits are resolved in seeded visit order. Other bidders can try a
-different plot in later rounds.
+The `buyers_compete` switch remains off by default. This rule sharply reduces
+sales because buyers choose simultaneously and losing buyers do not try
+another plot in the same round. Buyers can try another plot in a later round.
+The resulting sales sample is selective, so competition results are excluded
+from website exports and should not be used to estimate the park effect.
 
-Run the comparison with
-
-```powershell
-.venv\Scripts\python.exe -m khusibu_abm.competition_experiment --seeds 100 --seed-start 1000 --out outputs/khusibu_synthetic
-```
-
-The experiment reports open-space effects within each competition and
-persona setting, plus competition on versus off at each fixed bonus and
-persona setting. Price changes compare plots sold in both runs. Sales counts
-include all completed sales. The summary reports medians of seed-level
-medians and P10–P90 spreads. All results are SYNTHETIC.
+Historical competition outputs are archived in `outputs/khusibu_experimental/`.
+The experimental runner writes there by default. Keep it separate from the
+SYNTHETIC outputs used in the website handoff.

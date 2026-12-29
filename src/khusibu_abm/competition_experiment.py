@@ -1,4 +1,4 @@
-"""SYNTHETIC competition comparisons at fixed listing and learning settings."""
+"""EXPERIMENTAL SYNTHETIC competition comparisons. Excluded from web exports."""
 from __future__ import annotations
 
 import argparse
@@ -70,7 +70,7 @@ def run(data, site, seeds=range(1000, 1100)):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Run SYNTHETIC buyer competition comparisons.")
     parser.add_argument("--data", type=Path, default=default_synthetic_dir())
-    parser.add_argument("--out", type=Path, default=Path("outputs/khusibu_synthetic"))
+    parser.add_argument("--out", type=Path, default=Path("outputs/khusibu_experimental"))
     parser.add_argument("--seeds", type=int, default=100)
     parser.add_argument("--seed-start", type=int, default=1000)
     args = parser.parse_args(argv)
@@ -85,7 +85,8 @@ def main(argv=None):
     args.out.mkdir(parents=True, exist_ok=True)
     per_seed.to_csv(args.out / "SYNTHETIC_competition_per_seed.csv", index=False)
     summary.to_csv(args.out / "SYNTHETIC_competition_summary.csv", index=False)
-    metadata = dict(label="SYNTHETIC", dataset_seed=manifest["seed"],
+    metadata = dict(label="SYNTHETIC", status="EXPERIMENTAL", web_export=False,
+        warning="Losing buyers do not retry in the same round, sharply reducing sales.", dataset_seed=manifest["seed"],
         seed_start=args.seed_start, seeds=args.seeds, bonus_pct=[0, 20], fade_m=250,
         listing_rate=.25, price_learning=True, learning_speed=.25, learning_radius_m=150,
         rounds=4, personas=[False, True], competition=[False, True],

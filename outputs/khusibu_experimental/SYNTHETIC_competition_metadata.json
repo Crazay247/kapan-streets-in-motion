@@ -22,5 +22,7 @@
     true
   ],
   "pricing": "Highest buyer limit wins. A successful negotiated price is raised to the second-highest limit if higher, capped by the winner's limit.",
-  "method": "open_space compares 20% to 0%; competition compares on to off at fixed bonus. Price changes use paired sales and medians of seed medians."
+  "method": "open_space compares 20% to 0%; competition compares on to off at fixed bonus. Price changes use paired sales and medians of seed medians.",
+  "status": "EXPERIMENTAL",
+  "warning": "Excluded from web exports. The rule sharply reduces sales because losing buyers do not retry within the round."
 }
