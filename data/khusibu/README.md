@@ -6,10 +6,9 @@ land pooling area, Kathmandu. This folder holds the inputs it is allowed to
 read.
 
 > **Status: no real Khusibu data is in this repository yet.** The templates in
-> `templates/` are empty headers with no rows and no geometry. The only filled
-> examples are the tiny synthetic fixture used by `tests/test_khusibu_loader.py`,
-> which is named `synthetic_khusibu_fixture` and must never be presented as
-> real data.
+> `templates/` are empty headers with no rows or geometry. The separate
+> `synthetic/` folder contains a seeded demonstration dataset. All its
+> features and records are invented and must never be presented as real data.
 
 Real inputs supplied by the author go in `data/khusibu/raw/`. That folder is
 git-ignored while the files may carry owner names or other personal details;
@@ -180,7 +179,7 @@ provenance in the register table above.
   confirms them; do not publish raw records carrying names or personal data.
 - **Small samples:** sales in Khusibu may be few; never fill gaps by
   inventing transactions, prices or plots.
-- **The synthetic fixture is test-only:** it lives inside the test file, is
+- **The loader fixture is test-only:** it lives inside the test file, is
   named synthetic on purpose, and must never be copied into `raw/` or shown as
   a Khusibu result.
 
@@ -194,3 +193,33 @@ provenance in the register table above.
   licence, rows/coverage) and add any known gaps before running the loader.
 - This study must not import the Kapan model (`src/kapan_abm`); the two
   studies share the website shell only.
+
+## SYNTHETIC market demonstration
+
+The `synthetic/` folder contains 200 invented plots, transactions and assessed
+rates, seven roads, six amenities and a manifest. Plot IDs start with `SYN-`.
+The coordinates and prices are illustrative. They do not describe observed
+Khusibu properties or sales.
+
+Regenerate the inputs and run the paired experiment from the repository root.
+
+```powershell
+.venv\Scripts\python.exe -m khusibu_abm.synthetic --out data/khusibu/synthetic
+.venv\Scripts\python.exe -m khusibu_abm.loader data/khusibu/synthetic
+.venv\Scripts\python.exe -m khusibu_abm.run --seeds 100 --out outputs/khusibu_synthetic
+```
+
+The Mesa market uses one seller per plot, fixed buyer budgets, size and
+centre preferences, and noisy broker quotes. Sellers anchor reservation
+prices to assessed rates using an assumed multiplier. Buyers bargain on one
+available plot per round. The proposed open space raises willingness to pay
+by up to 20%, declining linearly to zero at 250 m. The CLI accepts
+`--bonus`, `--fade-distance`, `--rounds` and `--seed-start` to vary these
+assumptions. The same random draws are used in both scenarios for each seed.
+
+The output contains per-seed results, a summary and metadata. Price changes
+use plots sold in both scenarios, calculated as a percentage of the baseline
+price per square metre. The summary gives the median and percentiles across
+per-seed medians for each distance band. Sales counts show how the set of
+transactions changes. Competition and matching can affect prices beyond the
+bonus radius. All results are SYNTHETIC and uncalibrated.
