@@ -1,0 +1,24 @@
+{
+  "label": "SYNTHETIC",
+  "seed_start": 1000,
+  "seeds": 100,
+  "dataset_seed": 20261229,
+  "site_lonlat": [
+    85.314467013,
+    27.734909535
+  ],
+  "bonus_pct": [
+    0,
+    20
+  ],
+  "fade_m": 250,
+  "listing_rates": [
+    0.1,
+    0.25,
+    1.0
+  ],
+  "rounds": 4,
+  "learning_speed": 0.25,
+  "learning_radius_m": 150.0,
+  "method": "Paired sold plots; median of seed medians. open_space compares 20% to 0%; learning compares on to off at fixed bonus. Sales are mean counts per run."
+}

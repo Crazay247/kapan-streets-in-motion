@@ -223,3 +223,31 @@ price per square metre. The summary gives the median and percentiles across
 per-seed medians for each distance band. Sales counts show how the set of
 transactions changes. Competition and matching can affect prices beyond the
 bonus radius. All results are SYNTHETIC and uncalibrated.
+
+### SYNTHETIC price learning and listing experiments
+
+The market defaults to all plots listed and price learning off, preserving
+the original experiment. Set `listing_rate` to a fraction between 0 and 1
+to select a seeded subset of plots. The 10% subset is contained in the
+25% subset for the same seed.
+
+With `price_learning=True`, the broker and unsold listed sellers update
+after each round. The signal is the log of the sale price divided by the
+plot's original reference price, weighted linearly by distance within
+`learning_radius_m`. The local log adjustment moves toward that signal by
+`learning_speed` each round. It persists when no new nearby sale is observed.
+The adjustment multiplies the original broker quotes and seller minimums.
+Buyer budgets and the underlying valuation reference remain fixed.
+
+Run the paired experiment from the repository root.
+
+```powershell
+.venv\Scripts\python.exe -m khusibu_abm.learning_experiment --seeds 100 --seed-start 1000 --learning-speed 0.25 --learning-radius 150 --out outputs/khusibu_synthetic
+```
+
+The summary and per-seed CSVs report fixed distance bands. The
+`open_space` comparison measures 20% against 0% bonus within each learning
+setting. The `learning` comparison measures learning on against off at each
+bonus. Price changes use plots sold in both runs. Sales counts include all
+sales in each run. Summary price changes are medians of seed-level medians.
+All values are SYNTHETIC and uncalibrated.

@@ -23,6 +23,10 @@ class MarketScenario:
     bonus: float = 0.20
     fade_distance_m: float = 250.0
     rounds: int = 4
+    price_learning: bool = False
+    learning_speed: float = 0.25
+    learning_radius_m: float = 150.0
+    listing_rate: float = 1.0
 
     def __post_init__(self):
         if not (-180 <= self.open_space_lon <= 180 and -90 <= self.open_space_lat <= 90):
@@ -33,6 +37,12 @@ class MarketScenario:
             raise ValueError("fade distance must be finite and positive")
         if not isinstance(self.rounds, int) or self.rounds < 1:
             raise ValueError("rounds must be a positive integer")
+        if not math.isfinite(self.learning_speed) or not 0 <= self.learning_speed <= 1:
+            raise ValueError("learning speed must be between 0 and 1")
+        if not math.isfinite(self.learning_radius_m) or self.learning_radius_m <= 0:
+            raise ValueError("learning radius must be finite and positive")
+        if not math.isfinite(self.listing_rate) or not 0 <= self.listing_rate <= 1:
+            raise ValueError("listing rate must be between 0 and 1")
 
 
 class Seller(mesa.Agent):
@@ -132,6 +142,19 @@ class LandMarket(mesa.Model):
         self.reference = reference
         self.bonuses = scenario.bonus * np.maximum(0.0, 1.0 - self.distances / scenario.fade_distance_m)
         self.available = np.ones(n, dtype=bool)
+        if scenario.listing_rate < 1:
+            # Separate stream keeps all other random draws unchanged.
+            listing_rng = np.random.default_rng(np.random.SeedSequence([seed, 94731]))
+            count = max(1, round(n * scenario.listing_rate)) if scenario.listing_rate else 0
+            self.available[:] = False
+            self.available[listing_rng.permutation(n)[:count]] = True
+        self.listed = self.available.copy()
+        if scenario.price_learning:
+            xy = np.asarray(coords)
+            self.plot_distances = np.linalg.norm(xy[:, None, :] - xy[None, :, :], axis=2)
+            self.base_reservations = np.array([s.reservation for s in self.sellers])
+            self.base_news = news.copy()
+            self.learned_log_factor = np.zeros(n)
 
     def step(self):
         if self.round_index >= self.market_config.rounds:
@@ -165,6 +188,33 @@ class LandMarket(mesa.Model):
                 buyer.purchased = True
                 self.available[j] = False
         self.round_index += 1
+        if self.market_config.price_learning and self.round_index < self.market_config.rounds:
+            self._learn_from_sales()
+
+    def _learn_from_sales(self):
+        """Update local price levels from sales in the just-completed round.
+
+        Prices are divided by their original plot reference to account for
+        differences in plot size and assessed rate. Nearby observations are
+        weighted by distance. The learned level moves in log space at the
+        configured speed and persists where no new sales are nearby.
+        """
+        config = self.market_config
+        sold = [i for i, s in enumerate(self.sellers) if s.sale_round == self.round_index]
+        if sold:
+            distances = self.plot_distances[:, sold]
+            weights = np.maximum(0.0, 1.0 - distances / config.learning_radius_m)
+            totals = weights.sum(axis=1)
+            signals = np.log(np.array([self.sellers[i].sold_price for i in sold]) /
+                             self.reference[sold])
+            observed = totals > 0
+            target = (weights[observed] @ signals) / totals[observed]
+            self.learned_log_factor[observed] += config.learning_speed * (
+                target - self.learned_log_factor[observed])
+        factors = np.exp(self.learned_log_factor)
+        self.broker.news[self.round_index] = self.base_news[self.round_index] * factors
+        for i in np.flatnonzero(self.available):
+            self.sellers[i].reservation = float(self.base_reservations[i] * factors[i])
 
     def results(self) -> pd.DataFrame:
         return pd.DataFrame([
