@@ -113,6 +113,7 @@ def make_static_dir(tmp_path: Path, *, built: bool) -> Path:
     static_dir = tmp_path / ("static-built" if built else "static-empty")
     static_dir.mkdir(parents=True)
     (static_dir / "index.html").write_text("<html>sim</html>", encoding="utf-8")
+    (static_dir / "landing.html").write_text("<html>studies</html>", encoding="utf-8")
     if built:
         docs = static_dir / "docs"
         docs.mkdir()

@@ -84,7 +84,7 @@ def make_page(browser, viewport_name):
 
 
 def load_sim(page, base):
-    page.goto(base + "/", wait_until="domcontentloaded")
+    page.goto(base + "/kapan", wait_until="domcontentloaded")
     page.wait_for_function("agentList.length > 0 && playing === true", timeout=60000)
 
 

@@ -63,7 +63,7 @@ import pandas as pd
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from pyproj import Transformer
@@ -1926,11 +1926,39 @@ def health() -> dict:
 
 
 @app.get("/")
-def index() -> HTMLResponse:
+def landing() -> HTMLResponse:
+    # Site root is the studies landing page (Kapan + Khusibu cards).
+    return HTMLResponse((STATIC_DIR / "landing.html").read_text(encoding="utf-8"))
+
+
+@app.get("/landing.html", include_in_schema=False)
+def landing_alias() -> RedirectResponse:
+    return RedirectResponse(url="/", status_code=301)
+
+
+@app.get("/kapan")
+def kapan_viewer() -> HTMLResponse:
     # Inject the API base so a frontend hosted on Vercel can call the Mesa
     # backend on Render without any build step (see _api_base).
     html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
     return HTMLResponse(html.replace('"__KAPAN_API_BASE__"', json.dumps(_api_base())))
+
+
+@app.get("/kapan/", include_in_schema=False)
+def kapan_viewer_slash() -> RedirectResponse:
+    return RedirectResponse(url="/kapan", status_code=307)
+
+
+@app.get("/index.html", include_in_schema=False)
+def old_viewer_path() -> RedirectResponse:
+    # The viewer used to be served at the site root and at /index.html;
+    # keep old bookmarks alive by sending them to the new address.
+    return RedirectResponse(url="/kapan", status_code=301)
+
+
+@app.get("/credits")
+def credits() -> HTMLResponse:
+    return HTMLResponse((STATIC_DIR / "credits.html").read_text(encoding="utf-8"))
 
 
 @app.get("/manifest.webmanifest", include_in_schema=False)

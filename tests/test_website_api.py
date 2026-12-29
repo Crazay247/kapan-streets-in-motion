@@ -402,15 +402,15 @@ def test_cors_allows_the_vercel_site_and_preflight(client):
 
 
 def test_api_base_injected_into_the_page(client, monkeypatch):
-    page = client.get("/")
+    page = client.get("/kapan")
     assert page.status_code == 200
     assert 'window.KAPAN_API_BASE = "";' in page.text
     monkeypatch.setenv("VITE_API_BASE_URL", "https://kapan-streets-in-motion.onrender.com/")
-    page = client.get("/")
+    page = client.get("/kapan")
     assert 'window.KAPAN_API_BASE = "https://kapan-streets-in-motion.onrender.com";' in page.text
     # The native name wins over the legacy Vite-style one.
     monkeypatch.setenv("KAPAN_API_BASE", "http://127.0.0.1:8018")
-    page = client.get("/")
+    page = client.get("/kapan")
     assert 'window.KAPAN_API_BASE = "http://127.0.0.1:8018";' in page.text
 
 

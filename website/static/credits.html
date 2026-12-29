@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Credits &amp; methods — Urban modelling studies</title>
+<meta name="description" content="Software, papers, data sources and an honest account of what was written for the Kapan and Khusibu studies.">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f3efe6">
+<link rel="stylesheet" href="/static/css/home.css?v=kh1">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="siteHead">
+  <div class="wrap headIn">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span>Urban modelling studies</span></a>
+    <nav class="headNav" aria-label="Site">
+      <a href="/docs">Documentation</a>
+      <a href="/credits" aria-current="page">Credits &amp; methods</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <article class="doc">
+      <h1>Credits and methods</h1>
+      <p class="intro">This site holds two studies of Kathmandu neighbourhoods. This page lists the software, papers and data the Kapan study stands on, says plainly what was written for the project itself, and records what each study can and cannot yet claim.</p>
+
+      <section aria-labelledby="software">
+        <h2 id="software">Software</h2>
+        <p>These are third-party open-source projects. They are used as installed, under their own licences, and are credited here rather than presented as our own work.</p>
+        <ul class="tools">
+          <li class="tool">
+            <div class="toolHead"><span class="toolName">Mesa</span><span class="toolVer">3.5.4</span><span class="toolLic">Apache-2.0</span></div>
+            <p>Agent-based modelling framework in Python. Runs the Kapan pedestrian model: agents, model stepping, data collection.</p>
+            <a href="https://mesa.readthedocs.io/">mesa.readthedocs.io</a>
+          </li>
+          <li class="tool">
+            <div class="toolHead"><span class="toolName">NetworkX</span><span class="toolVer">3.7</span><span class="toolLic">BSD-3-Clause</span></div>
+            <p>Graph library. Holds the street graph and computes the shortest-path trees behind each walking route.</p>
+            <a href="https://networkx.org/">networkx.org</a>
+          </li>
+          <li class="tool">
+            <div class="toolHead"><span class="toolName">Three.js</span><span class="toolVer">r149</span><span class="toolLic">MIT</span></div>
+            <p>3D rendering in the browser. Draws the streets, buildings, trees and walkers. Served from this site (<code>/static/vendor/three.min.js</code>), not a CDN.</p>
+            <a href="https://threejs.org/">threejs.org</a>
+          </li>
+          <li class="tool">
+            <div class="toolHead"><span class="toolName">CesiumJS</span><span class="toolVer">1.128</span><span class="toolLic">Apache-2.0</span></div>
+            <p>True 3D globe in the satellite comparison pane. Loaded from a CDN only when the 3D Earth pane is opened; imagery and optional ion terrain/buildings carry their own attribution in the pane.</p>
+            <a href="https://cesium.com/platform/cesiumjs/">cesium.com/platform/cesiumjs</a>
+          </li>
+          <li class="tool">
+            <div class="toolHead"><span class="toolName">FastAPI</span><span class="toolVer">0.168</span><span class="toolLic">MIT</span></div>
+            <p>Web framework for the server that owns the model session, the page routes and the JSON API.</p>
+            <a href="https://fastapi.tiangolo.com/">fastapi.tiangolo.com</a>
+          </li>
+          <li class="tool">
+            <div class="toolHead"><span class="toolName">QGIS</span><span class="toolVer">3.38</span><span class="toolLic">GPL</span></div>
+            <p>Desktop GIS. Used to extract map layers (buildings, green spaces, facilities, streets) for the viewer and for visual review of the network.</p>
+            <a href="https://qgis.org/">qgis.org</a>
+          </li>
+        </ul>
+        <p>Also in the stack: Python, NumPy, pandas, pyproj, rasterio and uvicorn on the server; Playwright for browser checks. Each remains under its own licence.</p>
+      </section>
+
+      <section aria-labelledby="papers">
+        <h2 id="papers">Papers and methods</h2>
+        <p>Bibliographic details below follow the project's thesis-vault bibliography; the full bibliography is on the <a href="/docs/references">documentation references page</a>. Each DOI links to the publisher's record.</p>
+        <ul class="refs">
+          <li>Kazil, J., Masad, D., &amp; Crooks, A. (2020). Utilizing Python for agent-based modeling: The Mesa framework. <em>Lecture Notes in Computer Science</em>, 308–317.<br><a class="doi" href="https://doi.org/10.1007/978-3-030-61255-9_30">https://doi.org/10.1007/978-3-030-61255-9_30</a></li>
+          <li>ter Hoeven, E., Kwakkel, J., Hess, V., Pike, T., Wang, B., &amp; Kazil, J. (2025). Mesa 3: Agent-based modeling with Python in 2025. <em>Journal of Open Source Software</em>, 10(107), 7668.<br><a class="doi" href="https://doi.org/10.21105/joss.07668">https://doi.org/10.21105/joss.07668</a></li>
+          <li>Hagberg, A. A., Schult, D. A., &amp; Swart, P. J. (2008). Exploring network structure, dynamics, and function using NetworkX. <em>Proceedings of the 7th Python in Science Conference</em>, 11–15.</li>
+          <li>Helbing, D., &amp; Molnár, P. (1995). Social force model for pedestrian dynamics. <em>Physical Review E</em>, 51(5), 4282–4286.<br><a class="doi" href="https://doi.org/10.1103/PhysRevE.51.4282">https://doi.org/10.1103/PhysRevE.51.4282</a></li>
+          <li>Grimm, V., et al. (2020). The ODD protocol for describing agent-based and other simulation models: A second update to improve clarity, replication, and structural realism. <em>Journal of Artificial Societies and Social Simulation</em>, 23(2).<br><a class="doi" href="https://doi.org/10.18564/jasss.4259">https://doi.org/10.18564/jasss.4259</a></li>
+          <li>Bonabeau, E. (2002). Agent-based modeling: Methods and techniques for simulating human systems. <em>Proceedings of the National Academy of Sciences</em>, 99(suppl. 3), 7280–7287.<br><a class="doi" href="https://doi.org/10.1073/pnas.082080899">https://doi.org/10.1073/pnas.082080899</a></li>
+          <li>Batty, M. (2024). Digital twins in city planning. <em>Nature Computational Science</em>, 4(3), 192–199.<br><a class="doi" href="https://doi.org/10.1038/s43588-024-00606-7">https://doi.org/10.1038/s43588-024-00606-7</a></li>
+          <li>Chaulagain, H., Rodrigues, H., Silva, V., Spacone, E., &amp; Varum, H. (2016). Earthquake loss estimation for the Kathmandu Valley. <em>Bulletin of Earthquake Engineering</em>, 14(1), 59–88.<br><a class="doi" href="https://doi.org/10.1007/s10518-015-9811-5">https://doi.org/10.1007/s10518-015-9811-5</a></li>
+          <li>Shakya, M., &amp; Kawan, C. K. (2016). Reconnaissance based damage survey of buildings in Kathmandu Valley: An aftermath of 7.8Mw, 25 April 2015 Gorkha (Nepal) earthquake. <em>Engineering Failure Analysis</em>, 59, 161–184.<br><a class="doi" href="https://doi.org/10.1016/j.engfailanal.2015.10.003">https://doi.org/10.1016/j.engfailanal.2015.10.003</a></li>
+          <li>Khatakho, R., et al. (2021). Multi-hazard risk assessment of Kathmandu Valley, Nepal. <em>Sustainability</em>, 13(10), 5369.<br><a class="doi" href="https://doi.org/10.3390/su13105369">https://doi.org/10.3390/su13105369</a></li>
+          <li>Yamada, Hayashida, Mori &amp; Mooney (2016). Building damage survey, 2015 Gorkha earthquake. <em>Earth, Planets and Space</em>.<br><a class="doi" href="https://doi.org/10.1186/s40623-016-0483-4">https://doi.org/10.1186/s40623-016-0483-4</a></li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="ours">
+        <h2 id="ours">What was written here</h2>
+        <p>Unless a section above or below names a third party, the code and written content on this site were written for this project. Nothing from the libraries or data providers is presented as our own.</p>
+        <div class="split">
+          <div class="splitCard">
+            <h3>Written for this project</h3>
+            <ul>
+              <li>The Kapan agent-based model: <code>src/kapan_abm</code> (routing, walking, scenarios, profiles)</li>
+              <li>The web server and API: <code>website/server.py</code></li>
+              <li>The browser viewer: <code>website/static/index.html</code>, <code>sim.css</code>, <code>sim.js</code></li>
+              <li>Data build, export and figure scripts under <code>scripts/</code></li>
+              <li>The documentation generator and this site's pages</li>
+            </ul>
+          </div>
+          <div class="splitCard">
+            <h3>Third-party, under their own licences</h3>
+            <ul>
+              <li>Mesa, NetworkX, Three.js, CesiumJS, FastAPI, QGIS</li>
+              <li>OpenStreetMap data © OpenStreetMap contributors (ODbL)</li>
+              <li>Microsoft Global Building Footprints (CDLA Permissive 2.0)</li>
+              <li>SRTM elevation via OpenTopoData</li>
+              <li>Esri World Imagery; optional Cesium ion and Google tiles when a visitor supplies a key</li>
+            </ul>
+          </div>
+        </div>
+        <p>The Kapan model's behavioural weights are expert priors chosen by the author, not values estimated from field observations. The model documentation records each parameter's source and evidence class; where a number is an assumption, it says so.</p>
+      </section>
+
+      <section aria-labelledby="data">
+        <h2 id="data">Data and map layers</h2>
+        <h3>Kapan</h3>
+        <p>Streets, building footprints, green spaces and facility points come from OpenStreetMap, cached on 2026-12-08 and derived into the model's network table. Building outlines missing from OSM are filled with Microsoft's ML-inferred Global Building Footprints; those are drawn lighter because they are not surveyed. Contours and relief come from a coarse SRTM grid and are diagrammatic at this scale. Satellite imagery in the mini-map and comparison pane is Esri World Imagery; Cesium ion terrain or Google photorealistic tiles load only if the visitor enters their own key. The provenance register is <code>data/README.md</code>.</p>
+        <h3>Khusibu</h3>
+        <p>No land data has been loaded yet. When real records arrive (plot polygons, Malpot transaction records, assessed rates, road and amenity layers, distances), their source, collector, date, licence and gaps will be listed in <code>data/khusibu/README.md</code>.</p>
+      </section>
+
+      <section aria-labelledby="validation">
+        <h2 id="validation">Validation status</h2>
+        <ul class="statusList">
+          <li><strong>Kapan</strong><span>behaviour is expert priors, not yet measured</span></li>
+          <li><strong>Khusibu</strong><span>to be filled once real data is loaded</span></li>
+        </ul>
+        <div class="back">
+          <a href="/">← All studies</a>
+          <a href="/kapan">Kapan model</a>
+          <a href="/docs">Documentation</a>
+        </div>
+      </section>
+    </article>
+  </div>
+</main>
+
+<footer class="siteFoot">
+  <div class="wrap footIn">
+    <p>Urban modelling studies · Kathmandu, Nepal</p>
+    <nav class="footNav" aria-label="Footer">
+      <a href="/kapan">Kapan model</a>
+      <a href="/docs">Documentation</a>
+      <a href="/credits">Credits &amp; methods</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

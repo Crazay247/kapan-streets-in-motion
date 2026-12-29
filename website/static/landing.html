@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Urban modelling studies — Kathmandu</title>
+<meta name="description" content="Two studies of Kathmandu neighbourhoods: pedestrian movement and earthquake evacuation in Kapan, and land prices and sales in Khusibu's land-pooled area.">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f3efe6">
+<link rel="stylesheet" href="/static/css/home.css?v=kh1">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="siteHead">
+  <div class="wrap headIn">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span>Urban modelling studies</span></a>
+    <nav class="headNav" aria-label="Site">
+      <a href="/docs">Documentation</a>
+      <a href="/credits">Credits &amp; methods</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <section class="hero" aria-labelledby="pageTitle">
+      <p class="eyebrow">Kathmandu, Nepal</p>
+      <h1 id="pageTitle">Two studies of Kathmandu neighbourhoods.</h1>
+      <p class="lead">One follows people through the streets of Kapan. The other looks at land prices and sales in Khusibu's land-pooled area. Each card states how far its numbers can be trusted.</p>
+    </section>
+
+    <section class="studies" aria-label="Studies">
+      <div class="studyGrid">
+
+        <article class="study study--kapan" aria-labelledby="studyKapan">
+          <div>
+            <span class="kicker">Study 01</span>
+            <h2 id="studyKapan">Kapan</h2>
+            <p class="topic">Pedestrian movement and earthquake evacuation</p>
+            <p class="place">Kapan, Kathmandu · street network</p>
+          </div>
+          <p class="lede">A live 3D model of how people walk through Kapan's streets: route choices, closed lanes, night lighting, and an earthquake evacuation case. The browser shows a Mesa model running on the server.</p>
+          <div class="studyFoot">
+            <div class="status">
+              <span class="statusLabel">Validation status</span>
+              <p class="statusLine"><span class="dot" aria-hidden="true"></span><span>behaviour is expert priors, not yet measured</span></p>
+            </div>
+            <div class="actions">
+              <a class="btn" href="/kapan">Open the Kapan model <span aria-hidden="true">→</span></a>
+              <a class="quiet" href="/docs">Documentation</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="study study--khusibu" aria-labelledby="studyKhusibu">
+          <div>
+            <span class="kicker">Study 02</span>
+            <h2 id="studyKhusibu">Khusibu</h2>
+            <p class="topic">Land prices and sales in a land pooled neighbourhood</p>
+            <p class="place">Khusibu, Kathmandu · land-pooled area</p>
+          </div>
+          <p class="lede">A model of land prices and sales in Khusibu's land-pooled neighbourhood: a hedonic price regression, then buyers, sellers and brokers bargaining over plots. It opens once the land data and model are in place.</p>
+          <div class="studyFoot">
+            <div class="status">
+              <span class="statusLabel">Validation status</span>
+              <p class="statusLine"><span class="dot" aria-hidden="true"></span><span>to be filled once real data is loaded</span></p>
+            </div>
+            <div class="actions">
+              <span class="pill">In preparation</span>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="siteFoot">
+  <div class="wrap footIn">
+    <p>Urban modelling studies · Kathmandu, Nepal</p>
+    <nav class="footNav" aria-label="Footer">
+      <a href="/kapan">Kapan model</a>
+      <a href="/docs">Documentation</a>
+      <a href="/credits">Credits &amp; methods</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
