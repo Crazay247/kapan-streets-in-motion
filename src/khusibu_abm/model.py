@@ -29,6 +29,7 @@ class MarketScenario:
     learning_radius_m: float = 150.0
     listing_rate: float = 1.0
     personas: bool = False
+    buyers_compete: bool = False
 
     def __post_init__(self):
         if not (-180 <= self.open_space_lon <= 180 and -90 <= self.open_space_lat <= 90):
@@ -98,6 +99,15 @@ def bargain(cap: float, reservation: float, quote: float,
     if offer >= ask:
         return float(np.clip((offer + ask) / 2, reservation, cap))
     return None
+
+
+def competitive_price(negotiated: float | None, winning_limit: float,
+                      runner_up_limit: float | None) -> float | None:
+    """Raise a negotiated price to the second buyer's limit when applicable."""
+    if negotiated is None:
+        return None
+    floor = negotiated if runner_up_limit is None else max(negotiated, runner_up_limit)
+    return min(winning_limit, floor)
 
 
 class LandMarket(mesa.Model):
@@ -205,39 +215,68 @@ class LandMarket(mesa.Model):
             seller.reservation = profile["minimum_npr_per_m2"] * seller.area
             seller.urgency = profile["urgency"]
 
+    def _choose_plot(self, buyer, quotes):
+        # The buyer's budget stays fixed. Open space changes willingness to pay.
+        size_fit = np.abs(np.log(self.areas / buyer.preferred_area))
+        valuation = self.reference * np.exp(0.08 - buyer.size_weight * size_fit)
+        valuation *= np.exp(-buyer.preference * self.centre_distances / 250)
+        amenity_factor = 1 + self.bonuses * buyer.space_weight
+        cap = np.minimum(buyer.budget, valuation * amenity_factor)
+        eligible = self.available.copy()
+        if buyer.attempted:
+            eligible[list(buyer.attempted)] = False
+        eligible &= cap >= quotes * 0.85
+        if not eligible.any():
+            return None
+        score = np.where(eligible, valuation * amenity_factor / quotes, -np.inf)
+        j = int(np.argmax(score))
+        return j, float(cap[j])
+
+    def _complete_sale(self, buyer, j, cap, r, runner_up=None):
+        seller = self.sellers[j]
+        price = bargain(cap, seller.reservation, self.broker.quote(j, r),
+                        buyer.urgency, seller.urgency)
+        if runner_up is not None:
+            price = competitive_price(price, cap, runner_up)
+        if price is not None:
+            seller.sold_price = price
+            seller.sale_round = r + 1
+            buyer.purchased = True
+            self.available[j] = False
+
     def step(self):
         if self.round_index >= self.market_config.rounds:
             return
         r = self.round_index
         quotes = self.broker.news[r]
-        for buyer_index in self.orders[r]:
-            buyer = self.buyers[int(buyer_index)]
-            if buyer.purchased:
-                continue
-            # Budget remains fixed across scenarios. The amenity changes
-            # willingness to pay, with a linear fade to zero at the radius.
-            size_fit = np.abs(np.log(self.areas / buyer.preferred_area))
-            valuation = self.reference * np.exp(0.08 - buyer.size_weight * size_fit)
-            valuation *= np.exp(-buyer.preference * self.centre_distances / 250)
-            amenity_factor = 1 + self.bonuses * buyer.space_weight
-            cap = np.minimum(buyer.budget, valuation * amenity_factor)
-            eligible = self.available.copy()
-            if buyer.attempted:
-                eligible[list(buyer.attempted)] = False
-            eligible &= cap >= quotes * 0.85
-            if not eligible.any():
-                continue
-            score = np.where(eligible, valuation * amenity_factor / quotes, -np.inf)
-            j = int(np.argmax(score))
-            buyer.attempted.add(j)
-            seller = self.sellers[j]
-            price = bargain(float(cap[j]), seller.reservation, self.broker.quote(j, r),
-                            buyer.urgency, seller.urgency)
-            if price is not None:
-                seller.sold_price = price
-                seller.sale_round = r + 1
-                buyer.purchased = True
-                self.available[j] = False
+        if self.market_config.buyers_compete:
+            # All choices use the same availability snapshot. Each buyer can
+            # choose one plot per round. Seeded visit order breaks equal caps.
+            groups = {}
+            for buyer_index in self.orders[r]:
+                buyer = self.buyers[int(buyer_index)]
+                if buyer.purchased:
+                    continue
+                choice = self._choose_plot(buyer, quotes)
+                if choice is not None:
+                    j, cap = choice
+                    buyer.attempted.add(j)
+                    groups.setdefault(j, []).append((buyer, cap))
+            for j, candidates in groups.items():
+                ranked = sorted(candidates, key=lambda item: item[1], reverse=True)
+                winner, cap = ranked[0]
+                runner_up = ranked[1][1] if len(ranked) > 1 else None
+                self._complete_sale(winner, j, cap, r, runner_up)
+        else:
+            for buyer_index in self.orders[r]:
+                buyer = self.buyers[int(buyer_index)]
+                if buyer.purchased:
+                    continue
+                choice = self._choose_plot(buyer, quotes)
+                if choice is not None:
+                    j, cap = choice
+                    buyer.attempted.add(j)
+                    self._complete_sale(buyer, j, cap, r)
         self.round_index += 1
         if self.market_config.price_learning and self.round_index < self.market_config.rounds:
             self._learn_from_sales()
