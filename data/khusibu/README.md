@@ -251,3 +251,28 @@ setting. The `learning` comparison measures learning on against off at each
 bonus. Price changes use plots sold in both runs. Sales counts include all
 sales in each run. Summary price changes are medians of seed-level medians.
 All values are SYNTHETIC and uncalibrated.
+
+### SYNTHETIC numeric personas
+
+`synthetic/personas.json` defines six buyer and six seller profiles. Each
+profile contains numeric settings only. Names identify the invented profiles.
+A separate seeded random stream assigns profiles approximately evenly across
+agents. Buyer budgets are in NPR. Size, centre and open-space weights govern
+preferences. Seller minimums are in NPR per square metre and are multiplied
+by plot area. Urgency controls how quickly each party moves toward its limit
+during bargaining. All settings are illustrative assumptions.
+
+Personas are off by default. Run the paired comparison with
+
+```powershell
+.venv\Scripts\python.exe -m khusibu_abm.persona_experiment --seeds 100 --seed-start 1000 --out outputs/khusibu_synthetic
+```
+
+The experiment fixes listing rate at 25%, learning on, and fade distance at
+250 m. Open-space comparisons use 20% against 0% within each persona setting.
+Persona comparisons use personas on against off at each bonus. Price changes
+compare plots sold in both runs. Sales counts include all completed sales.
+The summary reports the median of seed-level medians and P10–P90 spread.
+The market visits buyers sequentially and allows one purchase per buyer.
+It does not run an auction or collect competing bids for a plot.
+All data, profiles and results are SYNTHETIC.

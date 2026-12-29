@@ -6,6 +6,7 @@ demonstration and have not been calibrated to Khusibu observations.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 import math
 
 import mesa
@@ -27,6 +28,7 @@ class MarketScenario:
     learning_speed: float = 0.25
     learning_radius_m: float = 150.0
     listing_rate: float = 1.0
+    personas: bool = False
 
     def __post_init__(self):
         if not (-180 <= self.open_space_lon <= 180 and -90 <= self.open_space_lat <= 90):
@@ -56,6 +58,7 @@ class Seller(mesa.Agent):
         self.centre_distance = centre_distance
         self.sold_price = None
         self.sale_round = None
+        self.urgency = 0.0
 
 
 class Buyer(mesa.Agent):
@@ -66,6 +69,9 @@ class Buyer(mesa.Agent):
         self.preference = preference
         self.purchased = False
         self.attempted = set()
+        self.size_weight = 0.22
+        self.space_weight = 1.0
+        self.urgency = 0.0
 
 
 class Broker(mesa.Agent):
@@ -77,7 +83,8 @@ class Broker(mesa.Agent):
         return self.news[round_index, seller_index]
 
 
-def bargain(cap: float, reservation: float, quote: float) -> float | None:
+def bargain(cap: float, reservation: float, quote: float,
+            buyer_urgency: float = 0.0, seller_urgency: float = 0.0) -> float | None:
     """Negotiate up to four offers. A sale requires both parties' limits."""
     if cap < reservation:
         return None
@@ -86,8 +93,8 @@ def bargain(cap: float, reservation: float, quote: float) -> float | None:
     for _ in range(4):
         if offer >= ask:
             return float(np.clip((offer + ask) / 2, reservation, cap))
-        offer += (cap - offer) * 0.55
-        ask -= (ask - reservation) * 0.55
+        offer += (cap - offer) * (0.55 + 0.2 * buyer_urgency)
+        ask -= (ask - reservation) * (0.55 + 0.2 * seller_urgency)
     if offer >= ask:
         return float(np.clip((offer + ask) / 2, reservation, cap))
     return None
@@ -136,6 +143,8 @@ class LandMarket(mesa.Model):
         preferences = rng.uniform(0.02, 0.12, n)
         self.buyers = [Buyer(self, budgets[i], sizes[i], preferences[i]) for i in range(n)]
         self.orders = [rng.permutation(n) for _ in range(scenario.rounds)]
+        if scenario.personas:
+            self._assign_personas(dataset, seed)
         self.distances = np.array([s.distance for s in self.sellers])
         self.centre_distances = np.array([s.centre_distance for s in self.sellers])
         self.areas = areas
@@ -156,6 +165,46 @@ class LandMarket(mesa.Model):
             self.base_news = news.copy()
             self.learned_log_factor = np.zeros(n)
 
+    def _assign_personas(self, dataset, seed):
+        """Assign numeric synthetic profiles with a separate seeded stream."""
+        profiles = json.loads((dataset.source_dir / "personas.json").read_text(encoding="utf-8"))
+        if profiles.get("label") != "SYNTHETIC":
+            raise ValueError("personas must be labelled SYNTHETIC")
+        fields = {
+            "buyers": {"budget_npr", "size_weight", "centre_weight", "space_weight", "urgency"},
+            "sellers": {"minimum_npr_per_m2", "urgency"},
+        }
+        for role, keys in fields.items():
+            entries = profiles.get(role, {})
+            if len(entries) != 6:
+                raise ValueError("six profiles per role are required")
+            for values in entries.values():
+                if set(values) != keys or any(
+                    isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                    for v in values.values()
+                ):
+                    raise ValueError("persona settings must be finite numbers with the required fields")
+                if any(v < 0 for v in values.values()) or not 0 <= values["urgency"] <= 1:
+                    raise ValueError("persona settings must be non-negative and urgency at most 1")
+                if role == "buyers" and (values["budget_npr"] <= 0 or values["space_weight"] > 1):
+                    raise ValueError("buyer budget must be positive and space weight at most 1")
+                if role == "sellers" and values["minimum_npr_per_m2"] <= 0:
+                    raise ValueError("seller minimum must be positive")
+        rng = np.random.default_rng(np.random.SeedSequence([seed, 31871]))
+        def assign(entries, count):
+            values = list(entries.values())
+            order = rng.permutation(count)
+            return [values[int(i) % len(values)] for i in order]
+        for buyer, profile in zip(self.buyers, assign(profiles["buyers"], len(self.buyers))):
+            buyer.budget = profile["budget_npr"]
+            buyer.size_weight = profile["size_weight"]
+            buyer.preference = profile["centre_weight"]
+            buyer.space_weight = profile["space_weight"]
+            buyer.urgency = profile["urgency"]
+        for seller, profile in zip(self.sellers, assign(profiles["sellers"], len(self.sellers))):
+            seller.reservation = profile["minimum_npr_per_m2"] * seller.area
+            seller.urgency = profile["urgency"]
+
     def step(self):
         if self.round_index >= self.market_config.rounds:
             return
@@ -168,20 +217,22 @@ class LandMarket(mesa.Model):
             # Budget remains fixed across scenarios. The amenity changes
             # willingness to pay, with a linear fade to zero at the radius.
             size_fit = np.abs(np.log(self.areas / buyer.preferred_area))
-            valuation = self.reference * np.exp(0.08 - 0.22 * size_fit)
+            valuation = self.reference * np.exp(0.08 - buyer.size_weight * size_fit)
             valuation *= np.exp(-buyer.preference * self.centre_distances / 250)
-            cap = np.minimum(buyer.budget, valuation * (1 + self.bonuses))
+            amenity_factor = 1 + self.bonuses * buyer.space_weight
+            cap = np.minimum(buyer.budget, valuation * amenity_factor)
             eligible = self.available.copy()
             if buyer.attempted:
                 eligible[list(buyer.attempted)] = False
             eligible &= cap >= quotes * 0.85
             if not eligible.any():
                 continue
-            score = np.where(eligible, valuation * (1 + self.bonuses) / quotes, -np.inf)
+            score = np.where(eligible, valuation * amenity_factor / quotes, -np.inf)
             j = int(np.argmax(score))
             buyer.attempted.add(j)
             seller = self.sellers[j]
-            price = bargain(float(cap[j]), seller.reservation, self.broker.quote(j, r))
+            price = bargain(float(cap[j]), seller.reservation, self.broker.quote(j, r),
+                            buyer.urgency, seller.urgency)
             if price is not None:
                 seller.sold_price = price
                 seller.sale_round = r + 1

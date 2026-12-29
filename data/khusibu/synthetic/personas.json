@@ -1,0 +1,73 @@
+{
+  "label": "SYNTHETIC",
+  "buyers": {
+    "family_needing_cash": {
+      "budget_npr": 16500000,
+      "size_weight": 0.35,
+      "centre_weight": 0.08,
+      "space_weight": 0.8,
+      "urgency": 0.9
+    },
+    "long_term_investor": {
+      "budget_npr": 24500000,
+      "size_weight": 0.12,
+      "centre_weight": 0.04,
+      "space_weight": 0.65,
+      "urgency": 0.1
+    },
+    "first_home_buyer": {
+      "budget_npr": 17500000,
+      "size_weight": 0.4,
+      "centre_weight": 0.1,
+      "space_weight": 1,
+      "urgency": 0.55
+    },
+    "local_business": {
+      "budget_npr": 22000000,
+      "size_weight": 0.25,
+      "centre_weight": 0.12,
+      "space_weight": 0.7,
+      "urgency": 0.65
+    },
+    "retiring_household": {
+      "budget_npr": 19500000,
+      "size_weight": 0.3,
+      "centre_weight": 0.06,
+      "space_weight": 1,
+      "urgency": 0.3
+    },
+    "flexible_buyer": {
+      "budget_npr": 20500000,
+      "size_weight": 0.2,
+      "centre_weight": 0.03,
+      "space_weight": 0.85,
+      "urgency": 0.15
+    }
+  },
+  "sellers": {
+    "cash_urgent_family": {
+      "minimum_npr_per_m2": 105000,
+      "urgency": 0.95
+    },
+    "patient_investor": {
+      "minimum_npr_per_m2": 145000,
+      "urgency": 0.1
+    },
+    "moving_household": {
+      "minimum_npr_per_m2": 120000,
+      "urgency": 0.65
+    },
+    "business_relocation": {
+      "minimum_npr_per_m2": 125000,
+      "urgency": 0.55
+    },
+    "estate_sale": {
+      "minimum_npr_per_m2": 115000,
+      "urgency": 0.75
+    },
+    "long_term_owner": {
+      "minimum_npr_per_m2": 138000,
+      "urgency": 0.2
+    }
+  }
+}

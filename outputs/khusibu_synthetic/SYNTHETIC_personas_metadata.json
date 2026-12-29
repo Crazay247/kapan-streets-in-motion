@@ -1,0 +1,18 @@
+{
+  "label": "SYNTHETIC",
+  "dataset_seed": 20261229,
+  "seed_start": 1000,
+  "seeds": 100,
+  "bonus_pct": [
+    0,
+    20
+  ],
+  "fade_m": 250,
+  "listing_rate": 0.25,
+  "price_learning": true,
+  "learning_speed": 0.25,
+  "learning_radius_m": 150,
+  "rounds": 4,
+  "personas_file": "data/khusibu/synthetic/personas.json",
+  "method": "open_space compares 20% to 0% within each persona setting; personas compares on to off at fixed bonus. Price changes use paired sales and medians of seed medians."
+}
