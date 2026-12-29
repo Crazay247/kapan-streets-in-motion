@@ -1,0 +1,11 @@
+{
+  "type": "FeatureCollection",
+  "features": [],
+  "khusibu_template": {
+    "note": "Template only - empty on purpose. Add one Polygon or MultiPolygon Feature per plot in WGS84 longitude/latitude (EPSG:4326).",
+    "required_properties": {
+      "plot_id": "unique plot identifier as text",
+      "khusibu": "yes if the plot is inside the Khusibu study area, no otherwise"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "FeatureCollection",
+  "features": [],
+  "khusibu_template": {
+    "note": "Template only - empty on purpose. Add LineString or MultiLineString Features in WGS84 longitude/latitude (road centrelines or edges).",
+    "suggested_properties": {
+      "name": "road name",
+      "road_width_m": "road width in metres, if known"
+    }
+  }
+}

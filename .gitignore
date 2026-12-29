@@ -13,6 +13,7 @@ outputs/
 # numbers, household locations). The committed data/ files are public
 # OpenStreetMap derivatives only - see data/README.md.
 data/raw/field/
+data/khusibu/raw/
 
 # Editor / OS
 .DS_Store

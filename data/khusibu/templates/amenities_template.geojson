@@ -1,0 +1,11 @@
+{
+  "type": "FeatureCollection",
+  "features": [],
+  "khusibu_template": {
+    "note": "Template only - empty on purpose. Add Point, line or polygon Features in WGS84 longitude/latitude for schools, temples, shops, parks, public spaces and other amenities.",
+    "suggested_properties": {
+      "name": "amenity name",
+      "category": "amenity type"
+    }
+  }
+}

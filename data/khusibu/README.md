@@ -1,0 +1,196 @@
+# Khusibu study data register
+
+The Khusibu study is the second study in this repository: a land price and land
+sales model for the land-pooled neighbourhood of Khusibu inside the Nayabazar
+land pooling area, Kathmandu. This folder holds the inputs it is allowed to
+read.
+
+> **Status: no real Khusibu data is in this repository yet.** The templates in
+> `templates/` are empty headers with no rows and no geometry. The only filled
+> examples are the tiny synthetic fixture used by `tests/test_khusibu_loader.py`,
+> which is named `synthetic_khusibu_fixture` and must never be presented as
+> real data.
+
+Real inputs supplied by the author go in `data/khusibu/raw/`. That folder is
+git-ignored while the files may carry owner names or other personal details;
+do not commit them until their licence and permission are confirmed, and then
+record the full provenance below.
+
+## Inputs the study needs
+
+Place these five files in `data/khusibu/raw/` with exactly these names. Every
+one is required; the loader fails loudly if any is missing.
+
+| File | What | Source | Collected by | Date | Licence | Used for | Status |
+|---|---|---|---|---|---|---|---|
+| `plots.geojson` | Plot polygons for the Nayabazar land pooling area, each marked whether it lies in Khusibu | Nayabazar land pooling office / field survey / author's GIS layer — **to be supplied** | TBD | TBD | TBD (confirm before publishing) | Plot map, plot size cross-check, area-based splits | **Missing** |
+| `transactions.csv` | Malpot land sale records: plot id, sale date, area, road width, total price | Department of Land Management / Malpot office records or author's transcription — **to be supplied** | TBD | TBD | TBD (public administrative records; confirm reuse terms) | Hedonic regression (Phase 3) and sales model (Phase 4) | **Missing** |
+| `assessed_rates.csv` | Government / Malpot assessed land rate per plot (or nearest rate zone) | Malpot / land valuation office or author's compilation — **to be supplied** | TBD | TBD | TBD | Seller reservation anchor (Phase 4) | **Missing** |
+| `roads.geojson` | Road centrelines or road edges in the land pooling area | Author's GIS layer or land pooling office drawings — **to be supplied** | TBD | TBD | TBD | Road-width context, map figure, scenario road widening | **Missing** |
+| `amenities.geojson` | Amenities and public spaces (schools, temples, shops, parks, open space, river-related features) | Author's GIS layer or field mapping — **to be supplied** | TBD | TBD | TBD | Distance/preference attributes, new public-space scenario | **Missing** |
+
+Distance to the centre and distance to the Bishnumati River are Phase 3
+regressors. Supply them as optional columns in `transactions.csv` (see below)
+or we compute them from the supplied layers and the confirmed reference
+centre/river line when that reference is agreed; they are never guessed.
+
+## File schemas
+
+All GeoJSON files must be a `FeatureCollection` in **WGS84 longitude/latitude
+(EPSG:4326)**; projected coordinates in metres (e.g. UTM) are rejected.
+All figures are in **NPR** (Nepalese rupees). Dates are ISO `YYYY-MM-DD`.
+
+### `plots.geojson`
+
+One `Polygon` or `MultiPolygon` Feature per plot. Required properties:
+
+| Property | Type | Meaning |
+|---|---|---|
+| `plot_id` | text | Unique plot identifier. Must match `plot_id` in the CSVs. |
+| `khusibu` | yes/no | `yes` if the plot is inside the Khusibu study area, `no` if it is elsewhere in the Nayabazar land pooling area. |
+
+Other properties are kept as supplied. Rings must be closed and positions must
+lie in WGS84 longitude/latitude bounds.
+
+### `transactions.csv`
+
+Required columns:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `plot_id` | text | Plot identifier; must exist in `plots.geojson`. |
+| `sale_date` | ISO date | Date of the recorded sale, e.g. `2024-05-17`. |
+| `area` | number > 0 | Land area in the unit named in `area_unit`. |
+| `area_unit` | unit | One of `ropani`, `aana`, `paisa`, `dam`, `m2`. |
+| `road_width_m` | number > 0 | Width of the road the plot frontages, in metres. |
+| `price_npr` | number > 0 | Total sale price in NPR. Zero and negative prices are rejected. |
+
+Optional columns (if the column is present it must be filled on every row;
+leave the column out if the value is not available):
+
+| Column | Type | Meaning |
+|---|---|---|
+| `corner` | yes/no | Whether the plot is a corner plot (faces two roads). |
+| `dist_centre_m` | number > 0 | Straight-line distance from the plot to the agreed centre point, metres. |
+| `dist_river_m` | number > 0 | Straight-line distance from the plot to the Bishnumati River centreline, metres. |
+
+One transaction per plot per sale date. Extra columns (e.g. `source`, `notes`)
+are kept unchanged and ignored by the checks. Do **not** include owner, seller
+or buyer names, citizenship numbers or contact details in the CSV.
+
+### `assessed_rates.csv`
+
+| Column | Type | Meaning |
+|---|---|---|
+| `plot_id` | text | Plot identifier; must exist in `plots.geojson`, one row per plot. |
+| `assessed_rate` | number > 0 | Assessed land rate in NPR **per `rate_unit`**. |
+| `rate_unit` | unit | Unit the rate is quoted per: `ropani`, `aana`, `paisa`, `dam` or `m2`. |
+
+Extra columns are kept unchanged.
+
+### `roads.geojson`
+
+`LineString` or `MultiLineString` Features (road centrelines or edges) in WGS84.
+Properties are optional and kept as supplied (suggested: `name`, `road_width_m`).
+
+### `amenities.geojson`
+
+`Point`, `MultiPoint`, `LineString`, `MultiLineString`, `Polygon` or
+`MultiPolygon` Features in WGS84. Properties are optional and kept as supplied
+(suggested: `name`, `category`).
+
+## Units
+
+Every conversion from source units to square metres happens in one place:
+`src/khusibu_abm/units.py`. Source values are converted when loading.
+
+| Unit | Square metres | Relation |
+|---|---|---|
+| 1 ropani | 508.73704704 | 16 aana = 64 paisa = 256 dam = 5,476 sq ft |
+| 1 aana | 31.79606544 | 1/16 ropani |
+| 1 paisa | 7.94901636 | 1/64 ropani |
+| 1 dam | 1.98725409 | 1/256 ropani |
+| 1 m2 | 1 | accepted for records already in square metres |
+
+The loader writes `area_m2` and `price_per_m2` for every transaction, and
+`assessed_rate_npr_per_m2` for every assessed rate. Quoted compound figures
+(e.g. `0-5-2-1` ropani-aana-paisa-dam) can be converted with
+`khusibu_abm.units.compound_to_m2`; put a single numeric figure in `area` and
+the matching unit in `area_unit`.
+
+## What the loader rejects
+
+`khusibu_abm.loader.load_inputs` collects every problem and raises one
+`KhusibuInputError` listing them all. It rejects:
+
+- a missing data directory or any of the five files;
+- a missing required column, a duplicate or empty column name, or a row with
+  the wrong number of cells;
+- an empty file or header-only template (templates are not data);
+- an empty plot/layer `FeatureCollection` or non-`FeatureCollection` GeoJSON;
+- a bad `sale_date` (must be a real `YYYY-MM-DD` date);
+- an empty, non-numeric, zero or negative `area`, `price_npr`,
+  `road_width_m`, `assessed_rate`, `dist_centre_m` or `dist_river_m`;
+- an unknown `area_unit` or `rate_unit`, or a unit such as `sq_ft`;
+- a plot geometry that is not `Polygon`/`MultiPolygon`, a non-closed or
+  malformed ring, or coordinates outside WGS84 longitude/latitude;
+- a missing/empty `plot_id` or `khusibu` value that is not yes/no; duplicate
+  `plot_id`s; duplicate assessed rates for one plot;
+- two transactions for the same plot on the same sale date;
+- any `plot_id` in `transactions.csv` or `assessed_rates.csv` that is not in
+  `plots.geojson`.
+
+## How to run the check
+
+From the repository root, once the five files are in `data/khusibu/raw/`:
+
+```powershell
+.venv\Scripts\python.exe -m khusibu_abm.loader data/khusibu/raw
+```
+
+The command prints a summary (plot count, Khusibu plots, transaction count,
+sale years, which optional Phase 3 columns are present) and exits 0; on any
+problem it prints every problem to stderr and exits 1. A template folder fails
+loudly, as it should: the templates are empty headers.
+
+## Templates
+
+`templates/` holds the exact column/field names to copy into `data/khusibu/raw/`:
+
+- `transactions_template.csv` — header only
+- `assessed_rates_template.csv` — header only
+- `plots_template.geojson` — empty `FeatureCollection` with the required
+  property names in its note
+- `roads_template.geojson` — empty `FeatureCollection`
+- `amenities_template.geojson` — empty `FeatureCollection`
+
+Do not fill templates in place; copy them next to `raw/` and record the
+provenance in the register table above.
+
+## Gaps and open questions
+
+- **All five real input files are missing** (plot polygons, Malpot transaction
+  records, assessed rates, road layer, amenity layer).
+- **Reference definitions still to confirm:** which point is "the centre" for
+  `dist_centre_m` (Nayabazar centre versus Kathmandu city centre), which
+  Bishnumati River centreline is authoritative, which assessment year the
+  rates belong to, and what delimits Khusibu inside the Nayabazar land pooling
+  area (the `khusibu` flag source).
+- **Licence and permission** for each supplied file are blank until the source
+  confirms them; do not publish raw records carrying names or personal data.
+- **Small samples:** sales in Khusibu may be few; never fill gaps by
+  inventing transactions, prices or plots.
+- **The synthetic fixture is test-only:** it lives inside the test file, is
+  named synthetic on purpose, and must never be copied into `raw/` or shown as
+  a Khusibu result.
+
+## Rules
+
+- A dataset that is not recorded in this register does not go into a run.
+- Never fabricate a Khusibu input, transaction, price or plot; guesses are
+  labelled as assumptions in the model, never entered as data.
+- Keep raw files untouched; the loader writes nothing to disk.
+- When a real file arrives, update its row above (source, collector, date,
+  licence, rows/coverage) and add any known gaps before running the loader.
+- This study must not import the Kapan model (`src/kapan_abm`); the two
+  studies share the website shell only.

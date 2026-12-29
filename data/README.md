@@ -119,3 +119,12 @@ with the template's columns and `data_kind=real`.
   a data point.
 - Do not clean raw files in place. Write a processed copy and record the
   transformation here.
+
+## Khusibu study data
+
+The Khusibu land price and sales study keeps its own register in
+[`khusibu/README.md`](khusibu/README.md). No real Khusibu data is committed
+yet: templates (empty headers) are in `khusibu/templates/`, author-supplied
+inputs go in `khusibu/raw/` (git-ignored while they may carry names), and the
+loader `khusibu_abm.loader` checks the five input files against the schema
+before any analysis runs.
