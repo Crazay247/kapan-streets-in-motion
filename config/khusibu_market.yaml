@@ -1,0 +1,180 @@
+# Khusibu market behaviour parameters. Every number carries a source.
+# synthetic_demo: pre-A5 demonstration defaults, labelled SYNTHETIC only.
+# evidence: no assessed-rate multiplier. Reference prices must come from
+# the hedonic regression (A4). Behaviour values are ASSUMPTIONs pending
+# the buyer/seller/broker survey (thesis Section 7.3).
+synthetic_demo:
+  assessed_multiplier:
+    value: 1.9
+    source: "SYNTHETIC demo preset carried forward from the pre-A5 model; not Khusibu evidence"
+    status: ASSUMPTION
+  reservation_median:
+    value: 0.88
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  reservation_log_sd:
+    value: 0.09
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  broker_noise_log_sd:
+    value: 0.10
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  budget_log_mean:
+    value: 0.02
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  budget_log_sd:
+    value: 0.28
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  preferred_size_log_sd:
+    value: 0.18
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  centre_preference_low:
+    value: 0.02
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  centre_preference_high:
+    value: 0.12
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  bargain_first_offer_fraction:
+    value: 0.92
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  bargain_first_ask_fraction:
+    value: 1.08
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  bargain_concession:
+    value: 0.55
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  bargain_urgency_bonus:
+    value: 0.20
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  bargain_rounds:
+    value: 4
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  valuation_intercept_log:
+    value: 0.08
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  centre_distance_scale_m:
+    value: 250.0
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  eligibility_quote_fraction:
+    value: 0.85
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  buyer_size_weight_default:
+    value: 0.22
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  buyer_space_weight_default:
+    value: 1.0
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+evidence:
+  reservation_median:
+    value: 0.88
+    source: "ASSUMPTION pending seller survey (thesis 7.3); sensitivity-tested in A6"
+    status: ASSUMPTION
+  reservation_log_sd:
+    value: 0.09
+    source: "ASSUMPTION pending seller survey (thesis 7.3); sensitivity-tested in A6"
+    status: ASSUMPTION
+  broker_noise_log_sd:
+    value: 0.10
+    source: "ASSUMPTION pending broker interviews; sensitivity-tested in A6"
+    status: ASSUMPTION
+  budget_log_mean:
+    value: 0.02
+    source: "ASSUMPTION pending buyer choice survey (thesis 7.3)"
+    status: ASSUMPTION
+  budget_log_sd:
+    value: 0.28
+    source: "ASSUMPTION pending buyer choice survey (thesis 7.3)"
+    status: ASSUMPTION
+  preferred_size_log_sd:
+    value: 0.18
+    source: "ASSUMPTION pending buyer choice survey (thesis 7.3)"
+    status: ASSUMPTION
+  centre_preference_low:
+    value: 0.02
+    source: "ASSUMPTION pending buyer choice survey (thesis 7.3)"
+    status: ASSUMPTION
+  centre_preference_high:
+    value: 0.12
+    source: "ASSUMPTION pending buyer choice survey (thesis 7.3)"
+    status: ASSUMPTION
+  bargain_first_offer_fraction:
+    value: 0.92
+    source: "ASSUMPTION pending bargaining interviews (thesis 7.3)"
+    status: ASSUMPTION
+  bargain_first_ask_fraction:
+    value: 1.08
+    source: "ASSUMPTION pending bargaining interviews (thesis 7.3)"
+    status: ASSUMPTION
+  bargain_concession:
+    value: 0.55
+    source: "ASSUMPTION pending bargaining interviews (thesis 7.3); sensitivity-tested in A6"
+    status: ASSUMPTION
+  bargain_urgency_bonus:
+    value: 0.20
+    source: "ASSUMPTION pending bargaining interviews (thesis 7.3)"
+    status: ASSUMPTION
+  bargain_rounds:
+    value: 4
+    source: "ASSUMPTION pending bargaining interviews (thesis 7.3)"
+    status: ASSUMPTION
+  valuation_intercept_log:
+    value: 0.08
+    source: "ASSUMPTION placeholder pending replacement by hedonic predictions in evidence runs"
+    status: ASSUMPTION
+  centre_distance_scale_m:
+    value: 250.0
+    source: "ASSUMPTION pending buyer choice survey (thesis 7.3)"
+    status: ASSUMPTION
+  eligibility_quote_fraction:
+    value: 0.85
+    source: "ASSUMPTION pending buyer choice survey (thesis 7.3)"
+    status: ASSUMPTION
+  buyer_size_weight_default:
+    value: 0.22
+    source: "ASSUMPTION pending buyer choice survey (thesis 7.3)"
+    status: ASSUMPTION
+  buyer_space_weight_default:
+    value: 1.0
+    source: "ASSUMPTION pending buyer choice survey (thesis 7.3)"
+    status: ASSUMPTION
+scenario_defaults:
+  bonus:
+    value: 0.20
+    source: "SYNTHETIC demo paired-run default (run.py); not Khusibu evidence"
+    status: ASSUMPTION
+  fade_distance_m:
+    value: 250.0
+    source: "SYNTHETIC demo paired-run default (run.py); not Khusibu evidence"
+    status: ASSUMPTION
+  rounds:
+    value: 4
+    source: "SYNTHETIC demo paired-run default (run.py); not Khusibu evidence"
+    status: ASSUMPTION
+  learning_speed:
+    value: 0.25
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  learning_radius_m:
+    value: 150.0
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION
+  listing_rate:
+    value: 1.0
+    source: "SYNTHETIC demo preset carried forward from pre-A5 model defaults; not Khusibu evidence"
+    status: ASSUMPTION

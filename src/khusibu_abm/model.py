@@ -1,7 +1,10 @@
-"""Synthetic land-market experiment using Mesa agents.
+"""Land-market experiment using Mesa agents.
 
-All monetary values are NPR. Behavioural parameters are assumptions for a
-demonstration and have not been calibrated to Khusibu observations.
+All monetary values are NPR. Behavioural parameters live in
+``config/khusibu_market.yaml`` with a source each. The default
+``synthetic_demo`` preset is a labelled demonstration only; the
+``evidence`` preset takes reference prices from the hedonic regression
+and never uses an assessed-rate multiplier.
 """
 from __future__ import annotations
 
@@ -14,7 +17,13 @@ import numpy as np
 import pandas as pd
 
 from .loader import KhusibuDataset
-from .spatial import dataset_origin, geometry_centroid_local, lonlat_to_local
+from .market_config import MarketParams, load_market_config
+from .spatial import (
+    dataset_origin,
+    geometry_area_m2,
+    geometry_centroid_local,
+    lonlat_to_local,
+)
 
 
 @dataclass(frozen=True)
@@ -63,15 +72,16 @@ class Seller(mesa.Agent):
 
 
 class Buyer(mesa.Agent):
-    def __init__(self, model, budget, preferred_area, preference):
+    def __init__(self, model, budget, preferred_area, preference,
+                 size_weight=0.22, space_weight=1.0):
         super().__init__(model)
         self.budget = budget
         self.preferred_area = preferred_area
         self.preference = preference
         self.purchased = False
         self.attempted = set()
-        self.size_weight = 0.22
-        self.space_weight = 1.0
+        self.size_weight = size_weight
+        self.space_weight = space_weight
         self.urgency = 0.0
 
 
@@ -85,17 +95,25 @@ class Broker(mesa.Agent):
 
 
 def bargain(cap: float, reservation: float, quote: float,
-            buyer_urgency: float = 0.0, seller_urgency: float = 0.0) -> float | None:
-    """Negotiate up to four offers. A sale requires both parties' limits."""
+            buyer_urgency: float = 0.0, seller_urgency: float = 0.0,
+            *, first_offer_fraction: float = 0.92, first_ask_fraction: float = 1.08,
+            concession: float = 0.55, urgency_bonus: float = 0.20,
+            rounds: int = 4) -> float | None:
+    """Negotiate up to ``rounds`` offers. A sale requires both limits.
+
+    Keyword defaults are the synthetic_demo values in
+    ``config/khusibu_market.yaml``; LandMarket always passes its loaded
+    preset values explicitly.
+    """
     if cap < reservation:
         return None
-    offer = min(cap, quote * 0.92)
-    ask = max(reservation, quote * 1.08)
-    for _ in range(4):
+    offer = min(cap, quote * first_offer_fraction)
+    ask = max(reservation, quote * first_ask_fraction)
+    for _ in range(rounds):
         if offer >= ask:
             return float(np.clip((offer + ask) / 2, reservation, cap))
-        offer += (cap - offer) * (0.55 + 0.2 * buyer_urgency)
-        ask -= (ask - reservation) * (0.55 + 0.2 * seller_urgency)
+        offer += (cap - offer) * (concession + urgency_bonus * buyer_urgency)
+        ask -= (ask - reservation) * (concession + urgency_bonus * seller_urgency)
     if offer >= ask:
         return float(np.clip((offer + ask) / 2, reservation, cap))
     return None
@@ -119,27 +137,124 @@ class LandMarket(mesa.Model):
     market. Random draws are made at initialization for paired scenarios.
     """
 
-    def __init__(self, dataset: KhusibuDataset, scenario: MarketScenario, seed: int):
+    def __init__(self, dataset: KhusibuDataset, scenario: MarketScenario, seed: int,
+                 *, preset: str = "synthetic_demo", reference_prices=None,
+                 market_config: MarketParams | None = None):
         super().__init__(rng=seed)
         self.market_config = scenario
+        params = market_config if market_config is not None else load_market_config(preset=preset)
+        self.market_params = params
+        self.preset = params.preset
         self.round_index = 0
         rng = np.random.default_rng(seed)
         plots = sorted(dataset.plots, key=lambda p: p.plot_id)
-        rates = dataset.assessed_rates.set_index("plot_id")["assessed_rate_npr_per_m2"]
-        transactions = dataset.transactions.groupby("plot_id")["area_m2"].median()
-        if not plots or any(p.plot_id not in rates or p.plot_id not in transactions for p in plots):
-            raise ValueError("the demonstration market requires an assessed rate and area for every plot")
+        if not plots:
+            raise ValueError("the market requires at least one plot")
         origin = dataset_origin(plots)
         sx, sy = lonlat_to_local(scenario.open_space_lon, scenario.open_space_lat, *origin)
         coords = [geometry_centroid_local(p.geometry, *origin) for p in plots]
         cx = float(np.mean([xy[0] for xy in coords]))
         cy = float(np.mean([xy[1] for xy in coords]))
-        areas = np.array([float(transactions[p.plot_id]) for p in plots])
-        assessed = np.array([float(rates[p.plot_id]) for p in plots])
-        reference = assessed * areas * 1.9
-        reservations = reference * rng.lognormal(math.log(0.88), 0.09, len(plots))
+
+        # Areas: transaction median where present, else polygon area.
+        txn_areas: dict[str, float] = {}
+        if dataset.transactions is not None and len(dataset.transactions):
+            txn_areas = {
+                str(k): float(v)
+                for k, v in dataset.transactions.groupby("plot_id")["area_m2"].median().items()
+            }
+        areas_list: list[float] = []
+        self.area_sources: dict[str, str] = {}
+        for p in plots:
+            if p.plot_id in txn_areas:
+                areas_list.append(txn_areas[p.plot_id])
+                self.area_sources[p.plot_id] = "transaction median area"
+            else:
+                areas_list.append(float(geometry_area_m2(p.geometry, *origin)))
+                self.area_sources[p.plot_id] = "polygon area"
+        areas = np.array(areas_list, dtype=float)
+
+        # Latest assessed rate per plot; block-median rate zone fallback.
+        latest_rate: dict[str, float] = {}
+        latest_year: dict[str, int] = {}
+        rates_frame = dataset.assessed_rates
+        if rates_frame is not None and len(rates_frame):
+            ordered = rates_frame.sort_values("rate_year") if "rate_year" in rates_frame else rates_frame
+            for row in ordered.itertuples():
+                latest_rate[str(row.plot_id)] = float(row.assessed_rate_npr_per_m2)
+                if "rate_year" in rates_frame:
+                    latest_year[str(row.plot_id)] = int(row.rate_year)
+        block_of = {p.plot_id: str(p.properties.get("block_id", "")) for p in plots}
+        block_rates: dict[str, list[float]] = {}
+        for pid, value in latest_rate.items():
+            if pid in block_of:
+                block_rates.setdefault(block_of[pid], []).append(value)
+        block_median = {
+            block: float(np.median(vals)) for block, vals in block_rates.items() if vals
+        }
+        overall_median = (
+            float(np.median(list(latest_rate.values()))) if latest_rate else math.nan
+        )
+        assessed_list: list[float] = []
+        self.rate_sources: dict[str, str] = {}
+        for p in plots:
+            if p.plot_id in latest_rate:
+                assessed_list.append(latest_rate[p.plot_id])
+                year = latest_year.get(p.plot_id)
+                self.rate_sources[p.plot_id] = (
+                    f"assessed {year}" if year is not None else "assessed rate"
+                )
+            elif block_of[p.plot_id] in block_median:
+                assessed_list.append(block_median[block_of[p.plot_id]])
+                self.rate_sources[p.plot_id] = "block median (rate zone)"
+            elif math.isfinite(overall_median):
+                assessed_list.append(overall_median)
+                self.rate_sources[p.plot_id] = "overall median (rate zone)"
+            else:
+                assessed_list.append(math.nan)
+                self.rate_sources[p.plot_id] = "missing"
+        assessed = np.array(assessed_list, dtype=float)
+
+        if params.preset == "evidence":
+            if reference_prices is None:
+                raise ValueError(
+                    "evidence preset requires reference_prices (NPR/m2 per plot) "
+                    "from the hedonic regression; an assessed-rate multiplier "
+                    "is never used here"
+                )
+            refs = (
+                dict(reference_prices.items())
+                if hasattr(reference_prices, "items")
+                else dict(reference_prices)
+            )
+            missing_refs = [
+                p.plot_id for p in plots
+                if p.plot_id not in refs
+                or not math.isfinite(float(refs.get(p.plot_id, math.nan)))
+                or float(refs.get(p.plot_id, 0)) <= 0
+            ]
+            if missing_refs:
+                raise ValueError(
+                    "evidence preset requires a positive reference price per m2 "
+                    f"for every plot; missing or invalid: {missing_refs[:5]}"
+                    + (f" (+{len(missing_refs) - 5} more)" if len(missing_refs) > 5 else "")
+                )
+            reference = np.array([float(refs[p.plot_id]) for p in plots]) * areas
+        else:
+            if params.assessed_multiplier is None or not np.isfinite(assessed).all():
+                missing_rates = [
+                    p.plot_id for i, p in enumerate(plots) if not math.isfinite(assessed[i])
+                ]
+                raise ValueError(
+                    "synthetic_demo preset requires an assessed rate (or rate-zone "
+                    f"fallback) for every plot; missing: {missing_rates[:5]}"
+                )
+            reference = assessed * areas * params.assessed_multiplier
+        reservations = reference * rng.lognormal(
+            math.log(params.reservation_median), params.reservation_log_sd, len(plots))
         n = len(plots)
-        news = reference[None, :] * rng.lognormal(-0.5 * 0.10**2, 0.10, (scenario.rounds, n))
+        sd = params.broker_noise_log_sd
+        news = reference[None, :] * rng.lognormal(-0.5 * sd**2, sd, (scenario.rounds, n))
         self.broker = Broker(self, news)
         self.sellers = [
             Seller(self, p.plot_id, areas[i], reservations[i], reference[i],
@@ -148,10 +263,16 @@ class LandMarket(mesa.Model):
             for i, p in enumerate(plots)
         ]
         typical = float(np.median(reference))
-        budgets = typical * rng.lognormal(0.02, 0.28, n)
-        sizes = float(np.median(areas)) * rng.lognormal(0, 0.18, n)
-        preferences = rng.uniform(0.02, 0.12, n)
-        self.buyers = [Buyer(self, budgets[i], sizes[i], preferences[i]) for i in range(n)]
+        budgets = typical * rng.lognormal(params.budget_log_mean, params.budget_log_sd, n)
+        sizes = float(np.median(areas)) * rng.lognormal(0, params.preferred_size_log_sd, n)
+        preferences = rng.uniform(
+            params.centre_preference_low, params.centre_preference_high, n)
+        self.buyers = [
+            Buyer(self, budgets[i], sizes[i], preferences[i],
+                  size_weight=params.buyer_size_weight_default,
+                  space_weight=params.buyer_space_weight_default)
+            for i in range(n)
+        ]
         self.orders = [rng.permutation(n) for _ in range(scenario.rounds)]
         if scenario.personas:
             self._assign_personas(dataset, seed)
@@ -217,15 +338,18 @@ class LandMarket(mesa.Model):
 
     def _choose_plot(self, buyer, quotes):
         # The buyer's budget stays fixed. Open space changes willingness to pay.
+        params = self.market_params
         size_fit = np.abs(np.log(self.areas / buyer.preferred_area))
-        valuation = self.reference * np.exp(0.08 - buyer.size_weight * size_fit)
-        valuation *= np.exp(-buyer.preference * self.centre_distances / 250)
+        valuation = self.reference * np.exp(
+            params.valuation_intercept_log - buyer.size_weight * size_fit)
+        valuation *= np.exp(
+            -buyer.preference * self.centre_distances / params.centre_distance_scale_m)
         amenity_factor = 1 + self.bonuses * buyer.space_weight
         cap = np.minimum(buyer.budget, valuation * amenity_factor)
         eligible = self.available.copy()
         if buyer.attempted:
             eligible[list(buyer.attempted)] = False
-        eligible &= cap >= quotes * 0.85
+        eligible &= cap >= quotes * params.eligibility_quote_fraction
         if not eligible.any():
             return None
         score = np.where(eligible, valuation * amenity_factor / quotes, -np.inf)
@@ -234,8 +358,16 @@ class LandMarket(mesa.Model):
 
     def _complete_sale(self, buyer, j, cap, r, runner_up=None):
         seller = self.sellers[j]
-        price = bargain(cap, seller.reservation, self.broker.quote(j, r),
-                        buyer.urgency, seller.urgency)
+        params = self.market_params
+        price = bargain(
+            cap, seller.reservation, self.broker.quote(j, r),
+            buyer.urgency, seller.urgency,
+            first_offer_fraction=params.bargain_first_offer_fraction,
+            first_ask_fraction=params.bargain_first_ask_fraction,
+            concession=params.bargain_concession,
+            urgency_bonus=params.bargain_urgency_bonus,
+            rounds=params.bargain_rounds,
+        )
         if runner_up is not None:
             price = competitive_price(price, cap, runner_up)
         if price is not None:
@@ -316,9 +448,12 @@ class LandMarket(mesa.Model):
         ])
 
 
-def simulate(dataset: KhusibuDataset, scenario: MarketScenario, seed: int) -> pd.DataFrame:
+def simulate(dataset: KhusibuDataset, scenario: MarketScenario, seed: int,
+             *, preset: str = "synthetic_demo", reference_prices=None,
+             market_config: MarketParams | None = None) -> pd.DataFrame:
     """Run the configured number of market rounds."""
-    model = LandMarket(dataset, scenario, seed)
+    model = LandMarket(dataset, scenario, seed, preset=preset,
+                       reference_prices=reference_prices, market_config=market_config)
     for _ in range(scenario.rounds):
         model.step()
     return model.results()
