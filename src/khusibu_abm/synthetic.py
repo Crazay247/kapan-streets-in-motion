@@ -47,12 +47,22 @@ _TRANSACTION_COLUMNS = [
     "area_unit",
     "road_width_m",
     "price_npr",
+    "price_type",
+    "source_code",
     "corner",
     "dist_centre_m",
     "dist_river_m",
     "source",
 ]
-_ASSESSED_COLUMNS = ["plot_id", "assessed_rate", "rate_unit", "source"]
+_ASSESSED_COLUMNS = [
+    "plot_id",
+    "assessed_rate",
+    "rate_unit",
+    "rate_year",
+    "source",
+]
+_PRICE_INDEX_COLUMNS = ["year", "index", "source"]
+_ASSESSED_RATE_YEAR = 2026
 _SALE_START = date(2022, 1, 1)
 _SALE_DAYS = 1795
 
@@ -163,12 +173,17 @@ def generate_synthetic_dataset(seed: int = DEFAULT_SEED) -> dict[str, Any]:
             cy = y0 + d / 2.0
             area_m2 = w * d
             ring = rectangle_lonlat(x0, y0, x0 + w, y0 + d, ORIGIN_LON, ORIGIN_LAT)
+            band = 0 if row < 9 else 1 if row < 17 else 2
+            half = 0 if col < 4 else 1
+            block_id = f"SYN-B{band}{half}"
             features.append(
                 _feature(
                     {"type": "Polygon", "coordinates": [ring]},
                     {
                         "plot_id": plot_id,
                         "khusibu": "yes",
+                        "area_group": "khusibu",
+                        "block_id": block_id,
                         "synthetic": True,
                         "source": SYNTHETIC_LABEL,
                     },
@@ -219,6 +234,8 @@ def generate_synthetic_dataset(seed: int = DEFAULT_SEED) -> dict[str, Any]:
                     "area_unit": "aana",
                     "road_width_m": f"{road_width:.1f}",
                     "price_npr": price_total,
+                    "price_type": "recorded_sale",
+                    "source_code": SYNTHETIC_LABEL,
                     "corner": "yes" if corner else "no",
                     "dist_centre_m": f"{dist_centre:.2f}",
                     "dist_river_m": f"{dist_river:.2f}",
@@ -230,6 +247,7 @@ def generate_synthetic_dataset(seed: int = DEFAULT_SEED) -> dict[str, Any]:
                     "plot_id": plot_id,
                     "assessed_rate": f"{assessed_per_aana:.2f}",
                     "rate_unit": "aana",
+                    "rate_year": _ASSESSED_RATE_YEAR,
                     "source": SYNTHETIC_LABEL,
                 }
             )
@@ -279,6 +297,15 @@ def generate_synthetic_dataset(seed: int = DEFAULT_SEED) -> dict[str, Any]:
         _point_feature(open_space_x, open_space_y, "Proposed open space", "proposed_open_space"),
     ]
 
+    price_index = [
+        {
+            "year": year,
+            "index": f"{100.0 * 1.05 ** (year - 2019):.2f}",
+            "source": SYNTHETIC_LABEL,
+        }
+        for year in range(2019, 2027)
+    ]
+
     manifest = {
         "synthetic": True,
         "source": SYNTHETIC_LABEL,
@@ -293,6 +320,8 @@ def generate_synthetic_dataset(seed: int = DEFAULT_SEED) -> dict[str, Any]:
         "plots": DEFAULT_PLOT_COUNT,
         "transactions": len(transactions),
         "assessed_rates": len(assessed),
+        "assessed_rate_year": _ASSESSED_RATE_YEAR,
+        "price_index_years": len(price_index),
         "roads": len(roads),
         "amenities": len(amenities),
         "open_space_site_lonlat": [round(open_lon, 9), round(open_lat, 9)],
@@ -305,6 +334,7 @@ def generate_synthetic_dataset(seed: int = DEFAULT_SEED) -> dict[str, Any]:
         "amenities": _collection(amenities),
         "transactions": transactions,
         "assessed_rates": assessed,
+        "price_index": price_index,
         "manifest": manifest,
     }
 
@@ -325,9 +355,9 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
 def write_synthetic_dataset(
     out_dir: str | Path | None = None, seed: int = DEFAULT_SEED
 ) -> dict[str, Any]:
-    """Write the five SYNTHETIC inputs plus manifest.json to ``out_dir``.
+    """Write the six SYNTHETIC inputs plus manifest.json to ``out_dir``.
 
-    The five files use the same names and required columns/properties as the
+    The six files use the same names and required columns/properties as the
     templates in ``data/khusibu/templates``. Every row and feature is marked
     ``source=SYNTHETIC`` and the manifest records ``synthetic: true``.
     """
@@ -338,6 +368,7 @@ def write_synthetic_dataset(
     _write_csv(
         target / "assessed_rates.csv", _ASSESSED_COLUMNS, data["assessed_rates"]
     )
+    _write_csv(target / "price_index.csv", _PRICE_INDEX_COLUMNS, data["price_index"])
     _write_json(target / "plots.geojson", data["plots"])
     _write_json(target / "roads.geojson", data["roads"])
     _write_json(target / "amenities.geojson", data["amenities"])

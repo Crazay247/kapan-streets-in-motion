@@ -17,14 +17,15 @@ record the full provenance below.
 
 ## Inputs the study needs
 
-Place these five files in `data/khusibu/raw/` with exactly these names. Every
+Place these six files in `data/khusibu/raw/` with exactly these names. Every
 one is required; the loader fails loudly if any is missing.
 
 | File | What | Source | Collected by | Date | Licence | Used for | Status |
 |---|---|---|---|---|---|---|---|
 | `plots.geojson` | Plot polygons for the Nayabazar land pooling area, each marked whether it lies in Khusibu | Nayabazar land pooling office / field survey / author's GIS layer — **to be supplied** | TBD | TBD | TBD (confirm before publishing) | Plot map, plot size cross-check, area-based splits | **Missing** |
 | `transactions.csv` | Malpot land sale records: plot id, sale date, area, road width, total price | Department of Land Management / Malpot office records or author's transcription — **to be supplied** | TBD | TBD | TBD (public administrative records; confirm reuse terms) | Hedonic regression (Phase 3) and sales model (Phase 4) | **Missing** |
-| `assessed_rates.csv` | Government / Malpot assessed land rate per plot (or nearest rate zone) | Malpot / land valuation office or author's compilation — **to be supplied** | TBD | TBD | TBD | Seller reservation anchor (Phase 4) | **Missing** |
+| `assessed_rates.csv` | Government / Malpot assessed land rate per plot and year (or nearest rate zone) | Malpot / land valuation office or author's compilation — **to be supplied** | TBD | TBD | TBD | Seller reservation anchor (Phase 4) | **Missing** |
+| `price_index.csv` | Annual price index for inflation adjustment: year, index, source | Nepal Rastra Bank price indices — **source to be recorded** | TBD | TBD | TBD | Real (inflation-adjusted) price series | **Missing** |
 | `roads.geojson` | Road centrelines or road edges in the land pooling area | Author's GIS layer or land pooling office drawings — **to be supplied** | TBD | TBD | TBD | Road-width context, map figure, scenario road widening | **Missing** |
 | `amenities.geojson` | Amenities and public spaces (schools, temples, shops, parks, open space, river-related features) | Author's GIS layer or field mapping — **to be supplied** | TBD | TBD | TBD | Distance/preference attributes, new public-space scenario | **Missing** |
 
@@ -47,6 +48,8 @@ One `Polygon` or `MultiPolygon` Feature per plot. Required properties:
 |---|---|---|
 | `plot_id` | text | Unique plot identifier. Must match `plot_id` in the CSVs. |
 | `khusibu` | yes/no | `yes` if the plot is inside the Khusibu study area, `no` if it is elsewhere in the Nayabazar land pooling area. |
+| `area_group` | text | One of `khusibu`, `other_pooled`, `non_pooled`. Must match the `khusibu` flag: `khusibu=yes` only with `area_group=khusibu`. |
+| `block_id` | text | Block identifier used for held-out calibration/validation splits. |
 
 Other properties are kept as supplied. Rings must be closed and positions must
 lie in WGS84 longitude/latitude bounds.
@@ -63,6 +66,8 @@ Required columns:
 | `area_unit` | unit | One of `ropani`, `aana`, `paisa`, `dam`, `m2`. |
 | `road_width_m` | number > 0 | Width of the road the plot frontages, in metres. |
 | `price_npr` | number > 0 | Total sale price in NPR. Zero and negative prices are rejected. |
+| `price_type` | text | One of `recorded_sale`, `asking`, `valuation`, `recalled`. Price types are never mixed unlabelled. |
+| `source_code` | text | Provenance code for the price (e.g. `malpot`, `broker_interview`, `owner_interview`). No personal names. |
 
 Optional columns (if the column is present it must be filled on every row;
 leave the column out if the value is not available):
@@ -81,11 +86,27 @@ or buyer names, citizenship numbers or contact details in the CSV.
 
 | Column | Type | Meaning |
 |---|---|---|
-| `plot_id` | text | Plot identifier; must exist in `plots.geojson`, one row per plot. |
+| `plot_id` | text | Plot identifier; must exist in `plots.geojson`, one row per plot and year. |
 | `assessed_rate` | number > 0 | Assessed land rate in NPR **per `rate_unit`**. |
 | `rate_unit` | unit | Unit the rate is quoted per: `ropani`, `aana`, `paisa`, `dam` or `m2`. |
+| `rate_year` | four-digit year | Year the rate applies to. Unique on (`plot_id`, `rate_year`). |
 
 Extra columns are kept unchanged.
+
+### `price_index.csv`
+
+Annual index for inflation adjustment. Required columns:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `year` | four-digit year | Calendar year. One row per year. |
+| `index` | number > 0 | Index value for that year. |
+| `source` | text | Source of the series (exact series and base year to be recorded). |
+
+Years missing from this file stay missing in adjusted series. They are never interpolated.
+
+Pooling start and end years for period definitions live in
+`config/khusibu_study.json` with their sources recorded.
 
 ### `roads.geojson`
 
@@ -122,7 +143,7 @@ the matching unit in `area_unit`.
 `khusibu_abm.loader.load_inputs` collects every problem and raises one
 `KhusibuInputError` listing them all. It rejects:
 
-- a missing data directory or any of the five files;
+- a missing data directory or any of the six files;
 - a missing required column, a duplicate or empty column name, or a row with
   the wrong number of cells;
 - an empty file or header-only template (templates are not data);
@@ -134,14 +155,18 @@ the matching unit in `area_unit`.
 - a plot geometry that is not `Polygon`/`MultiPolygon`, a non-closed or
   malformed ring, or coordinates outside WGS84 longitude/latitude;
 - a missing/empty `plot_id` or `khusibu` value that is not yes/no; duplicate
-  `plot_id`s; duplicate assessed rates for one plot;
+  `plot_id`s; duplicate assessed rates for one plot and year;
+- a bad `price_type` (not `recorded_sale`, `asking`, `valuation` or
+  `recalled`), an empty `source_code`, a bad `rate_year`, a bad or duplicate
+  price-index year, a zero price index, a bad `area_group`, a missing
+  `block_id`, or an `area_group` inconsistent with the `khusibu` flag;
 - two transactions for the same plot on the same sale date;
 - any `plot_id` in `transactions.csv` or `assessed_rates.csv` that is not in
   `plots.geojson`.
 
 ## How to run the check
 
-From the repository root, once the five files are in `data/khusibu/raw/`:
+From the repository root, once the six files are in `data/khusibu/raw/`:
 
 ```powershell
 .venv\Scripts\python.exe -m khusibu_abm.loader data/khusibu/raw
@@ -158,6 +183,7 @@ loudly, as it should: the templates are empty headers.
 
 - `transactions_template.csv` — header only
 - `assessed_rates_template.csv` — header only
+- `price_index_template.csv` — header only
 - `plots_template.geojson` — empty `FeatureCollection` with the required
   property names in its note
 - `roads_template.geojson` — empty `FeatureCollection`
@@ -168,8 +194,8 @@ provenance in the register table above.
 
 ## Gaps and open questions
 
-- **All five real input files are missing** (plot polygons, Malpot transaction
-  records, assessed rates, road layer, amenity layer).
+- **All six real input files are missing** (plot polygons, Malpot transaction
+  records, assessed rates, price index, road layer, amenity layer).
 - **Reference definitions still to confirm:** which point is "the centre" for
   `dist_centre_m` (Nayabazar centre versus Kathmandu city centre), which
   Bishnumati River centreline is authoritative, which assessment year the

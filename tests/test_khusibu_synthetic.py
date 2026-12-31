@@ -31,7 +31,8 @@ def test_seeded_files_validate_and_are_labelled(synthetic_inputs, tmp_path):
     assert generated == generate_synthetic_dataset(42)
     write_synthetic_dataset(tmp_path, seed=42)
     for name in ("plots.geojson", "transactions.csv", "assessed_rates.csv",
-                 "roads.geojson", "amenities.geojson", "manifest.json"):
+                 "price_index.csv", "roads.geojson", "amenities.geojson",
+                 "manifest.json"):
         assert (folder / name).read_bytes() == (tmp_path / name).read_bytes()
     for name in ("plots.geojson", "roads.geojson", "amenities.geojson"):
         data = json.loads((folder / name).read_text(encoding="utf-8"))

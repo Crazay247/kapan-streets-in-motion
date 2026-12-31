@@ -1,0 +1,13 @@
+{
+  "pooling_start_year": 1995,
+  "pooling_end_year": 2000,
+  "sources": [
+    "Faust et al. (2020) Table 1: Naya Bazar approved in 1995 and completed in 2003; the 2003 completion year conflicts with the implementation period below and is recorded as an unresolved discrepancy.",
+    "Faust et al. (2020) financing text and Box 5 (pp. 17, 20): Naya Bazar implemented by Kathmandu Metropolitan City from 1995 to 2000 and completed in 5 years.",
+    "Karmacharya (2020, p. 52): the Nayabazar project took almost 8 years to complete."
+  ],
+  "notes": [
+    "End year 2000 follows the Faust implementation period. Settling the completion year requires the 1999 KMC final report on the Nayabazar Land Pooling Scheme at Khusibun and Pahikoi [CHECK AGAINST THE 1999 KMC REPORT].",
+    "Years are project-level dates for the Nayabazar scheme, not Khusibu-only dates. Update this file only with a recorded source."
+  ]
+}

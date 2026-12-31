@@ -5,7 +5,9 @@
     "note": "Template only - empty on purpose. Add one Polygon or MultiPolygon Feature per plot in WGS84 longitude/latitude (EPSG:4326).",
     "required_properties": {
       "plot_id": "unique plot identifier as text",
-      "khusibu": "yes if the plot is inside the Khusibu study area, no otherwise"
+      "khusibu": "yes if the plot is inside the Khusibu study area, no otherwise",
+      "area_group": "khusibu, other_pooled or non_pooled; must match the khusibu flag",
+      "block_id": "block identifier used for held-out calibration splits"
     }
   }
 }

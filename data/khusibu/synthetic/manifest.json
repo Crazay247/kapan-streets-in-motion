@@ -9,6 +9,8 @@
   "plots": 200,
   "transactions": 200,
   "assessed_rates": 200,
+  "assessed_rate_year": 2026,
+  "price_index_years": 8,
   "roads": 7,
   "amenities": 6,
   "open_space_site_lonlat": [

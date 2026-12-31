@@ -10,11 +10,13 @@ so the check fails loudly in a single pass.
 Inputs live in a data directory (by default ``data/khusibu/raw``, which is
 git-ignored because real Malpot records may carry names):
 
-    plots.geojson           Polygon/MultiPolygon plots, properties plot_id + khusibu
+    plots.geojson           Polygon/MultiPolygon plots, properties plot_id,
+                            khusibu, area_group, block_id
     transactions.csv        Malpot sales: plot_id, sale_date, area, area_unit,
-                            road_width_m, price_npr (+ optional corner,
-                            dist_centre_m, dist_river_m)
-    assessed_rates.csv      plot_id, assessed_rate, rate_unit
+                            road_width_m, price_npr, price_type, source_code
+                            (+ optional corner, dist_centre_m, dist_river_m)
+    assessed_rates.csv      plot_id, assessed_rate, rate_unit, rate_year
+    price_index.csv         year, index, source (inflation adjustment)
     roads.geojson           LineString/MultiLineString road layers
     amenities.geojson       Point/line/polygon amenity layers
 
@@ -39,17 +41,26 @@ import pandas as pd
 
 from .units import UnitError, area_to_m2, normalize_unit, rate_to_npr_per_m2
 
-#: The five files the study reads, keyed by logical name.
+#: The six files the study reads, keyed by logical name.
 INPUT_FILES: dict[str, str] = {
     "plots": "plots.geojson",
     "transactions": "transactions.csv",
     "assessed_rates": "assessed_rates.csv",
+    "price_index": "price_index.csv",
     "roads": "roads.geojson",
     "amenities": "amenities.geojson",
 }
 
 #: Required properties on every plot feature in ``plots.geojson``.
-PLOT_REQUIRED_PROPERTIES: tuple[str, ...] = ("plot_id", "khusibu")
+PLOT_REQUIRED_PROPERTIES: tuple[str, ...] = (
+    "plot_id",
+    "khusibu",
+    "area_group",
+    "block_id",
+)
+
+#: Allowed ``area_group`` values on plots. ``khusibu`` must match the flag.
+AREA_GROUPS: tuple[str, ...] = ("khusibu", "other_pooled", "non_pooled")
 
 #: Required columns in ``transactions.csv``.
 TRANSACTION_REQUIRED_COLUMNS: tuple[str, ...] = (
@@ -59,6 +70,16 @@ TRANSACTION_REQUIRED_COLUMNS: tuple[str, ...] = (
     "area_unit",
     "road_width_m",
     "price_npr",
+    "price_type",
+    "source_code",
+)
+
+#: Allowed ``price_type`` values. Price types are never mixed unlabelled.
+PRICE_TYPES: tuple[str, ...] = (
+    "recorded_sale",
+    "asking",
+    "valuation",
+    "recalled",
 )
 
 #: Optional columns in ``transactions.csv`` (Phase 3 regressors, validated if
@@ -69,12 +90,17 @@ TRANSACTION_OPTIONAL_COLUMNS: tuple[str, ...] = (
     "dist_river_m",
 )
 
-#: Required columns in ``assessed_rates.csv``.
+#: Required columns in ``assessed_rates.csv``. Rates are time-varying:
+#: one row per (plot_id, rate_year).
 ASSESSED_RATE_REQUIRED_COLUMNS: tuple[str, ...] = (
     "plot_id",
     "assessed_rate",
     "rate_unit",
+    "rate_year",
 )
+
+#: Required columns in ``price_index.csv`` (inflation adjustment series).
+PRICE_INDEX_REQUIRED_COLUMNS: tuple[str, ...] = ("year", "index", "source")
 
 _TRUE_VALUES = {"true", "yes", "y", "1"}
 _FALSE_VALUES = {"false", "no", "n", "0"}
@@ -129,6 +155,55 @@ class Readiness:
     first_sale_year: int | None
     last_sale_year: int | None
     optional_fields_present: dict[str, bool] = field(default_factory=dict)
+    price_index_years: int = 0
+    first_price_index_year: int | None = None
+    last_price_index_year: int | None = None
+
+
+@dataclass(frozen=True)
+class StudyConfig:
+    """Project-level dates from ``config/khusibu_study.json``."""
+
+    pooling_start_year: int
+    pooling_end_year: int
+    sources: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()
+
+
+def default_study_config_path() -> Path:
+    """Default study config: ``<repo>/config/khusibu_study.json``."""
+    return Path(__file__).resolve().parents[2] / "config" / "khusibu_study.json"
+
+
+def load_study_config(path: str | Path | None = None) -> StudyConfig:
+    """Read pooling start/end years with their recorded sources."""
+    target = Path(path) if path is not None else default_study_config_path()
+    try:
+        data = json.loads(target.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise KhusibuInputError([f"study config {target} cannot be read ({exc})"]) from exc
+    if not isinstance(data, dict):
+        raise KhusibuInputError([f"study config {target} must be a JSON object"])
+    problems: list[str] = []
+    years: dict[str, int] = {}
+    for key in ("pooling_start_year", "pooling_end_year"):
+        value = data.get(key)
+        if isinstance(value, bool) or not isinstance(value, int):
+            problems.append(f"study config: {key} must be an integer year (got {value!r})")
+        else:
+            years[key] = value
+    if problems:
+        raise KhusibuInputError(problems)
+    if years["pooling_end_year"] < years["pooling_start_year"]:
+        raise KhusibuInputError(
+            ["study config: pooling_end_year is before pooling_start_year"]
+        )
+    return StudyConfig(
+        pooling_start_year=years["pooling_start_year"],
+        pooling_end_year=years["pooling_end_year"],
+        sources=tuple(str(s) for s in data.get("sources", [])),
+        notes=tuple(str(s) for s in data.get("notes", [])),
+    )
 
 
 @dataclass
@@ -142,6 +217,7 @@ class KhusibuDataset:
     roads: list[dict[str, Any]]
     amenities: list[dict[str, Any]]
     readiness: Readiness
+    price_index: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def summary(self) -> str:
         ready = self.readiness
@@ -164,6 +240,10 @@ class KhusibuDataset:
                     f"sale years {years}"
                 ),
                 f"  assessed rates: {ready.assessed_rates} plot(s)",
+                (
+                    f"  price index: {ready.price_index_years} year(s) "
+                    f"({ready.first_price_index_year}-{ready.last_price_index_year})"
+                ),
                 f"  roads: {ready.roads} feature(s); amenities: {ready.amenities} feature(s)",
                 f"  Phase 3 optional regressors: {optional}",
             ]
@@ -212,6 +292,19 @@ def _parse_positive(value: Any, label: str) -> tuple[float | None, str | None]:
             f"{label} must be greater than zero (got {number:g}; {kind} values are not allowed)",
         )
     return number, None
+
+
+def _parse_year(value: Any, label: str) -> tuple[int | None, str | None]:
+    """Parse a four-digit year; ranges beyond 1900-2100 are rejected."""
+    text = "" if value is None else str(value).strip()
+    if not text:
+        return None, f"{label} is empty"
+    if len(text) != 4 or not text.isdigit():
+        return None, f"{label} {value!r} is not a four-digit year"
+    year = int(text)
+    if not 1900 <= year <= 2100:
+        return None, f"{label} {year} is outside the allowed range 1900-2100"
+    return year, None
 
 
 def _read_csv(
@@ -332,6 +425,16 @@ def _load_transactions(
         if price_error:
             problems.append(f"{prefix}: {price_error}")
 
+        price_type = _text(raw.get("price_type")).lower()
+        if price_type not in PRICE_TYPES:
+            problems.append(
+                f"{prefix}: price_type {raw.get('price_type')!r} is not allowed "
+                f"(use one of: {', '.join(PRICE_TYPES)})"
+            )
+        source_code = _text(raw.get("source_code"))
+        if not source_code:
+            problems.append(f"{prefix}: source_code is empty")
+
         corner: bool | None = None
         if "corner" in header:
             corner = _parse_bool(raw.get("corner"))
@@ -374,6 +477,8 @@ def _load_transactions(
             "price_npr": price_npr,
             "price_per_m2": price_npr / area_m2,
             "road_width_m": road_width_m,
+            "price_type": price_type,
+            "source_code": source_code,
         }
         if "corner" in header:
             record["corner"] = corner
@@ -409,7 +514,7 @@ def _load_assessed_rates(
         return None
 
     extra_columns = [col for col in header if col not in ASSESSED_RATE_REQUIRED_COLUMNS]
-    seen: dict[str, int] = {}
+    seen: dict[tuple[str, int], int] = {}
     records: list[dict[str, Any]] = []
     for line_no, raw in rows:
         prefix = f"{path.name} row {line_no}"
@@ -427,22 +532,28 @@ def _load_assessed_rates(
         except UnitError as exc:
             problems.append(f"{prefix}: {exc}")
 
+        rate_year, year_error = _parse_year(raw.get("rate_year"), "rate_year")
+        if year_error:
+            problems.append(f"{prefix}: {year_error}")
+
         if len(problems) != before:
             continue
 
-        assert plot_id and assessed_rate is not None
-        if plot_id in seen:
+        assert plot_id and assessed_rate is not None and rate_year is not None
+        key = (plot_id, rate_year)
+        if key in seen:
             problems.append(
-                f"{prefix}: duplicate assessed rate for plot {plot_id!r} "
-                f"(first seen at row {seen[plot_id]})"
+                f"{prefix}: duplicate assessed rate for plot {plot_id!r} in {rate_year} "
+                f"(first seen at row {seen[key]})"
             )
             continue
-        seen[plot_id] = line_no
+        seen[key] = line_no
 
         record: dict[str, Any] = {
             "plot_id": plot_id,
             "assessed_rate": float(_text(raw.get("assessed_rate")).replace(",", "")),
             "rate_unit": normalize_unit(_text(raw.get("rate_unit"))),
+            "rate_year": rate_year,
             "assessed_rate_npr_per_m2": assessed_rate,
         }
         for col in extra_columns:
@@ -452,6 +563,68 @@ def _load_assessed_rates(
     if not records:
         return None
     return pd.DataFrame.from_records(records)
+
+
+def _load_price_index(
+    path: Path, problems: list[str]
+) -> pd.DataFrame | None:
+    """Load the annual price index used for inflation adjustment."""
+    header, rows = _read_csv(path, problems)
+    if header is None:
+        return None
+    missing = [col for col in PRICE_INDEX_REQUIRED_COLUMNS if col not in header]
+    if missing:
+        problems.append(
+            f"{path.name}: missing required column(s): {', '.join(missing)} "
+            f"(required: {', '.join(PRICE_INDEX_REQUIRED_COLUMNS)})"
+        )
+        return None
+    if not rows:
+        problems.append(
+            f"{path.name}: has no price-index rows (a header alone is a template, not data)"
+        )
+        return None
+
+    extra_columns = [
+        col for col in header if col not in PRICE_INDEX_REQUIRED_COLUMNS
+    ]
+    seen: dict[int, int] = {}
+    records: list[dict[str, Any]] = []
+    for line_no, raw in rows:
+        prefix = f"{path.name} row {line_no}"
+        before = len(problems)
+        year, year_error = _parse_year(raw.get("year"), "year")
+        if year_error:
+            problems.append(f"{prefix}: {year_error}")
+        index_value, index_error = _parse_positive(raw.get("index"), "index")
+        if index_error:
+            problems.append(f"{prefix}: {index_error}")
+        source = _text(raw.get("source"))
+        if not source:
+            problems.append(f"{prefix}: source is empty")
+        if len(problems) != before:
+            continue
+        assert year is not None and index_value is not None
+        if year in seen:
+            problems.append(
+                f"{prefix}: duplicate year {year} in {path.name} "
+                f"(first seen at row {seen[year]})"
+            )
+            continue
+        seen[year] = line_no
+        record: dict[str, Any] = {
+            "year": year,
+            "index": index_value,
+            "source": source,
+        }
+        for col in extra_columns:
+            record[col] = raw.get(col, "")
+        records.append(record)
+
+    if not records:
+        return None
+    frame = pd.DataFrame.from_records(records)
+    return frame.sort_values("year", ignore_index=True)
 
 
 def _load_feature_collection(
@@ -604,6 +777,33 @@ def _load_plots(
             problems.append(
                 f"{prefix}: property khusibu must be yes/no (got {properties.get('khusibu')!r})"
             )
+        area_group_raw = properties.get("area_group")
+        area_group = (
+            ""
+            if area_group_raw is None
+            else str(area_group_raw).strip().lower()
+        )
+        if not area_group:
+            problems.append(f"{prefix}: required property area_group is missing or empty")
+        elif area_group not in AREA_GROUPS:
+            problems.append(
+                f"{prefix}: property area_group {area_group_raw!r} is not allowed "
+                f"(use one of: {', '.join(AREA_GROUPS)})"
+            )
+        block_value = properties.get("block_id")
+        block_id = "" if block_value is None else str(block_value).strip()
+        if not block_id:
+            problems.append(f"{prefix}: required property block_id is missing or empty")
+        if (
+            khusibu is not None
+            and area_group in AREA_GROUPS
+            and (area_group == "khusibu") != khusibu
+        ):
+            problems.append(
+                f"{prefix}: property area_group {area_group!r} is inconsistent with "
+                f"khusibu={properties.get('khusibu')!r} (khusibu=yes plots must use "
+                "area_group 'khusibu'; all other plots must not)"
+            )
         if len(problems) != before:
             continue
         assert plot_id and khusibu is not None
@@ -715,6 +915,7 @@ def load_inputs(data_dir: str | Path) -> KhusibuDataset:
     plots = _load_plots(paths["plots"], problems)
     transactions = _load_transactions(paths["transactions"], problems)
     assessed_rates = _load_assessed_rates(paths["assessed_rates"], problems)
+    price_index = _load_price_index(paths["price_index"], problems)
     roads = _load_layer(paths["roads"], problems, _ROAD_GEOMETRY_TYPES, "road")
     amenities = _load_layer(
         paths["amenities"], problems, _AMENITY_GEOMETRY_TYPES, "amenity"
@@ -726,6 +927,7 @@ def load_inputs(data_dir: str | Path) -> KhusibuDataset:
     assert plots is not None
     assert transactions is not None
     assert assessed_rates is not None
+    assert price_index is not None
     assert roads is not None
     assert amenities is not None
 
@@ -755,6 +957,13 @@ def load_inputs(data_dir: str | Path) -> KhusibuDataset:
             else None
         ),
         optional_fields_present=optional_fields_present,
+        price_index_years=int(len(price_index)),
+        first_price_index_year=(
+            int(price_index["year"].min()) if len(price_index) else None
+        ),
+        last_price_index_year=(
+            int(price_index["year"].max()) if len(price_index) else None
+        ),
     )
     return KhusibuDataset(
         source_dir=source,
@@ -764,6 +973,7 @@ def load_inputs(data_dir: str | Path) -> KhusibuDataset:
         roads=roads,
         amenities=amenities,
         readiness=readiness,
+        price_index=price_index,
     )
 
 

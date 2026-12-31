@@ -58,15 +58,20 @@ TRANSACTION_HEADER = list(TRANSACTION_REQUIRED_COLUMNS) + list(
     TRANSACTION_OPTIONAL_COLUMNS
 )
 TRANSACTION_ROWS = [
-    ["SYN-01", "2024-03-15", "0.5", "ropani", "4.0", "6000000", "no", "1200", "450"],
-    ["SYN-02", "2024-06-01", "2.5", "aana", "6.0", "4500000", "yes", "900", "300"],
-    ["SYN-03", "2025-01-20", "100", "m2", "3.5", "8500000", "no", "1500", "700"],
+    ["SYN-01", "2024-03-15", "0.5", "ropani", "4.0", "6000000", "recorded_sale", "malpot", "no", "1200", "450"],
+    ["SYN-02", "2024-06-01", "2.5", "aana", "6.0", "4500000", "asking", "broker_interview", "yes", "900", "300"],
+    ["SYN-03", "2025-01-20", "100", "m2", "3.5", "8500000", "recorded_sale", "malpot", "no", "1500", "700"],
 ]
 ASSESSED_HEADER = list(ASSESSED_RATE_REQUIRED_COLUMNS)
 ASSESSED_ROWS = [
-    ["SYN-01", "3000000", "aana"],
-    ["SYN-02", "800000", "ropani"],
-    ["SYN-03", "45000", "m2"],
+    ["SYN-01", "3000000", "aana", "2024"],
+    ["SYN-02", "800000", "ropani", "2024"],
+    ["SYN-03", "45000", "m2", "2024"],
+]
+PRICE_INDEX_HEADER = ["year", "index", "source"]
+PRICE_INDEX_ROWS = [
+    ["2024", "100.0", "SYNTHETIC"],
+    ["2025", "105.0", "SYNTHETIC"],
 ]
 
 
@@ -81,10 +86,21 @@ def _write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def _plot_feature(plot_id: str, khusibu: str, ring: list[list[float]]) -> dict:
+def _plot_feature(
+    plot_id: str,
+    khusibu: str,
+    ring: list[list[float]],
+    area_group: str = "khusibu",
+    block_id: str = "SYN-B1",
+) -> dict:
     return {
         "type": "Feature",
-        "properties": {"plot_id": plot_id, "khusibu": khusibu},
+        "properties": {
+            "plot_id": plot_id,
+            "khusibu": khusibu,
+            "area_group": area_group,
+            "block_id": block_id,
+        },
         "geometry": {"type": "Polygon", "coordinates": [ring]},
     }
 
@@ -95,7 +111,7 @@ def _plots_fc() -> dict:
         "features": [
             _plot_feature("SYN-01", "yes", RING_A),
             _plot_feature("SYN-02", "yes", RING_B),
-            _plot_feature("SYN-03", "no", RING_C),
+            _plot_feature("SYN-03", "no", RING_C, area_group="non_pooled", block_id="SYN-B2"),
         ],
     }
 
@@ -135,6 +151,7 @@ def _write_fixture(root: Path) -> Path:
     data_dir.mkdir(parents=True, exist_ok=True)
     _write_csv(data_dir / "transactions.csv", TRANSACTION_HEADER, TRANSACTION_ROWS)
     _write_csv(data_dir / "assessed_rates.csv", ASSESSED_HEADER, ASSESSED_ROWS)
+    _write_csv(data_dir / "price_index.csv", PRICE_INDEX_HEADER, PRICE_INDEX_ROWS)
     _write_json(data_dir / "plots.geojson", _plots_fc())
     _write_json(data_dir / "roads.geojson", _roads_fc())
     _write_json(data_dir / "amenities.geojson", _amenities_fc())
@@ -240,6 +257,8 @@ def test_optional_regressor_columns_can_be_left_out(tmp_path):
         "price_npr",
         "price_per_m2",
         "road_width_m",
+        "price_type",
+        "source_code",
     ]
     assert dataset.readiness.optional_fields_present == {
         "corner": False,
@@ -352,7 +371,7 @@ def test_wrong_cell_count_and_duplicate_header_columns(tmp_path):
         lambda rows: rows[1].append("extra-cell"),
     )
     error = _error(data_dir)
-    assert "transactions.csv row 2: has 10 cell(s), expected 9" in str(error)
+    assert "transactions.csv row 2: has 12 cell(s), expected 11" in str(error)
 
     data_dir = _write_fixture(tmp_path)
     _edit_csv(
@@ -436,8 +455,8 @@ def test_bad_corner_and_distance_values_are_rejected(tmp_path):
     data_dir = _write_fixture(tmp_path)
 
     def bad_optional(rows):
-        rows[1][6] = "maybe"
-        rows[2][7] = "0"
+        rows[1][8] = "maybe"
+        rows[2][9] = "0"
 
     _edit_csv(data_dir / "transactions.csv", bad_optional)
     error = _error(data_dir)

@@ -9,6 +9,8 @@
       "properties": {
         "plot_id": "SYN-KH-001",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -45,6 +47,8 @@
       "properties": {
         "plot_id": "SYN-KH-002",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -81,6 +85,8 @@
       "properties": {
         "plot_id": "SYN-KH-003",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -117,6 +123,8 @@
       "properties": {
         "plot_id": "SYN-KH-004",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -153,6 +161,8 @@
       "properties": {
         "plot_id": "SYN-KH-005",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -189,6 +199,8 @@
       "properties": {
         "plot_id": "SYN-KH-006",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -225,6 +237,8 @@
       "properties": {
         "plot_id": "SYN-KH-007",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -261,6 +275,8 @@
       "properties": {
         "plot_id": "SYN-KH-008",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -297,6 +313,8 @@
       "properties": {
         "plot_id": "SYN-KH-009",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -333,6 +351,8 @@
       "properties": {
         "plot_id": "SYN-KH-010",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -369,6 +389,8 @@
       "properties": {
         "plot_id": "SYN-KH-011",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -405,6 +427,8 @@
       "properties": {
         "plot_id": "SYN-KH-012",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -441,6 +465,8 @@
       "properties": {
         "plot_id": "SYN-KH-013",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -477,6 +503,8 @@
       "properties": {
         "plot_id": "SYN-KH-014",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -513,6 +541,8 @@
       "properties": {
         "plot_id": "SYN-KH-015",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -549,6 +579,8 @@
       "properties": {
         "plot_id": "SYN-KH-016",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -585,6 +617,8 @@
       "properties": {
         "plot_id": "SYN-KH-017",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -621,6 +655,8 @@
       "properties": {
         "plot_id": "SYN-KH-018",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -657,6 +693,8 @@
       "properties": {
         "plot_id": "SYN-KH-019",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -693,6 +731,8 @@
       "properties": {
         "plot_id": "SYN-KH-020",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -729,6 +769,8 @@
       "properties": {
         "plot_id": "SYN-KH-021",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -765,6 +807,8 @@
       "properties": {
         "plot_id": "SYN-KH-022",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -801,6 +845,8 @@
       "properties": {
         "plot_id": "SYN-KH-023",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -837,6 +883,8 @@
       "properties": {
         "plot_id": "SYN-KH-024",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -873,6 +921,8 @@
       "properties": {
         "plot_id": "SYN-KH-025",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -909,6 +959,8 @@
       "properties": {
         "plot_id": "SYN-KH-026",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -945,6 +997,8 @@
       "properties": {
         "plot_id": "SYN-KH-027",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -981,6 +1035,8 @@
       "properties": {
         "plot_id": "SYN-KH-028",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1017,6 +1073,8 @@
       "properties": {
         "plot_id": "SYN-KH-029",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1053,6 +1111,8 @@
       "properties": {
         "plot_id": "SYN-KH-030",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1089,6 +1149,8 @@
       "properties": {
         "plot_id": "SYN-KH-031",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1125,6 +1187,8 @@
       "properties": {
         "plot_id": "SYN-KH-032",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1161,6 +1225,8 @@
       "properties": {
         "plot_id": "SYN-KH-033",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1197,6 +1263,8 @@
       "properties": {
         "plot_id": "SYN-KH-034",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1233,6 +1301,8 @@
       "properties": {
         "plot_id": "SYN-KH-035",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1269,6 +1339,8 @@
       "properties": {
         "plot_id": "SYN-KH-036",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1305,6 +1377,8 @@
       "properties": {
         "plot_id": "SYN-KH-037",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1341,6 +1415,8 @@
       "properties": {
         "plot_id": "SYN-KH-038",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1377,6 +1453,8 @@
       "properties": {
         "plot_id": "SYN-KH-039",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1413,6 +1491,8 @@
       "properties": {
         "plot_id": "SYN-KH-040",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1449,6 +1529,8 @@
       "properties": {
         "plot_id": "SYN-KH-041",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1485,6 +1567,8 @@
       "properties": {
         "plot_id": "SYN-KH-042",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1521,6 +1605,8 @@
       "properties": {
         "plot_id": "SYN-KH-043",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1557,6 +1643,8 @@
       "properties": {
         "plot_id": "SYN-KH-044",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1593,6 +1681,8 @@
       "properties": {
         "plot_id": "SYN-KH-045",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1629,6 +1719,8 @@
       "properties": {
         "plot_id": "SYN-KH-046",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1665,6 +1757,8 @@
       "properties": {
         "plot_id": "SYN-KH-047",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1701,6 +1795,8 @@
       "properties": {
         "plot_id": "SYN-KH-048",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1737,6 +1833,8 @@
       "properties": {
         "plot_id": "SYN-KH-049",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1773,6 +1871,8 @@
       "properties": {
         "plot_id": "SYN-KH-050",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1809,6 +1909,8 @@
       "properties": {
         "plot_id": "SYN-KH-051",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1845,6 +1947,8 @@
       "properties": {
         "plot_id": "SYN-KH-052",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1881,6 +1985,8 @@
       "properties": {
         "plot_id": "SYN-KH-053",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1917,6 +2023,8 @@
       "properties": {
         "plot_id": "SYN-KH-054",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1953,6 +2061,8 @@
       "properties": {
         "plot_id": "SYN-KH-055",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -1989,6 +2099,8 @@
       "properties": {
         "plot_id": "SYN-KH-056",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2025,6 +2137,8 @@
       "properties": {
         "plot_id": "SYN-KH-057",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2061,6 +2175,8 @@
       "properties": {
         "plot_id": "SYN-KH-058",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2097,6 +2213,8 @@
       "properties": {
         "plot_id": "SYN-KH-059",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2133,6 +2251,8 @@
       "properties": {
         "plot_id": "SYN-KH-060",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2169,6 +2289,8 @@
       "properties": {
         "plot_id": "SYN-KH-061",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2205,6 +2327,8 @@
       "properties": {
         "plot_id": "SYN-KH-062",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2241,6 +2365,8 @@
       "properties": {
         "plot_id": "SYN-KH-063",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2277,6 +2403,8 @@
       "properties": {
         "plot_id": "SYN-KH-064",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2313,6 +2441,8 @@
       "properties": {
         "plot_id": "SYN-KH-065",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2349,6 +2479,8 @@
       "properties": {
         "plot_id": "SYN-KH-066",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2385,6 +2517,8 @@
       "properties": {
         "plot_id": "SYN-KH-067",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2421,6 +2555,8 @@
       "properties": {
         "plot_id": "SYN-KH-068",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B00",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2457,6 +2593,8 @@
       "properties": {
         "plot_id": "SYN-KH-069",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2493,6 +2631,8 @@
       "properties": {
         "plot_id": "SYN-KH-070",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2529,6 +2669,8 @@
       "properties": {
         "plot_id": "SYN-KH-071",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2565,6 +2707,8 @@
       "properties": {
         "plot_id": "SYN-KH-072",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B01",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2601,6 +2745,8 @@
       "properties": {
         "plot_id": "SYN-KH-073",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2637,6 +2783,8 @@
       "properties": {
         "plot_id": "SYN-KH-074",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2673,6 +2821,8 @@
       "properties": {
         "plot_id": "SYN-KH-075",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2709,6 +2859,8 @@
       "properties": {
         "plot_id": "SYN-KH-076",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2745,6 +2897,8 @@
       "properties": {
         "plot_id": "SYN-KH-077",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2781,6 +2935,8 @@
       "properties": {
         "plot_id": "SYN-KH-078",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2817,6 +2973,8 @@
       "properties": {
         "plot_id": "SYN-KH-079",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2853,6 +3011,8 @@
       "properties": {
         "plot_id": "SYN-KH-080",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2889,6 +3049,8 @@
       "properties": {
         "plot_id": "SYN-KH-081",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2925,6 +3087,8 @@
       "properties": {
         "plot_id": "SYN-KH-082",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2961,6 +3125,8 @@
       "properties": {
         "plot_id": "SYN-KH-083",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -2997,6 +3163,8 @@
       "properties": {
         "plot_id": "SYN-KH-084",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3033,6 +3201,8 @@
       "properties": {
         "plot_id": "SYN-KH-085",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3069,6 +3239,8 @@
       "properties": {
         "plot_id": "SYN-KH-086",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3105,6 +3277,8 @@
       "properties": {
         "plot_id": "SYN-KH-087",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3141,6 +3315,8 @@
       "properties": {
         "plot_id": "SYN-KH-088",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3177,6 +3353,8 @@
       "properties": {
         "plot_id": "SYN-KH-089",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3213,6 +3391,8 @@
       "properties": {
         "plot_id": "SYN-KH-090",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3249,6 +3429,8 @@
       "properties": {
         "plot_id": "SYN-KH-091",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3285,6 +3467,8 @@
       "properties": {
         "plot_id": "SYN-KH-092",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3321,6 +3505,8 @@
       "properties": {
         "plot_id": "SYN-KH-093",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3357,6 +3543,8 @@
       "properties": {
         "plot_id": "SYN-KH-094",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3393,6 +3581,8 @@
       "properties": {
         "plot_id": "SYN-KH-095",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3429,6 +3619,8 @@
       "properties": {
         "plot_id": "SYN-KH-096",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3465,6 +3657,8 @@
       "properties": {
         "plot_id": "SYN-KH-097",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3501,6 +3695,8 @@
       "properties": {
         "plot_id": "SYN-KH-098",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3537,6 +3733,8 @@
       "properties": {
         "plot_id": "SYN-KH-099",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3573,6 +3771,8 @@
       "properties": {
         "plot_id": "SYN-KH-100",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3609,6 +3809,8 @@
       "properties": {
         "plot_id": "SYN-KH-101",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3645,6 +3847,8 @@
       "properties": {
         "plot_id": "SYN-KH-102",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3681,6 +3885,8 @@
       "properties": {
         "plot_id": "SYN-KH-103",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3717,6 +3923,8 @@
       "properties": {
         "plot_id": "SYN-KH-104",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3753,6 +3961,8 @@
       "properties": {
         "plot_id": "SYN-KH-105",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3789,6 +3999,8 @@
       "properties": {
         "plot_id": "SYN-KH-106",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3825,6 +4037,8 @@
       "properties": {
         "plot_id": "SYN-KH-107",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3861,6 +4075,8 @@
       "properties": {
         "plot_id": "SYN-KH-108",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3897,6 +4113,8 @@
       "properties": {
         "plot_id": "SYN-KH-109",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3933,6 +4151,8 @@
       "properties": {
         "plot_id": "SYN-KH-110",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -3969,6 +4189,8 @@
       "properties": {
         "plot_id": "SYN-KH-111",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4005,6 +4227,8 @@
       "properties": {
         "plot_id": "SYN-KH-112",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4041,6 +4265,8 @@
       "properties": {
         "plot_id": "SYN-KH-113",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4077,6 +4303,8 @@
       "properties": {
         "plot_id": "SYN-KH-114",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4113,6 +4341,8 @@
       "properties": {
         "plot_id": "SYN-KH-115",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4149,6 +4379,8 @@
       "properties": {
         "plot_id": "SYN-KH-116",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4185,6 +4417,8 @@
       "properties": {
         "plot_id": "SYN-KH-117",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4221,6 +4455,8 @@
       "properties": {
         "plot_id": "SYN-KH-118",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4257,6 +4493,8 @@
       "properties": {
         "plot_id": "SYN-KH-119",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4293,6 +4531,8 @@
       "properties": {
         "plot_id": "SYN-KH-120",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4329,6 +4569,8 @@
       "properties": {
         "plot_id": "SYN-KH-121",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4365,6 +4607,8 @@
       "properties": {
         "plot_id": "SYN-KH-122",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4401,6 +4645,8 @@
       "properties": {
         "plot_id": "SYN-KH-123",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4437,6 +4683,8 @@
       "properties": {
         "plot_id": "SYN-KH-124",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4473,6 +4721,8 @@
       "properties": {
         "plot_id": "SYN-KH-125",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4509,6 +4759,8 @@
       "properties": {
         "plot_id": "SYN-KH-126",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4545,6 +4797,8 @@
       "properties": {
         "plot_id": "SYN-KH-127",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4581,6 +4835,8 @@
       "properties": {
         "plot_id": "SYN-KH-128",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4617,6 +4873,8 @@
       "properties": {
         "plot_id": "SYN-KH-129",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4653,6 +4911,8 @@
       "properties": {
         "plot_id": "SYN-KH-130",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4689,6 +4949,8 @@
       "properties": {
         "plot_id": "SYN-KH-131",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4725,6 +4987,8 @@
       "properties": {
         "plot_id": "SYN-KH-132",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B10",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4761,6 +5025,8 @@
       "properties": {
         "plot_id": "SYN-KH-133",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4797,6 +5063,8 @@
       "properties": {
         "plot_id": "SYN-KH-134",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4833,6 +5101,8 @@
       "properties": {
         "plot_id": "SYN-KH-135",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4869,6 +5139,8 @@
       "properties": {
         "plot_id": "SYN-KH-136",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B11",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4905,6 +5177,8 @@
       "properties": {
         "plot_id": "SYN-KH-137",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4941,6 +5215,8 @@
       "properties": {
         "plot_id": "SYN-KH-138",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -4977,6 +5253,8 @@
       "properties": {
         "plot_id": "SYN-KH-139",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5013,6 +5291,8 @@
       "properties": {
         "plot_id": "SYN-KH-140",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5049,6 +5329,8 @@
       "properties": {
         "plot_id": "SYN-KH-141",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5085,6 +5367,8 @@
       "properties": {
         "plot_id": "SYN-KH-142",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5121,6 +5405,8 @@
       "properties": {
         "plot_id": "SYN-KH-143",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5157,6 +5443,8 @@
       "properties": {
         "plot_id": "SYN-KH-144",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5193,6 +5481,8 @@
       "properties": {
         "plot_id": "SYN-KH-145",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5229,6 +5519,8 @@
       "properties": {
         "plot_id": "SYN-KH-146",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5265,6 +5557,8 @@
       "properties": {
         "plot_id": "SYN-KH-147",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5301,6 +5595,8 @@
       "properties": {
         "plot_id": "SYN-KH-148",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5337,6 +5633,8 @@
       "properties": {
         "plot_id": "SYN-KH-149",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5373,6 +5671,8 @@
       "properties": {
         "plot_id": "SYN-KH-150",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5409,6 +5709,8 @@
       "properties": {
         "plot_id": "SYN-KH-151",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5445,6 +5747,8 @@
       "properties": {
         "plot_id": "SYN-KH-152",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5481,6 +5785,8 @@
       "properties": {
         "plot_id": "SYN-KH-153",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5517,6 +5823,8 @@
       "properties": {
         "plot_id": "SYN-KH-154",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5553,6 +5861,8 @@
       "properties": {
         "plot_id": "SYN-KH-155",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5589,6 +5899,8 @@
       "properties": {
         "plot_id": "SYN-KH-156",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5625,6 +5937,8 @@
       "properties": {
         "plot_id": "SYN-KH-157",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5661,6 +5975,8 @@
       "properties": {
         "plot_id": "SYN-KH-158",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5697,6 +6013,8 @@
       "properties": {
         "plot_id": "SYN-KH-159",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5733,6 +6051,8 @@
       "properties": {
         "plot_id": "SYN-KH-160",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5769,6 +6089,8 @@
       "properties": {
         "plot_id": "SYN-KH-161",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5805,6 +6127,8 @@
       "properties": {
         "plot_id": "SYN-KH-162",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5841,6 +6165,8 @@
       "properties": {
         "plot_id": "SYN-KH-163",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5877,6 +6203,8 @@
       "properties": {
         "plot_id": "SYN-KH-164",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5913,6 +6241,8 @@
       "properties": {
         "plot_id": "SYN-KH-165",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5949,6 +6279,8 @@
       "properties": {
         "plot_id": "SYN-KH-166",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -5985,6 +6317,8 @@
       "properties": {
         "plot_id": "SYN-KH-167",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6021,6 +6355,8 @@
       "properties": {
         "plot_id": "SYN-KH-168",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6057,6 +6393,8 @@
       "properties": {
         "plot_id": "SYN-KH-169",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6093,6 +6431,8 @@
       "properties": {
         "plot_id": "SYN-KH-170",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6129,6 +6469,8 @@
       "properties": {
         "plot_id": "SYN-KH-171",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6165,6 +6507,8 @@
       "properties": {
         "plot_id": "SYN-KH-172",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6201,6 +6545,8 @@
       "properties": {
         "plot_id": "SYN-KH-173",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6237,6 +6583,8 @@
       "properties": {
         "plot_id": "SYN-KH-174",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6273,6 +6621,8 @@
       "properties": {
         "plot_id": "SYN-KH-175",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6309,6 +6659,8 @@
       "properties": {
         "plot_id": "SYN-KH-176",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6345,6 +6697,8 @@
       "properties": {
         "plot_id": "SYN-KH-177",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6381,6 +6735,8 @@
       "properties": {
         "plot_id": "SYN-KH-178",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6417,6 +6773,8 @@
       "properties": {
         "plot_id": "SYN-KH-179",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6453,6 +6811,8 @@
       "properties": {
         "plot_id": "SYN-KH-180",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6489,6 +6849,8 @@
       "properties": {
         "plot_id": "SYN-KH-181",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6525,6 +6887,8 @@
       "properties": {
         "plot_id": "SYN-KH-182",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6561,6 +6925,8 @@
       "properties": {
         "plot_id": "SYN-KH-183",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6597,6 +6963,8 @@
       "properties": {
         "plot_id": "SYN-KH-184",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6633,6 +7001,8 @@
       "properties": {
         "plot_id": "SYN-KH-185",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6669,6 +7039,8 @@
       "properties": {
         "plot_id": "SYN-KH-186",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6705,6 +7077,8 @@
       "properties": {
         "plot_id": "SYN-KH-187",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6741,6 +7115,8 @@
       "properties": {
         "plot_id": "SYN-KH-188",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6777,6 +7153,8 @@
       "properties": {
         "plot_id": "SYN-KH-189",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6813,6 +7191,8 @@
       "properties": {
         "plot_id": "SYN-KH-190",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6849,6 +7229,8 @@
       "properties": {
         "plot_id": "SYN-KH-191",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6885,6 +7267,8 @@
       "properties": {
         "plot_id": "SYN-KH-192",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6921,6 +7305,8 @@
       "properties": {
         "plot_id": "SYN-KH-193",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6957,6 +7343,8 @@
       "properties": {
         "plot_id": "SYN-KH-194",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -6993,6 +7381,8 @@
       "properties": {
         "plot_id": "SYN-KH-195",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -7029,6 +7419,8 @@
       "properties": {
         "plot_id": "SYN-KH-196",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B20",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -7065,6 +7457,8 @@
       "properties": {
         "plot_id": "SYN-KH-197",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -7101,6 +7495,8 @@
       "properties": {
         "plot_id": "SYN-KH-198",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -7137,6 +7533,8 @@
       "properties": {
         "plot_id": "SYN-KH-199",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
@@ -7173,6 +7571,8 @@
       "properties": {
         "plot_id": "SYN-KH-200",
         "khusibu": "yes",
+        "area_group": "khusibu",
+        "block_id": "SYN-B21",
         "synthetic": true,
         "source": "SYNTHETIC"
       },
