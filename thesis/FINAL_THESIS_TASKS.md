@@ -1,0 +1,3 @@
+# Final thesis (after data and model runs)
+Chapters: introduction; literature review; study area; methodology; price change (question 1); price factors (question 2); scenarios (question 3); discussion and planning recommendations; conclusion and limitations; references; appendices (instruments, ODD, code link).
+Rules: convert proposal future tense to past only for work actually done. Every number traces to a saved output file. Report weak and unfavourable results. The student writes the interpretation and recommendations, checks every citation and follows the department's rule on AI help and format. Then prepare defence slides from the finished thesis.

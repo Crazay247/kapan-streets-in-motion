@@ -9,3 +9,7 @@
 - Synthetic market — next: review sensitivity to the assumed budget, bargaining and distance parameters. Calibrate only when authorized real inputs and reference definitions are available.
 
 - Competition — EXPERIMENTAL: kept off by default and excluded from web exports. Losing buyers cannot retry within the same round, sharply reducing sales. Do not use the competition results for the park effect. Historical exports are in outputs/khusibu_experimental/.
+
+- Agent pack installed — done: copied `AGENTS.md`, `opencode/` (TASKS.md), `thesis/` (PROPOSAL_TASKS.md, FINAL_THESIS_TASKS.md) and `fieldwork/` from `khusibu_complete_pack.zip` into the repo root on `khusibu-study`. No code or website files changed by this step.
+- Thesis proposal draft — done (outside repo): `Agentic Simulation Thessis Proposal - Khusibu editing copy.docx` Sections 1-11 rewritten for Khusibu from Faust et al. (2020) and Karmacharya (2020), with cover title fixed, Tables 1-4 (incl. Gantt), and 11 APA references. Open placeholders: two real plots for Section 1, 1999 KMC report (boundary/area/dates conflict in sources), legal text for government valuation, ward numbers, comparison area, NRB index source, and unread references marked [UNVERIFIED]. Kapan backup untouched.
+- Code track — next: Phase A tasks in `opencode/TASKS.md` (A1 data schema first) start only when the author says "code".
