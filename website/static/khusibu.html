@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Khusibu land value study — Urban modelling studies</title>
+<meta name="description" content="SYNTHETIC demonstration results for land prices and sales in Khusibu's land-pooled neighbourhood, Kathmandu: price-gap analysis, hedonic regression, and buyer–seller–broker market scenarios. No real Khusibu records have been loaded yet.">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f3efe6">
+<link rel="stylesheet" href="/static/css/home.css?v=kh1">
+<link rel="stylesheet" href="/static/css/khusibu.css?v=kh1">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="siteHead">
+  <div class="wrap headIn">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span>Urban modelling studies</span></a>
+    <nav class="headNav" aria-label="Site">
+      <a href="/khusibu" aria-current="page">Khusibu study</a>
+      <a href="/docs">Documentation</a>
+      <a href="/credits">Credits &amp; methods</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <article class="doc">
+      <h1>Khusibu: land values in a land-pooled neighbourhood</h1>
+      <p class="intro">How have government and market land prices changed since land pooling? What makes one plot worth more than another? And how might prices change if roads, services, open space or other benefits change? This page presents the study&rsquo;s current demonstration results for Khusibu, inside the Nayabazar land pooling area in north-west Kathmandu.</p>
+
+      <div class="syntheticWarning" role="note">
+        <strong>SYNTHETIC demonstration — read this first</strong>
+        <p>Every number, map and chart on this page comes from an invented, seeded 200-plot synthetic dataset (<code>data/khusibu/synthetic/</code>). No real Malpot transactions, assessed rates or plot records for Khusibu have been loaded into this repository yet, so nothing here is a finding about Khusibu. The page exists to show the method working end to end before real records arrive. Synthetic plots carry <code>SYN-</code> IDs and every output below is labelled SYNTHETIC.</p>
+      </div>
+
+      <section aria-labelledby="site">
+        <h2 id="site">The study area</h2>
+        <p>Khusibu is the southern part of the Nayabazar land pooling area, implemented by Kathmandu Metropolitan City from 1995 to 2000. The Bishnumati River bounds Nayabazar to the north and west and Balaju Road to the east. The study boundary below is still provisional: it is traced from OpenStreetMap roads and must be confirmed against the 1999 KMC report map and Survey Office polygons before any real run.</p>
+        <div class="mapGrid">
+          <figure class="figCard">
+            <img src="/static/media/khusibu/location-map.png" alt="Map of central Khusibu and Nayabazar with the Bishnumati River, major roads labelled, and an approximate Khusibu marker" loading="lazy">
+            <figcaption><strong>Khusibu location (approximate).</strong> Proposal Figure 6. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Marker positions are approximate and the study boundary is still to be confirmed.</figcaption>
+          </figure>
+          <figure class="figCard">
+            <img src="/static/media/khusibu/pooling-boundary-map.png" alt="Map showing the provisional Nayabazar land pooling boundary in red, the Bishnumati River, roads and buildings from OpenStreetMap" loading="lazy">
+            <figcaption><strong>Land-pooling boundary (provisional).</strong> Proposal Figure 5. Boundary traced from OpenStreetMap roads, not surveyed. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</figcaption>
+          </figure>
+          <figure class="figCard photoCard">
+            <img src="/static/media/khusibu/bishnumati-river-2015.jpg" alt="Photograph of the Bishnumati River channel running through a built-up Kathmandu neighbourhood in 2015" loading="lazy">
+            <figcaption><strong>The Bishnumati River in built-up Kathmandu (2015).</strong> Actual photograph by Alexey Komarov, CC BY-SA 4.0, via <a href="https://commons.wikimedia.org/wiki/File:Bishnumati_River,_Kathmandu,_2015-01-20.jpg">Wikimedia Commons</a>. The river bounds the pooling area to the north and west; the exact reach shown is not identified as Khusibu, so this is corridor context, not a site photograph of a study plot.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section aria-labelledby="method">
+        <h2 id="method">Method, in one chain</h2>
+        <ol class="chain">
+          <li><strong>Price records</strong> — government (Malpot) rates and market prices, kept separate by type: recorded sale, asking, valuation, recalled. Prices are converted to NPR per m&sup2; and per aana, nominal and inflation-adjusted.</li>
+          <li><strong>GIS measurement</strong> — for every plot: area, shape compactness, road width, corner status, distances to river, services and open space, and sunlight hours where building heights allow.</li>
+          <li><strong>Hedonic regression</strong> — how plot and neighbourhood features relate to market price, with held-out blocks. Association, not cause.</li>
+          <li><strong>Agent market</strong> — a rule-based Mesa model in which buyers, sellers and brokers bargain plot by plot under rules set from the regression and survey evidence. It tests stated rules; it cannot discover why people pay more.</li>
+          <li><strong>Scenarios &amp; advice</strong> — change one benefit at a time on identical seeds and report price ranges, not forecasts.</li>
+        </ol>
+        <p>All behaviour numbers live in <code>config/khusibu_market.yaml</code>, each with a source or marked ASSUMPTION. The current run uses the labelled <code>synthetic_demo</code> preset, whose reference prices anchor to assessed rates &mdash; so the government&ndash;market gap below partly reflects that built-in assumption and must not be read as a measured gap.</p>
+      </section>
+
+      <section aria-labelledby="gap">
+        <h2 id="gap">1 &middot; The government&ndash;market price gap</h2>
+        <p>Synthetic period medians (today, Khusibu area group, recorded-sale prices only; nominal NPR per m&sup2;):</p>
+        <div class="tableScroll">
+          <table class="dataTable">
+            <caption>Government vs market median price, SYNTHETIC</caption>
+            <thead><tr><th scope="col">Period</th><th scope="col">Market n</th><th scope="col">Market median</th><th scope="col">Govt n</th><th scope="col">Govt median</th><th scope="col">Gap</th><th scope="col">Ratio</th></tr></thead>
+            <tbody>
+              <tr><td>Today</td><td>200</td><td>149,591</td><td>200</td><td>79,220</td><td>70,372</td><td>1.89</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Per aana the same medians are NPR 4,756,421 (market) and NPR 2,518,882 (government). Inflation-adjusted, the gap is NPR 86,676 per m&sup2;. Only the &ldquo;today&rdquo; period exists in the synthetic transactions, so no before/after-pooling change can be shown yet &mdash; empty periods stay empty; they are never interpolated. Source: <code>outputs/khusibu_rebuild/gap/period_gap.csv</code> (SYNTHETIC).</p>
+        <div class="figGrid">
+          <figure class="figCard">
+            <img src="/static/media/khusibu/price_over_time.png" alt="Chart of synthetic government and market median land prices by year" loading="lazy">
+            <figcaption><strong>Price over time.</strong> Yearly government and market medians from the synthetic records (SYNTHETIC, n shown on the figure).</figcaption>
+          </figure>
+          <figure class="figCard">
+            <img src="/static/media/khusibu/price_gap_map.png" alt="Map of synthetic plots coloured by the gap between government and market price" loading="lazy">
+            <figcaption><strong>Price-gap map.</strong> Plot-by-plot government&ndash;market gap on synthetic plots (SYNTHETIC). Unpriced plots would be marked unpriced, never coloured as valued.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section aria-labelledby="hedonic">
+        <h2 id="hedonic">2 &middot; What makes one plot worth more than another?</h2>
+        <p>Hedonic regression on the synthetic recorded sales (<code>n = 200</code>, block-clustered errors, whole-block cross-validation): R&sup2; = 0.61, cross-validated RMSE 0.073 in log price against 0.109 for a median-price baseline. Residual Moran&rsquo;s I is &minus;0.02 (p &asymp; 0.6), so no spatial refit was triggered. Sunlight hours were dropped &mdash; the synthetic layers carry no building heights, and sunlight is left missing rather than guessed. Every coefficient below is an association with price, not proof of cause.</p>
+        <div class="tableScroll">
+          <table class="dataTable">
+            <caption>Hedonic coefficients (log price per m&sup2;), SYNTHETIC</caption>
+            <thead><tr><th scope="col">Term</th><th scope="col">Coef.</th><th scope="col">95% CI</th><th scope="col">VIF</th></tr></thead>
+            <tbody>
+              <tr><td>Road width (per m)</td><td>0.0177</td><td>0.0156 to 0.0198</td><td>1.26</td></tr>
+              <tr><td>Corner plot</td><td>0.0852</td><td>0.0548 to 0.1155</td><td>1.17</td></tr>
+              <tr><td>Log plot area</td><td>0.0063</td><td>&minus;0.0294 to 0.0420</td><td>1.11</td></tr>
+              <tr><td>Shape compactness</td><td>0.5602</td><td>&minus;1.3324 to 2.4528</td><td>1.10</td></tr>
+              <tr><td>Distance to river (per m)</td><td>0.000104</td><td>&minus;0.000356 to 0.000564</td><td>1.18</td></tr>
+              <tr><td>Distance to services (per m)</td><td>&minus;0.000290</td><td>&minus;0.000737 to 0.000157</td><td>1.47</td></tr>
+              <tr><td>Distance to open space (per m)</td><td>0.000030</td><td>&minus;0.000095 to 0.000156</td><td>1.25</td></tr>
+              <tr><td>Year 2023</td><td>0.0603</td><td>0.0150 to 0.1056</td><td>1.72</td></tr>
+              <tr><td>Year 2024</td><td>0.1119</td><td>0.0831 to 0.1408</td><td>1.66</td></tr>
+              <tr><td>Year 2025</td><td>0.1571</td><td>0.1224 to 0.1918</td><td>1.77</td></tr>
+              <tr><td>Year 2026</td><td>0.2195</td><td>0.1792 to 0.2599</td><td>1.62</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="sourceNote">Distance and size/compactness intervals include zero on this synthetic fit. Source: <code>outputs/khusibu_rebuild/hedonic/coefficients.csv</code> and <code>metrics.json</code> (SYNTHETIC; data hash in metrics.json).</p>
+        <div class="figGrid">
+          <figure class="figCard">
+            <img src="/static/media/khusibu/coefficients.png" alt="Coefficient plot with confidence intervals for the synthetic hedonic regression" loading="lazy">
+            <figcaption><strong>Coefficients with intervals.</strong> Terms whose interval crosses zero are flagged on the figure (SYNTHETIC).</figcaption>
+          </figure>
+          <figure class="figCard">
+            <img src="/static/media/khusibu/predicted_vs_observed.png" alt="Scatter of predicted against observed synthetic log prices" loading="lazy">
+            <figcaption><strong>Predicted vs observed.</strong> Held-out performance is summarised in the validation box below (SYNTHETIC).</figcaption>
+          </figure>
+          <figure class="figCard figWide">
+            <img src="/static/media/khusibu/price_vs_river.png" alt="Scatter chart of synthetic price per square metre against distance to the Bishnumati River" loading="lazy">
+            <figcaption><strong>Price against river distance.</strong> Synthetic plots only; the river-distance coefficient interval includes zero, so no river effect is claimed.</figcaption>
+          </figure>
+        </div>
+        <div class="syntheticWarning" role="note">
+          <strong>Validation, stated plainly</strong>
+          <p>On held-out synthetic blocks (68 plots, 56 sold in both), the agent market&rsquo;s price error (RMSE 0.087 in log price) was <em>worse</em> than the regression alone (0.064) and better than a median-price baseline (0.105). That unfavourable result is saved, not tuned away: <code>outputs/khusibu_rebuild/calibration/validation.json</code> (SYNTHETIC).</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="scenarios">
+        <h2 id="scenarios">3 &middot; What if a benefit changes?</h2>
+        <p>Each scenario changes one benefit from the baseline and holds the rest constant, using the regression coefficients above. The same 100 seeds (2000&ndash;2099) run every pair, so differences come from the change, not the draw. Results are ranges across seeds &mdash; model answers under stated rules, not forecasts.</p>
+        <div class="tableScroll">
+          <table class="dataTable">
+            <caption>Scenario price changes vs baseline (100 paired seeds), SYNTHETIC</caption>
+            <thead><tr><th scope="col">Scenario</th><th scope="col">Median change</th><th scope="col">P10&ndash;P90</th><th scope="col">Sold per seed</th><th scope="col">Coef. interval includes zero?</th></tr></thead>
+            <tbody>
+              <tr><td>Baseline</td><td>0.00%</td><td>0.00 to 0.00</td><td>143.8</td><td>No</td></tr>
+              <tr><td>Wider road</td><td>+3.59%</td><td>+3.59 to +3.59</td><td>143.8</td><td>No</td></tr>
+              <tr><td>New service</td><td>+0.94%</td><td>+0.90 to +1.00</td><td>144.1</td><td>Yes *</td></tr>
+              <tr><td>New open space</td><td>+0.22%</td><td>+0.20 to +0.24</td><td>143.2</td><td>Yes *</td></tr>
+              <tr><td>River corridor improved</td><td>&minus;0.52%</td><td>&minus;0.52 to &minus;0.52</td><td>143.8</td><td>Yes *</td></tr>
+              <tr><td>River corridor degraded</td><td>+0.52%</td><td>+0.52 to +0.52</td><td>143.8</td><td>Yes *</td></tr>
+              <tr><td>Reduced sunlight</td><td>0.00%</td><td>0.00 to 0.00</td><td>143.8</td><td>No &mdash; sunlight dropped (no heights)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>* Flagged scenarios use a coefficient whose interval includes zero, so their direction is not established even inside the synthetic world &mdash; note the river pair, whose signs invert because the synthetic river coefficient is effectively zero. Source: <code>outputs/khusibu_rebuild/scenarios/scenario_summary.csv</code> (SYNTHETIC, seeds = 100).</p>
+        <div class="figGrid">
+          <figure class="figCard figWide">
+            <img src="/static/media/khusibu/scenario_ranges.png" alt="Range chart of synthetic scenario price changes across 100 seeds" loading="lazy">
+            <figcaption><strong>Scenario ranges.</strong> Median percentage price change against baseline across 100 paired seeds, with the spread across seeds (SYNTHETIC).</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section aria-labelledby="limits">
+        <h2 id="limits">Limitations and next step</h2>
+        <p>This is a method demonstration on invented data. The study covers one neighbourhood: coefficients fitted later on real records will describe Khusibu in the periods measured and will not be transferred elsewhere without new measurement &mdash; the method can be repeated, the numbers cannot. Price data will be imperfect in known ways (under-reporting, recalled pre-pooling values, asking prices that are not agreed prices), and every price type stays labelled. The market model simplifies: no speculation, inheritance subdivision, credit conditions or policy shocks, and buyer competition is kept off and out of these exports.</p>
+        <p>The next step is a pilot on real records &mdash; roughly 30 current prices across types plus at least one pre-pooling government-rate year &mdash; after which coverage by price type, period, block and area group decides what each research question can support. Until the six input files listed in <code>data/khusibu/README.md</code> arrive, this page stays synthetic.</p>
+        <p class="sourceNote">Provenance: figures and tables on this page are copies of the exported summaries in <code>outputs/khusibu_rebuild/</code> (rebuild seeds 2000&ndash;2099; data hash <code>2cccbe71891667b71057f636d9bdf50e9516efd02056f6773e445bbf7d0cf2fc</code>). Raw records are never published here. Model protocol: <code>docs/khusibu_model_odd.md</code> in the repository.</p>
+        <div class="back">
+          <a href="/">All studies</a>
+          <a href="/kapan">Open the Kapan model</a>
+          <a href="/credits">Credits &amp; methods</a>
+        </div>
+      </section>
+    </article>
+  </div>
+</main>
+
+<footer class="siteFoot">
+  <div class="wrap footIn">
+    <p>Urban modelling studies · Kathmandu, Nepal</p>
+    <nav class="footNav" aria-label="Footer">
+      <a href="/">All studies</a>
+      <a href="/khusibu">Khusibu study</a>
+      <a href="/kapan">Kapan model</a>
+      <a href="/credits">Credits &amp; methods</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

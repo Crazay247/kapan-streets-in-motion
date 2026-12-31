@@ -1961,6 +1961,18 @@ def credits() -> HTMLResponse:
     return HTMLResponse((STATIC_DIR / "credits.html").read_text(encoding="utf-8"))
 
 
+@app.get("/khusibu")
+def khusibu_page() -> HTMLResponse:
+    # Separate Khusibu study page: exported SYNTHETIC summaries only, no live
+    # model run and no raw records (TASKS.md Phase C1).
+    return HTMLResponse((STATIC_DIR / "khusibu.html").read_text(encoding="utf-8"))
+
+
+@app.get("/khusibu/", include_in_schema=False)
+def khusibu_page_slash() -> RedirectResponse:
+    return RedirectResponse(url="/khusibu", status_code=307)
+
+
 @app.get("/manifest.webmanifest", include_in_schema=False)
 def web_manifest() -> FileResponse:
     # Installable web app: the manifest and the worker must sit at the root

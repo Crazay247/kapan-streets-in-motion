@@ -48,16 +48,35 @@ def test_landing_page_at_root_has_both_study_cards(client):
     assert "behaviour is expert priors, not yet measured" in html
     # Khusibu study card: what it studies and honest status line.
     assert "Land prices and sales in a land pooled neighbourhood" in html
-    assert "to be filled once real data is loaded" in html
+    assert "synthetic demonstration — real data not yet loaded" in html
     # Credits link, and the landing page is not the API-injected viewer page.
     assert 'href="/credits"' in html
     assert "__KAPAN_API_BASE__" not in html
 
 
-def test_landing_does_not_link_to_an_unbuilt_khusibu_page(client):
-    # Phase 5 builds /khusibu; until then the card must not be a dead link.
+def test_landing_links_to_khusibu_results_page(client):
+    # Phase C1: the card links to /khusibu, which serves the synthetic
+    # demonstration results (exported summaries only, warning visible).
     html = client.get("/").text
-    assert 'href="/khusibu"' not in html
+    assert 'href="/khusibu"' in html
+    res = client.get("/khusibu")
+    assert res.status_code == 200
+    assert "text/html" in res.headers["content-type"]
+    page = res.text
+    assert "SYNTHETIC demonstration" in page
+    assert "No real Malpot transactions" in page
+    for figure in (
+        "coefficients.png", "predicted_vs_observed.png", "price_gap_map.png",
+        "price_over_time.png", "price_vs_river.png", "scenario_ranges.png",
+        "location-map.png", "pooling-boundary-map.png", "bishnumati-river-2015.jpg",
+    ):
+        assert f"/static/media/khusibu/{figure}" in page, figure
+        asset = client.get(f"/static/media/khusibu/{figure}")
+        assert asset.status_code == 200, figure
+    # Trailing slash canonicalises like /kapan/.
+    slash = client.get("/khusibu/", follow_redirects=False)
+    assert slash.status_code in (307, 308)
+
 
 
 def test_viewer_served_at_kapan_with_api_base_injection(client, monkeypatch):
@@ -122,8 +141,8 @@ def test_sw_shell_cache_and_asset_versions_bumped_together():
     sw = (STATIC / "sw.js").read_text(encoding="utf-8")
     assert "/static/css/sim.css?v=qa37" in index
     assert "/static/js/sim.js?v=qa36" in index
-    assert 'const CACHE = "kapan-shell-v4";' in sw
-    for entry in ('"/"', '"/kapan"', '"/credits"', '"/static/css/home.css"'):
+    assert 'const CACHE = "kapan-shell-v6";' in sw
+    for entry in ('"/"', '"/kapan"', '"/khusibu"', '"/credits"', '"/static/css/home.css"', '"/static/css/khusibu.css"'):
         assert entry in sw, entry
     # Never cache the API, and keep ?v= assets resolvable offline.
     assert 'url.pathname.startsWith("/api/")' in sw
@@ -131,7 +150,7 @@ def test_sw_shell_cache_and_asset_versions_bumped_together():
 
 
 def test_internal_links_on_landing_and_credits_resolve(client):
-    for path in ("/", "/credits"):
+    for path in ("/", "/credits", "/khusibu"):
         html = client.get(path).text
         hrefs = set(re.findall(r'href="(/[^"#?]*)"', html))
         assert hrefs, path
