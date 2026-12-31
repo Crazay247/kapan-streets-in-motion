@@ -45,6 +45,12 @@ research = [
     "solara>=1.40",
     "altair>=5.0",
 ]
+khusibu = [
+    # Khusibu study analysis only (A4 hedonic regression, A5 market config).
+    # Never installed for the Vercel build.
+    "statsmodels>=0.14",
+    "pyyaml>=6.0",
+]
 
 [build-system]
 requires = ["hatchling"]
