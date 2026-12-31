@@ -672,7 +672,7 @@ def test_register_readme_and_gitignore_are_in_place():
 def test_khusibu_package_does_not_import_kapan():
     package = REPO_ROOT / "src" / "khusibu_abm"
     modules = sorted(package.glob("*.py"))
-    assert [module.name for module in modules] == ["__init__.py", "calibrate.py", "competition_experiment.py", "features.py", "gap.py", "hedonic.py", "learning_experiment.py", "loader.py", "market_config.py", "model.py", "persona_experiment.py", "run.py", "scenarios.py", "spatial.py", "sunlight.py", "synthetic.py", "units.py"]
+    assert [module.name for module in modules] == ["__init__.py", "calibrate.py", "competition_experiment.py", "features.py", "figures.py", "gap.py", "hedonic.py", "learning_experiment.py", "loader.py", "market_config.py", "model.py", "persona_experiment.py", "rebuild.py", "run.py", "scenarios.py", "spatial.py", "sunlight.py", "synthetic.py", "units.py"]
     for module in modules:
         tree = ast.parse(module.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
