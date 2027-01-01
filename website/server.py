@@ -65,7 +65,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from pyproj import Transformer
 from starlette.middleware.gzip import GZipMiddleware
 
@@ -1961,10 +1961,282 @@ def credits() -> HTMLResponse:
     return HTMLResponse((STATIC_DIR / "credits.html").read_text(encoding="utf-8"))
 
 
+# --- Khusibu live simulation (separate study; additive routes only) ----------------------------
+# Reuses the khusibu_abm Mesa market on the built site dataset (actual building
+# footprints as plot proxies, SYNTHETIC hedonic prior prices). Stateless replay:
+# every step request rebuilds the seeded run and advances it `round` rounds, so
+# the same seed always gives the same sales. Buyer competition stays off (hard
+# rule in AGENTS.md) and is not accepted in requests. Nothing here touches the
+# Kapan session/CORS logic above.
+
+_KHUSIBU_SITE_CACHE: dict | None = None
+_KHUSIBU_SITE_LOCK = threading.Lock()
+_KHUSIBU_SCENARIO_LABELS = {
+    "baseline": "Baseline (today)",
+    "wider_road": "Wider road",
+    "new_service": "New service",
+    "new_open_space": "New open space",
+    "river_improved": "River corridor improved",
+    "river_degraded": "River corridor degraded",
+    "reduced_sunlight": "Reduced sunlight",
+}
+
+
+class KhusibuStepRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    seed: int = Field(default=2000, ge=0, le=2147483647)
+    scenario: str = "baseline"
+    scope: str = "entire"
+    round: int = Field(default=0, ge=0, le=4)
+
+
+def _khusibu_site_dir() -> Path:
+    return STATIC_DIR / "media" / "khusibu" / "site"
+
+
+def _load_khusibu_site() -> dict:
+    global _KHUSIBU_SITE_CACHE
+    if _KHUSIBU_SITE_CACHE is not None:
+        return _KHUSIBU_SITE_CACHE
+    with _KHUSIBU_SITE_LOCK:
+        if _KHUSIBU_SITE_CACHE is not None:
+            return _KHUSIBU_SITE_CACHE
+        site_dir = _khusibu_site_dir()
+        manifest_path = site_dir / "manifest.json"
+        features_path = site_dir / "site-features.csv"
+        plots_path = site_dir / "site-plots.geojson"
+        missing = [p.name for p in (manifest_path, features_path, plots_path) if not p.is_file()]
+        if missing:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Khusibu site dataset is not built on this deployment "
+                    f"(missing {', '.join(missing)}). Run: python -m khusibu_abm.site"
+                ),
+            )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        features = pd.read_csv(features_path)
+        geojson = json.loads(plots_path.read_text(encoding="utf-8"))
+        geom_by_id = {
+            str(f["properties"]["plot_id"]): f["geometry"]
+            for f in geojson.get("features") or []
+        }
+        hedonic = (manifest.get("assumptions") or {}).get("hedonic") or {}
+        coefs = {
+            str(k): v for k, v in hedonic.items()
+            if isinstance(v, dict) and "coef" in v
+        }
+        _KHUSIBU_SITE_CACHE = {
+            "dir": site_dir,
+            "manifest": manifest,
+            "features": features,
+            "geom_by_id": geom_by_id,
+            "coefs": coefs,
+            "site_point": tuple(manifest["site_points"]["open_space_site_lonlat"]),
+        }
+        return _KHUSIBU_SITE_CACHE
+
+
+def _khusibu_dataset(scope: str):
+    site = _load_khusibu_site()
+    features = site["features"]
+    df = features if scope == "entire" else features[features["khusibu"] == "yes"]
+    if df.empty:
+        raise HTTPException(status_code=400, detail=f"No Khusibu site plots for scope '{scope}'.")
+    try:
+        from khusibu_abm.loader import KhusibuDataset, Plot, Readiness
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Khusibu simulation is unavailable on this deployment (missing dependency).",
+        ) from exc
+    plots = []
+    for row in df.itertuples():
+        geom = site["geom_by_id"].get(str(row.plot_id))
+        if geom is None:
+            raise HTTPException(
+                status_code=503,
+                detail=f"Khusibu site data is inconsistent: no geometry for plot {row.plot_id}.",
+            )
+        plots.append(Plot(
+            plot_id=str(row.plot_id),
+            khusibu=str(row.khusibu) == "yes",
+            geometry=geom,
+            properties={"block_id": str(row.block_id)},
+        ))
+    dataset = KhusibuDataset(
+        source_dir=site["dir"],
+        plots=plots,
+        transactions=pd.DataFrame(columns=["plot_id", "area_m2"]),
+        assessed_rates=pd.DataFrame(
+            columns=["plot_id", "assessed_rate_npr_per_m2", "rate_year"]),
+        roads=[],
+        amenities=[],
+        readiness=Readiness(
+            plots=len(plots),
+            khusibu_plots=int((df["khusibu"] == "yes").sum()),
+            transactions=0,
+            khusibu_transactions=0,
+            assessed_rates=0,
+            roads=0,
+            amenities=0,
+            first_sale_year=None,
+            last_sale_year=None,
+        ),
+    )
+    refs = {str(r.plot_id): float(r.ref_price_npr_m2) for r in df.itertuples()}
+    return site, dataset, refs, df
+
+
+def _khusibu_adjusted_refs(site: dict, df, refs: dict, scenario_name: str):
+    try:
+        from khusibu_abm.scenarios import apply_scenario, default_scenarios
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Khusibu simulation is unavailable on this deployment (missing dependency).",
+        ) from exc
+    scenarios = {s.name: s for s in default_scenarios(site["site_point"])}
+    if scenario_name not in scenarios:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Unknown Khusibu scenario '{scenario_name}'. "
+                f"Use one of: {', '.join(sorted(scenarios))}."
+            ),
+        )
+    scenario = scenarios[scenario_name]
+    if scenario.name == "new_open_space":
+        # No existing open-space layer was supplied for the site, so the
+        # baseline distance is to the demonstration site point itself and
+        # the scenario distance there is 0 (apply_scenario needs an existing
+        # open-space distance, which the site builder records as this proxy).
+        coef = float(site["coefs"]["dist_open_space_m"]["coef"])
+        dists = {str(r.plot_id): float(r.dist_open_space_m) for r in df.itertuples()}
+        adjusted = {
+            pid: base * math.exp(coef * (0.0 - dists[pid]))
+            for pid, base in refs.items()
+        }
+        note = (
+            "New open space is a demonstration scenario: no existing open-space "
+            "layer was supplied, so baseline distance is to the site point and "
+            "scenario distance is 0 there (config/khusibu_site.json)."
+        )
+        return adjusted, scenarios, note
+    adjusted, _report = apply_scenario(refs, df, scenario, site["coefs"])
+    return adjusted, scenarios, ""
+
+
+@app.get("/api/khusibu/meta")
+def khusibu_meta() -> dict:
+    site = _load_khusibu_site()
+    features = site["features"]
+    try:
+        from khusibu_abm.scenarios import default_scenarios
+        scenario_objs = default_scenarios(site["site_point"])
+    except ImportError:
+        scenario_objs = []
+    scenarios = []
+    for scen in scenario_objs:
+        terms = scen.terms_used()
+        includes_zero = any(
+            site["coefs"][t]["ci_low"] <= 0 <= site["coefs"][t]["ci_high"]
+            for t in terms if t in site["coefs"]
+        )
+        scenarios.append({
+            "name": scen.name,
+            "label": _KHUSIBU_SCENARIO_LABELS.get(scen.name, scen.name),
+            "terms_used": terms,
+            "includes_zero": bool(includes_zero),
+        })
+    manifest = site["manifest"]
+    return {
+        "label": manifest.get("label", "SYNTHETIC"),
+        "warning": manifest.get("warning", ""),
+        "plots": int(len(features)),
+        "khusibu_plots": int((features["khusibu"] == "yes").sum()),
+        "scopes": {
+            "entire": int(len(features)),
+            "khusibu": int((features["khusibu"] == "yes").sum()),
+        },
+        "bounds_lonlat": [
+            round(float(features["centroid_lon"].min()), 7),
+            round(float(features["centroid_lat"].min()), 7),
+            round(float(features["centroid_lon"].max()), 7),
+            round(float(features["centroid_lat"].max()), 7),
+        ],
+        "site_point": list(site["site_point"]),
+        "scenarios": scenarios,
+        "rounds_max": 4,
+        "buyers_compete": False,
+        "reference_price_npr_m2": manifest.get("reference_price_npr_m2"),
+    }
+
+
+@app.post("/api/khusibu/step")
+def khusibu_step(req: KhusibuStepRequest) -> dict:
+    if req.scope not in ("entire", "khusibu"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown Khusibu scope '{req.scope}'. Use 'entire' or 'khusibu'.",
+        )
+    site, dataset, refs, df = _khusibu_dataset(req.scope)
+    adjusted, _scenarios, note = _khusibu_adjusted_refs(site, df, refs, req.scenario)
+    try:
+        from khusibu_abm.model import LandMarket, MarketScenario
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Khusibu simulation is unavailable on this deployment (missing dependency).",
+        ) from exc
+    try:
+        # Research-paper basic form: buyer budgets/preferences/reservation,
+        # seller minimum + concession, broker noisy quotes. Competition,
+        # personas and price learning stay off (MarketScenario defaults).
+        market_scenario = MarketScenario(
+            float(site["site_point"][0]), float(site["site_point"][1]),
+            bonus=0.0, rounds=4,
+        )
+        model = LandMarket(
+            dataset, market_scenario, int(req.seed),
+            preset="evidence", reference_prices=adjusted,
+        )
+        for _ in range(int(req.round)):
+            model.step()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400, detail=f"Khusibu run failed: {exc}") from exc
+    sold = [
+        {
+            "plot_id": s.plot_id,
+            "price_per_m2": round(float(s.sold_price / s.area), 2),
+            "round": int(s.sale_round),
+        }
+        for s in model.sellers if s.sold_price is not None
+    ]
+    median_price = (
+        round(float(np.median([row["price_per_m2"] for row in sold])), 2) if sold else None
+    )
+    return {
+        "label": site["manifest"].get("label", "SYNTHETIC"),
+        "scenario": req.scenario,
+        "scope": req.scope,
+        "seed": int(req.seed),
+        "round": int(req.round),
+        "plots": int(len(dataset.plots)),
+        "sold_count": int(len(sold)),
+        "median_sold_price_per_m2": median_price,
+        "sold": sold,
+        "notes": [note] if note else [],
+        "buyers_compete": False,
+    }
+
+
 @app.get("/khusibu")
 def khusibu_page() -> HTMLResponse:
-    # Separate Khusibu study page: exported SYNTHETIC summaries only, no live
-    # model run and no raw records (TASKS.md Phase C1).
+    # Separate Khusibu study page: exported SYNTHETIC summaries plus the live
+    # synthetic site simulation (TASKS.md Phase C1 + live mode). No raw records.
     return HTMLResponse((STATIC_DIR / "khusibu.html").read_text(encoding="utf-8"))
 
 

@@ -65,6 +65,8 @@ def test_landing_links_to_khusibu_results_page(client):
     page = res.text
     assert "SYNTHETIC demonstration" in page
     assert "No real Malpot transactions" in page
+    assert "Live simulation" in page
+    assert "/static/js/khusibu-live.js" in page
     for figure in (
         "coefficients.png", "predicted_vs_observed.png", "price_gap_map.png",
         "price_over_time.png", "price_vs_river.png", "scenario_ranges.png",
@@ -141,8 +143,8 @@ def test_sw_shell_cache_and_asset_versions_bumped_together():
     sw = (STATIC / "sw.js").read_text(encoding="utf-8")
     assert "/static/css/sim.css?v=qa37" in index
     assert "/static/js/sim.js?v=qa36" in index
-    assert 'const CACHE = "kapan-shell-v6";' in sw
-    for entry in ('"/"', '"/kapan"', '"/khusibu"', '"/credits"', '"/static/css/home.css"', '"/static/css/khusibu.css"'):
+    assert 'const CACHE = "kapan-shell-v7";' in sw
+    for entry in ('"/"', '"/kapan"', '"/khusibu"', '"/credits"', '"/static/css/home.css"', '"/static/css/khusibu.css"', '"/static/js/khusibu-live.js"'):
         assert entry in sw, entry
     # Never cache the API, and keep ?v= assets resolvable offline.
     assert 'url.pathname.startsWith("/api/")' in sw

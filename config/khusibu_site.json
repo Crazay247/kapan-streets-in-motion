@@ -1,0 +1,31 @@
+{
+  "label": "SYNTHETIC",
+  "warning": "Site plots are actual building footprints used as plot proxies. All prices are synthetic hedonic priors, not observed Khusibu values.",
+  "road_width_assumptions": {
+    "major_m": 7.0,
+    "local_m": 3.0,
+    "source": "ASSUMPTION: midpoints of the reported ranges - primary roads 6-8 m and remaining lanes 2-4 m after pooling (Karmacharya 2020, p.50, via the proposal Background). The road layers carry names only, no width property. Recorded per plot in road_width_source."
+  },
+  "hedonic_coefficients": {
+    "source": "SYNTHETIC fit in outputs/khusibu_rebuild/hedonic/coefficients.csv (n=200 synthetic recorded_sale, R2=0.606). Priors for the demonstration only; refit on real records when they arrive.",
+    "const": {"coef": 11.23065368951552, "ci_low": 9.777541983502259, "ci_high": 12.683765395528782},
+    "road_width_m": {"coef": 0.0176543858780287, "ci_low": 0.015551762880320433, "ci_high": 0.019757008875736965},
+    "corner": {"coef": 0.08515003408656385, "ci_low": 0.054788507525270334, "ci_high": 0.11551156064785736},
+    "log_area_m2": {"coef": 0.006266378919548288, "ci_low": -0.029425032393835433, "ci_high": 0.04195779023293201},
+    "compactness": {"coef": 0.5601807920435249, "ci_low": -1.3324476845564093, "ci_high": 2.452809268643459},
+    "dist_river_m": {"coef": 0.00010409667704520953, "ci_low": -0.00035573784294412115, "ci_high": 0.0005639311970345402},
+    "dist_services_m": {"coef": -0.00029006888341729514, "ci_low": -0.000736961578357585, "ci_high": 0.0001568238115229947},
+    "dist_open_space_m": {"coef": 0.000030033980244142423, "ci_low": -0.000095464106906558, "ci_high": 0.00015553206530735043},
+    "omitted_terms": "dist_services_m and dist_open_space_m are omitted from site reference prices: no amenity/open-space layer was supplied for the site, and their synthetic intervals include zero. Year terms are omitted (base period). sun_hours was dropped in the synthetic fit (no building heights)."
+  },
+  "block_size_m": 200,
+  "corner_tolerance_m": 2.0,
+  "service_point": {
+    "lon": 85.303,
+    "lat": 27.718,
+    "source": "'Khusibu (approximate)' marker point from khusibu_location.gpkg Places layer. DEMONSTRATION PROXY for dist_services_m only; no services/amenities layer was supplied for the site."
+  },
+  "open_space_site": {
+    "source": "Centroid of the provisional Khusibu study boundary (khusibu_study_data.gpkg study_boundary), computed by the site builder. DEMONSTRATION site point for the new-open-space scenario; not a proposed park location."
+  }
+}

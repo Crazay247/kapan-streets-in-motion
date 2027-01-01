@@ -1,0 +1,107 @@
+{
+  "assumptions": {
+    "block_size_m": 200.0,
+    "corner_tolerance_m": 2.0,
+    "distances": "centroid distances in EPSG:32645; corner uses exact polygon distance to the eight nearest road features",
+    "hedonic": {
+      "compactness": {
+        "ci_high": 2.452809268643459,
+        "ci_low": -1.3324476845564093,
+        "coef": 0.5601807920435249
+      },
+      "const": {
+        "ci_high": 12.683765395528782,
+        "ci_low": 9.777541983502259,
+        "coef": 11.23065368951552
+      },
+      "corner": {
+        "ci_high": 0.11551156064785736,
+        "ci_low": 0.054788507525270334,
+        "coef": 0.08515003408656385
+      },
+      "dist_open_space_m": {
+        "ci_high": 0.00015553206530735043,
+        "ci_low": -9.5464106906558e-05,
+        "coef": 3.0033980244142423e-05
+      },
+      "dist_river_m": {
+        "ci_high": 0.0005639311970345402,
+        "ci_low": -0.00035573784294412115,
+        "coef": 0.00010409667704520953
+      },
+      "dist_services_m": {
+        "ci_high": 0.0001568238115229947,
+        "ci_low": -0.000736961578357585,
+        "coef": -0.00029006888341729514
+      },
+      "log_area_m2": {
+        "ci_high": 0.04195779023293201,
+        "ci_low": -0.029425032393835433,
+        "coef": 0.006266378919548288
+      },
+      "omitted_terms": "dist_services_m and dist_open_space_m are omitted from site reference prices: no amenity/open-space layer was supplied for the site, and their synthetic intervals include zero. Year terms are omitted (base period). sun_hours was dropped in the synthetic fit (no building heights).",
+      "road_width_m": {
+        "ci_high": 0.019757008875736965,
+        "ci_low": 0.015551762880320433,
+        "coef": 0.0176543858780287
+      },
+      "source": "SYNTHETIC fit in outputs/khusibu_rebuild/hedonic/coefficients.csv (n=200 synthetic recorded_sale, R2=0.606). Priors for the demonstration only; refit on real records when they arrive."
+    },
+    "road_widths": {
+      "local_m": 3.0,
+      "major_m": 7.0,
+      "source": "ASSUMPTION: midpoints of the reported ranges - primary roads 6-8 m and remaining lanes 2-4 m after pooling (Karmacharya 2020, p.50, via the proposal Background). The road layers carry names only, no width property. Recorded per plot in road_width_source."
+    }
+  },
+  "counts": {
+    "buildings_in_source": 2801,
+    "khusibu_plots": 1244,
+    "plots_kept": 2801,
+    "plots_skipped_zero_area": 0
+  },
+  "inputs": {
+    "buildings.geojson": {
+      "features": 2801,
+      "source": "nayabazar_pooling_PROVISIONAL.gpkg layer 'Buildings'"
+    },
+    "local_roads.geojson": {
+      "features": 146,
+      "source": "nayabazar_pooling_PROVISIONAL.gpkg layer 'Local roads'"
+    },
+    "major_roads.geojson": {
+      "features": 10,
+      "source": "nayabazar_pooling_PROVISIONAL.gpkg layer 'Major roads'"
+    },
+    "pooling_boundary.geojson": {
+      "features": 1,
+      "source": "nayabazar_pooling_PROVISIONAL.gpkg layer 'boundary'"
+    },
+    "river.geojson": {
+      "features": 1,
+      "source": "river_along_khusibun.gpkg layer 'river_along_khusibun'"
+    },
+    "study_boundary.geojson": {
+      "features": 1,
+      "source": "khusibu_study_data.gpkg layer 'study_boundary'"
+    }
+  },
+  "label": "SYNTHETIC",
+  "reference_price_npr_m2": {
+    "max": 148929.0,
+    "median": 126987.0,
+    "min": 96258.0
+  },
+  "site_points": {
+    "open_space_site_lonlat": [
+      85.3030294,
+      27.7177809
+    ],
+    "open_space_site_source": "centroid of provisional Khusibu study boundary (demonstration site point)",
+    "service_point_lonlat": [
+      85.303,
+      27.718
+    ],
+    "service_point_source": "'Khusibu (approximate)' marker point from khusibu_location.gpkg Places layer. DEMONSTRATION PROXY for dist_services_m only; no services/amenities layer was supplied for the site."
+  },
+  "warning": "Site plots are actual building footprints used as plot proxies inside the provisional Nayabazar pooling boundary. All prices are synthetic hedonic priors. Not surveyed plots, not observed transactions, not Khusibu findings."
+}

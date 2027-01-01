@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#f3efe6">
 <link rel="stylesheet" href="/static/css/home.css?v=kh1">
-<link rel="stylesheet" href="/static/css/khusibu.css?v=kh1">
+<link rel="stylesheet" href="/static/css/khusibu.css?v=kh2">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -36,6 +36,44 @@
         <p>Every number, map and chart on this page comes from an invented, seeded 200-plot synthetic dataset (<code>data/khusibu/synthetic/</code>). No real Malpot transactions, assessed rates or plot records for Khusibu have been loaded into this repository yet, so nothing here is a finding about Khusibu. The page exists to show the method working end to end before real records arrive. Synthetic plots carry <code>SYN-</code> IDs and every output below is labelled SYNTHETIC.</p>
       </div>
 
+      <div class="modeTabs" role="tablist" aria-label="Khusibu views">
+        <button type="button" id="tabResults" role="tab" aria-selected="true" aria-controls="resultsPanel">Results</button>
+        <button type="button" id="tabLive" role="tab" aria-selected="false" aria-controls="livePanel">Live simulation</button>
+      </div>
+
+      <section id="livePanel" aria-labelledby="liveTitle" hidden>
+        <h2 id="liveTitle">Live simulation: buyer, seller and broker bargaining</h2>
+        <p>Play runs the bargaining rounds on the selected site itself &mdash; the provisional Nayabazar pooling boundary from <code>khusibu Thesis Main.qgz</code>, with its 2,801 actual building footprints used as plot proxies. Each round, buyers visit plots in a seeded order, choose one plot by budget, size and centre preferences, and bargain against the seller&rsquo;s minimum through the broker&rsquo;s noisy quote; a sale needs both limits to meet. Press <strong>Step round</strong> to advance one round at a time, or <strong>Play</strong> to run all rounds. The same seed and scenario always give the same sales.</p>
+        <p>Geometry is actual; <strong>every price is a synthetic hedonic prior</strong>, not an observed Khusibu value. Buyer competition, personas and price learning stay off in this mode &mdash; the basic research-paper form only.</p>
+        <div class="liveControls">
+          <label class="field">Scope
+            <select id="liveScope">
+              <option value="entire">Entire Nayabazar site</option>
+              <option value="khusibu">Khusibu only</option>
+            </select>
+          </label>
+          <label class="field">Scenario
+            <select id="liveScenario"><option value="baseline">Baseline (today)</option></select>
+          </label>
+          <label class="field">Seed
+            <input id="liveSeed" type="number" value="2000" min="0" max="2147483647" step="1">
+          </label>
+          <div class="liveBtns">
+            <button type="button" class="btn" id="livePlay">Play</button>
+            <button type="button" class="quiet" id="liveStep">Step round</button>
+            <button type="button" class="quiet" id="liveReset">Reset</button>
+          </div>
+        </div>
+        <div class="liveCanvasWrap" id="liveCanvasWrap">
+          <canvas id="liveCanvas" role="img" aria-label="Khusibu live simulation map (loads when the live tab opens)"></canvas>
+        </div>
+        <p class="liveStats" id="liveStats" aria-live="polite">Live simulation not loaded yet.</p>
+        <p class="legend"><span><span class="sw" style="background:#ece8df"></span>Unsold plot proxy</span><span><span class="sw" style="background:#0f6b63"></span>Sold &mdash; darker is higher SYNTHETIC price/m&sup2;</span><span><span class="sw" style="background:#68818a"></span>Bishnumati River</span></p>
+        <p id="liveStatus" role="status">Open this tab to load the site and run the bargaining rounds.</p>
+        <p class="sourceNote">Site dataset: <code>data/khusibu/site/</code> (builder <code>python -m khusibu_abm.site</code> from the QGZ GeoPackages; manifest records every source layer and assumption). Market rules: <code>src/khusibu_abm/model.py</code> with the evidence preset; scenario adjustments follow <code>scenarios.py</code>.</p>
+      </section>
+
+      <div id="resultsPanel">
       <section aria-labelledby="site">
         <h2 id="site">The study area</h2>
         <p>Khusibu is the southern part of the Nayabazar land pooling area, implemented by Kathmandu Metropolitan City from 1995 to 2000. The Bishnumati River bounds Nayabazar to the north and west and Balaju Road to the east. The study boundary below is still provisional: it is traced from OpenStreetMap roads and must be confirmed against the 1999 KMC report map and Survey Office polygons before any real run.</p>
@@ -173,6 +211,7 @@
           <a href="/credits">Credits &amp; methods</a>
         </div>
       </section>
+      </div>
     </article>
   </div>
 </main>
@@ -189,12 +228,33 @@
   </div>
 </footer>
 
+<script src="/static/js/khusibu-live.js?v=kh1" defer></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
     navigator.serviceWorker.register("/sw.js").catch(function () {});
   });
 }
+document.addEventListener("DOMContentLoaded", function () {
+  var tabs = {
+    results: document.getElementById("tabResults"),
+    live: document.getElementById("tabLive"),
+  };
+  var panels = {
+    results: document.getElementById("resultsPanel"),
+    live: document.getElementById("livePanel"),
+  };
+  function show(name) {
+    tabs.results.setAttribute("aria-selected", name === "results" ? "true" : "false");
+    tabs.live.setAttribute("aria-selected", name === "live" ? "true" : "false");
+    panels.results.hidden = name !== "results";
+    panels.live.hidden = name !== "live";
+    if (name === "live" && window.KhusibuLive) window.KhusibuLive.init();
+  }
+  tabs.results.addEventListener("click", function () { show("results"); });
+  tabs.live.addEventListener("click", function () { show("live"); });
+  if (window.location.hash === "#live") show("live");
+});
 </script>
 </body>
 </html>

@@ -33,3 +33,25 @@
 @media (max-width:820px){
   .mapGrid,.figGrid{grid-template-columns:1fr}
 }
+
+/* ---- live simulation mode -------------------------------------------------- */
+[hidden]{display:none !important}
+.modeTabs{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 0}
+.modeTabs button{min-height:44px;padding:9px 18px;border:1px solid var(--line-2);border-radius:999px;
+  background:var(--panel);color:var(--muted);font:inherit;font-size:.92rem;font-weight:650;cursor:pointer}
+.modeTabs button:hover{color:var(--ink);background:var(--chip)}
+.modeTabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.liveControls{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin:18px 0 14px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:.82rem;font-weight:700;color:var(--ink-soft)}
+.field select,.field input{min-height:44px;padding:8px 12px;border:1px solid var(--line-2);border-radius:10px;
+  background:var(--panel);color:var(--ink);font:inherit;font-size:.95rem;font-weight:400}
+.field select:disabled,.field input:disabled{opacity:.55}
+.liveBtns{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+.liveBtns button{font:inherit}
+.liveBtns .btn:disabled,.liveBtns .quiet:disabled{opacity:.55}
+.liveCanvasWrap{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px}
+#liveCanvas{display:block;width:100%}
+.liveStats{margin:12px 2px 0;font-weight:650;color:var(--ink)}
+.legend{display:flex;gap:8px 18px;flex-wrap:wrap;margin:8px 2px 0;font-size:.85rem;color:var(--muted)}
+.legend .sw{display:inline-block;width:14px;height:14px;border:1px solid var(--line-2);border-radius:3px;
+  vertical-align:-2px;margin-right:6px}
