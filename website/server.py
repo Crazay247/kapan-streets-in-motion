@@ -2132,11 +2132,13 @@ def _khusibu_adjusted_refs(site: dict, df, refs: dict, scenario_name: str):
 def khusibu_meta() -> dict:
     site = _load_khusibu_site()
     features = site["features"]
+    scenarios_error = None
     try:
         from khusibu_abm.scenarios import default_scenarios
         scenario_objs = default_scenarios(site["site_point"])
-    except ImportError:
+    except ImportError as exc:
         scenario_objs = []
+        scenarios_error = f"{type(exc).__name__}: {exc}"
     scenarios = []
     for scen in scenario_objs:
         terms = scen.terms_used()
@@ -2168,6 +2170,7 @@ def khusibu_meta() -> dict:
         ],
         "site_point": list(site["site_point"]),
         "scenarios": scenarios,
+        "scenarios_import_error": scenarios_error,
         "rounds_max": 4,
         "buyers_compete": False,
         "reference_price_npr_m2": manifest.get("reference_price_npr_m2"),
@@ -2207,6 +2210,11 @@ def khusibu_step(req: KhusibuStepRequest) -> dict:
     except ValueError as exc:
         raise HTTPException(
             status_code=400, detail=f"Khusibu run failed: {exc}") from exc
+    except OSError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Khusibu market config unavailable on this deployment: {exc}",
+        ) from exc
     sold = [
         {
             "plot_id": s.plot_id,

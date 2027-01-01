@@ -778,6 +778,7 @@ dependencies = [
     { name = "pandas" },
     { name = "pillow" },
     { name = "pyproj" },
+    { name = "pyyaml" },
 ]
 
 [package.optional-dependencies]
@@ -834,6 +835,7 @@ requires-dist = [
     { name = "pyproj", marker = "extra == 'gis'", specifier = ">=3.6" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "python-docx", marker = "extra == 'report'", specifier = ">=1.1" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "pyyaml", marker = "extra == 'khusibu'", specifier = ">=6.0" },
     { name = "rasterio", marker = "extra == 'terrain'", specifier = ">=1.3" },
     { name = "shapely", marker = "extra == 'gis'", specifier = ">=2.0" },

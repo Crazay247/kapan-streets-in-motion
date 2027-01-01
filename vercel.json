@@ -3,7 +3,7 @@
   "functions": {
     "website/server.py": {
       "maxDuration": 60,
-      "includeFiles": "{data/processed/**,website/static/**,config/khusibu_market.yaml}"
+      "includeFiles": "{data/processed/**,website/static/**,config/khusibu_market.yaml,src/khusibu_abm/**}"
     }
   }
 }

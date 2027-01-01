@@ -48,9 +48,15 @@ def test_live_deployment_bundles_the_market_config_dependency():
     # market YAML was outside the Vercel function bundle.
     requirements = (REPO_ROOT / "requirements.txt").read_text(encoding="utf-8")
     assert "pyyaml" in requirements
+    # Vercel may install from pyproject.toml instead, so the main
+    # dependencies there must carry it too (before optional-dependencies).
+    pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    main_deps = pyproject.split("[project.optional-dependencies]")[0]
+    assert "pyyaml" in main_deps
     vercel = json.loads((REPO_ROOT / "vercel.json").read_text(encoding="utf-8"))
     include = vercel["functions"]["website/server.py"]["includeFiles"]
     assert "config/khusibu_market.yaml" in include
+    assert "src/khusibu_abm/**" in include
 
 
 def test_khusibu_meta_describes_the_site(client):
