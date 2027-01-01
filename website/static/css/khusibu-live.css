@@ -262,6 +262,49 @@ aside h2:first-child{margin-top:0}
   #runDone{bottom:150px;white-space:normal;text-align:center;flex-wrap:wrap;justify-content:center}
   .toggles,.moreMenu{right:8px}
 }
+/* ---------- 3D view (mirrors Kapan stagebar) ---------- */
+#gl3d{position:absolute;inset:0;z-index:1}
+#gl3d[hidden]{display:none}
+#gl3d canvas{display:block;touch-action:none;cursor:grab;outline:none}
+#gl3d canvas:active{cursor:grabbing}
+#gl3d canvas:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+#flat2d{z-index:2}
+.stagebar{position:absolute;left:12px;bottom:64px;display:flex;align-items:center;gap:2px;z-index:6;
+  padding:3px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--glass-line);
+  border-radius:999px;box-shadow:var(--shadow-sm)}
+.stagebar button{border:0;background:transparent;color:var(--ink-soft);font-size:10.5px;font-weight:650;
+  letter-spacing:.02em;padding:5px 11px;border-radius:999px;cursor:pointer;transition:background .16s,color .16s}
+.stagebar button:hover{background:rgba(23,22,19,.06);color:var(--ink)}
+.stagebar button.active,.stagebar button.active:hover{background:var(--ink);color:#fff}
+.stagebar button:focus-visible{outline-offset:1px}
+.stagebar .segSep{width:1px;height:14px;background:var(--line-2);margin:0 4px;flex:none}
+.stagebar button.viewBtn{font-weight:750;letter-spacing:.04em}
+.camPresets{display:contents}
+body.view2d #viewOrbit,body.view2d #viewTop,body.view2d #viewStreet,
+body.view2d #tiltUpBtn,body.view2d #tiltDownBtn,body.view2d .stagebar .segSep,
+body.view2d .camPresets,body.view2d.cam-open .camPresets{display:none}
+#flat2d[hidden]{display:none}
+.orbitHint{position:absolute;right:12px;bottom:14px;display:flex;align-items:center;gap:4px;
+  font-size:10px;color:var(--muted);z-index:6;background:var(--glass);backdrop-filter:blur(12px);
+  padding:5px 10px;border:1px solid var(--glass-line);border-radius:999px;box-shadow:var(--shadow-sm);white-space:nowrap}
+.orbitHint kbd{font:inherit;font-size:9.5px;font-weight:650;color:var(--ink-soft);background:#fff;
+  border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:0 4px;line-height:1.45}
+.orbitHint .sep{color:var(--faint);margin:0 2px}
+@media (pointer:coarse){ .orbitHint{display:none} }
+@media (max-width:600px){
+  .stagebar{left:8px;bottom:196px;flex-direction:column;align-items:stretch;border-radius:14px;padding:4px}
+  .stagebar button{min-height:38px;padding:0 10px;font-size:10px;border-radius:10px;white-space:nowrap}
+  .stagebar button.viewBtn{min-width:44px}
+  .stagebar .segSep{display:none}
+  .camPresets{display:none}
+  body.cam-open .camPresets{display:grid;grid-template-columns:repeat(2,max-content);gap:3px;
+    position:absolute;bottom:calc(100% + 8px);left:0;background:var(--glass);backdrop-filter:blur(12px);
+    border:1px solid var(--glass-line);border-radius:14px;padding:6px;box-shadow:var(--shadow-md)}
+  body.cam-open .camPresets button{min-height:38px;padding:0 12px}
+  body.view2d .camPresets{display:none}
+  .scaleBar{bottom:420px}
+}
+.scaleBar{bottom:110px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none !important;animation:none !important}
   html{scroll-behavior:auto}
@@ -301,7 +344,7 @@ body.splitView .miniMapWrap{display:none}
 .satAttr{font-size:10.5px;color:var(--muted);line-height:1.35}
 .toggles button.tog{border:0;background:transparent;font:inherit;text-align:left;width:100%}
 @media (max-width:600px){
-  .miniMapWrap{width:132px;height:132px}
+  .miniMapWrap{width:132px;height:132px;bottom:196px}
   .stageRow{flex-direction:column}
   body.splitView #stage{flex:1 1 48%}
   body.splitView .satPane{flex:1 1 52%;border-left:0;border-top:1px solid var(--line)}

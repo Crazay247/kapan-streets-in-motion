@@ -230,6 +230,11 @@
     ctx.clearRect(0, 0, width, height);
     if (!state.bounds || !state.plots.length) return;
     computeFit(width, height);
+    if (state.viewMode === "3d") {
+      recolourSite();
+      syncSatellite();
+      return;
+    }
 
     function strokeLines(features, colour, lw, dash) {
       ctx.strokeStyle = colour; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
@@ -774,7 +779,13 @@
     $("tabCharts").setAttribute("aria-selected", map ? "false" : "true");
     $("stage").hidden = !map;
     $("chartsPane").hidden = map;
-    if (map) draw(); else drawHistogram();
+    if (map) {
+      draw();
+      if (state.viewMode === "3d") startLoop();
+    } else {
+      stopLoop();
+      drawHistogram();
+    }
   }
   $("tabMap").addEventListener("click", function () { showView("map"); });
   $("tabCharts").addEventListener("click", function () { showView("charts"); });
@@ -813,7 +824,496 @@
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(draw, 120);
+    resizeTimer = setTimeout(function () {
+      if (state.viewMode === "3d") resizeThree();
+      draw();
+    }, 120);
+  });
+
+  /* ---------------- 3D view (mirrors Kapan) ----------------
+     Merged prism buildings from the same footprints as the 2D map: one mesh
+     for the site plots (vertex colours carry the sold-price heat), one for the
+     surroundings, ribbon meshes for roads/river. Heights are illustrative
+     (6 m, or 9 m over 140 m2 footprint) - no surveyed heights were supplied,
+     exactly as the page data note states. Camera: damped orbit goals with
+     Orbit/Plan/Block presets and Q/E tilt, like sim.js. */
+  var three = {
+    inited: false, failed: false, renderer: null, scene: null, camera: null,
+    siteMesh: null, siteRanges: [], siteKinds: null, colourKey: "",
+    raf: 0, origin: null, pointers: new Map(), pinchDist: 0, dragMoved: 0,
+    cam: { theta: 0.72, phi: 0.94, radius: 1050, tx: 0, tz: 0, gTheta: 0.72, gPhi: 0.94, gRadius: 1050, gtx: 0, gtz: 0 },
+    groups: {},
+  };
+  state.viewMode = initialViewMode();
+
+  function initialViewMode() {
+    try {
+      var v = localStorage.getItem("khusibuViewMode");
+      if (v === "2d" || v === "3d") return v;
+    } catch (e) { /* private mode: no persistence */ }
+    return typeof THREE !== "undefined" ? "3d" : "2d";
+  }
+  function lonLatToLocal3(lon, lat) {
+    var o = three.origin;
+    return [(lon - o[0]) * 111320 * Math.cos(o[1] * Math.PI / 180), -((lat - o[1]) * 110540)];
+  }
+  function localToLonLat3(x, z) {
+    var o = three.origin;
+    return [o[0] + x / (111320 * Math.cos(o[1] * Math.PI / 180)), o[1] + (-z) / 110540];
+  }
+  function hexRgb(hex) {
+    return [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255];
+  }
+  function heatRgb(price, min, max) {
+    var t = max > min ? (price - min) / (max - min) : 0.5;
+    var lo = [216, 211, 200], hi = [15, 107, 99];
+    return lo.map(function (v, i) { return (v + (hi[i] - v) * t) / 255; });
+  }
+  function decimateRing(pts) {
+    if (pts.length <= 14) return pts;
+    var step = Math.ceil(pts.length / 12);
+    var out = [];
+    for (var i = 0; i < pts.length - 1; i += step) out.push(pts[i]);
+    if (out[out.length - 1] !== pts[pts.length - 2]) out.push(pts[pts.length - 2]);
+    return out;
+  }
+  function pushTri(out, a, b, c, rgb, kind) {
+    var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    var vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    var len = Math.hypot(nx, ny, nz) || 1;
+    [a, b, c].forEach(function (p) {
+      out.pos.push(p[0], p[1], p[2]);
+      out.nor.push(nx / len, ny / len, nz / len);
+      out.col.push(rgb[0], rgb[1], rgb[2]);
+      if (out.kinds) out.kinds.push(kind);
+    });
+  }
+  function prismInto(out, ringLocal, height, roofRgb, wallRgb) {
+    var pts = decimateRing(ringLocal.slice());
+    if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop();
+    if (pts.length < 3) return;
+    var signed = 0;
+    for (var i = 0; i < pts.length; i++) {
+      var a = pts[i], b = pts[(i + 1) % pts.length];
+      signed += a[0] * b[1] - b[0] * a[1];
+    }
+    if (signed > 0) pts.reverse(); // clockwise in XZ -> upward roof normals
+    var contour = pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+    var tris = THREE.ShapeUtils.triangulateShape(contour, []);
+    tris.forEach(function (t) {
+      pushTri(out, [pts[t[0]][0], height, pts[t[0]][1]], [pts[t[1]][0], height, pts[t[1]][1]], [pts[t[2]][0], height, pts[t[2]][1]], roofRgb, 0);
+    });
+    for (var j = 0; j < pts.length; j++) {
+      var p0 = pts[j], p1 = pts[(j + 1) % pts.length];
+      pushTri(out, [p0[0], 0, p0[1]], [p1[0], 0, p1[1]], [p1[0], height, p1[1]], wallRgb, 1);
+      pushTri(out, [p0[0], 0, p0[1]], [p1[0], height, p1[1]], [p0[0], height, p0[1]], wallRgb, 1);
+    }
+  }
+  function ringAreaLocal(ring) {
+    var s = 0;
+    for (var i = 0; i < ring.length; i++) {
+      var a = ring[i], b = ring[(i + 1) % ring.length];
+      s += a[0] * b[1] - b[0] * a[1];
+    }
+    return Math.abs(s / 2);
+  }
+  function ribbonInto(out, lines, widthM, rgb, y) {
+    lines.forEach(function (line) {
+      for (var i = 0; i < line.length - 1; i++) {
+        var a = lonLatToLocal3(line[i][0], line[i][1]);
+        var b = lonLatToLocal3(line[i + 1][0], line[i + 1][1]);
+        var dx = b[0] - a[0], dz = b[1] - a[1];
+        var len = Math.hypot(dx, dz);
+        if (!len) continue;
+        var px = (-dz / len) * widthM / 2, pz = (dx / len) * widthM / 2;
+        pushTri(out, [a[0] - px, y, a[1] - pz], [a[0] + px, y, a[1] + pz], [b[0] + px, y, b[1] + pz], rgb, 2);
+        pushTri(out, [a[0] - px, y, a[1] - pz], [b[0] + px, y, b[1] + pz], [b[0] - px, y, b[1] - pz], rgb, 2);
+      }
+    });
+  }
+  function newArrays() { return { pos: [], nor: [], col: [], kinds: [] }; }
+  function geometryFrom(out) {
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(out.pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(out.nor, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(out.col, 3));
+    return g;
+  }
+  function buildingHeight(area) { return area > 140 ? 9 : 6; }
+
+  function initThree() {
+    if (three.inited) return true;
+    if (three.failed) return false;
+    if (typeof THREE === "undefined") {
+      three.failed = true;
+      showFailure("3D view unavailable (Three.js could not load) — showing the 2D map.");
+      setViewMode("2d");
+      return false;
+    }
+    try {
+      var host = $("gl3d");
+      three.origin = [(state.bounds[0] + state.bounds[2]) / 2, (state.bounds[1] + state.bounds[3]) / 2];
+      var renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.domElement.setAttribute("tabindex", "0");
+      renderer.domElement.setAttribute("aria-label", "3D view of the Khusibu site. Drag to orbit, scroll to zoom, shift-drag to pan, Q and E tilt, 1 2 3 camera presets, R resets. Hover or tap a building plot to read its details.");
+      host.appendChild(renderer.domElement);
+      three.renderer = renderer;
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color("#f1efea");
+      scene.fog = new THREE.Fog(0xf1efea, 2600, 7500);
+      three.scene = scene;
+      three.camera = new THREE.PerspectiveCamera(40, 1, 1, 9000);
+      scene.add(new THREE.HemisphereLight(0xfff6e8, 0x8a8578, 0.95));
+      var sun = new THREE.DirectionalLight(0xffffff, 0.75);
+      sun.position.set(700, 1200, 450);
+      scene.add(sun);
+      three.groups = {
+        surroundings: new THREE.Group(), roads: new THREE.Group(),
+        river: new THREE.Group(), boundaries: new THREE.Group(),
+      };
+      Object.keys(three.groups).forEach(function (k) { scene.add(three.groups[k]); });
+
+      var ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(6000, 6000),
+        new THREE.MeshLambertMaterial({ color: "#f6f3ec" })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.08;
+      scene.add(ground);
+
+      var ribbonSpecs = [
+        ["surrounding_roads", byLayer("surrounding_roads"), 3, "#d8d2c4", 0.04],
+        ["local_roads", byLayer("local_roads"), 3, "#c9c2b2", 0.06],
+        ["major_roads", byLayer("major_roads"), 7, "#b3ab9c", 0.06],
+      ];
+      ribbonSpecs.forEach(function (spec) {
+        var out = newArrays();
+        spec[1].forEach(function (f) { ribbonInto(out, linesOf(f.geometry), spec[2], hexRgb(spec[3]), spec[4]); });
+        if (out.pos.length) {
+          var mesh = new THREE.Mesh(geometryFrom(out), new THREE.MeshLambertMaterial({ vertexColors: true }));
+          (spec[0] === "surrounding_roads" ? three.groups.surroundings : three.groups.roads).add(mesh);
+        }
+      });
+      var riverOut = newArrays();
+      byLayer("river").forEach(function (f) { ribbonInto(riverOut, linesOf(f.geometry), 12, hexRgb("#68818a"), 0.04); });
+      if (riverOut.pos.length) {
+        three.groups.river.add(new THREE.Mesh(geometryFrom(riverOut), new THREE.MeshLambertMaterial({ vertexColors: true })));
+      }
+
+      var surrOut = newArrays();
+      byLayer("surroundings").forEach(function (f) {
+        ringsOf(f.geometry).forEach(function (ringLonLat) {
+          var local = ringLonLat.map(function (pt) { return lonLatToLocal3(pt[0], pt[1]); });
+          prismInto(surrOut, local, buildingHeight(ringAreaLocal(local)), hexRgb("#ddd6c8"), hexRgb("#cfc9bb"));
+        });
+      });
+      if (surrOut.pos.length) {
+        three.groups.surroundings.add(new THREE.Mesh(
+          geometryFrom(surrOut),
+          new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
+        ));
+      }
+
+      var siteOut = newArrays();
+      three.ranges = [];
+      state.plots.forEach(function (f) {
+        var start = siteOut.pos.length / 3;
+        var props = f.properties;
+        ringsOf(f.geometry).forEach(function (ringLonLat) {
+          var local = ringLonLat.map(function (pt) { return lonLatToLocal3(pt[0], pt[1]); });
+          prismInto(siteOut, local, buildingHeight(props.area_m2 || 120), hexRgb("#ece8df"), hexRgb("#d8d3c8"));
+        });
+        three.ranges.push({ start: start, count: siteOut.pos.length / 3 - start });
+      });
+      var siteGeo = geometryFrom(siteOut);
+      three.siteKinds = new Uint8Array(siteOut.kinds);
+      three.siteMesh = new THREE.Mesh(
+        siteGeo,
+        new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
+      );
+      scene.add(three.siteMesh);
+
+      function boundaryLine(features, colour, dashed) {
+        features.forEach(function (f) {
+          ringsOf(f.geometry).forEach(function (ring) {
+            var pts = ring.map(function (pt) {
+              var l = lonLatToLocal3(pt[0], pt[1]);
+              return new THREE.Vector3(l[0], 0.5, l[1]);
+            });
+            var geo = new THREE.BufferGeometry().setFromPoints(pts);
+            var mat = dashed
+              ? new THREE.LineDashedMaterial({ color: colour, dashSize: 9, gapSize: 6 })
+              : new THREE.LineBasicMaterial({ color: colour });
+            var line = new THREE.Line(geo, mat);
+            if (dashed) line.computeLineDistances();
+            three.groups.boundaries.add(line);
+          });
+        });
+      }
+      boundaryLine(byLayer("pooling_boundary"), "#1a1916", false);
+      boundaryLine(byLayer("study_boundary"), "#0f6b63", true);
+
+      three.inited = true;
+      bindThreeInput();
+      resizeThree();
+      applyLayerVisibility();
+      return true;
+    } catch (err) {
+      three.failed = true;
+      showFailure("3D view unavailable (" + (err && err.message ? err.message : err) + ") — showing the 2D map.");
+      setViewMode("2d");
+      return false;
+    }
+  }
+
+  function resizeThree() {
+    if (!three.renderer) return;
+    var w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    three.renderer.setSize(w, h);
+    three.camera.aspect = w / h;
+    three.camera.updateProjectionMatrix();
+  }
+
+  function applyLayerVisibility() {
+    if (!three.inited) return;
+    three.groups.surroundings.visible = layerOn("showSurroundings", true);
+    three.groups.roads.visible = layerOn("showRoads", true);
+    three.groups.river.visible = layerOn("showRiver", true);
+    three.groups.boundaries.visible = layerOn("showBoundaries", true);
+    three.colourKey = "";
+    recolourSite();
+  }
+
+  function recolourSite() {
+    if (!three.inited || !three.siteMesh) return;
+    var key = [state.round, state.scenario, state.scope, layerOn("showHeat", true) ? "heat" : "flat"].join("|");
+    if (key === three.colourKey) return;
+    three.colourKey = key;
+    var prices = [];
+    state.soldById.forEach(function (r) { prices.push(r.price_per_m2); });
+    var minP = prices.length ? Math.min.apply(null, prices) : 0;
+    var maxP = prices.length ? Math.max.apply(null, prices) : 1;
+    var heatOn = layerOn("showHeat", true);
+    var unsoldRoof = hexRgb("#ece8df");
+    var attr = three.siteMesh.geometry.getAttribute("color");
+    state.plots.forEach(function (f, idx) {
+      var range = three.ranges[idx];
+      if (!range) return;
+      var sold = state.soldById.get(f.properties.plot_id);
+      var roof = sold ? (heatOn ? heatRgb(sold.price_per_m2, minP, maxP) : hexRgb("#0f6b63")) : unsoldRoof;
+      for (var v = range.start; v < range.start + range.count; v++) {
+        var shade = three.siteKinds[v] === 1 ? 0.82 : 1.0;
+        attr.setXYZ(v, roof[0] * shade, roof[1] * shade, roof[2] * shade);
+      }
+    });
+    attr.needsUpdate = true;
+  }
+
+  function applyPreset(name) {
+    var c = three.cam;
+    document.querySelectorAll(".camPresets button").forEach(function (b) { b.classList.remove("active"); });
+    var btn = $(name === "orbit" ? "viewOrbit" : name === "plan" ? "viewTop" : "viewStreet");
+    if (btn) btn.classList.add("active");
+    if (name === "orbit") { c.gTheta = 0.72; c.gPhi = 0.94; c.gRadius = 1050; }
+    else if (name === "plan") { c.gTheta = 0.72; c.gPhi = 0.12; c.gRadius = 1500; }
+    else { c.gTheta = 0.72; c.gPhi = 1.22; c.gRadius = 420; }
+  }
+
+  function startLoop() {
+    if (!three.inited || three.raf) return;
+    function tick() {
+      three.raf = 0;
+      if (state.viewMode !== "3d" || !$("chartsPane").hidden) return;
+      var c = three.cam, a = 0.16;
+      c.theta += (c.gTheta - c.theta) * a;
+      c.phi += (c.gPhi - c.phi) * a;
+      c.radius += (c.gRadius - c.radius) * a;
+      c.tx += (c.gtx - c.tx) * a;
+      c.tz += (c.gtz - c.tz) * a;
+      var sp = Math.sin(c.phi);
+      three.camera.position.set(
+        c.tx + c.radius * sp * Math.sin(c.theta),
+        c.radius * Math.cos(c.phi),
+        c.tz + c.radius * sp * Math.cos(c.theta)
+      );
+      three.camera.lookAt(c.tx, 0, c.tz);
+      three.renderer.render(three.scene, three.camera);
+      syncSatellite();
+      three.raf = requestAnimationFrame(tick);
+    }
+    three.raf = requestAnimationFrame(tick);
+  }
+  function stopLoop() {
+    if (three.raf) { cancelAnimationFrame(three.raf); three.raf = 0; }
+  }
+
+  function frustumLonLatBounds() {
+    if (!three.inited) return viewLonLatBounds();
+    var raycaster = new THREE.Raycaster();
+    var plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    var minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (ndc) {
+      raycaster.setFromCamera(new THREE.Vector2(ndc[0], ndc[1]), three.camera);
+      var hit = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(plane, hit)) {
+        var ll = localToLonLat3(hit.x, hit.z);
+        minLon = Math.min(minLon, ll[0]); maxLon = Math.max(maxLon, ll[0]);
+        minLat = Math.min(minLat, ll[1]); maxLat = Math.max(maxLat, ll[1]);
+      }
+    });
+    if (!isFinite(minLon)) return viewLonLatBounds();
+    return [minLon, minLat, maxLon, maxLat];
+  }
+
+  function bindThreeInput() {
+    var el = three.renderer.domElement;
+    var pointers = three.pointers;
+    function pos(ev) {
+      var r = el.getBoundingClientRect();
+      return [ev.clientX - r.left, ev.clientY - r.top];
+    }
+    el.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+    el.addEventListener("pointerdown", function (ev) {
+      el.setPointerCapture(ev.pointerId);
+      pointers.set(ev.pointerId, { p: pos(ev), pan: ev.shiftKey || ev.button === 2 });
+      three.dragMoved = 0;
+      if (pointers.size === 2) {
+        var pts = Array.from(pointers.values()).map(function (v) { return v.p; });
+        three.pinchDist = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+      }
+    });
+    el.addEventListener("pointermove", function (ev) {
+      var p = pos(ev);
+      if (pointers.has(ev.pointerId)) {
+        var entry = pointers.get(ev.pointerId);
+        var dx = p[0] - entry.p[0], dy = p[1] - entry.p[1];
+        three.dragMoved += Math.abs(dx) + Math.abs(dy);
+        pointers.set(ev.pointerId, { p: p, pan: entry.pan });
+        var c = three.cam;
+        if (pointers.size === 2) {
+          var pts = Array.from(pointers.values()).map(function (v) { return v.p; });
+          var d = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+          if (three.pinchDist > 0 && d > 0) c.gRadius = Math.max(120, Math.min(4000, c.gRadius * three.pinchDist / d));
+          three.pinchDist = d;
+        } else if (entry.pan) {
+          var mPerPx = (2 * c.gRadius * Math.tan(THREE.MathUtils.degToRad(20))) / Math.max(1, el.clientHeight);
+          var rx = Math.cos(c.gTheta), rz = -Math.sin(c.gTheta);
+          var fx = -Math.sin(c.gTheta), fz = -Math.cos(c.gTheta);
+          // Pan: the ground follows the drag, so the target moves opposite it
+          // along the camera right/forward ground axes.
+          c.gtx = clampPanTarget(c.gtx - (rx * dx + fx * dy) * mPerPx);
+          c.gtz = clampPanTarget(c.gtz - (rz * dx + fz * dy) * mPerPx);
+        } else {
+          c.gTheta -= dx * 0.005;
+          c.gPhi = Math.max(0.08, Math.min(1.45, c.gPhi - dy * 0.005));
+        }
+        document.querySelectorAll(".camPresets button").forEach(function (b) { b.classList.remove("active"); });
+        return;
+      }
+      if (state.pinnedId) return;
+      var ll = toLonLat(p[0], p[1]);
+      // Pick by ground footprint (ray to y=0 plane via the 2D transform is
+      // wrong in 3D; use the inverse orbit ground point instead).
+      var ground = groundPointAt(p[0], p[1]);
+      if (ground) {
+        var id = pickPlot(ground[0], ground[1]);
+        state.hoverId = id;
+        if (id) showTooltip(id, ev.clientX, ev.clientY); else hideTooltip();
+      }
+    });
+    function endPointer(ev) {
+      var wasActive = pointers.has(ev.pointerId);
+      var moved = three.dragMoved;
+      pointers.delete(ev.pointerId);
+      three.pinchDist = 0;
+      if (wasActive && moved < 5 && ev.type === "pointerup") {
+        var ground = groundPointAt.apply(null, pos(ev));
+        var id = ground ? pickPlot(ground[0], ground[1]) : null;
+        state.pinnedId = state.pinnedId === id ? null : id;
+        if (id) showTooltip(id, ev.clientX, ev.clientY); else hideTooltip();
+      }
+    }
+    el.addEventListener("pointerup", endPointer);
+    el.addEventListener("pointercancel", endPointer);
+    el.addEventListener("wheel", function (ev) {
+      ev.preventDefault();
+      three.cam.gRadius = Math.max(120, Math.min(4000, three.cam.gRadius * Math.exp(ev.deltaY * 0.0011)));
+    }, { passive: false });
+    el.addEventListener("dblclick", function () { applyPreset("orbit"); });
+    el.addEventListener("keydown", function (ev) {
+      var c = three.cam;
+      var key = ev.key;
+      var panStep = Math.max(20, c.gRadius * 0.08);
+      var rx = Math.cos(c.gTheta), rz = -Math.sin(c.gTheta);
+      var fx = -Math.sin(c.gTheta), fz = -Math.cos(c.gTheta);
+      if (key === "ArrowLeft" || key === "a" || key === "A") { c.gtx -= rx * panStep; c.gtz -= rz * panStep; }
+      else if (key === "ArrowRight" || key === "d" || key === "D") { c.gtx += rx * panStep; c.gtz += rz * panStep; }
+      else if (key === "ArrowUp" || key === "w" || key === "W") { c.gtx += fx * panStep; c.gtz += fz * panStep; }
+      else if (key === "ArrowDown" || key === "s" || key === "S") { c.gtx -= fx * panStep; c.gtz -= fz * panStep; }
+      else if (key === "q" || key === "Q") { c.gPhi = Math.max(0.08, c.gPhi - 0.08); }
+      else if (key === "e" || key === "E") { c.gPhi = Math.min(1.45, c.gPhi + 0.08); }
+      else if (key === "+" || key === "=") { c.gRadius = Math.max(120, c.gRadius / 1.2); }
+      else if (key === "-" || key === "_") { c.gRadius = Math.min(4000, c.gRadius * 1.2); }
+      else if (key === "r" || key === "R") { applyPreset("orbit"); return; }
+      else if (key === "1") { applyPreset("orbit"); return; }
+      else if (key === "2") { applyPreset("plan"); return; }
+      else if (key === "3") { applyPreset("block"); return; }
+      else return;
+      ev.preventDefault();
+      c.gtx = clampPanTarget(c.gtx);
+      c.gtz = clampPanTarget(c.gtz);
+    });
+  }
+  function clampPanTarget(v) { return Math.max(-1400, Math.min(1400, v)); }
+  function groundPointAt(px, py) {
+    if (!three.inited) return null;
+    var rect = three.renderer.domElement.getBoundingClientRect();
+    var ndc = new THREE.Vector2(((px / rect.width) * 2) - 1, -((py / rect.height) * 2) + 1);
+    var raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(ndc, three.camera);
+    var hit = new THREE.Vector3();
+    if (!raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return null;
+    return localToLonLat3(hit.x, hit.z);
+  }
+
+  function setViewMode(mode) {
+    state.viewMode = mode;
+    document.body.classList.toggle("view2d", mode === "2d");
+    $("flat2d").hidden = mode === "3d";
+    $("gl3d").hidden = mode !== "3d";
+    $("view3dBtn").classList.toggle("active", mode === "3d");
+    $("view3dBtn").setAttribute("aria-pressed", mode === "3d" ? "true" : "false");
+    $("view2dBtn").classList.toggle("active", mode === "2d");
+    $("view2dBtn").setAttribute("aria-pressed", mode === "2d" ? "true" : "false");
+    try { localStorage.setItem("khusibuViewMode", mode); } catch (e) { /* private mode */ }
+    if (mode === "3d") {
+      if (initThree()) {
+        resizeThree();
+        recolourSite();
+        startLoop();
+      }
+    } else {
+      stopLoop();
+      draw();
+    }
+  }
+  $("view3dBtn").addEventListener("click", function () { setViewMode("3d"); });
+  $("view2dBtn").addEventListener("click", function () { setViewMode("2d"); });
+  $("viewOrbit").addEventListener("click", function () { applyPreset("orbit"); });
+  $("viewTop").addEventListener("click", function () { applyPreset("plan"); });
+  $("viewStreet").addEventListener("click", function () { applyPreset("block"); });
+  $("tiltUpBtn").addEventListener("click", function () { three.cam.gPhi = Math.max(0.08, three.cam.gPhi - 0.12); });
+  $("tiltDownBtn").addEventListener("click", function () { three.cam.gPhi = Math.min(1.45, three.cam.gPhi + 0.12); });
+  $("camBtn").addEventListener("click", function () {
+    var open = document.body.classList.toggle("cam-open");
+    $("camBtn").setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  $("resetViewBtn").addEventListener("click", function () {
+    if (state.viewMode === "3d") applyPreset("orbit");
+    else { state.view = { k: 1, x: 0, y: 0 }; draw(); }
   });
 
   /* ---------------- satellite: mini-map + 3D Earth split pane ----------------
@@ -998,6 +1498,17 @@
       }
       try { cesiumViewer.resize(); } catch (e) { /* ignore */ }
     }
+    if (state.viewMode === "3d" && three.inited) {
+      var tc = three.cam;
+      var target = localToLonLat3(tc.tx, tc.tz);
+      var height3d = Math.max(30, tc.radius * Math.cos(tc.phi));
+      cesiumViewer.camera.setView({
+        destination: Cesium.Cartesian3.fromDegrees(target[0], target[1], height3d),
+        orientation: { heading: -tc.theta, pitch: tc.phi - Math.PI / 2, roll: 0 },
+      });
+      cesiumViewer.scene.requestRender();
+      return;
+    }
     var c = centreLonLat();
     var aspect = Math.max(0.2, (wrapEl.clientWidth || 1) / Math.max(1, wrapEl.clientHeight || 1));
     var fovy = (cesiumViewer.camera.frustum && cesiumViewer.camera.frustum.fovy) || Math.PI / 3;
@@ -1050,7 +1561,7 @@
       else if (satSource === "google") syncSatGoogle();
       else {
         var s = sizeSatCanvas($("satCanvas"));
-        if (s) drawSatTiles(s.ctx, s.w, s.h, viewLonLatBounds());
+        if (s) drawSatTiles(s.ctx, s.w, s.h, (state.viewMode === "3d" && three.inited) ? frustumLonLatBounds() : viewLonLatBounds());
       }
     } else if (satSource === "3d" && cesiumViewer && cesiumInMini) {
       syncCesium();
@@ -1126,6 +1637,7 @@
       buildLegend();
       draw();
       updateStats(null);
+      setViewMode(initialViewMode());
       // Deferred like Kapan: the 3D Earth loads after first paint, not during it.
       setTimeout(function () { if (miniOpen && satSource === "3d") kickCesium(); }, 600);
     }).catch(function (err) {

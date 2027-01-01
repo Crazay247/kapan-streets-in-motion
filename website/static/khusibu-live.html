@@ -69,6 +69,7 @@
     </div>
     <div class="stageRow">
     <section id="stage" class="printHidden">
+      <div id="gl3d" hidden></div>
       <canvas id="flat2d" tabindex="0" role="application" aria-label="2D map of Khusibu plots in the Nayabazar pooling area. Drag to pan, scroll or pinch to zoom, double-click to reset, arrow keys or WASD pan, plus and minus zoom. Hover or tap a plot to read its area, road, river distance and sale state."></canvas>
       <div id="loading" hidden>Loading the site…</div>
       <div id="tooltip" hidden></div>
@@ -81,6 +82,21 @@
         <button type="button" class="miniClose" id="miniClose" aria-label="Hide the mini map" title="Hide the mini map">×</button>
         <div class="miniMapAttr" id="miniMapAttr">Satellite imagery © Esri, Maxar, Earthstar Geographics — as captured, not live</div>
       </div>
+      <div class="stagebar" role="group" aria-label="Camera view">
+        <button type="button" id="view3dBtn" class="viewBtn active" aria-pressed="true" title="3D view">3D</button>
+        <button type="button" id="view2dBtn" class="viewBtn" aria-pressed="false" title="2D map view">2D</button>
+        <span class="segSep" aria-hidden="true"></span>
+        <button id="camBtn" type="button" aria-expanded="false" aria-controls="camPresets" title="Camera views">View</button>
+        <div class="camPresets" id="camPresets">
+          <button id="viewOrbit" type="button" title="Orbit view (key 1)">Orbit</button>
+          <button id="viewTop" type="button" title="Plan view (key 2)">Plan</button>
+          <button id="viewStreet" type="button" title="Block view (key 3)">Block</button>
+        </div>
+        <span class="segSep" aria-hidden="true"></span>
+        <button id="tiltUpBtn" type="button" title="Look up (Q)" aria-label="Look up (Q)">Q</button>
+        <button id="tiltDownBtn" type="button" title="Look down (E)" aria-label="Look down (E)">E</button>
+      </div>
+      <div class="orbitHint" aria-hidden="true"><kbd>drag</kbd> orbit <span class="sep">·</span> <kbd>scroll</kbd> zoom <span class="sep">·</span> <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> presets</div>
       <div class="mapLegend" id="heatLegend" hidden>
         <div class="mlHead">Sold price / m&sup2; <span>(SYNTHETIC)</span></div>
         <div class="mlRow"><span class="sw" style="background:#ece8df"></span><span>Unsold</span></div>
@@ -172,7 +188,8 @@
   </section>
 </main>
 <div id="failureStrip" hidden><span id="failureText"></span><button type="button" id="failureClose">Dismiss</button></div>
-<script src="/static/js/khusibu-live.js?v=kh2" defer></script>
+<script src="/static/vendor/three.min.js" defer></script>
+<script src="/static/js/khusibu-live.js?v=kh3" defer></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
