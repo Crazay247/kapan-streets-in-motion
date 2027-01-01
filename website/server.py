@@ -2253,6 +2253,18 @@ def khusibu_page_slash() -> RedirectResponse:
     return RedirectResponse(url="/khusibu", status_code=307)
 
 
+@app.get("/khusibu/live")
+def khusibu_live_page() -> HTMLResponse:
+    # Kapan-style live viewer for the Khusibu site simulation (separate page,
+    # like /kapan). Runs the Mesa market through /api/khusibu/step.
+    return HTMLResponse((STATIC_DIR / "khusibu-live.html").read_text(encoding="utf-8"))
+
+
+@app.get("/khusibu/live/", include_in_schema=False)
+def khusibu_live_page_slash() -> RedirectResponse:
+    return RedirectResponse(url="/khusibu/live", status_code=307)
+
+
 @app.get("/manifest.webmanifest", include_in_schema=False)
 def web_manifest() -> FileResponse:
     # Installable web app: the manifest and the worker must sit at the root

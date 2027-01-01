@@ -59,6 +59,19 @@ def test_live_deployment_bundles_the_market_config_dependency():
     assert "src/khusibu_abm/**" in include
 
 
+def test_khusibu_live_page_loads_with_kapan_style_shell(client):
+    res = client.get("/khusibu/live")
+    assert res.status_code == 200
+    assert "text/html" in res.headers["content-type"]
+    page = res.text
+    # Same shell vocabulary as the Kapan viewer, Khusibu-specific data.
+    assert "Khusibu Agents Based Modelling" in page
+    for marker in ('id="caseList"', 'id="playBtn"', 'id="tabCharts"', 'id="flat2d"', "SYNTHETIC"):
+        assert marker in page, marker
+    slash = client.get("/khusibu/live/", follow_redirects=False)
+    assert slash.status_code in (307, 308)
+
+
 def test_khusibu_meta_describes_the_site(client):
     res = client.get("/api/khusibu/meta")
     assert res.status_code == 200

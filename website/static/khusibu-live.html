@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Khusibu ABM">
+<meta name="theme-color" content="#f3efe6">
+<title>Khusibu Agents Based Modelling</title>
+<link rel="stylesheet" href="/static/css/khusibu-live.css?v=kh1">
+</head>
+<body>
+<button type="button" class="skipLink" id="skipToView">Skip to map view</button>
+<header class="printHidden">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><h1>Khusibu Agents Based Modelling</h1></a>
+  <a class="docsLink" href="/khusibu"><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.2C5.7 2.3 3.9 2 1.8 2.2v8.1c2.1-.2 3.9.1 5.2 1 1.3-.9 3.1-1.2 5.2-1V2.2C10.1 2 8.3 2.3 7 3.2z"/><path d="M7 3.2v8.1"/></svg><span class="dlText">Results</span></a>
+  <div class="clock"><span class="led" id="runLed" aria-hidden="true"></span><b id="clock">Round 0/4</b><span class="runState" id="runState" data-state="ready">Ready</span></div>
+  <span class="labBadge" id="labBadge">Synthetic priors</span>
+</header>
+
+<main>
+  <aside id="sidebar" class="printHidden" data-sheet="peek">
+    <button type="button" class="sheetHandle" id="sheetHandle" aria-expanded="false" aria-controls="sidebarBody" aria-label="Open cases, people and results panel">
+      <span class="grip" aria-hidden="true"></span>
+      <span class="sheetLabel">Cases, people &amp; results</span>
+    </button>
+    <div id="sidebarBody">
+    <h2 class="casesTitle" id="casesTitle">Scenarios</h2>
+    <div class="cases" id="caseList" role="group" aria-labelledby="casesTitle"></div>
+    <p class="caseLine" id="caseBrief"></p>
+
+    <h2 id="scopeTitle">Site scope</h2>
+    <div class="scopeSeg" role="group" aria-labelledby="scopeTitle">
+      <button type="button" id="scopeEntire" aria-pressed="true">Entire Nayabazar</button>
+      <button type="button" id="scopeKhusibu" aria-pressed="false">Khusibu only</button>
+    </div>
+    <label class="field">Seed
+      <input id="liveSeed" type="number" value="2000" min="0" max="2147483647" step="1">
+    </label>
+
+    <section class="results" id="results" aria-labelledby="resultsTitle">
+      <h2 id="resultsTitle" class="blockTitle">Results</h2>
+      <div class="resultGrid">
+        <div class="res"><div class="k">Round</div><div class="v" id="resRound">0<small>/4</small></div></div>
+        <div class="res"><div class="k">Sold</div><div class="v" id="resSold">–</div></div>
+        <div class="res"><div class="k">Unsold</div><div class="v" id="resUnsold">–</div></div>
+        <div class="res"><div class="k">Median sold</div><div class="v" id="resMedian">–</div></div>
+      </div>
+    </section>
+
+    <details class="foldable" id="peopleBlock" open>
+      <summary class="blockTitle">People <span class="foldHint" aria-hidden="true">3 agents</span></summary>
+      <div class="legendHead" aria-hidden="true"><span></span><span>Agent</span><span>Seeking</span><span>Bought / sold</span><span>Median sold</span></div>
+      <div class="legend" id="legend" role="list" aria-label="Agents: buyers seeking and bought, sellers listed and sold, broker quotes"></div>
+      <div class="legendFoot">Buyers carry a budget, size/centre preferences and a maximum price. Sellers carry a minimum price and concede over rounds. The broker passes noisy quotes between them. Competition between buyers is off. All prices are synthetic priors.</div>
+    </details>
+
+    <p class="dataNote">Map: selected site from <span style="white-space:nowrap">khusibu Thesis Main.qgz</span> (provisional Nayabazar boundary; OSM-derived layers in the project). Plots: actual building footprints as proxies. Prices: synthetic hedonic priors, not measured. Sources and assumptions: <code>data/khusibu/site/manifest.json</code>.</p>
+    </div>
+  </aside>
+
+  <section class="stageCol" aria-label="Simulation view">
+    <div class="stageRow">
+    <section id="stage" class="printHidden">
+      <canvas id="flat2d" tabindex="0" role="application" aria-label="2D map of Khusibu plots in the Nayabazar pooling area. Drag to pan, scroll or pinch to zoom, double-click to reset, arrow keys or WASD pan, plus and minus zoom. Hover or tap a plot to read its area, road, river distance and sale state."></canvas>
+      <div id="loading" hidden>Loading the site…</div>
+      <div id="tooltip" hidden></div>
+      <div class="northArrow" id="northArrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L17.5 21 L12 16.8 L6.5 21 Z" fill="currentColor"/></svg><span>N</span></div>
+      <div class="scaleBar" id="scaleBar" aria-hidden="true"><span id="scaleBarLine"></span><span id="scaleBarLabel">200 m</span></div>
+      <div class="mapLegend" id="heatLegend" hidden>
+        <div class="mlHead">Sold price / m&sup2; <span>(SYNTHETIC)</span></div>
+        <div class="mlRow"><span class="sw" style="background:#ece8df"></span><span>Unsold</span></div>
+        <div class="mlRow"><span class="sw" style="background:#d8d3c8"></span><span id="heatMin">–</span></div>
+        <div class="mlRow"><span class="sw" style="background:#0f6b63"></span><span id="heatMax">–</span></div>
+      </div>
+    </section>
+    <section id="chartsPane" hidden aria-label="Analysis">
+      <div class="viewGrid">
+        <div class="chartCard">
+          <h3>Sold prices</h3>
+          <p class="cardNote">Distribution of sold prices per m&sup2; in the current run (round <span id="histRound">0</span>). Synthetic priors.</p>
+          <canvas id="histCanvas" width="520" height="220" role="img" aria-label="Histogram of sold prices from the current run"></canvas>
+        </div>
+        <div class="chartCard">
+          <h3>Rounds</h3>
+          <p class="cardNote">Cumulative sales as the bargaining rounds advance on the current seed and scenario.</p>
+          <div style="overflow-x:auto">
+          <table class="anTable" id="roundsTable">
+            <thead><tr><th>Round</th><th>Sold</th><th>New sales</th><th>Median sold /m&sup2;</th></tr></thead>
+            <tbody id="roundsBody"><tr><td colspan="4">No rounds run yet — press Play or Step.</td></tr></tbody>
+          </table>
+          </div>
+        </div>
+        <div class="chartCard wide">
+          <h3>Scenario ranges (100 seeds)</h3>
+          <p class="cardNote">Exported paired-scenario ranges from the results rebuild — the live run above is one seed. SYNTHETIC.</p>
+          <img src="/static/media/khusibu/scenario_ranges.png" alt="Scenario price change ranges across 100 seeds from the synthetic rebuild" loading="lazy">
+        </div>
+        <div class="chartCard wide">
+          <h3>Validation, stated plainly</h3>
+          <p class="cardNote">On held-out synthetic blocks the market&rsquo;s price error (RMSE 0.087 in log price) was worse than the hedonic regression alone (0.064) and better than a median baseline (0.105). That unfavourable result is saved in <code>outputs/khusibu_rebuild/calibration/validation.json</code> — see the Results page for the full tables.</p>
+        </div>
+      </div>
+      <p class="viewFoot"><span class="anNote">Simulated output under documented priors — not observed Khusibu prices.</span><button type="button" id="anExport">Download sold plots (CSV)</button></p>
+    </section>
+    </div>
+    <div class="dock printHidden" role="group" aria-label="Simulation controls">
+      <div class="transport">
+        <button class="primary" id="playBtn" type="button" title="Play or pause (Space or P)" aria-label="Play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg></button>
+        <button id="resetBtn" type="button" title="Restart the selected scenario">Reset</button>
+        <label class="simSpeedWrap">Speed
+          <select id="simSpeedSel" aria-label="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+        <button id="layersBtn" type="button" aria-expanded="false" aria-controls="togglesGroup" aria-haspopup="true">Layers</button>
+        <button id="moreBtn" type="button" aria-expanded="false" aria-controls="moreMenu" aria-haspopup="true">More</button>
+      </div>
+      <div class="toggles" id="togglesGroup" role="group" aria-label="Layers" hidden>
+        <label class="tog" title="Road centrelines"><input type="checkbox" id="showRoads" checked> Roads</label>
+        <label class="tog" title="Bishnumati River"><input type="checkbox" id="showRiver" checked> River</label>
+        <label class="tog" title="Pooling and study boundaries"><input type="checkbox" id="showBoundaries" checked> Boundaries</label>
+        <label class="tog" title="Shade sold plots by synthetic price per m2"><input type="checkbox" id="showHeat" checked> Price heat</label>
+      </div>
+      <div class="moreMenu" id="moreMenu" role="group" aria-label="More controls" hidden>
+        <button id="stepBtn" type="button" title="Advance one bargaining round">Step round</button>
+        <button id="exportBtn" type="button" title="Download this run's sold plots (CSV)" aria-label="Download sold plots"><svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.2v6.8M3.7 5.9L6 8.2l2.3-2.3M2 10.5h8"/></svg> Download sold plots (CSV)</button>
+        <button id="resetViewBtn" type="button" title="Reset the map view">Reset map view</button>
+        <a href="/khusibu">Results &amp; method</a>
+        <a href="/credits">Credits &amp; methods</a>
+      </div>
+      <div class="stats" aria-label="Run statistics">
+        <div class="stat"><div class="k">Round</div><div class="v" id="stRound">0/4</div></div>
+        <div class="stat"><div class="k">Sold</div><div class="v" id="stSold">–</div></div>
+        <div class="stat"><div class="k">Unsold</div><div class="v" id="stUnsold">–</div></div>
+        <div class="stat"><div class="k">Median sold</div><div class="v" id="stMedian">–</div></div>
+      </div>
+      <div id="runDone" hidden></div>
+      <div class="viewTabs" role="tablist" aria-label="Stage view">
+        <button type="button" id="tabMap" role="tab" aria-selected="true" aria-controls="stage">Simulation</button>
+        <button type="button" id="tabCharts" role="tab" aria-selected="false" aria-controls="chartsPane">Analysis</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="failureStrip" hidden><span id="failureText"></span><button type="button" id="failureClose">Dismiss</button></div>
+<script src="/static/js/khusibu-live.js?v=kh2" defer></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

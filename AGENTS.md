@@ -25,7 +25,7 @@ Method: price records and interviews, GIS measurement, hedonic regression, rule-
 - `khusibu_abm` imports nothing from `kapan_abm`. Do not change `src/kapan_abm/`, `/api/rhino-geometry`, CORS or session eviction.
 - New heavy libraries go in a `khusibu` optional extra in `pyproject.toml`, not the main dependencies (the deployed server installs those).
 - Keep buyer competition off and out of web exports.
-- Do not merge to `main` or push without asking. A push to `main` deploys the live site.
+- Standing instruction (user, 2027-01-01): always commit each completed task to `khusibu-study`, fast-forward `main` to it, push both branches, and verify the live Vercel deployment — do not wait to be asked. A push to `main` deploys the live site, so tests must pass and the live URL must be checked before reporting done.
 
 ## Working method
 - One task at a time. Plan, write tests, implement, run tests, then stop and report.

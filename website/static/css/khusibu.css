@@ -34,6 +34,13 @@
   .mapGrid,.figGrid{grid-template-columns:1fr}
 }
 
+/* ---- link to the Kapan-style live viewer ---- */
+.liveCta{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  margin:26px 0 0;padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.liveCta h2{margin:0 0 6px;font-size:1.15rem}
+.liveCta p{margin:0;max-width:62ch;font-size:.95rem;line-height:1.55;color:var(--muted)}
+.liveCta .btn{flex:none}
+
 /* ---- live simulation mode -------------------------------------------------- */
 [hidden]{display:none !important}
 .modeTabs{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 0}
