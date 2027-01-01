@@ -245,6 +245,21 @@
       });
       ctx.setLineDash([]);
     }
+    if (layerOn("showSurroundings", true)) {
+      ctx.fillStyle = "#e7e2d5";
+      byLayer("surroundings").forEach(function (f) {
+        ringsOf(f.geometry).forEach(function (ring) {
+          ctx.beginPath();
+          ring.forEach(function (pt, i) {
+            var s = toScreen(pt[0], pt[1]);
+            if (i === 0) ctx.moveTo(s[0], s[1]); else ctx.lineTo(s[0], s[1]);
+          });
+          ctx.closePath();
+          ctx.fill();
+        });
+      });
+      strokeLines(byLayer("surrounding_roads"), "#ddd6c8", 1);
+    }
     if (layerOn("showRoads", true)) {
       strokeLines(byLayer("local_roads"), "#cfc9bb", 1);
       strokeLines(byLayer("major_roads"), "#a8a294", 1.6);
@@ -298,6 +313,7 @@
     }
     updateScaleBar(width);
     updateHeatLegend(minP, maxP);
+    syncSatellite();
   }
 
   function updateScaleBar(width) {
@@ -800,6 +816,293 @@
     resizeTimer = setTimeout(draw, 120);
   });
 
+  /* ---------------- satellite: mini-map + 3D Earth split pane ----------------
+     Mirrors the Kapan viewer: one Cesium viewer (Esri imagery, z<=19) is moved
+     between the inset and the split pane, lazy-loaded, and synced north-up to
+     this 2D map's centre and visible ground width every draw. Sources cycle
+     3D Earth -> Google 2D (keyless embed) -> Esri canvas tiles. */
+  var TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  var satSource = "3d";
+  var cesiumViewer = null, cesiumLoading = null, cesiumSizeKey = "", cesiumFailed = false;
+  var tileCache = new Map();
+  var satGoogleKey = "", satGoogleTimer = null;
+  var miniOpen = true;
+
+  function isSplit() { return document.body.classList.contains("splitView"); }
+  function viewLonLatBounds() {
+    var w = stage.clientWidth || 1, h = stage.clientHeight || 1;
+    var c1 = toLonLat(0, 0), c2 = toLonLat(w, h);
+    return [Math.min(c1[0], c2[0]), Math.min(c1[1], c2[1]), Math.max(c1[0], c2[0]), Math.max(c1[1], c2[1])];
+  }
+  function centreLonLat() {
+    var b = viewLonLatBounds();
+    return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  }
+  function groundWidthM() {
+    var b = viewLonLatBounds();
+    var midLat = (b[1] + b[3]) / 2;
+    return Math.hypot((b[2] - b[0]) * 111320 * Math.cos(midLat * Math.PI / 180), (b[3] - b[1]) * 110540);
+  }
+  function lonLatToWorldPx(lon, lat, z) {
+    var n = Math.pow(2, z);
+    var x = ((lon + 180) / 360) * n * 256;
+    var latRad = lat * Math.PI / 180;
+    var y = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n * 256;
+    return [x, y];
+  }
+  function drawSatTiles(ctx, W, H, frustum) {
+    var centre = centreLonLat();
+    var gw = groundWidthM();
+    if (!gw || !isFinite(gw) || !W || !H) return;
+    var mpp = gw / Math.max(1, W);
+    var cosLat = Math.cos(centre[1] * Math.PI / 180);
+    var z = Math.max(3, Math.min(19, Math.floor(Math.log2(156543.03392 * cosLat / Math.max(1e-9, mpp)))));
+    var n = Math.pow(2, z);
+    var mppZ = 156543.03392 * cosLat / n;
+    var ratio = mppZ / mpp;
+    var tileScreen = 256 * ratio;
+    var cw = lonLatToWorldPx(centre[0], centre[1], z);
+    var tx0 = Math.floor((cw[0] - (W / 2) / ratio) / 256);
+    var tx1 = Math.floor((cw[0] + (W / 2) / ratio) / 256);
+    var ty0 = Math.floor((cw[1] - (H / 2) / ratio) / 256);
+    var ty1 = Math.floor((cw[1] + (H / 2) / ratio) / 256);
+    for (var tx = tx0; tx <= tx1; tx++) {
+      for (var ty = ty0; ty <= ty1; ty++) {
+        if (ty < 0 || ty >= n) continue;
+        var wrappedX = ((tx % n) + n) % n;
+        var key = z + "/" + wrappedX + "/" + ty;
+        var img = tileCache.get(key);
+        if (!img) {
+          img = new Image();
+          img.src = TILE_URL.replace("{z}", z).replace("{y}", ty).replace("{x}", wrappedX);
+          img.addEventListener("load", function () { drawSatelliteSurfaces(); });
+          tileCache.set(key, img);
+          if (tileCache.size > 240) tileCache.delete(tileCache.keys().next().value);
+        }
+        if (img.complete && img.naturalWidth) {
+          ctx.drawImage(img, W / 2 + (tx * 256 - cw[0]) * ratio, H / 2 + (ty * 256 - cw[1]) * ratio, tileScreen, tileScreen);
+        }
+      }
+    }
+    if (frustum) {
+      function toSatPx(lon, lat) {
+        var w = lonLatToWorldPx(lon, lat, z);
+        return [W / 2 + (w[0] - cw[0]) * ratio, H / 2 + (w[1] - cw[1]) * ratio];
+      }
+      var p1 = toSatPx(frustum[0], frustum[3]);
+      var p2 = toSatPx(frustum[2], frustum[1]);
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1]);
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 8, H / 2); ctx.lineTo(W / 2 + 8, H / 2);
+      ctx.moveTo(W / 2, H / 2 - 8); ctx.lineTo(W / 2, H / 2 + 8);
+      ctx.stroke();
+    }
+  }
+  function sizeSatCanvas(c) {
+    var w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) return null;
+    var dpr = window.devicePixelRatio || 1;
+    var targetW = Math.round(w * dpr), targetH = Math.round(h * dpr);
+    if (c.width !== targetW || c.height !== targetH) { c.width = targetW; c.height = targetH; }
+    var ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+  function syncSatGoogle() {
+    if (satSource !== "google" || !isSplit()) return;
+    var frame = $("satGoogle");
+    var c = centreLonLat();
+    var mpp = groundWidthM() / Math.max(1, stage.clientWidth || 1);
+    var z = Math.max(12, Math.min(20, Math.round(Math.log2(156543.03392 * Math.cos(c[1] * Math.PI / 180) / Math.max(1e-9, mpp)))));
+    var key = c[1].toFixed(4) + "," + c[0].toFixed(4) + "@" + z;
+    if (key === satGoogleKey) return;
+    satGoogleKey = key;
+    var url = "https://maps.google.com/maps?q=" + c[1].toFixed(5) + "," + c[0].toFixed(5) + "&z=" + z + "&t=k&hl=en&output=embed";
+    if (!frame.src) { frame.src = url; return; }
+    clearTimeout(satGoogleTimer);
+    satGoogleTimer = setTimeout(function () { frame.src = url; }, 450);
+  }
+  function initCesium() {
+    var wrapEl = $("cesiumWrap");
+    var viewer = new Cesium.Viewer(wrapEl, {
+      animation: false, timeline: false, baseLayerPicker: false, geocoder: false,
+      homeButton: false, sceneModePicker: false, navigationHelpButton: false,
+      fullscreenButton: false, infoBox: false, selectionIndicator: false,
+      imageryProvider: false,
+    });
+    viewer.imageryLayers.removeAll();
+    viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
+      url: TILE_URL, credit: "Esri, Maxar, Earthstar Geographics", maximumLevel: 19,
+    }));
+    viewer.scene.screenSpaceCameraController.enableInputs = false;
+    viewer.scene.globe.enableLighting = false;
+    viewer.scene.requestRenderMode = true;
+    viewer.scene.maximumRenderTimeChange = Infinity;
+    cesiumViewer = viewer;
+    window.__cesiumViewer = viewer;
+    return viewer;
+  }
+  function ensureCesium() {
+    if (cesiumViewer) return Promise.resolve(cesiumViewer);
+    if (cesiumLoading) return cesiumLoading;
+    cesiumLoading = new Promise(function (resolve, reject) {
+      function done() { try { resolve(initCesium()); } catch (e) { reject(e); } }
+      if (window.Cesium) { done(); return; }
+      window.CESIUM_BASE_URL = "https://cdn.jsdelivr.net/npm/cesium@1.128.0/Build/Cesium/";
+      var s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/cesium@1.128.0/Build/Cesium/Cesium.js";
+      s.onload = done;
+      s.onerror = function () { reject(new Error("Cesium load failed")); };
+      document.head.appendChild(s);
+    });
+    return cesiumLoading;
+  }
+  function kickCesium() {
+    if (cesiumFailed || cesiumViewer) { if (cesiumViewer) syncCesium(); return; }
+    ensureCesium().then(function () { mountCesiumHost(); syncCesium(); }).catch(function (err) {
+      cesiumFailed = true;
+      setSatSource("esri");
+      showFailure("3D Earth could not load here (" + (err && err.message ? err.message : err) + ") — showing Esri satellite tiles instead.");
+    });
+  }
+  function mountCesiumHost() {
+    var wrapEl = $("cesiumWrap");
+    if (!wrapEl) return;
+    var wantMini = satSource === "3d" && miniOpen && !isSplit();
+    var host = wantMini ? $("miniCesiumHost") : $("satPaneBody");
+    if (host && wrapEl.parentElement !== host) {
+      host.appendChild(wrapEl);
+      cesiumSizeKey = "";
+      if (cesiumViewer) { try { cesiumViewer.resize(); } catch (e) { /* ignore */ } }
+    }
+  }
+  function syncCesium() {
+    if (!cesiumViewer || satSource !== "3d" || !window.Cesium) return;
+    if (!state.bounds) return; // kicked before the site finished loading; draw() will sync
+    var wrapEl = $("cesiumWrap");
+    var sizeKey = (wrapEl.clientWidth || 0) + "x" + (wrapEl.clientHeight || 0);
+    if (sizeKey !== cesiumSizeKey) {
+      cesiumSizeKey = sizeKey;
+      // Cesium's resize() can leave the canvas at its 300x150 creation size
+      // after the viewer moves between hosts (verified in isolation);
+      // size the canvas explicitly to the container, then let Cesium resize.
+      var cv = wrapEl.querySelector("canvas");
+      if (cv && wrapEl.clientWidth && wrapEl.clientHeight) {
+        var dpr = window.devicePixelRatio || 1;
+        cv.width = Math.round(wrapEl.clientWidth * dpr);
+        cv.height = Math.round(wrapEl.clientHeight * dpr);
+        cv.style.width = "100%";
+        cv.style.height = "100%";
+      }
+      try { cesiumViewer.resize(); } catch (e) { /* ignore */ }
+    }
+    var c = centreLonLat();
+    var aspect = Math.max(0.2, (wrapEl.clientWidth || 1) / Math.max(1, wrapEl.clientHeight || 1));
+    var fovy = (cesiumViewer.camera.frustum && cesiumViewer.camera.frustum.fovy) || Math.PI / 3;
+    var height = Math.max(30, groundWidthM() / (2 * Math.tan(fovy / 2) * aspect));
+    cesiumViewer.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(c[0], c[1], height),
+      orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
+    });
+    cesiumViewer.scene.requestRender();
+  }
+  function setSatAttr() {
+    var text = satSource === "google"
+      ? "Google satellite · as captured, not live — © Google"
+      : satSource === "esri"
+        ? "Satellite · follows your view · © Esri, Maxar, Earthstar Geographics — as captured, not live"
+        : "3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics";
+    var attr = $("satPaneAttrText");
+    if (attr) attr.textContent = text;
+    var miniAttr = $("miniMapAttr");
+    if (miniAttr) {
+      miniAttr.textContent = satSource === "3d" ? text
+        : "Satellite imagery © Esri, Maxar, Earthstar Geographics — as captured, not live";
+    }
+  }
+  function setSatSource(src) {
+    satSource = ["3d", "google", "esri"].indexOf(src) >= 0 ? src : "3d";
+    $("cesiumWrap").hidden = satSource !== "3d";
+    $("satCanvas").style.display = satSource === "3d" ? "none" : "block";
+    $("satGoogle").hidden = satSource !== "google";
+    var btn = $("satSourceBtn");
+    var label = satSource === "3d" ? "3D Earth" : satSource === "google" ? "Google 2D" : "Esri";
+    btn.textContent = label;
+    btn.title = "Satellite source - click to switch";
+    btn.setAttribute("aria-label", "Switch satellite source (currently " + label + ")");
+    setSatAttr();
+    mountCesiumHost();
+    satGoogleKey = "";
+    drawSatelliteSurfaces();
+    if (satSource === "3d") kickCesium();
+  }
+  function drawSatelliteSurfaces() {
+    if (!state.bounds) return;
+    var cesiumInMini = satSource === "3d" && cesiumViewer && $("miniCesiumHost").contains($("cesiumWrap"));
+    if (miniOpen && !cesiumInMini) {
+      var m = sizeSatCanvas($("miniMap"));
+      if (m) drawSatTiles(m.ctx, m.w, m.h, null);
+    }
+    if (isSplit()) {
+      if (satSource === "3d") syncCesium();
+      else if (satSource === "google") syncSatGoogle();
+      else {
+        var s = sizeSatCanvas($("satCanvas"));
+        if (s) drawSatTiles(s.ctx, s.w, s.h, viewLonLatBounds());
+      }
+    } else if (satSource === "3d" && cesiumViewer && cesiumInMini) {
+      syncCesium();
+    }
+  }
+  function syncSatellite() {
+    if (!state.bounds) return;
+    drawSatelliteSurfaces();
+  }
+  function openSatPane() {
+    document.body.classList.add("splitView");
+    $("satPane").hidden = false;
+    $("miniExpand").setAttribute("aria-expanded", "true");
+    mountCesiumHost();
+    if (satSource === "3d") kickCesium();
+    requestAnimationFrame(function () { draw(); });
+    setTimeout(function () { cesiumSizeKey = ""; syncCesium(); }, 350);
+  }
+  function closeSatPane() {
+    document.body.classList.remove("splitView");
+    $("satPane").hidden = true;
+    $("miniExpand").setAttribute("aria-expanded", "false");
+    mountCesiumHost();
+    requestAnimationFrame(function () { draw(); });
+  }
+  $("satSourceBtn").addEventListener("click", function () {
+    setSatSource(satSource === "3d" ? "google" : satSource === "google" ? "esri" : "3d");
+  });
+  $("satClose").addEventListener("click", closeSatPane);
+  $("miniExpand").addEventListener("click", openSatPane);
+  $("miniClose").addEventListener("click", function () {
+    miniOpen = false;
+    $("miniMapWrap").hidden = true;
+    $("miniToggleBtn").setAttribute("aria-pressed", "false");
+    mountCesiumHost();
+  });
+  $("miniToggleBtn").addEventListener("click", function () {
+    miniOpen = !miniOpen;
+    $("miniMapWrap").hidden = !miniOpen;
+    $("miniToggleBtn").setAttribute("aria-pressed", miniOpen ? "true" : "false");
+    mountCesiumHost();
+    drawSatelliteSurfaces();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && isSplit()) closeSatPane();
+  });
+  ["showSurroundings"].forEach(function (id) {
+    var el = $(id);
+    if (el) el.addEventListener("change", draw);
+  });
+  setSatSource("3d");
+
   /* ---------------- init ---------------- */
   function init() {
     if (state.meta) { draw(); return; }
@@ -812,12 +1115,19 @@
       state.meta = results[0];
       state.plots = (results[1] && results[1].features) || [];
       state.context = (results[2] && results[2].features) || [];
-      state.bounds = coordsBounds(state.context.concat(state.plots));
+      // Fit to the pooling site itself; surroundings are context beyond it.
+      var siteContext = state.context.filter(function (f) {
+        var layer = f.properties && f.properties.layer;
+        return layer !== "surroundings" && layer !== "surrounding_roads";
+      });
+      state.bounds = coordsBounds(siteContext.concat(state.plots));
       ROUNDS_MAX = state.meta.rounds_max || 4;
       buildCases();
       buildLegend();
       draw();
       updateStats(null);
+      // Deferred like Kapan: the 3D Earth loads after first paint, not during it.
+      setTimeout(function () { if (miniOpen && satSource === "3d") kickCesium(); }, 600);
     }).catch(function (err) {
       showFailure("Live simulation unavailable: " + err.message);
     }).finally(function () {

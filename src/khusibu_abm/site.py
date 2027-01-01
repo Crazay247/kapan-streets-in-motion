@@ -56,6 +56,15 @@ INPUTS = {
     "river.geojson": "river_along_khusibun.gpkg layer 'river_along_khusibun'",
 }
 
+# Optional surrounding-context layers (khusibu_location.gpkg), kept to a
+# buffer around the pooling boundary so the map is not blank outside it.
+CONTEXT_INPUTS = {
+    "context_buildings.geojson": "khusibu_location.gpkg layer 'Buildings'",
+    "context_local_roads.geojson": "khusibu_location.gpkg layer 'Local roads'",
+    "context_major_roads.geojson": "khusibu_location.gpkg layer 'Major roads'",
+}
+CONTEXT_BUFFER_M = 400.0
+
 
 def load_features(path: Path) -> list[dict[str, Any]]:
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -138,6 +147,76 @@ def build_site(src_dir: Path, config: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("no building features in buildings.geojson")
     if not study:
         raise ValueError("no study boundary feature in study_boundary.geojson")
+
+    # Optional surrounding context (khusibu_location layers), clipped to a
+    # buffer around the pooling boundary so the map is not blank outside it.
+    def _all_coords(geometry):
+        coords = (geometry or {}).get("coordinates") or []
+        stack = list(coords)
+        while stack:
+            item = stack.pop()
+            if isinstance(item, (list, tuple)):
+                if item and isinstance(item[0], (int, float)):
+                    yield float(item[0]), float(item[1])
+                else:
+                    stack.extend(item)
+
+    def _approx_centroid_lonlat(geometry):
+        pts = [p for p in _all_coords(geometry)]
+        if not pts:
+            return None
+        # First outer ring only is enough for a buffer inclusion test.
+        ring = []
+        try:
+            ring = geometry["coordinates"][0]
+            if geometry["type"] == "MultiPolygon":
+                ring = geometry["coordinates"][0][0]
+        except Exception:
+            ring = pts
+        xs = [float(p[0]) for p in ring]
+        ys = [float(p[1]) for p in ring]
+        return (sum(xs) / len(xs), sum(ys) / len(ys)) if xs else None
+
+    context_buildings: list[dict[str, Any]] = []
+    context_roads: list[dict[str, Any]] = []
+    context_counts: dict[str, int] = {}
+    context_included: dict[str, int] = {}
+    if pooling:
+        pool_pts = list(_all_coords(pooling[0]["geometry"]))
+        if pool_pts:
+            min_lon = min(p[0] for p in pool_pts)
+            max_lon = max(p[0] for p in pool_pts)
+            min_lat = min(p[1] for p in pool_pts)
+            max_lat = max(p[1] for p in pool_pts)
+            mean_lat = (min_lat + max_lat) / 2.0
+            dlat = CONTEXT_BUFFER_M / 110540.0
+            dlon = CONTEXT_BUFFER_M / (111320.0 * math.cos(math.radians(mean_lat)))
+            box = (min_lon - dlon, min_lat - dlat, max_lon + dlon, max_lat + dlat)
+
+            def _inside(pt):
+                return box[0] <= pt[0] <= box[2] and box[1] <= pt[1] <= box[3]
+
+            for fname in ("context_buildings.geojson",):
+                path = src_dir / fname
+                feats = load_features(path) if path.is_file() else []
+                context_counts[fname] = len(feats)
+                kept = 0
+                for feat in feats:
+                    cen = _approx_centroid_lonlat(feat["geometry"])
+                    if cen is not None and _inside(cen):
+                        context_buildings.append(feat)
+                        kept += 1
+                context_included[fname] = kept
+            for fname in ("context_local_roads.geojson", "context_major_roads.geojson"):
+                path = src_dir / fname
+                feats = load_features(path) if path.is_file() else []
+                context_counts[fname] = len(feats)
+                kept = 0
+                for feat in feats:
+                    if any(_inside(p) for p in _all_coords(feat["geometry"])):
+                        context_roads.append(feat)
+                        kept += 1
+                context_included[fname] = kept
 
     widths = config["road_width_assumptions"]
     coefs = config["hedonic_coefficients"]
@@ -318,6 +397,18 @@ def build_site(src_dir: Path, config: dict[str, Any]) -> dict[str, Any]:
                 "geometry": feat["geometry"],
                 "properties": {"layer": label},
             })
+    for feat in context_buildings:
+        context_features.append({
+            "type": "Feature",
+            "geometry": feat["geometry"],
+            "properties": {"layer": "surroundings"},
+        })
+    for feat in context_roads:
+        context_features.append({
+            "type": "Feature",
+            "geometry": feat["geometry"],
+            "properties": {"layer": "surrounding_roads"},
+        })
 
     refs = features["ref_price_npr_m2"]
     manifest = {
@@ -329,17 +420,31 @@ def build_site(src_dir: Path, config: dict[str, Any]) -> dict[str, Any]:
             "transactions, not Khusibu findings."
         ),
         "inputs": {
-            name: {
-                "source": INPUTS[name],
-                "features": len(load_features(src_dir / name)),
-            }
-            for name in INPUTS
+            **{
+                name: {
+                    "source": INPUTS[name],
+                    "features": len(load_features(src_dir / name)),
+                }
+                for name in INPUTS
+            },
+            **{
+                name: {
+                    "source": CONTEXT_INPUTS[name],
+                    "features": context_counts.get(name, 0),
+                    "included_within_buffer": context_included.get(name, 0),
+                }
+                for name in CONTEXT_INPUTS
+                if (src_dir / name).is_file()
+            },
         },
         "counts": {
             "buildings_in_source": len(buildings),
             "plots_kept": int(len(features)),
             "plots_skipped_zero_area": int(skipped),
             "khusibu_plots": int((features["khusibu"] == "yes").sum()),
+            "context_buildings_included": len(context_buildings),
+            "context_roads_included": len(context_roads),
+            "context_buffer_m": CONTEXT_BUFFER_M,
         },
         "reference_price_npr_m2": {
             "min": round(float(refs.min()), 0),

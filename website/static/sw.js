@@ -9,7 +9,7 @@
    changes, in the same deploy - the activate handler drops every other cache.
    Online loads always go to the network first and refresh the cached copies,
    so this number only decides what a returning OFFLINE visitor opens. */
-const CACHE = "kapan-shell-v8";
+const CACHE = "kapan-shell-v9";
 const SHELL = [
   "/",
   "/kapan",

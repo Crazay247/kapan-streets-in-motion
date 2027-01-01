@@ -67,6 +67,16 @@ def built(tmp_path):
     (src / "river.geojson").write_text(json.dumps(_fc([
         _feat(_line([(-80, -90), (-80, 90)]), name="river"),
     ])), encoding="utf-8")
+    # Surroundings: one building just outside the pooling boundary (inside the
+    # 400 m buffer) and one 5 km away (outside it, must be excluded).
+    (src / "context_buildings.geojson").write_text(json.dumps(_fc([
+        _feat(_rect(120, -10, 140, 10), name="near"),
+        _feat(_rect(4980, 4980, 5020, 5020), name="far"),
+    ])), encoding="utf-8")
+    (src / "context_local_roads.geojson").write_text(json.dumps(_fc([
+        _feat(_line([(150, -50), (170, 50)]), name="near road"),
+    ])), encoding="utf-8")
+    (src / "context_major_roads.geojson").write_text(json.dumps(_fc([])), encoding="utf-8")
 
     service_lon, service_lat = local_to_lonlat(0.0, 0.0, *ORIGIN)
     config = {
@@ -135,7 +145,13 @@ def test_site_manifest_counts_and_site_point(built):
         "plots_kept": 2,
         "plots_skipped_zero_area": 0,
         "khusibu_plots": 1,
+        "context_buildings_included": 1,
+        "context_roads_included": 1,
+        "context_buffer_m": 400.0,
     }
+    layers = [f["properties"]["layer"] for f in result["context_geojson"]["features"]]
+    assert layers.count("surroundings") == 1
+    assert layers.count("surrounding_roads") == 1
     # Study-boundary centroid by hand: rectangle (-100,-100)-(0,100) -> (-50, 0) local.
     lon, lat = local_to_lonlat(-50.0, 0.0, *ORIGIN)
     site_lon, site_lat = manifest["site_points"]["open_space_site_lonlat"]

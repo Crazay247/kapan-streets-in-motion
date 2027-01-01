@@ -55,6 +55,9 @@
   },
   "counts": {
     "buildings_in_source": 2801,
+    "context_buffer_m": 400.0,
+    "context_buildings_included": 9334,
+    "context_roads_included": 608,
     "khusibu_plots": 1244,
     "plots_kept": 2801,
     "plots_skipped_zero_area": 0
@@ -63,6 +66,21 @@
     "buildings.geojson": {
       "features": 2801,
       "source": "nayabazar_pooling_PROVISIONAL.gpkg layer 'Buildings'"
+    },
+    "context_buildings.geojson": {
+      "features": 9359,
+      "included_within_buffer": 9334,
+      "source": "khusibu_location.gpkg layer 'Buildings'"
+    },
+    "context_local_roads.geojson": {
+      "features": 565,
+      "included_within_buffer": 565,
+      "source": "khusibu_location.gpkg layer 'Local roads'"
+    },
+    "context_major_roads.geojson": {
+      "features": 43,
+      "included_within_buffer": 43,
+      "source": "khusibu_location.gpkg layer 'Major roads'"
     },
     "local_roads.geojson": {
       "features": 146,

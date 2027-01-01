@@ -63,6 +63,10 @@
   </aside>
 
   <section class="stageCol" aria-label="Simulation view">
+    <div class="viewTabs" role="tablist" aria-label="Stage view">
+      <button type="button" id="tabMap" role="tab" aria-selected="true" aria-controls="stage">Simulation</button>
+      <button type="button" id="tabCharts" role="tab" aria-selected="false" aria-controls="chartsPane">Analysis</button>
+    </div>
     <div class="stageRow">
     <section id="stage" class="printHidden">
       <canvas id="flat2d" tabindex="0" role="application" aria-label="2D map of Khusibu plots in the Nayabazar pooling area. Drag to pan, scroll or pinch to zoom, double-click to reset, arrow keys or WASD pan, plus and minus zoom. Hover or tap a plot to read its area, road, river distance and sale state."></canvas>
@@ -70,6 +74,13 @@
       <div id="tooltip" hidden></div>
       <div class="northArrow" id="northArrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L17.5 21 L12 16.8 L6.5 21 Z" fill="currentColor"/></svg><span>N</span></div>
       <div class="scaleBar" id="scaleBar" aria-hidden="true"><span id="scaleBarLine"></span><span id="scaleBarLabel">200 m</span></div>
+      <div class="miniMapWrap" id="miniMapWrap">
+        <div id="miniCesiumHost" aria-hidden="true"></div>
+        <canvas id="miniMap" width="336" height="336" role="img" aria-label="Satellite mini-map centred on the current view. Imagery: Esri, Maxar, Earthstar Geographics."></canvas>
+        <button type="button" class="miniExpand" id="miniExpand" aria-expanded="false" aria-controls="satPane" aria-label="Open side-by-side satellite view" title="Side-by-side satellite view">⤢</button>
+        <button type="button" class="miniClose" id="miniClose" aria-label="Hide the mini map" title="Hide the mini map">×</button>
+        <div class="miniMapAttr" id="miniMapAttr">Satellite imagery © Esri, Maxar, Earthstar Geographics — as captured, not live</div>
+      </div>
       <div class="mapLegend" id="heatLegend" hidden>
         <div class="mlHead">Sold price / m&sup2; <span>(SYNTHETIC)</span></div>
         <div class="mlRow"><span class="sw" style="background:#ece8df"></span><span>Unsold</span></div>
@@ -77,6 +88,18 @@
         <div class="mlRow"><span class="sw" style="background:#0f6b63"></span><span id="heatMax">–</span></div>
       </div>
     </section>
+    <div class="satPane" id="satPane" hidden>
+      <div class="satPaneBody" id="satPaneBody">
+        <div id="cesiumWrap" hidden></div>
+        <iframe id="satGoogle" title="Google satellite view" hidden loading="lazy"></iframe>
+        <canvas id="satCanvas"></canvas>
+        <button type="button" id="satClose" aria-label="Close satellite view" title="Close satellite view">×</button>
+      </div>
+      <div class="satPaneFoot">
+        <button type="button" id="satSourceBtn" aria-label="Switch satellite source (currently 3D Earth)">3D Earth</button>
+        <span class="satAttr" id="satPaneAttrText">3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics</span>
+      </div>
+    </div>
     <section id="chartsPane" hidden aria-label="Analysis">
       <div class="viewGrid">
         <div class="chartCard">
@@ -128,6 +151,8 @@
         <label class="tog" title="Bishnumati River"><input type="checkbox" id="showRiver" checked> River</label>
         <label class="tog" title="Pooling and study boundaries"><input type="checkbox" id="showBoundaries" checked> Boundaries</label>
         <label class="tog" title="Shade sold plots by synthetic price per m2"><input type="checkbox" id="showHeat" checked> Price heat</label>
+        <label class="tog" title="Buildings and roads around the pooling boundary (khusibu_location layers)"><input type="checkbox" id="showSurroundings" checked> Surroundings</label>
+        <button type="button" class="tog" id="miniToggleBtn" aria-pressed="true" title="Satellite mini map">Mini map</button>
       </div>
       <div class="moreMenu" id="moreMenu" role="group" aria-label="More controls" hidden>
         <button id="stepBtn" type="button" title="Advance one bargaining round">Step round</button>
@@ -143,10 +168,6 @@
         <div class="stat"><div class="k">Median sold</div><div class="v" id="stMedian">–</div></div>
       </div>
       <div id="runDone" hidden></div>
-      <div class="viewTabs" role="tablist" aria-label="Stage view">
-        <button type="button" id="tabMap" role="tab" aria-selected="true" aria-controls="stage">Simulation</button>
-        <button type="button" id="tabCharts" role="tab" aria-selected="false" aria-controls="chartsPane">Analysis</button>
-      </div>
     </div>
   </section>
 </main>
