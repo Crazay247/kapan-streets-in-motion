@@ -1,5 +1,6 @@
 # Runtime dependencies for the live website (serverless/Vercel and local installs).
 # Keep in step with pyproject.toml: main dependencies + the `web` extra.
+# pyyaml also serves the Khusibu live mode (khusibu_abm.market_config).
 boto3>=1.34
 fastapi>=0.115
 markdown>=3.6
@@ -9,5 +10,6 @@ numpy>=1.26
 pandas>=2.2
 pillow>=10
 pyproj>=3.6
+pyyaml>=6.0
 # The ASGI server for long-running hosts (Render); Vercel provides its own.
 uvicorn>=0.30
