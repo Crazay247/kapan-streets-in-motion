@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Khusibu ABM">
 <meta name="theme-color" content="#f3efe6">
 <title>Khusibu Agents Based Modelling</title>
-<link rel="stylesheet" href="/static/css/khusibu-live.css?v=kh1">
+<link rel="stylesheet" href="/static/css/khusibu-live.css?v=kh2">
 </head>
 <body>
 <button type="button" class="skipLink" id="skipToView">Skip to map view</button>
@@ -67,7 +67,7 @@
       <button type="button" id="tabMap" role="tab" aria-selected="true" aria-controls="stage">Simulation</button>
       <button type="button" id="tabCharts" role="tab" aria-selected="false" aria-controls="chartsPane">Analysis</button>
     </div>
-    <div class="stageRow">
+    <div class="stageRow" id="stageRow">
     <section id="stage" class="printHidden">
       <div id="gl3d" hidden></div>
       <canvas id="flat2d" tabindex="0" role="application" aria-label="2D map of Khusibu plots in the Nayabazar pooling area. Drag to pan, scroll or pinch to zoom, double-click to reset, arrow keys or WASD pan, plus and minus zoom. Hover or tap a plot to read its area, road, river distance and sale state."></canvas>
@@ -116,6 +116,8 @@
         <span class="satAttr" id="satPaneAttrText">3D Earth · Esri imagery · live sync · © Esri, Maxar, Earthstar Geographics</span>
       </div>
     </div>
+
+    </div>
     <section id="chartsPane" hidden aria-label="Analysis">
       <div class="viewGrid">
         <div class="chartCard">
@@ -145,7 +147,6 @@
       </div>
       <p class="viewFoot"><span class="anNote">Simulated output under documented priors — not observed Khusibu prices.</span><button type="button" id="anExport">Download sold plots (CSV)</button></p>
     </section>
-    </div>
     <div class="dock printHidden" role="group" aria-label="Simulation controls">
       <div class="transport">
         <button class="primary" id="playBtn" type="button" title="Play or pause (Space or P)" aria-label="Play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l8-4.5z"/></svg></button>
@@ -189,7 +190,7 @@
 </main>
 <div id="failureStrip" hidden><span id="failureText"></span><button type="button" id="failureClose">Dismiss</button></div>
 <script src="/static/vendor/three.min.js" defer></script>
-<script src="/static/js/khusibu-live.js?v=kh3" defer></script>
+<script src="/static/js/khusibu-live.js?v=kh4" defer></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {

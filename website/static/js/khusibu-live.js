@@ -777,13 +777,19 @@
     var map = name === "map";
     $("tabMap").setAttribute("aria-selected", map ? "true" : "false");
     $("tabCharts").setAttribute("aria-selected", map ? "false" : "true");
-    $("stage").hidden = !map;
+    // Toggle the whole stage row (map + satellite pane) against the charts:
+    // the charts pane is a flex sibling of the stage row, so it gets the
+    // stage's height and scrolls internally instead of pushing the dock out.
+    $("stageRow").hidden = !map;
     $("chartsPane").hidden = map;
     if (map) {
-      draw();
-      if (state.viewMode === "3d") startLoop();
+      requestAnimationFrame(function () {
+        draw();
+        if (state.viewMode === "3d") startLoop();
+      });
     } else {
       stopLoop();
+      if (isSplit()) closeSatPane();
       drawHistogram();
     }
   }
